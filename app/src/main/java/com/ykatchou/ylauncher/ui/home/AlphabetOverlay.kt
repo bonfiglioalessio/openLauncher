@@ -3,6 +3,7 @@ package com.ykatchou.ylauncher.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -27,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -35,6 +37,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -59,6 +62,38 @@ import com.ykatchou.ylauncher.ui.theme.HomeTextColor
 import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
 import kotlin.math.abs
+
+internal data class VisibleRowInfo(
+    val index: Int,
+    val offset: Int,
+)
+
+internal fun resolveDisplayedScrubEntry(
+    activeEntry: RailEntry?,
+    appIndex: AppIndex,
+    visibleRows: List<VisibleRowInfo>,
+    firstVisibleItemIndex: Int,
+): RailEntry? {
+    if (activeEntry == null) return null
+    if (activeEntry == RailEntry.Favorites) return RailEntry.Favorites
+    if (visibleRows.isEmpty()) return activeEntry
+
+    val targetRowIndex = when (activeEntry) {
+        is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
+        RailEntry.Launcher -> appIndex.launcherFooterRowIndex
+        RailEntry.Favorites -> null
+    }
+    if (targetRowIndex != null && visibleRows.any { it.index == targetRowIndex && it.offset >= 0 }) {
+        return activeEntry
+    }
+
+    return when (val row = appIndex.flatRows.getOrNull(firstVisibleItemIndex)) {
+        is AlphabetListRow.Header -> RailEntry.Letter(row.char)
+        is AlphabetListRow.App -> RailEntry.Letter(row.app.sectionChar)
+        AlphabetListRow.LauncherFooter -> RailEntry.Launcher
+        null -> activeEntry
+    }
+}
 
 @Composable
 fun AlphabetOverlay(
@@ -88,7 +123,7 @@ fun AlphabetOverlay(
     )
     val otherSectionsAlpha by animateFloatAsState(
         targetValue = if (isScrubbing) 0f else 1f,
-        animationSpec = tween(durationMillis = 180),
+        animationSpec = if (isScrubbing) snap() else tween(durationMillis = 180),
         label = "otherSectionsAlpha",
     )
 
@@ -111,49 +146,48 @@ fun AlphabetOverlay(
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialTargetIndex)
     val sectionNudgeY = remember { Animatable(0f) }
     val nudgePx = with(density) { 14.dp.toPx() }
-    val topFadePx = with(density) { 40.dp.toPx() }
+    val topClearPx = with(density) { 44.dp.toPx() }
+    val topFadeEndPx = with(density) { 104.dp.toPx() }
+    val bottomFadeHeightPx = with(density) { 56.dp.toPx() }
+    val bottomClearPx = with(density) { 14.dp.toPx() }
     var lastRailOrder by remember { mutableIntStateOf(-1) }
+    var lastRequestedScrollIndex by remember(appIndex) { mutableIntStateOf(-1) }
 
     val displayedScrubEntry by remember(appIndex, activeEntry) {
         derivedStateOf {
-            when (activeEntry) {
-                null -> null
-                RailEntry.Favorites -> RailEntry.Favorites
-                is RailEntry.Letter, RailEntry.Launcher -> {
-                    val visibleItems = listState.layoutInfo.visibleItemsInfo
-                    if (visibleItems.isEmpty()) {
-                        activeEntry
-                    } else {
-                        val targetRowIndex = when (activeEntry) {
-                            is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
-                            RailEntry.Launcher -> appIndex.launcherFooterRowIndex
-                            RailEntry.Favorites -> null
-                        }
-                        if (targetRowIndex != null && visibleItems.any { it.index == targetRowIndex }) {
-                            activeEntry
-                        } else {
-                            when (val firstRow = appIndex.flatRows.getOrNull(visibleItems.first().index)) {
-                                is AlphabetListRow.Header -> RailEntry.Letter(firstRow.char)
-                                is AlphabetListRow.App -> RailEntry.Letter(firstRow.app.sectionChar)
-                                AlphabetListRow.LauncherFooter -> RailEntry.Launcher
-                                null -> activeEntry
-                            }
-                        }
-                    }
-                }
+            val visibleRows = listState.layoutInfo.visibleItemsInfo.map {
+                VisibleRowInfo(index = it.index, offset = it.offset)
+            }
+            resolveDisplayedScrubEntry(
+                activeEntry = activeEntry,
+                appIndex = appIndex,
+                visibleRows = visibleRows,
+                firstVisibleItemIndex = listState.firstVisibleItemIndex,
+            )
+        }
+    }
+
+    // Request scroll synchronously before layout so fast scrubbing stays locked to activeEntry in the same frame
+    SideEffect {
+        if (activeEntry == null || activeEntry == RailEntry.Favorites) {
+            lastRequestedScrollIndex = -1
+        } else {
+            val targetIndex = when (activeEntry) {
+                is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
+                RailEntry.Launcher -> appIndex.launcherFooterRowIndex
+                RailEntry.Favorites -> null
+            }
+            if (targetIndex != null && targetIndex in appIndex.flatRows.indices && targetIndex != lastRequestedScrollIndex) {
+                lastRequestedScrollIndex = targetIndex
+                listState.requestScrollToItem(targetIndex)
             }
         }
     }
 
-    // Scroll synchronously when scrubbing across letters or opening a Browse target — never re-scroll on release!
+    // Directional micro-nudge when stepping between sections while scrubbing
     LaunchedEffect(activeEntry, appIndex) {
         val entry = activeEntry ?: return@LaunchedEffect
         if (entry == RailEntry.Favorites) return@LaunchedEffect
-        val targetIndex = when (entry) {
-            is RailEntry.Letter -> appIndex.sectionRowIndices[entry.char]
-            RailEntry.Launcher -> appIndex.launcherFooterRowIndex
-            RailEntry.Favorites -> null
-        } ?: return@LaunchedEffect
 
         val railOrder = appIndex.railEntries.indexOf(entry)
         val direction = when {
@@ -164,12 +198,9 @@ fun AlphabetOverlay(
         }
         lastRailOrder = railOrder
 
-        if (targetIndex in appIndex.flatRows.indices) {
-            listState.requestScrollToItem(targetIndex)
-            if (direction != 0f) {
-                sectionNudgeY.snapTo(direction * nudgePx)
-                sectionNudgeY.animateTo(0f, tween(durationMillis = 110))
-            }
+        if (direction != 0f) {
+            sectionNudgeY.snapTo(direction * nudgePx)
+            sectionNudgeY.animateTo(0f, tween(durationMillis = 110))
         }
     }
 
@@ -247,15 +278,36 @@ fun AlphabetOverlay(
                 }
                 .drawWithContent {
                     drawContent()
+                    val topClearStop = (topClearPx / topFadeEndPx).coerceIn(0f, 0.99f)
                     drawRect(
                         brush = Brush.verticalGradient(
-                            colors = listOf(Color.Transparent, Color.Black),
+                            0f to Color.Transparent,
+                            topClearStop to Color.Transparent,
+                            1f to Color.Black,
                             startY = 0f,
-                            endY = topFadePx,
+                            endY = topFadeEndPx,
                         ),
-                        size = Size(size.width, topFadePx),
+                        topLeft = Offset.Zero,
+                        size = Size(size.width, topFadeEndPx.coerceAtMost(size.height)),
                         blendMode = BlendMode.DstIn,
                     )
+                    val bottomFadeTop = (size.height - bottomFadeHeightPx).coerceAtLeast(topFadeEndPx)
+                    if (size.height > bottomFadeTop) {
+                        val bottomHeight = size.height - bottomFadeTop
+                        val solidEndStop = ((bottomHeight - bottomClearPx) / bottomHeight).coerceIn(0.01f, 1f)
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                0f to Color.Black,
+                                solidEndStop to Color.Transparent,
+                                1f to Color.Transparent,
+                                startY = bottomFadeTop,
+                                endY = size.height,
+                            ),
+                            topLeft = Offset(0f, bottomFadeTop),
+                            size = Size(size.width, bottomHeight),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    }
                 },
         ) {
             items(
