@@ -167,7 +167,7 @@ fun HomeScreen(
         (uiMode is HomeUiMode.AlphabetScrubbing && (uiMode as HomeUiMode.AlphabetScrubbing).entry == RailEntry.Favorites)
     val homeAlpha by animateFloatAsState(
         targetValue = if (showHomeContent) 1f else 0f,
-        animationSpec = tween(durationMillis = 150),
+        animationSpec = tween(durationMillis = 110),
         label = "homeAlpha",
     )
 

@@ -115,13 +115,14 @@ fun AlphabetOverlay(
         is HomeUiMode.AlphabetBrowse -> {
             BackHandler(onBack = onReturnHome)
 
-            val listState = rememberLazyListState()
-            LaunchedEffect(mode.targetSection, mode.scrollToLauncherFooter, appIndex) {
-                val targetIndex = when {
-                    mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
-                    mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
-                    else -> 0
-                }
+            val targetIndex = when {
+                mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
+                mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
+                else -> 0
+            }.coerceIn(0, (appIndex.flatRows.size - 1).coerceAtLeast(0))
+
+            val listState = rememberLazyListState(initialFirstVisibleItemIndex = targetIndex)
+            LaunchedEffect(targetIndex) {
                 if (targetIndex in appIndex.flatRows.indices) {
                     listState.scrollToItem(targetIndex)
                 }
