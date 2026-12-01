@@ -1,0 +1,112 @@
+package com.ykatchou.ylauncher.ui.components
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.BatteryManager
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.ykatchou.ylauncher.ui.theme.HomeTextColor
+import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
+import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+
+@Composable
+fun ClockBatteryHeader(
+    onClockClick: () -> Unit,
+    onDateClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var batteryPercent by remember { mutableIntStateOf(readBatteryPercent(context)) }
+
+    DisposableEffect(context) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                when (intent?.action) {
+                    Intent.ACTION_BATTERY_CHANGED -> {
+                        val level = intent.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
+                        val scale = intent.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
+                        if (level >= 0 && scale > 0) {
+                            batteryPercent = (level * 100) / scale
+                        }
+                    }
+                    Intent.ACTION_TIME_TICK,
+                    Intent.ACTION_TIME_CHANGED,
+                    Intent.ACTION_TIMEZONE_CHANGED,
+                    -> {
+                        currentTimeMs = System.currentTimeMillis()
+                    }
+                }
+            }
+        }
+        val filter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            addAction(Intent.ACTION_BATTERY_CHANGED)
+        }
+        context.registerReceiver(receiver, filter)
+        currentTimeMs = System.currentTimeMillis()
+        onDispose {
+            runCatching { context.unregisterReceiver(receiver) }
+        }
+    }
+
+    val date = remember(currentTimeMs / 60_000L) { Date(currentTimeMs) }
+    val timeFormat = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
+    val dateFormat = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
+    val dateLabel = remember(date, batteryPercent) {
+        val formattedDate = dateFormat.format(date).lowercase(Locale.getDefault()).replace(".", "")
+        if (batteryPercent >= 0) "$formattedDate  $batteryPercent%" else formattedDate
+    }
+
+    Column(modifier = modifier) {
+        Text(
+            text = timeFormat.format(date),
+            style = MaterialTheme.typography.displayLarge.copy(shadow = WallpaperTextShadow),
+            color = HomeTextColor,
+            modifier = Modifier.clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+                onClick = onClockClick,
+            ),
+        )
+        Text(
+            text = dateLabel,
+            style = MaterialTheme.typography.labelLarge.copy(shadow = WallpaperTextShadow),
+            color = HomeTextColorDim,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .clickable(
+                    interactionSource = remember { MutableInteractionSource() },
+                    indication = null,
+                    onClick = onDateClick,
+                ),
+        )
+    }
+}
+
+private fun readBatteryPercent(context: Context): Int {
+    val bm = context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager ?: return -1
+    val pct = bm.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)
+    return if (pct in 0..100) pct else -1
+}
