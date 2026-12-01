@@ -46,6 +46,9 @@ fun AppIcon(
     val sizePx = with(density) { size.roundToPx() }
     val densityDpi = context.resources.displayMetrics.densityDpi
 
+    val launcherApps = remember(context) {
+        context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+    }
     val cached = remember(app.appKey, sizePx) {
         AppIconCache.getIfCached(app.packageName, app.userSerialNumber, sizePx)
     }
@@ -55,7 +58,6 @@ fun AppIcon(
         key2 = sizePx,
     ) {
         if (value == null) {
-            val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
             value = AppIconCache.loadIcon(
                 launcherApps = launcherApps,
                 packageName = app.packageName,
@@ -93,12 +95,22 @@ fun AppRow(
     iconSize: Dp = 32.dp,
     modifier: Modifier = Modifier,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val rippleIndication = remember { ripple(color = HomeTextColor.copy(alpha = 0.2f)) }
+    val typography = MaterialTheme.typography
+    val labelStyle = remember(typography) {
+        typography.bodyLarge.copy(shadow = WallpaperTextShadow)
+    }
+    val subtitleStyle = remember(typography) {
+        typography.bodySmall.copy(shadow = WallpaperTextShadow)
+    }
+
     Row(
         modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(color = HomeTextColor.copy(alpha = 0.2f)),
+                interactionSource = interactionSource,
+                indication = rippleIndication,
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
@@ -112,7 +124,7 @@ fun AppRow(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = app.appLabel,
-                style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                style = labelStyle,
                 color = HomeTextColor,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -120,7 +132,7 @@ fun AppRow(
             if (!subtitle.isNullOrBlank()) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                    style = subtitleStyle,
                     color = HomeTextColorDim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,

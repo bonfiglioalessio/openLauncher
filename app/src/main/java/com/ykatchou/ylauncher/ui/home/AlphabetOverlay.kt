@@ -116,12 +116,12 @@ fun AlphabetOverlay(
 
     BackHandler(onBack = onReturnHome)
 
-    val overlayAlpha by animateFloatAsState(
+    val overlayAlphaState = animateFloatAsState(
         targetValue = if (showOverlay) 1f else 0f,
         animationSpec = tween(durationMillis = 140),
         label = "alphabetOverlayAlpha",
     )
-    val otherSectionsAlpha by animateFloatAsState(
+    val otherSectionsAlphaState = animateFloatAsState(
         targetValue = if (isScrubbing) 0f else 1f,
         animationSpec = if (isScrubbing) snap() else tween(durationMillis = 180),
         label = "otherSectionsAlpha",
@@ -153,7 +153,7 @@ fun AlphabetOverlay(
     var lastRailOrder by remember { mutableIntStateOf(-1) }
     var lastRequestedScrollIndex by remember(appIndex) { mutableIntStateOf(-1) }
 
-    val displayedScrubEntry by remember(appIndex, activeEntry) {
+    val displayedScrubEntryState = remember(appIndex, activeEntry) {
         derivedStateOf {
             val visibleRows = listState.layoutInfo.visibleItemsInfo.map {
                 VisibleRowInfo(index = it.index, offset = it.offset)
@@ -229,7 +229,7 @@ fun AlphabetOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = overlayAlpha }
+            .graphicsLayer { alpha = overlayAlphaState.value }
             .background(Color.Black.copy(alpha = 0.16f))
             .pointerInput(leftHandMode, isScrubbing) {
                 if (isScrubbing) return@pointerInput
@@ -319,20 +319,30 @@ fun AlphabetOverlay(
                         AlphabetListRow.LauncherFooter -> "launcher_footer"
                     }
                 },
-            ) { row ->
-                val isRowActive = when (val entry = displayedScrubEntry) {
-                    is RailEntry.Letter -> when (row) {
-                        is AlphabetListRow.Header -> row.char == entry.char
-                        is AlphabetListRow.App -> row.app.sectionChar == entry.char
-                        AlphabetListRow.LauncherFooter -> false
+                contentType = { row ->
+                    when (row) {
+                        is AlphabetListRow.Header -> 0
+                        is AlphabetListRow.App -> 1
+                        AlphabetListRow.LauncherFooter -> 2
                     }
-                    RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter
-                    RailEntry.Favorites -> false
-                    null -> true
-                }
-                val rowAlpha = if (isRowActive) 1f else otherSectionsAlpha
-
-                Box(modifier = Modifier.graphicsLayer { alpha = rowAlpha }) {
+                },
+            ) { row ->
+                Box(
+                    modifier = Modifier.graphicsLayer {
+                        val entry = displayedScrubEntryState.value
+                        val isRowActive = when (entry) {
+                            is RailEntry.Letter -> when (row) {
+                                is AlphabetListRow.Header -> row.char == entry.char
+                                is AlphabetListRow.App -> row.app.sectionChar == entry.char
+                                AlphabetListRow.LauncherFooter -> false
+                            }
+                            RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter
+                            RailEntry.Favorites -> false
+                            null -> true
+                        }
+                        alpha = if (isRowActive) 1f else otherSectionsAlphaState.value
+                    },
+                ) {
                     when (row) {
                         is AlphabetListRow.Header -> {
                             Text(

@@ -190,12 +190,12 @@ fun NiagaraWaveRail(
     val currentOnScrubMove by rememberUpdatedState(onScrubMove)
     val currentOnScrubEnd by rememberUpdatedState(onScrubEnd)
 
-    val railAlpha by animateFloatAsState(
+    val railAlphaState = animateFloatAsState(
         targetValue = if (isVisible || isScrubbing) 1f else 0f,
         animationSpec = tween(durationMillis = if (isVisible || isScrubbing) 130 else 190),
         label = "railAlpha",
     )
-    val waveProgress by animateFloatAsState(
+    val waveProgressState = animateFloatAsState(
         targetValue = if (isScrubbing) 1f else 0f,
         animationSpec = spring(
             stiffness = Spring.StiffnessMediumLow,
@@ -204,11 +204,7 @@ fun NiagaraWaveRail(
         label = "waveProgress",
     )
 
-    val hitWidth = when {
-        isVisible || isScrubbing -> 56.dp
-        leftHandMode -> 36.dp
-        else -> 44.dp
-    }
+    val hitWidth = if (leftHandMode) 36.dp else 44.dp
 
     fun triggerHaptic(entry: RailEntry) {
         val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Launcher
@@ -385,8 +381,11 @@ fun NiagaraWaveRail(
             horizontalAlignment = if (leftHandMode) Alignment.Start else Alignment.End,
         ) {
             val count = entries.size.coerceAtLeast(1)
+            val typography = MaterialTheme.typography
+            val railTextStyle = remember(typography) {
+                typography.labelSmall.copy(shadow = WallpaperTextShadow)
+            }
             entries.forEachIndexed { index, entry ->
-                val isSelected = isScrubbing && activeEntry == entry
                 val label = when (entry) {
                     RailEntry.Favorites -> "☆"
                     is RailEntry.Letter -> entry.char.toString()
@@ -397,13 +396,15 @@ fun NiagaraWaveRail(
                     text = label,
                     fontSize = 13.sp,
                     lineHeight = 14.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                    fontWeight = FontWeight.SemiBold,
                     color = HomeTextColor,
                     textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.labelSmall.copy(shadow = WallpaperTextShadow),
+                    style = railTextStyle,
                     modifier = Modifier
                         .width(22.dp)
                         .graphicsLayer {
+                            val progress = waveProgressState.value
+                            val currentRailAlpha = railAlphaState.value
                             val railH = resolveRailHeightPx()
                             val effectiveTop = resolveEffectiveRailTop()
                             val (effectiveShift, effectiveRadius) = computeDynamicWaveParams(
@@ -421,41 +422,47 @@ fun NiagaraWaveRail(
                                 maxShiftPx = effectiveShift,
                                 leftHandMode = leftHandMode,
                             )
-                            translationX = wave.translationX * waveProgress
-                            val scale = 1f + (wave.scale - 1f) * waveProgress
+                            translationX = wave.translationX * progress
+                            val scale = 1f + (wave.scale - 1f) * progress
                             scaleX = scale
                             scaleY = scale
-                            alpha = railAlpha * (if (waveProgress > 0.01f) wave.alpha else 0.78f)
+                            alpha = currentRailAlpha * (if (progress > 0.01f) wave.alpha else 0.78f)
                         },
                 )
             }
         }
 
         val currentActiveEntry = activeEntry
-        if (waveProgress > 0.05f && currentActiveEntry != null) {
-            Box(
-                modifier = Modifier
-                    .size(44.dp)
-                    .graphicsLayer {
-                        val railH = resolveRailHeightPx()
-                        val effectiveTop = resolveEffectiveRailTop()
-                        val (effectiveShift, _) = computeDynamicWaveParams(
-                            distFromEdgePx = distFromEdgeState.floatValue,
-                            baseShiftPx = baseMaxShiftPx,
-                            baseRadiusPx = baseWaveRadiusPx,
-                            pullDeadzonePx = pullDeadzonePx,
-                            maxTotalShiftPx = maxTotalShiftPx,
-                        )
-                        val direction = if (leftHandMode) 1f else -1f
-                        val maxBadgeShift = (screenWidthPx - badgeEdgeMarginPx).coerceAtLeast(baseMaxShiftPx)
-                        val badgeShift = (effectiveShift + badgeGapPx).coerceAtMost(maxBadgeShift)
-                        translationX = direction * badgeShift * waveProgress
-                        translationY = fingerYState.floatValue
-                            .coerceIn(effectiveTop, effectiveTop + railH) - badgeHalfPx
-                        alpha = waveProgress
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .graphicsLayer {
+                    val progress = waveProgressState.value
+                    val entry = currentActiveEntry
+                    if (entry == null || progress <= 0.01f) {
+                        alpha = 0f
+                        return@graphicsLayer
+                    }
+                    val railH = resolveRailHeightPx()
+                    val effectiveTop = resolveEffectiveRailTop()
+                    val (effectiveShift, _) = computeDynamicWaveParams(
+                        distFromEdgePx = distFromEdgeState.floatValue,
+                        baseShiftPx = baseMaxShiftPx,
+                        baseRadiusPx = baseWaveRadiusPx,
+                        pullDeadzonePx = pullDeadzonePx,
+                        maxTotalShiftPx = maxTotalShiftPx,
+                    )
+                    val direction = if (leftHandMode) 1f else -1f
+                    val maxBadgeShift = (screenWidthPx - badgeEdgeMarginPx).coerceAtLeast(baseMaxShiftPx)
+                    val badgeShift = (effectiveShift + badgeGapPx).coerceAtMost(maxBadgeShift)
+                    translationX = direction * badgeShift * progress
+                    translationY = fingerYState.floatValue
+                        .coerceIn(effectiveTop, effectiveTop + railH) - badgeHalfPx
+                    alpha = progress
+                },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (currentActiveEntry != null) {
                 Box(
                     modifier = Modifier
                         .size(42.dp)

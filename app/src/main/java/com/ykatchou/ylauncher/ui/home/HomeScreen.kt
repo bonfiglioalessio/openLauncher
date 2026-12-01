@@ -62,6 +62,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ykatchou.ylauncher.MainActivity
+import com.ykatchou.ylauncher.data.model.AlphabetListRow
 import com.ykatchou.ylauncher.data.model.AppInfo
 import com.ykatchou.ylauncher.data.model.RailEntry
 import com.ykatchou.ylauncher.ui.components.AppActionModal
@@ -80,6 +81,7 @@ import com.ykatchou.ylauncher.util.openAppInfo
 import com.ykatchou.ylauncher.util.showToast
 import com.ykatchou.ylauncher.util.uninstallApp
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @Composable
@@ -106,13 +108,14 @@ fun HomeScreen(
     var modalApp by remember { mutableStateOf<AppInfo?>(null) }
 
     // Manage immersive status & navigation bars cleanly without touching settings screens
-    DisposableEffect(uiMode, homePrefs.hideStatusBar, homePrefs.hideNavBar) {
+    val isSearchMode = uiMode is HomeUiMode.Search
+    DisposableEffect(isSearchMode, homePrefs.hideStatusBar, homePrefs.hideNavBar) {
         val window = (context as? Activity)?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, view)
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            val shouldHideStatus = homePrefs.hideStatusBar && uiMode !is HomeUiMode.Search
+            val shouldHideStatus = homePrefs.hideStatusBar && !isSearchMode
             val shouldHideNav = homePrefs.hideNavBar
             if (shouldHideStatus) {
                 controller.hide(WindowInsetsCompat.Type.statusBars())
@@ -162,7 +165,7 @@ fun HomeScreen(
         }
     }
 
-    // Pre-warm only favorite app icons on IO so Home renders instantaneously with minimal RAM
+    // Pre-warm favorite app icons immediately, then warm all drawer icons in one IO pass
     LaunchedEffect(favorites, appIndex) {
         val sizePx = with(density) { 32.dp.roundToPx() }
         val densityDpi = context.resources.displayMetrics.densityDpi
@@ -180,6 +183,14 @@ fun HomeScreen(
                     densityDpi = densityDpi,
                 )
             }
+            delay(250)
+            val allDrawerApps = appIndex.flatRows.mapNotNull { (it as? AlphabetListRow.App)?.app }
+            AppIconCache.prewarmAll(
+                launcherApps = launcherApps,
+                apps = allDrawerApps,
+                sizePx = sizePx,
+                densityDpi = densityDpi,
+            )
         }
     }
 
@@ -195,7 +206,7 @@ fun HomeScreen(
 
     val showHomeContent = uiMode is HomeUiMode.Home ||
         (uiMode is HomeUiMode.AlphabetScrubbing && (uiMode as HomeUiMode.AlphabetScrubbing).entry == RailEntry.Favorites)
-    val homeAlpha by animateFloatAsState(
+    val homeAlphaState = animateFloatAsState(
         targetValue = if (showHomeContent) 1f else 0f,
         animationSpec = tween(durationMillis = 110),
         label = "homeAlpha",
@@ -244,7 +255,7 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = homeAlpha }
+                .graphicsLayer { alpha = homeAlphaState.value }
                 .pointerInput(showHomeContent) {
                     if (!showHomeContent) {
                         awaitPointerEventScope {
