@@ -25,7 +25,7 @@ interface FavoriteDao {
     @Query("DELETE FROM favorite_apps")
     suspend fun deleteAll()
 
-    @Query("DELETE FROM favorite_apps WHERE packageName = :packageName AND (userHandleString = :userHandleString OR userHandleString = '')")
+    @Query("DELETE FROM favorite_apps WHERE packageName = :packageName AND (userHandleString = :userHandleString OR (:userHandleString = '0' AND userHandleString = ''))")
     suspend fun deleteByPackageAndUser(packageName: String, userHandleString: String)
 
     @Query("SELECT COUNT(*) FROM favorite_apps")

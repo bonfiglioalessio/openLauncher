@@ -1,8 +1,13 @@
 package com.ykatchou.ylauncher.util
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.net.Uri
+import android.os.Process
+import android.os.UserHandle
+import android.provider.Settings
 import android.widget.Toast
 import java.lang.reflect.Method
 
@@ -50,22 +55,44 @@ fun Context.openSearch(query: String? = null) {
     }
 }
 
-fun Context.openAppInfo(packageName: String) {
+fun Context.openAppInfo(
+    packageName: String,
+    activityClassName: String? = null,
+    userHandle: UserHandle = Process.myUserHandle(),
+) {
     try {
-        val intent = Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-        intent.data = Uri.parse("package:$packageName")
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (activityClassName != null) {
+            val launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+            if (launcherApps != null) {
+                launcherApps.startAppDetailsActivity(
+                    ComponentName(packageName, activityClassName),
+                    userHandle,
+                    null,
+                    null,
+                )
+                return
+            }
+        }
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+            data = Uri.parse("package:$packageName")
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         startActivity(intent)
     } catch (e: Exception) {
         showToast("Cannot open app info")
     }
 }
 
-fun Context.uninstallApp(packageName: String) {
+fun Context.uninstallApp(
+    packageName: String,
+    userHandle: UserHandle = Process.myUserHandle(),
+) {
     try {
-        val intent = Intent(Intent.ACTION_DELETE)
-        intent.data = Uri.parse("package:$packageName")
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val intent = Intent(Intent.ACTION_DELETE).apply {
+            data = Uri.parse("package:$packageName")
+            putExtra(Intent.EXTRA_USER, userHandle)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
         startActivity(intent)
     } catch (e: Exception) {
         showToast("Cannot uninstall app")
@@ -78,7 +105,7 @@ fun Context.showToast(message: String) {
 
 fun Context.openDefaultLauncherSettings() {
     try {
-        val intent = Intent(android.provider.Settings.ACTION_HOME_SETTINGS)
+        val intent = Intent(Settings.ACTION_HOME_SETTINGS)
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
     } catch (e: Exception) {

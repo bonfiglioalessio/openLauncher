@@ -52,6 +52,7 @@ class Migration5To6Test {
 
         val db = helper.writableDatabase
         try {
+            db.setForeignKeyConstraintsEnabled(true)
             db.execSQL("INSERT INTO panels (id, name, position, enabled) VALUES (0, 'Perso', 0, 1)")
             db.execSQL("INSERT INTO panels (id, name, position, enabled) VALUES (1, 'Pro', 1, 1)")
             db.execSQL("INSERT INTO folders (id, name, iconEmoji) VALUES (1, 'Tools', '🔧')")

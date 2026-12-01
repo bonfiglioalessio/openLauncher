@@ -36,19 +36,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.ykatchou.ylauncher.R
 import com.ykatchou.ylauncher.data.model.AppInfo
 import com.ykatchou.ylauncher.ui.components.AppRow
 import com.ykatchou.ylauncher.ui.theme.HomeTextColor
 import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
+import com.ykatchou.ylauncher.util.SwipeDirection
+import com.ykatchou.ylauncher.util.SwipeThresholdTracker
 
 @Composable
 fun SearchOverlay(
@@ -64,6 +72,33 @@ fun SearchOverlay(
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val listState = rememberLazyListState()
+    val density = LocalDensity.current
+    val dismissThresholdPx = with(density) { 48.dp.toPx() }
+    val listSwipeTracker = remember(dismissThresholdPx) { SwipeThresholdTracker(dismissThresholdPx) }
+    val listNestedScroll = remember(listSwipeTracker) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                val atTop = listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0
+                if (atTop && source == NestedScrollSource.UserInput && available.y > 0f) {
+                    if (listSwipeTracker.onDelta(available.y) == SwipeDirection.DOWN) {
+                        keyboardController?.hide()
+                        onClose()
+                        return available
+                    }
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                listSwipeTracker.reset()
+                return Velocity.Zero
+            }
+        }
+    }
 
     BackHandler {
         keyboardController?.hide()
@@ -79,13 +114,16 @@ fun SearchOverlay(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.64f))
-            .pointerInput(Unit) {
-                var dy = 0f
+            .pointerInput(dismissThresholdPx) {
+                val tracker = SwipeThresholdTracker(dismissThresholdPx)
                 detectVerticalDragGestures(
-                    onDragStart = { dy = 0f },
-                    onVerticalDrag = { _, dragAmount -> dy += dragAmount },
-                    onDragEnd = {
-                        if (dy > 120f && listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0) {
+                    onDragStart = { tracker.reset() },
+                    onDragEnd = { tracker.reset() },
+                    onDragCancel = { tracker.reset() },
+                    onVerticalDrag = { _, dragAmount ->
+                        val atTop = listState.firstVisibleItemIndex == 0 &&
+                            listState.firstVisibleItemScrollOffset == 0
+                        if (atTop && tracker.onDelta(dragAmount) == SwipeDirection.DOWN) {
                             keyboardController?.hide()
                             onClose()
                         }
@@ -173,7 +211,9 @@ fun SearchOverlay(
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(bottom = 24.dp),
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(listNestedScroll),
             ) {
                 if (query.isBlank()) {
                     items(

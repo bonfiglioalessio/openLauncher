@@ -106,9 +106,11 @@ fun NiagaraWaveRail(
         label = "waveProgress",
     )
 
+    val hitWidth = if (isVisible || isScrubbing) 48.dp else 28.dp
+
     Box(
         modifier = modifier
-            .width(48.dp)
+            .width(hitWidth)
             .onSizeChanged { railHeightPx = it.height }
             .pointerInput(entries) {
                 if (entries.isEmpty()) return@pointerInput

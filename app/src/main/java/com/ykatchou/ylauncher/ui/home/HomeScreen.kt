@@ -45,11 +45,13 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -70,6 +72,8 @@ import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
 import com.ykatchou.ylauncher.util.AppIconCache
 import com.ykatchou.ylauncher.util.AppLauncher
+import com.ykatchou.ylauncher.util.SwipeDirection
+import com.ykatchou.ylauncher.util.SwipeThresholdTracker
 import com.ykatchou.ylauncher.util.expandNotificationDrawer
 import com.ykatchou.ylauncher.util.openAppInfo
 import com.ykatchou.ylauncher.util.showToast
@@ -197,7 +201,9 @@ fun HomeScreen(
     )
 
     val currentUiMode by rememberUpdatedState(uiMode)
-    val homeNestedScroll = remember {
+    val swipeThresholdPx = with(density) { 40.dp.toPx() }
+    val nestedSwipeTracker = remember(swipeThresholdPx) { SwipeThresholdTracker(swipeThresholdPx) }
+    val homeNestedScroll = remember(nestedSwipeTracker) {
         object : NestedScrollConnection {
             override fun onPostScroll(
                 consumed: Offset,
@@ -205,15 +211,24 @@ fun HomeScreen(
                 source: NestedScrollSource,
             ): Offset {
                 if (currentUiMode is HomeUiMode.Home && source == NestedScrollSource.UserInput) {
-                    if (available.y < -36f) {
-                        viewModel.openSearch()
-                        return available
-                    } else if (available.y > 36f) {
-                        context.expandNotificationDrawer()
-                        return available
+                    when (nestedSwipeTracker.onDelta(available.y)) {
+                        SwipeDirection.UP -> {
+                            viewModel.openSearch()
+                            return available
+                        }
+                        SwipeDirection.DOWN -> {
+                            context.expandNotificationDrawer()
+                            return available
+                        }
+                        null -> Unit
                     }
                 }
                 return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                nestedSwipeTracker.reset()
+                return Velocity.Zero
             }
         }
     }
@@ -224,26 +239,28 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = homeAlpha }
-                .pointerInput(Unit) {
-                    var totalDy = 0f
-                    var triggered = false
+                .pointerInput(showHomeContent) {
+                    if (!showHomeContent) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                }
+                .pointerInput(swipeThresholdPx) {
+                    val tracker = SwipeThresholdTracker(swipeThresholdPx)
                     detectVerticalDragGestures(
-                        onDragStart = {
-                            totalDy = 0f
-                            triggered = false
-                        },
+                        onDragStart = { tracker.reset() },
+                        onDragEnd = { tracker.reset() },
+                        onDragCancel = { tracker.reset() },
                         onVerticalDrag = { _, dragAmount ->
-                            if (triggered || currentUiMode !is HomeUiMode.Home) return@detectVerticalDragGestures
-                            totalDy += dragAmount
-                            when {
-                                totalDy < -85f -> {
-                                    triggered = true
-                                    viewModel.openSearch()
-                                }
-                                totalDy > 85f -> {
-                                    triggered = true
-                                    context.expandNotificationDrawer()
-                                }
+                            if (currentUiMode !is HomeUiMode.Home) return@detectVerticalDragGestures
+                            when (tracker.onDelta(dragAmount)) {
+                                SwipeDirection.UP -> viewModel.openSearch()
+                                SwipeDirection.DOWN -> context.expandNotificationDrawer()
+                                null -> Unit
                             }
                         },
                     )
@@ -259,7 +276,10 @@ fun HomeScreen(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 28.dp),
+                    .padding(
+                        start = if (homePrefs.leftHandMode) 36.dp else 28.dp,
+                        end = if (homePrefs.leftHandMode) 28.dp else 36.dp,
+                    ),
             ) {
                 Spacer(modifier = Modifier.fillMaxHeight(topSpacerFraction))
 
@@ -412,8 +432,19 @@ fun HomeScreen(
                 app = activeModalApp,
                 isFavorite = activeModalApp.appKey in favoriteKeys,
                 onToggleFavorite = { viewModel.toggleFavorite(activeModalApp) },
-                onAppInfo = { context.openAppInfo(activeModalApp.packageName) },
-                onUninstall = { context.uninstallApp(activeModalApp.packageName) },
+                onAppInfo = {
+                    context.openAppInfo(
+                        packageName = activeModalApp.packageName,
+                        activityClassName = activeModalApp.activityClassName,
+                        userHandle = activeModalApp.userHandle,
+                    )
+                },
+                onUninstall = {
+                    context.uninstallApp(
+                        packageName = activeModalApp.packageName,
+                        userHandle = activeModalApp.userHandle,
+                    )
+                },
                 onDismiss = { modalApp = null },
             )
         }

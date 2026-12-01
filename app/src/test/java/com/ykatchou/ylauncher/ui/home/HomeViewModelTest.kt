@@ -187,6 +187,12 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `searchSuggestions returns empty list when search_history is empty`() = runTest {
+        historyFlow.value = emptyList()
+        assertEquals(emptyList<SearchSuggestion>(), viewModel.searchSuggestions.value)
+    }
+
+    @Test
     fun `searchSuggestions shows last result first, then up to 5 frequents without duplicates or uninstalled apps`() = runTest {
         historyFlow.value = listOf(
             SearchHistoryEntry("com.spotify|0", "com.spotify", null, "0", searchCount = 20, lastSearchedAt = 5000L),

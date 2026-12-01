@@ -20,6 +20,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -37,6 +38,7 @@ class AppRepository @Inject constructor(
 
     private val callbackThread = HandlerThread("AppRepositoryCallbacks").also { it.start() }
     private val callbackHandler = Handler(callbackThread.looper)
+    private val listLock = Any()
 
     private val _appList = MutableStateFlow<List<AppInfo>>(emptyList())
     val appList: StateFlow<List<AppInfo>> = _appList.asStateFlow()
@@ -56,10 +58,37 @@ class AppRepository @Inject constructor(
     }
 
     private fun removePackageData(packageName: String, serial: Long) {
+        if (serial < 0L) return
         repositoryScope.launch {
             val serialStr = serial.toString()
             favoriteDao.deleteByPackageAndUser(packageName, serialStr)
             searchHistoryDao.deleteByPackageAndUser(packageName, serialStr)
+        }
+    }
+
+    private fun removePackageFromMemory(packageName: String, serial: Long) {
+        synchronized(listLock) {
+            _appList.update { current ->
+                current.filter { it.packageName != packageName || it.userSerialNumber != serial }
+            }
+        }
+    }
+
+    private fun upsertPackage(packageName: String, profile: UserHandle, removeIfEmpty: Boolean) {
+        val serial = serialForUser(profile)
+        if (serial < 0L) return
+        val newEntries = launcherApps.getActivityList(packageName, profile)
+            .map { toAppInfo(it, profile, serial) }
+            .distinctBy { it.appKey }
+
+        if (newEntries.isEmpty() && !removeIfEmpty) return
+        synchronized(listLock) {
+            _appList.update { current ->
+                val without = current.filter {
+                    it.packageName != packageName || it.userSerialNumber != serial
+                }
+                if (newEntries.isEmpty()) without else (without + newEntries).sorted()
+            }
         }
     }
 
@@ -68,41 +97,31 @@ class AppRepository @Inject constructor(
             packageName ?: return
             val profile = user ?: Process.myUserHandle()
             val serial = serialForUser(profile)
-            AppIconCache.evict(packageName, serial)
-            _appList.value = _appList.value.filter {
-                it.packageName != packageName || it.userSerialNumber != serial
-            }
+            AppIconCache.evict(packageName, if (serial >= 0L) serial else null)
+            removePackageFromMemory(packageName, serial)
             removePackageData(packageName, serial)
         }
 
         override fun onPackageAdded(packageName: String?, user: UserHandle?) {
             packageName ?: return
             val profile = user ?: Process.myUserHandle()
-            val serial = serialForUser(profile)
-            val newEntries = launcherApps.getActivityList(packageName, profile)
-                .map { toAppInfo(it, profile, serial) }
-                .distinctBy { it.appKey }
-            if (newEntries.isNotEmpty()) {
-                val without = _appList.value.filter {
-                    it.packageName != packageName || it.userSerialNumber != serial
-                }
-                _appList.value = (without + newEntries).sorted()
-            }
+            upsertPackage(packageName, profile, removeIfEmpty = false)
         }
 
         override fun onPackageChanged(packageName: String?, user: UserHandle?) {
             packageName ?: return
             val profile = user ?: Process.myUserHandle()
-            AppIconCache.evict(packageName, serialForUser(profile))
-            onPackageAdded(packageName, profile)
+            val serial = serialForUser(profile)
+            AppIconCache.evict(packageName, if (serial >= 0L) serial else null)
+            upsertPackage(packageName, profile, removeIfEmpty = true)
         }
 
         override fun onPackagesAvailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) {
             val profile = user ?: Process.myUserHandle()
             val serial = serialForUser(profile)
             packageNames?.forEach {
-                AppIconCache.evict(it, serial)
-                onPackageAdded(it, profile)
+                AppIconCache.evict(it, if (serial >= 0L) serial else null)
+                upsertPackage(it, profile, removeIfEmpty = true)
             }
         }
 
@@ -110,10 +129,8 @@ class AppRepository @Inject constructor(
             val profile = user ?: Process.myUserHandle()
             val serial = serialForUser(profile)
             packageNames?.forEach { pkg ->
-                AppIconCache.evict(pkg, serial)
-                _appList.value = _appList.value.filter {
-                    it.packageName != pkg || it.userSerialNumber != serial
-                }
+                AppIconCache.evict(pkg, if (serial >= 0L) serial else null)
+                removePackageFromMemory(pkg, serial)
             }
         }
     }
@@ -130,14 +147,16 @@ class AppRepository @Inject constructor(
         val apps = mutableListOf<AppInfo>()
         for (profile in userManager.userProfiles) {
             val serial = serialForUser(profile)
+            if (serial < 0L) continue
             val activities = launcherApps.getActivityList(null, profile)
             for (activity in activities) {
                 apps.add(toAppInfo(activity, profile, serial))
             }
         }
-        _appList.value = apps
-            .distinctBy { it.appKey }
-            .sorted()
+        val sorted = apps.distinctBy { it.appKey }.sorted()
+        synchronized(listLock) {
+            _appList.value = sorted
+        }
     }
 
     suspend fun getAppList(): List<AppInfo> = withContext(Dispatchers.IO) {
@@ -149,5 +168,5 @@ class AppRepository @Inject constructor(
         userManager.getUserForSerialNumber(serial) ?: Process.myUserHandle()
 
     fun serialForUser(userHandle: UserHandle): Long =
-        userManager.getSerialNumberForUser(userHandle).let { if (it < 0L) 0L else it }
+        userManager.getSerialNumberForUser(userHandle)
 }

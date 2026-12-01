@@ -19,7 +19,7 @@ interface SearchHistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(entry: SearchHistoryEntry)
 
-    @Query("DELETE FROM search_history WHERE packageName = :packageName AND (userHandleString = :userHandleString OR userHandleString = '')")
+    @Query("DELETE FROM search_history WHERE packageName = :packageName AND (userHandleString = :userHandleString OR (:userHandleString = '0' AND userHandleString = ''))")
     suspend fun deleteByPackageAndUser(packageName: String, userHandleString: String)
 
     @Transaction
