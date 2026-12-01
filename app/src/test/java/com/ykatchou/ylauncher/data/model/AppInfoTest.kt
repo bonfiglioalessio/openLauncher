@@ -3,7 +3,6 @@ package com.ykatchou.ylauncher.data.model
 import android.os.Process
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -18,14 +17,18 @@ class AppInfoTest {
         label: String = "TestApp",
         pkg: String = "com.test.app",
         activity: String? = "com.test.app.MainActivity",
+        serial: Long = 0L,
+        firstInstallTime: Long = 0L,
+        isSystemApp: Boolean = false,
     ) = AppInfo(
         appLabel = label,
         packageName = pkg,
         activityClassName = activity,
         userHandle = userHandle,
+        userSerialNumber = serial,
+        firstInstallTime = firstInstallTime,
+        isSystemApp = isSystemApp,
     )
-
-    // --- compareTo / sorting ---
 
     @Test
     fun `compareTo is case-insensitive`() {
@@ -58,62 +61,28 @@ class AppInfoTest {
     }
 
     @Test
-    fun `compareTo returns zero for identical labels`() {
-        val a = appInfo(label = "Same")
-        val b = appInfo(label = "Same", pkg = "com.other")
-        assertEquals(0, a.compareTo(b))
-    }
-
-    // --- data class equality ---
-
-    @Test
-    fun `equal instances have same hashCode`() {
-        val a = appInfo()
-        val b = appInfo()
-        assertEquals(a, b)
-        assertEquals(a.hashCode(), b.hashCode())
+    fun `appKey combines packageName and userSerialNumber`() {
+        val personal = appInfo(pkg = "com.chat.app", serial = 0L)
+        val work = appInfo(pkg = "com.chat.app", serial = 10L)
+        assertEquals("com.chat.app|0", personal.appKey)
+        assertEquals("com.chat.app|10", work.appKey)
+        assertNotEquals(personal.appKey, work.appKey)
     }
 
     @Test
-    fun `different packageName means not equal`() {
-        val a = appInfo(pkg = "com.a")
-        val b = appInfo(pkg = "com.b")
-        assertNotEquals(a, b)
+    fun `computeSectionChar normalizes accented letters and groups non-letters under hash`() {
+        assertEquals('E', computeSectionChar("Èlive"))
+        assertEquals('A', computeSectionChar("Àncora"))
+        assertEquals('C', computeSectionChar("café"))
+        assertEquals('#', computeSectionChar("1Password"))
+        assertEquals('#', computeSectionChar(""))
+        assertEquals('#', computeSectionChar("   "))
     }
 
     @Test
-    fun `different label means not equal`() {
-        val a = appInfo(label = "App1")
-        val b = appInfo(label = "App2")
-        assertNotEquals(a, b)
-    }
-
-    // --- defaults ---
-
-    @Test
-    fun `icon defaults to null`() {
-        val app = appInfo()
-        assertNull(app.icon)
-    }
-
-    // --- toString ---
-
-    @Test
-    fun `toString contains appLabel and packageName`() {
-        val app = appInfo(label = "MyApp", pkg = "com.my.app")
-        val str = app.toString()
-        assertTrue("toString should contain appLabel", str.contains("MyApp"))
-        assertTrue("toString should contain packageName", str.contains("com.my.app"))
-    }
-
-    // --- copy ---
-
-    @Test
-    fun `copy preserves unchanged fields`() {
-        val original = appInfo(label = "Original", pkg = "com.original")
-        val copied = original.copy(appLabel = "Copied")
-        assertEquals("Copied", copied.appLabel)
-        assertEquals("com.original", copied.packageName)
-        assertEquals(original.userHandle, copied.userHandle)
+    fun `normalizeAppLabel strips diacritics and punctuation`() {
+        assertEquals("cafeapp", normalizeAppLabel("Café-App"))
+        assertEquals("elive", normalizeAppLabel("Èlive"))
+        assertEquals("ancora1", normalizeAppLabel("Àncora_1"))
     }
 }

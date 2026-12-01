@@ -1,16 +1,16 @@
 package com.ykatchou.ylauncher.data.repository
 
 import android.content.Context
-import android.content.Intent
+import android.content.pm.ApplicationInfo
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
-import android.content.pm.PackageManager
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import com.ykatchou.ylauncher.data.db.FavoriteDao
-import com.ykatchou.ylauncher.data.db.FolderDao
+import com.ykatchou.ylauncher.data.db.SearchHistoryDao
 import com.ykatchou.ylauncher.data.model.AppInfo
 import com.ykatchou.ylauncher.util.AppIconCache
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -22,7 +22,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.text.Normalizer
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,72 +29,91 @@ import javax.inject.Singleton
 class AppRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val favoriteDao: FavoriteDao,
-    private val folderDao: FolderDao,
+    private val searchHistoryDao: SearchHistoryDao,
 ) {
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     private val userManager = context.getSystemService(Context.USER_SERVICE) as UserManager
-    private val packageManager = context.packageManager
     private val repositoryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val callbackThread = HandlerThread("AppRepositoryCallbacks").also { it.start() }
     private val callbackHandler = Handler(callbackThread.looper)
 
-    private fun removeFromFavorites(packageName: String) {
-        repositoryScope.launch {
-            favoriteDao.deleteByPackage(packageName)
-            folderDao.deleteByPackage(packageName)
-        }
-    }
-
     private val _appList = MutableStateFlow<List<AppInfo>>(emptyList())
     val appList: StateFlow<List<AppInfo>> = _appList.asStateFlow()
+
+    private fun toAppInfo(activity: LauncherActivityInfo, profile: UserHandle, serial: Long): AppInfo {
+        val label = activity.label.toString()
+        val isSystem = (activity.applicationInfo.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+        return AppInfo(
+            appLabel = label,
+            packageName = activity.applicationInfo.packageName,
+            activityClassName = activity.componentName.className,
+            userHandle = profile,
+            userSerialNumber = serial,
+            firstInstallTime = activity.firstInstallTime,
+            isSystemApp = isSystem,
+        )
+    }
+
+    private fun removePackageData(packageName: String, serial: Long) {
+        repositoryScope.launch {
+            val serialStr = serial.toString()
+            favoriteDao.deleteByPackageAndUser(packageName, serialStr)
+            searchHistoryDao.deleteByPackageAndUser(packageName, serialStr)
+        }
+    }
 
     private val callback = object : LauncherApps.Callback() {
         override fun onPackageRemoved(packageName: String?, user: UserHandle?) {
             packageName ?: return
-            AppIconCache.evict(packageName)
+            val profile = user ?: Process.myUserHandle()
+            val serial = serialForUser(profile)
+            AppIconCache.evict(packageName, serial)
             _appList.value = _appList.value.filter {
-                it.packageName != packageName || it.userHandle != user
+                it.packageName != packageName || it.userSerialNumber != serial
             }
-            removeFromFavorites(packageName)
+            removePackageData(packageName, serial)
         }
 
         override fun onPackageAdded(packageName: String?, user: UserHandle?) {
             packageName ?: return
-            val profile = user ?: return
+            val profile = user ?: Process.myUserHandle()
+            val serial = serialForUser(profile)
             val newEntries = launcherApps.getActivityList(packageName, profile)
-                .map { activity ->
-                    val label = activity.label.toString()
-                    AppInfo(
-                        appLabel = label,
-                        packageName = activity.applicationInfo.packageName,
-                        activityClassName = activity.componentName.className,
-                        userHandle = profile,
-                        icon = activity.getIcon(0),
-                        normalizedLabel = normalizeText(label),
-                    )
-                }
+                .map { toAppInfo(it, profile, serial) }
+                .distinctBy { it.appKey }
             if (newEntries.isNotEmpty()) {
-                val without = _appList.value.filter { it.packageName != packageName || it.userHandle != profile }
+                val without = _appList.value.filter {
+                    it.packageName != packageName || it.userSerialNumber != serial
+                }
                 _appList.value = (without + newEntries).sorted()
             }
         }
 
         override fun onPackageChanged(packageName: String?, user: UserHandle?) {
             packageName ?: return
-            AppIconCache.evict(packageName)
-            // Re-query just this package — icon or label may have changed
-            onPackageAdded(packageName, user)
+            val profile = user ?: Process.myUserHandle()
+            AppIconCache.evict(packageName, serialForUser(profile))
+            onPackageAdded(packageName, profile)
         }
 
         override fun onPackagesAvailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) {
-            packageNames?.forEach { AppIconCache.evict(it); onPackageAdded(it, user) }
+            val profile = user ?: Process.myUserHandle()
+            val serial = serialForUser(profile)
+            packageNames?.forEach {
+                AppIconCache.evict(it, serial)
+                onPackageAdded(it, profile)
+            }
         }
 
         override fun onPackagesUnavailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) {
+            val profile = user ?: Process.myUserHandle()
+            val serial = serialForUser(profile)
             packageNames?.forEach { pkg ->
-                AppIconCache.evict(pkg)
-                _appList.value = _appList.value.filter { it.packageName != pkg || it.userHandle != user }
+                AppIconCache.evict(pkg, serial)
+                _appList.value = _appList.value.filter {
+                    it.packageName != pkg || it.userSerialNumber != serial
+                }
             }
         }
     }
@@ -111,26 +129,15 @@ class AppRepository @Inject constructor(
     fun refreshApps() {
         val apps = mutableListOf<AppInfo>()
         for (profile in userManager.userProfiles) {
+            val serial = serialForUser(profile)
             val activities = launcherApps.getActivityList(null, profile)
             for (activity in activities) {
-                val label = activity.label.toString()
-                apps.add(
-                    AppInfo(
-                        appLabel = label,
-                        packageName = activity.applicationInfo.packageName,
-                        activityClassName = activity.componentName.className,
-                        userHandle = profile,
-                        icon = activity.getIcon(0),
-                        normalizedLabel = normalizeText(label),
-                    )
-                )
+                apps.add(toAppInfo(activity, profile, serial))
             }
         }
-        // Deduplicate: keep first activity per package per user profile
-        val deduped = apps
-            .distinctBy { "${it.packageName}|${it.userHandle}" }
-        val sorted = deduped.sorted()
-        _appList.value = sorted
+        _appList.value = apps
+            .distinctBy { it.appKey }
+            .sorted()
     }
 
     suspend fun getAppList(): List<AppInfo> = withContext(Dispatchers.IO) {
@@ -138,29 +145,9 @@ class AppRepository @Inject constructor(
         _appList.value
     }
 
-    fun filterApps(query: String): List<AppInfo> {
-        if (query.isBlank()) return _appList.value
-        val trimmed = query.trim()
-        val normalized = normalizeText(trimmed)
-        return _appList.value.filter { app ->
-            app.appLabel.contains(trimmed, ignoreCase = true) ||
-                app.normalizedLabel.contains(normalized, ignoreCase = true)
-        }
-    }
+    fun userHandleForSerial(serial: Long): UserHandle =
+        userManager.getUserForSerialNumber(serial) ?: Process.myUserHandle()
 
-    fun findAppByPackage(packageName: String, userHandle: UserHandle = Process.myUserHandle()): AppInfo? {
-        return _appList.value.find { it.packageName == packageName && it.userHandle == userHandle }
-    }
-
-    fun resolveDefaultApp(intent: Intent): AppInfo? {
-        val resolveInfo = packageManager.resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
-        val packageName = resolveInfo?.activityInfo?.packageName ?: return null
-        return findAppByPackage(packageName)
-    }
-
-    private fun normalizeText(text: String): String {
-        return Normalizer.normalize(text, Normalizer.Form.NFD)
-            .replace(Regex("\\p{InCombiningDiacriticalMarks}+"), "")
-            .replace(Regex("[-_+,. ]"), "")
-    }
+    fun serialForUser(userHandle: UserHandle): Long =
+        userManager.getSerialNumberForUser(userHandle).let { if (it < 0L) 0L else it }
 }

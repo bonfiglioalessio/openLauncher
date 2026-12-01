@@ -1,32 +1,18 @@
 package com.ykatchou.ylauncher.data.model
 
+import androidx.compose.runtime.Immutable
 import androidx.room.Entity
-import androidx.room.ForeignKey
-import androidx.room.Index
 import androidx.room.PrimaryKey
 
-@Entity(
-    tableName = "favorite_apps",
-    foreignKeys = [
-        ForeignKey(
-            entity = Panel::class,
-            parentColumns = ["id"],
-            childColumns = ["panelId"],
-            onDelete = ForeignKey.CASCADE,
-        )
-    ],
-    indices = [Index("panelId")],
-)
+@Immutable
+@Entity(tableName = "favorite_apps")
 data class FavoriteApp(
     @PrimaryKey
     val position: Int,
     val packageName: String,
     val activityClassName: String? = null,
     val displayName: String,
-    val userHandleString: String = "",
-    val folderId: Long? = null,
-    val iconEmoji: String? = null,
-    val panelId: Long = 0,
+    val userHandleString: String = "0",
 ) {
-    val isFolder: Boolean get() = folderId != null
+    val appKey: String get() = "$packageName|$userHandleString"
 }

@@ -106,9 +106,6 @@ dependencies {
     // DataStore
     implementation(libs.datastore.preferences)
 
-    // Billing
-    implementation(libs.billing.ktx)
-
     // Hilt
     implementation(libs.hilt.android)
     ksp(libs.hilt.compiler)

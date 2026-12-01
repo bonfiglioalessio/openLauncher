@@ -1,4 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">yLauncher</string>
+    <string name="app_name">OpenLauncher</string>
+    <string name="search_placeholder">Cerca app</string>
+    <string name="last_search_result">Ultimo risultato</string>
+    <string name="frequent_searches">Ricerche frequenti</string>
+    <string name="recent_installs">Installate recenti</string>
+    <string name="settings">Impostazioni</string>
+    <string name="add_to_favorites">Aggiungi ai preferiti</string>
+    <string name="remove_from_favorites">Rimuovi dai preferiti</string>
+    <string name="app_info">Info app</string>
+    <string name="uninstall">Disinstalla</string>
 </resources>

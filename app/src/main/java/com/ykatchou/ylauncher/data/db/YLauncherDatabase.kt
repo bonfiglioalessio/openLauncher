@@ -3,17 +3,14 @@ package com.ykatchou.ylauncher.data.db
 import androidx.room.Database
 import androidx.room.RoomDatabase
 import com.ykatchou.ylauncher.data.model.FavoriteApp
-import com.ykatchou.ylauncher.data.model.Folder
-import com.ykatchou.ylauncher.data.model.FolderApp
-import com.ykatchou.ylauncher.data.model.Panel
+import com.ykatchou.ylauncher.data.model.SearchHistoryEntry
 
 @Database(
-    entities = [FavoriteApp::class, Folder::class, FolderApp::class, Panel::class],
-    version = 5,
+    entities = [FavoriteApp::class, SearchHistoryEntry::class],
+    version = 6,
     exportSchema = false,
 )
 abstract class YLauncherDatabase : RoomDatabase() {
     abstract fun favoriteDao(): FavoriteDao
-    abstract fun folderDao(): FolderDao
-    abstract fun panelDao(): PanelDao
+    abstract fun searchHistoryDao(): SearchHistoryDao
 }
