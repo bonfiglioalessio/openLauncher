@@ -113,7 +113,7 @@ fun SearchOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.64f))
+            .background(Color.Black.copy(alpha = 0.28f))
             .pointerInput(dismissThresholdPx) {
                 val tracker = SwipeThresholdTracker(dismissThresholdPx)
                 detectVerticalDragGestures(
@@ -143,7 +143,7 @@ fun SearchOverlay(
 
             Surface(
                 shape = RoundedCornerShape(28.dp),
-                color = Color(0xCC242426),
+                color = Color(0x991C1C1E),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(

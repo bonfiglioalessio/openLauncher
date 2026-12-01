@@ -2,6 +2,7 @@ package com.ykatchou.ylauncher.ui.home
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -106,24 +107,18 @@ fun AlphabetOverlay(
     onOpenSettings: () -> Unit,
     onReturnHome: () -> Unit,
     modifier: Modifier = Modifier,
+    isActive: Boolean = true,
 ) {
     val density = LocalDensity.current
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
     val isScrubbing = mode is HomeUiMode.AlphabetScrubbing
     val activeEntry = (mode as? HomeUiMode.AlphabetScrubbing)?.entry
-    val showOverlay = mode is HomeUiMode.AlphabetBrowse ||
-        (mode is HomeUiMode.AlphabetScrubbing && mode.entry != RailEntry.Favorites)
 
-    BackHandler(onBack = onReturnHome)
+    BackHandler(enabled = isActive, onBack = onReturnHome)
 
-    val overlayAlphaState = animateFloatAsState(
-        targetValue = if (showOverlay) 1f else 0f,
-        animationSpec = tween(durationMillis = 140),
-        label = "alphabetOverlayAlpha",
-    )
     val otherSectionsAlphaState = animateFloatAsState(
         targetValue = if (isScrubbing) 0f else 1f,
-        animationSpec = if (isScrubbing) snap() else tween(durationMillis = 180),
+        animationSpec = if (isScrubbing) snap() else tween(durationMillis = 240, easing = FastOutSlowInEasing),
         label = "otherSectionsAlpha",
     )
 
@@ -229,10 +224,9 @@ fun AlphabetOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .graphicsLayer { alpha = overlayAlphaState.value }
             .background(Color.Black.copy(alpha = 0.16f))
-            .pointerInput(leftHandMode, isScrubbing) {
-                if (isScrubbing) return@pointerInput
+            .pointerInput(leftHandMode, isScrubbing, isActive) {
+                if (isScrubbing || !isActive) return@pointerInput
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
                     var totalDx = 0f

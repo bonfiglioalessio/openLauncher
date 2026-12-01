@@ -7,11 +7,14 @@ import android.content.pm.LauncherApps
 import android.provider.AlarmClock
 import android.provider.CalendarContract
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
@@ -208,8 +211,19 @@ fun HomeScreen(
         (uiMode is HomeUiMode.AlphabetScrubbing && (uiMode as HomeUiMode.AlphabetScrubbing).entry == RailEntry.Favorites)
     val homeAlphaState = animateFloatAsState(
         targetValue = if (showHomeContent) 1f else 0f,
-        animationSpec = tween(durationMillis = 110),
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "homeAlpha",
+    )
+    val homeScaleState = animateFloatAsState(
+        targetValue = if (showHomeContent) 1f else 0.94f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "homeScale",
+    )
+    val homeOffsetYPx = with(density) { (-16).dp.toPx() }
+    val homeOffsetYState = animateFloatAsState(
+        targetValue = if (uiMode is HomeUiMode.Search) homeOffsetYPx else 0f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "homeOffsetY",
     )
 
     val currentUiMode by rememberUpdatedState(uiMode)
@@ -255,7 +269,13 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { alpha = homeAlphaState.value }
+                .graphicsLayer {
+                    alpha = homeAlphaState.value
+                    val s = homeScaleState.value
+                    scaleX = s
+                    scaleY = s
+                    translationY = homeOffsetYState.value
+                }
                 .pointerInput(showHomeContent) {
                     if (!showHomeContent) {
                         awaitPointerEventScope {
@@ -387,9 +407,23 @@ fun HomeScreen(
         }
 
         // 2. Alphabet Scrubbing & Scrollable A-Z List Overlay
-        if (uiMode is HomeUiMode.AlphabetScrubbing || uiMode is HomeUiMode.AlphabetBrowse) {
+        val isAlphabetActive = uiMode is HomeUiMode.AlphabetScrubbing || uiMode is HomeUiMode.AlphabetBrowse
+        val isAlphabetVisible = uiMode is HomeUiMode.AlphabetBrowse ||
+            (uiMode is HomeUiMode.AlphabetScrubbing && (uiMode as HomeUiMode.AlphabetScrubbing).entry != RailEntry.Favorites)
+        var lastAlphabetMode by remember { mutableStateOf<HomeUiMode>(HomeUiMode.AlphabetBrowse()) }
+        if (isAlphabetVisible) {
+            lastAlphabetMode = uiMode
+        }
+        AnimatedVisibility(
+            visible = isAlphabetVisible,
+            enter = fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+                scaleIn(tween(210, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                scaleOut(tween(200, easing = FastOutSlowInEasing), targetScale = 0.96f),
+        ) {
             AlphabetOverlay(
-                mode = uiMode,
+                mode = if (isAlphabetVisible) uiMode else lastAlphabetMode,
+                isActive = isAlphabetActive,
                 appIndex = appIndex,
                 leftHandMode = homePrefs.leftHandMode,
                 onAppClick = { launchApp(it, false) },
@@ -426,8 +460,10 @@ fun HomeScreen(
         // 4. Recent Installs Overlay
         AnimatedVisibility(
             visible = uiMode is HomeUiMode.RecentInstalls,
-            enter = fadeIn(tween(150)),
-            exit = fadeOut(tween(150)),
+            enter = fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
+                scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.96f),
         ) {
             RecentInstallsOverlay(
                 recentApps = appIndex.recentInstalls,
@@ -440,8 +476,12 @@ fun HomeScreen(
         // 5. Search Overlay
         AnimatedVisibility(
             visible = uiMode is HomeUiMode.Search,
-            enter = fadeIn(tween(160)) + slideInVertically(tween(180)) { it / 10 },
-            exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 10 },
+            enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 12 } +
+                scaleIn(tween(240, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { it / 14 } +
+                scaleOut(tween(200, easing = FastOutSlowInEasing), targetScale = 0.96f),
         ) {
             SearchOverlay(
                 query = searchQuery,
