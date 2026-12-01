@@ -1,63 +1,38 @@
-# ylauncher
+# CLAUDE.md — OpenLauncher
+
+This file provides quick-reference instructions for Claude Code and other agents. **Read [`AGENTS.md`](AGENTS.md) first** — it is the canonical engineering guide covering the full architecture map, performance/UX invariants, Work Profile isolation rules, and Room v6 database rules.
+
+## Critical Build Rules (Do Not Skip)
+
+- **Toolchain**: Gradle `9.7.1`, AGP `9.3.2`, Kotlin `2.4.10`, JDK 25, `compileSdk = 37`, `targetSdk = 36`, `minSdk = 26`, Java/Kotlin language level `21`.
+- **Always pin JDK 25** for every Gradle invocation:
+
+  ```bash
+  JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+  ANDROID_HOME="$HOME/Library/Android/sdk" \
+  ./gradlew --no-daemon <tasks>
+  ```
+
+  Do not use JDK 17 (too old) or JDK 26/27 (breaks 19 MockK unit tests at `ClassReader.java:200` and final-field reflection).
+- **AGP 9**: Do **not** apply `org.jetbrains.kotlin.android` and do **not** add `kotlinOptions {}` (`compileOptions` drives the Kotlin JVM target). Keep `org.jetbrains.kotlin.plugin.compose` applied. Keep `targetSdk` at `36` unless specifically testing Android 17 changes on-device.
+
+## Key Commands
+
+- Unit tests (51 tests across 13 suites): `:app:testDebugUnitTest`
+- R8 release APK (~1.7 MB, auto-uses `key.properties` or local debug keystore): `:app:assembleRelease`
+- Debug APK: `:app:assembleDebug`
+- Signed Play Store bundle: `:app:bundleRelease` (`app/build/outputs/bundle/release/app-release.aab`; mapping & baseline profile are embedded)
 
 ## Releases
 
-**Every release gets a git tag.** Steps, in order:
+Every Play/public release gets a lightweight `v`-prefixed git tag (`v<versionName>`):
 
 1. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts`.
-2. Run the tests, then build the signed bundle:
-   `./gradlew :app:testDebugUnitTest :app:bundleRelease`
-   Output: `app/build/outputs/bundle/release/app-release.aab`. Signing reads `key.properties`
-   (untracked — kept locally, not in the repo).
+2. Run `:app:testDebugUnitTest :app:bundleRelease` with JDK 25 before `clean` wipes `app/build/`.
 3. Commit as `Bump version to <versionName> (versionCode <code>)`.
-4. Push `main`, then tag that commit and push the tag:
-   `git tag v<versionName> && git push origin v<versionName>`
-   Tags are lightweight and `v`-prefixed, e.g. `v1.8.3`. (`v1.8.0`–`v1.8.2` were never tagged.)
+4. Push `main`, then `git tag v<versionName> && git push origin v<versionName>`.
 
-`app/build/` is wiped by `./gradlew clean` — upload the `.aab` to Play, or copy it somewhere
-durable, before cleaning.
+## Database & Permissions Notes
 
-The mapping file and baseline profile are embedded in the bundle
-(`BUNDLE-METADATA/com.android.tools.build.obfuscation/proguard.map`), so Play deobfuscates
-crash traces on its own — there is nothing to upload by hand.
-
-## Building
-
-Toolchain: Gradle 9.7.1, AGP 9.3.2, Kotlin 2.4.10 (built into AGP), JDK 25, `compileSdk = 37`.
-Java/Kotlin language level is 21.
-
-Pin JDK 25 for every Gradle invocation:
-
-```
-JAVA_HOME=$(/usr/libexec/java_home -v 25) ./gradlew <task>
-```
-
-That resolves to `~/Library/Java/JavaVirtualMachines/temurin-25.jdk` — a user-level install,
-so no `sudo` and no Homebrew cask. `local.properties` (untracked) pins the same path via
-`org.gradle.java.home` for the daemon; that does not cover the launcher JVM, hence both.
-
-**JDK 26 does not work** — the build succeeds but 19 unit tests fail with
-`IllegalArgumentException at ClassReader.java:200`, because mockk's bundled ASM cannot read
-class file v70. JDK 26 also warns that reflective final-field mutation (which mockk relies on)
-will be blocked outright in a future release. Stay on 25 until mockk catches up.
-
-The language level stays at 21 even though JDK 25 can emit v69 — verified working through
-D8/R8, but it buys nothing here (there is almost no Java source) and puts the build ahead of
-what AGP documents as tested.
-
-AGP 9 compiles Kotlin itself: **do not** re-apply `org.jetbrains.kotlin.android`, and there is
-no `kotlinOptions {}` block — `compileOptions` drives the Kotlin JVM target too. The Compose
-compiler plugin (`org.jetbrains.kotlin.plugin.compose`) is still applied separately, and it is
-what pulls KGP up to the catalog's `kotlin` version over AGP's bundled 2.2.10. If that plugin
-ever goes away, Kotlin silently drops back to AGP's bundled version.
-
-`targetSdk` stays at 36 deliberately. Bumping it opts the launcher into Android 17 runtime
-behavior changes and needs on-device testing — it is not part of a toolchain upgrade.
-
-## Database
-
-`favorite_apps.panelId` and `folder_apps.folderId` are real foreign keys. Never insert or
-update through the raw Room methods — `FavoriteDao`/`FolderDao` expose transactional wrappers
-that resolve the parent row first, because a write against a deleted panel or folder crashes
-the launcher with `SQLITE_CONSTRAINT_FOREIGNKEY`. The `panels` table must never be empty; it is
-seeded idempotently in `AppModule` on create, on destructive migration, and on every open.
+- Room DB is at **v6** (`favorite_apps` with no foreign keys + `search_history`, migrated via `MIGRATION_5_6`). Always scope profile queries/deletes by `(packageName, userHandleString)` without cross-profile collisions, and add a Robolectric migration test for any future schema bump.
+- Never grant `NotificationListenerService` access or bypass OS checks via ADB; `MediaNotificationListener` stores zero notifications.

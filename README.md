@@ -1,65 +1,75 @@
-# yLauncher
+# OpenLauncher
 
-A minimalist, gesture-driven Android launcher that blends the best ideas from [OLauncher](https://github.com/tanujnotes/Olauncher), [Niagara Launcher](https://play.google.com/store/apps/details?id=bitpit.launcher), and a touch of HAL 9000.
+Ultra-lightweight, low-RAM, 120fps Niagara-inspired Android launcher built with Kotlin and Jetpack Compose (forked and heavily pruned from [yLauncher](https://github.com/ykatchou/ylauncher)).
 
-Clean typography · Swipe gestures · Instant search · Configurable magic button
+Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy search · Inline media widget
+
+---
 
 ## Features
 
-**Home Screen** — A handful of favorite apps displayed with beautiful typography (Josefin Sans + Work Sans) and icons. A live clock sits at the top; real-time notification summaries appear below each app. Organize favorites across multiple panels (e.g. Personal / Work).
+- **Wallpaper-First Home Screen**: Full-screen transparent layout over the system/live wallpaper with optional hidden status bar and navigation bar, live `BroadcastReceiver`-driven clock (`HH:mm`), lowercase short date, and battery percentage (`mar 1 dic 35%`), plus vertically arranged favorite apps.
+- **Dynamic Wave Alphabet Rail & Zero-Jump A–Z Drawer**:
+  - Invisible at rest on Home; touching the right edge (or left in left-hand mode) spawns the rail centered under the thumb and slides vertically past `☆` (Home) and `°` (Launcher footer).
+  - Pulls horizontally into a GPU-driven arc with a dark circular pop-out bubble (`☆`, active letter, settings gear) and Pixel haptic ticks.
+  - Uses one single persistent `LazyColumn` across scrubbing and browsing (zero layout jump on release), with zero-FBO per-row soft top/bottom edge fades, circular quick-search button (`🔍`), full right-edge Android Back gesture support, and **Installate recenti** / **Impostazioni** footer.
+- **Niagara-Style Media Player Widget**: Transparent media controller shown above favorites when Spotify or any active Android media session is playing or paused (`STATE_PLAYING`, `STATE_BUFFERING`, `STATE_PAUSED`), with rounded album art (`<=160px` downscaled) and previous / play-pause / next controls backed by a zero-storage `NotificationListenerService`.
+- **Ranked Fuzzy & Initials Search**: Swipe up anywhere on Home (or tap `🔍` in the A–Z drawer) for instant diacritic-normalized search with automatic keyboard, **`Ultimo risultato`**, and up to 5 **`Ricerche frequenti`**. Matches rank exact prefix → word prefix → initials (`ft` → *Foody Tracker*, `wa` → *WhatsApp*, `ndk` → *Note di Keep*) → substring → anchored subsequence (`ig` → *Instagram*). Includes 2-step Back (dismiss keyboard first, showing a floating keyboard reopen button) and swipe-down to close.
+- **3-Action App Long-Press Modal**: Consistent everywhere (`Preferiti`, `Info app`, `Disinstalla`), with full Android Work Profile / Private Space (`UserHandle`) isolation.
+- **Gestures**: Swipe down anywhere on Home → native Android notification shade / status bar; swipe up → Search; swipe left (or right in left-hand mode) → A–Z drawer.
+- **Low RAM & Release Optimization**: ~1.7 MB R8-minified release APK, zero `Drawable` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC background pre-warming, and zero full-screen offscreen FBOs (~7.5 MB Graphics RAM on Pixel 11 Pro).
 
-**Swipe Gestures** — Swipe left for Camera, right for Phone, up to open the app drawer, down to pull notifications. Every gesture is fully configurable or can be disabled.
+---
 
-**App Drawer** — Full app list with instant search. Typing filters results live and **auto-launches on a single match** — type `spo` and Spotify opens immediately. Prefix a query with `!` for a DuckDuckGo bang search. An alphabet sidebar lets you jump quickly through the list.
+## Building & Testing
 
-**Folders** — Tap to expand inline on the home screen. Assign an emoji icon, reorder apps, and manage contents from a long-press menu.
-
-**Magic Button** — A glowing HAL 9000–inspired button at the bottom of the screen. Tap, long-press, and double-tap actions are each independently configurable: launch an assistant, toggle the flashlight, lock the screen, open any app, and more.
-
-**Settings** — Tweak everything: number of favorites, gesture targets, magic button actions, hidden apps, font size, dark mode, and left-hand mode.
-
-## Screenshots
-
-_Coming soon._
-
-## Building
+Requires **JDK 25** (e.g. Android Studio's bundled JBR) and the **Android SDK** (`compileSdk = 37`, `targetSdk = 36`, `minSdk = 26`).
 
 ```bash
-# Clone the repository
-git clone https://github.com/ykatchou/ylauncher.git
-cd ylauncher
+git clone git@github.com:bonfiglioalessio/openLauncher.git
+cd openLauncher
 
-# Build a debug APK
-./gradlew assembleDebug
+# Run all 51 unit tests across 13 suites
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+ANDROID_HOME="$HOME/Library/Android/sdk" \
+./gradlew --no-daemon :app:testDebugUnitTest
 
-# Run tests
-./gradlew test
+# Build R8-minified & resource-shrunk release APK (~1.7 MB)
+# Uses key.properties if present, otherwise signs with local debug keystore for in-place updates
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+./gradlew --no-daemon :app:assembleRelease
+
+# Build debug APK
+JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
+./gradlew --no-daemon :app:assembleDebug
 ```
 
-Requires **JDK 17** and the **Android SDK** (compile SDK 36, min SDK 26).
+If you have [`just`](https://github.com/casey/just) installed:
+
+```bash
+just test            # JVM unit tests
+just build-release   # R8 release APK
+just deploy-release  # Build release APK & adb install -r
+```
+
+---
 
 ## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| UI | Jetpack Compose · Material 3 · Dynamic Color |
-| Architecture | MVVM · StateFlow · ViewModel |
-| Persistence | Room (favorites, folders) · DataStore (preferences) |
-| DI | Hilt |
-| Navigation | Navigation Compose |
-| Language | Kotlin 2.1 |
-| Testing | JUnit · MockK · Turbine · Robolectric |
+| UI | Jetpack Compose (`composeBom 2026.08.00`) · Material 3 · GPU `graphicsLayer` animations |
+| Architecture | Single-Activity MVVM · `StateFlow` · `HomeViewModel` state machine |
+| Persistence | Room `2.8.4` (v6: `favorite_apps`, `search_history`) · DataStore Preferences `1.2.1` |
+| DI | Hilt `2.60.1` · KSP `2.3.11` |
+| Navigation | Navigation Compose `2.9.8` (`home`, `settings`) |
+| Toolchain | Kotlin `2.4.10` · AGP `9.3.2` · Gradle `9.7.1` · JDK 25 (JVM target 21) |
+| Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (51 tests / 13 suites) |
 
-## Inspirations
+---
 
-- **[OLauncher](https://github.com/tanujnotes/Olauncher)** — Swipe gestures, text-focused minimalism, auto-launch on single match
-- **[Niagara Launcher](https://play.google.com/store/apps/details?id=bitpit.launcher)** — Typography, icons alongside labels, aesthetic design
-- **HAL 9000** — The glowing red eye as a floating action gateway
+## License & Credits
 
-## License
+Licensed under the [GNU General Public License v3.0](LICENSE).
 
-This project is licensed under the [GNU General Public License v3.0](LICENSE).
-
-Fonts bundled under the [SIL Open Font License](https://openfontlicense.org/):
-[Josefin Sans](https://fonts.google.com/specimen/Josefin+Sans) by Santiago Orozco ·
-[Work Sans](https://fonts.google.com/specimen/Work+Sans) by Wei Huang
+Forked from [yLauncher](https://github.com/ykatchou/ylauncher) by Yoann Katchourine and inspired by [Niagara Launcher](https://play.google.com/store/apps/details?id=bitpit.launcher).

@@ -1,7 +1,7 @@
-# yLauncher — development commands
-# Requires: JDK 17, Android SDK, adb
+# OpenLauncher — development commands
+# Requires: JDK 25 (e.g. Android Studio JBR), Android SDK, adb
 
-export JAVA_HOME := env("JAVA_HOME", "/opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home")
+export JAVA_HOME := env("JAVA_HOME", "/Applications/Android Studio.app/Contents/jbr/Contents/Home")
 export ANDROID_HOME := env("ANDROID_HOME", env("HOME", "") + "/Library/Android/sdk")
 
 gradlew := "./gradlew --no-daemon -q"
@@ -14,26 +14,35 @@ default:
 typecheck:
     {{ gradlew }} compileDebugKotlin
 
-# Run Android lint and auto-fix what it can
+# Run Android lint
 lint-fix:
-    {{ gradlew }} lintFix 2>/dev/null || {{ gradlew }} lintDebug
+    {{ gradlew }} lintDebug
 
 # Build debug APK
 build:
     {{ gradlew }} assembleDebug
 
-# Install on connected device (USB or WiFi — use `just connect` first for WiFi)
+# Build R8-minified & resource-shrunk release APK
+build-release:
+    {{ gradlew }} assembleRelease
+    @echo "Release APK: app/build/outputs/apk/release/app-release.apk"
+
+# Install release APK on connected device (use `adb -s <serial> install -r` if multiple devices are attached)
+deploy-release: build-release
+    adb install -r app/build/outputs/apk/release/app-release.apk
+
+# Install debug APK on connected device
 deploy: build
     adb install -r app/build/outputs/apk/debug/app-debug.apk
 
-# Connect to a device over WiFi (pass IP, e.g. `just connect 192.168.1.42`)
+# Connect to a device over WiFi (pass IP and pairing/connect port)
 connect ip port="5555":
     adb connect {{ ip }}:{{ port }}
 
 # Run all checks (typecheck + lint)
 check: typecheck lint-fix
 
-# Run unit tests (JVM)
+# Run JVM unit tests
 test:
     {{ gradlew }} testDebugUnitTest
 
@@ -54,7 +63,7 @@ release:
     @echo "Release bundle: app/build/outputs/bundle/release/app-release.aab"
 
 # Bump versionName to the given value and auto-increment versionCode
-# Usage: just bump 1.6.0
+# Usage: just bump 1.8.5
 bump version:
     #!/usr/bin/env bash
     set -euo pipefail
