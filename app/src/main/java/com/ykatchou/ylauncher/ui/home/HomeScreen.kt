@@ -1,15 +1,342 @@
 package com.ykatchou.ylauncher.ui.home
 
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.provider.AlarmClock
+import android.provider.CalendarContract
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.ykatchou.ylauncher.MainActivity
+import com.ykatchou.ylauncher.data.model.AppInfo
+import com.ykatchou.ylauncher.data.model.RailEntry
+import com.ykatchou.ylauncher.ui.components.AppActionModal
+import com.ykatchou.ylauncher.ui.components.AppRow
+import com.ykatchou.ylauncher.ui.components.ClockBatteryHeader
+import com.ykatchou.ylauncher.ui.components.NiagaraWaveRail
+import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
+import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
+import com.ykatchou.ylauncher.util.AppIconCache
+import com.ykatchou.ylauncher.util.AppLauncher
+import com.ykatchou.ylauncher.util.expandNotificationDrawer
+import com.ykatchou.ylauncher.util.openAppInfo
+import com.ykatchou.ylauncher.util.showToast
+import com.ykatchou.ylauncher.util.uninstallApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 fun HomeScreen(
     onNavigateToSettings: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
-    Box(modifier = Modifier.fillMaxSize())
+    val context = LocalContext.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val uiMode by viewModel.uiMode.collectAsState()
+    val appIndex by viewModel.appIndex.collectAsState()
+    val favorites by viewModel.favorites.collectAsState()
+    val favoriteKeys by viewModel.favoriteKeys.collectAsState()
+    val homePrefs by viewModel.homePrefs.collectAsState()
+    val searchQuery by viewModel.searchQuery.collectAsState()
+    val searchSuggestions by viewModel.searchSuggestions.collectAsState()
+    val filteredApps by viewModel.filteredApps.collectAsState()
+
+    var modalApp by remember { mutableStateOf<AppInfo?>(null) }
+
+    // Manage immersive status & navigation bars cleanly without touching settings screens
+    DisposableEffect(uiMode, homePrefs.hideStatusBar, homePrefs.hideNavBar) {
+        val window = (context as? Activity)?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            val shouldHideStatus = homePrefs.hideStatusBar && uiMode !is HomeUiMode.Search
+            val shouldHideNav = homePrefs.hideNavBar
+            if (shouldHideStatus) {
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.statusBars())
+            }
+            if (shouldHideNav) {
+                controller.hide(WindowInsetsCompat.Type.navigationBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.navigationBars())
+            }
+        }
+        onDispose { }
+    }
+
+    LaunchedEffect(Unit) {
+        MainActivity.homePressed.collect {
+            modalApp = null
+            keyboardController?.hide()
+            viewModel.returnHome()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshAppsIfEmpty()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Pre-warm only favorite app icons on IO so Home renders instantaneously with minimal RAM
+    LaunchedEffect(favorites, appIndex) {
+        val sizePx = with(density) { 32.dp.roundToPx() }
+        val densityDpi = context.resources.displayMetrics.densityDpi
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        withContext(Dispatchers.IO) {
+            favorites.forEach { fav ->
+                val resolved = viewModel.resolveApp(fav) ?: return@forEach
+                AppIconCache.loadIcon(
+                    launcherApps = launcherApps,
+                    packageName = resolved.packageName,
+                    activityClassName = resolved.activityClassName,
+                    userHandle = resolved.userHandle,
+                    userSerialNumber = resolved.userSerialNumber,
+                    sizePx = sizePx,
+                    densityDpi = densityDpi,
+                )
+            }
+        }
+    }
+
+    val launchApp: (AppInfo, Boolean) -> Unit = { app, fromSearch ->
+        val ok = AppLauncher.launch(context, app.packageName, app.activityClassName, app.userHandle)
+        if (ok) {
+            if (fromSearch) viewModel.recordSearchLaunch(app)
+            viewModel.returnHome()
+        } else {
+            context.showToast("App non trovata")
+        }
+    }
+
+    val showHomeContent = uiMode is HomeUiMode.Home ||
+        (uiMode is HomeUiMode.AlphabetScrubbing && (uiMode as HomeUiMode.AlphabetScrubbing).entry == RailEntry.Favorites)
+    val homeAlpha by animateFloatAsState(
+        targetValue = if (showHomeContent) 1f else 0f,
+        animationSpec = tween(durationMillis = 150),
+        label = "homeAlpha",
+    )
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        // 1. Immersive Wallpaper-First Home Layer
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { alpha = homeAlpha }
+                .then(
+                    if (uiMode is HomeUiMode.Home) {
+                        Modifier.pointerInput(Unit) {
+                            var totalDy = 0f
+                            detectVerticalDragGestures(
+                                onDragStart = { totalDy = 0f },
+                                onVerticalDrag = { _, dragAmount -> totalDy += dragAmount },
+                                onDragEnd = {
+                                    when {
+                                        totalDy < -90f -> viewModel.openSearch()
+                                        totalDy > 90f -> context.expandNotificationDrawer()
+                                    }
+                                },
+                            )
+                        }
+                    } else {
+                        Modifier
+                    }
+                ),
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 28.dp),
+            ) {
+                Spacer(modifier = Modifier.fillMaxHeight(0.24f))
+
+                ClockBatteryHeader(
+                    onClockClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(AlarmClock.ACTION_SHOW_ALARMS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    onDateClick = {
+                        runCatching {
+                            val builder = CalendarContract.CONTENT_URI.buildUpon().appendPath("time")
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, builder.build())
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                )
+
+                Spacer(modifier = Modifier.height(28.dp))
+
+                if (favorites.isEmpty()) {
+                    Text(
+                        text = "Trascina lungo il bordo per aggiungere i preferiti",
+                        style = MaterialTheme.typography.bodyMedium.copy(shadow = WallpaperTextShadow),
+                        color = HomeTextColorDim,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = 32.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        items(
+                            items = favorites,
+                            key = { "${it.position}|${it.appKey}" },
+                        ) { fav ->
+                            val resolved = viewModel.resolveApp(fav)
+                            if (resolved != null) {
+                                AppRow(
+                                    app = resolved,
+                                    onClick = { launchApp(resolved, false) },
+                                    onLongClick = { modalApp = resolved },
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Alphabet Scrubbing & Scrollable A-Z List Overlay
+        if (uiMode is HomeUiMode.AlphabetScrubbing || uiMode is HomeUiMode.AlphabetBrowse) {
+            AlphabetOverlay(
+                mode = uiMode,
+                appIndex = appIndex,
+                leftHandMode = homePrefs.leftHandMode,
+                onAppClick = { launchApp(it, false) },
+                onAppLongClick = { modalApp = it },
+                onOpenRecentInstalls = { viewModel.openRecentInstalls() },
+                onOpenSettings = {
+                    viewModel.returnHome()
+                    onNavigateToSettings()
+                },
+                onReturnHome = { viewModel.returnHome() },
+            )
+        }
+
+        // 3. GPU-Driven Wave Alphabet Rail (invisible at rest on Home, always touchable on edge)
+        if (uiMode !is HomeUiMode.Search && uiMode !is HomeUiMode.RecentInstalls) {
+            val isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing
+            val activeEntry = (uiMode as? HomeUiMode.AlphabetScrubbing)?.entry
+            val isRailVisible = uiMode is HomeUiMode.AlphabetBrowse || isScrubbing
+
+            NiagaraWaveRail(
+                entries = appIndex.railEntries,
+                isVisible = isRailVisible,
+                isScrubbing = isScrubbing,
+                activeEntry = activeEntry,
+                leftHandMode = homePrefs.leftHandMode,
+                onScrubStart = { viewModel.startScrubbing(it) },
+                onScrubMove = { viewModel.updateScrubbing(it) },
+                onScrubEnd = { viewModel.endScrubbing() },
+                onEntryTap = { viewModel.jumpToRailEntry(it) },
+                modifier = Modifier
+                    .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd)
+                    .fillMaxHeight(0.78f),
+            )
+        }
+
+        // 4. Recent Installs Overlay
+        AnimatedVisibility(
+            visible = uiMode is HomeUiMode.RecentInstalls,
+            enter = fadeIn(tween(150)),
+            exit = fadeOut(tween(150)),
+        ) {
+            RecentInstallsOverlay(
+                recentApps = appIndex.recentInstalls,
+                onAppClick = { launchApp(it, false) },
+                onAppLongClick = { modalApp = it },
+                onBack = { viewModel.closeRecentInstalls() },
+            )
+        }
+
+        // 5. Search Overlay
+        AnimatedVisibility(
+            visible = uiMode is HomeUiMode.Search,
+            enter = fadeIn(tween(160)) + slideInVertically(tween(180)) { it / 10 },
+            exit = fadeOut(tween(140)) + slideOutVertically(tween(140)) { it / 10 },
+        ) {
+            SearchOverlay(
+                query = searchQuery,
+                suggestions = searchSuggestions,
+                filteredApps = filteredApps,
+                onQueryChange = { viewModel.updateSearchQuery(it) },
+                onAppClick = { launchApp(it, true) },
+                onAppLongClick = { modalApp = it },
+                onClose = { viewModel.closeSearch() },
+            )
+        }
+
+        // 6. Shared Niagara-Style 3-Action App Modal
+        val activeModalApp = modalApp
+        if (activeModalApp != null) {
+            AppActionModal(
+                app = activeModalApp,
+                isFavorite = activeModalApp.appKey in favoriteKeys,
+                onToggleFavorite = { viewModel.toggleFavorite(activeModalApp) },
+                onAppInfo = { context.openAppInfo(activeModalApp.packageName) },
+                onUninstall = { context.uninstallApp(activeModalApp.packageName) },
+                onDismiss = { modalApp = null },
+            )
+        }
+    }
 }
