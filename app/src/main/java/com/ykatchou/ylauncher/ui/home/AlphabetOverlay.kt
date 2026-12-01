@@ -27,13 +27,19 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -105,9 +111,41 @@ fun AlphabetOverlay(
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialTargetIndex)
     val sectionNudgeY = remember { Animatable(0f) }
     val nudgePx = with(density) { 14.dp.toPx() }
+    val topFadePx = with(density) { 40.dp.toPx() }
     var lastRailOrder by remember { mutableIntStateOf(-1) }
 
-    // Scroll cleanly when scrubbing across letters or opening a Browse target — never re-scroll on release!
+    val displayedScrubEntry by remember(appIndex, activeEntry) {
+        derivedStateOf {
+            when (activeEntry) {
+                null -> null
+                RailEntry.Favorites -> RailEntry.Favorites
+                is RailEntry.Letter, RailEntry.Launcher -> {
+                    val visibleItems = listState.layoutInfo.visibleItemsInfo
+                    if (visibleItems.isEmpty()) {
+                        activeEntry
+                    } else {
+                        val targetRowIndex = when (activeEntry) {
+                            is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
+                            RailEntry.Launcher -> appIndex.launcherFooterRowIndex
+                            RailEntry.Favorites -> null
+                        }
+                        if (targetRowIndex != null && visibleItems.any { it.index == targetRowIndex }) {
+                            activeEntry
+                        } else {
+                            when (val firstRow = appIndex.flatRows.getOrNull(visibleItems.first().index)) {
+                                is AlphabetListRow.Header -> RailEntry.Letter(firstRow.char)
+                                is AlphabetListRow.App -> RailEntry.Letter(firstRow.app.sectionChar)
+                                AlphabetListRow.LauncherFooter -> RailEntry.Launcher
+                                null -> activeEntry
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Scroll synchronously when scrubbing across letters or opening a Browse target — never re-scroll on release!
     LaunchedEffect(activeEntry, appIndex) {
         val entry = activeEntry ?: return@LaunchedEffect
         if (entry == RailEntry.Favorites) return@LaunchedEffect
@@ -127,7 +165,7 @@ fun AlphabetOverlay(
         lastRailOrder = railOrder
 
         if (targetIndex in appIndex.flatRows.indices) {
-            listState.scrollToItem(targetIndex)
+            listState.requestScrollToItem(targetIndex)
             if (direction != 0f) {
                 sectionNudgeY.snapTo(direction * nudgePx)
                 sectionNudgeY.animateTo(0f, tween(durationMillis = 110))
@@ -146,7 +184,7 @@ fun AlphabetOverlay(
             if (targetIndex != null && targetIndex in appIndex.flatRows.indices &&
                 listState.firstVisibleItemIndex != targetIndex
             ) {
-                listState.scrollToItem(targetIndex)
+                listState.requestScrollToItem(targetIndex)
             }
         }
     }
@@ -203,7 +241,22 @@ fun AlphabetOverlay(
             ),
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer { translationY = sectionNudgeY.value },
+                .graphicsLayer {
+                    translationY = sectionNudgeY.value
+                    compositingStrategy = CompositingStrategy.Offscreen
+                }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colors = listOf(Color.Transparent, Color.Black),
+                            startY = 0f,
+                            endY = topFadePx,
+                        ),
+                        size = Size(size.width, topFadePx),
+                        blendMode = BlendMode.DstIn,
+                    )
+                },
         ) {
             items(
                 items = appIndex.flatRows,
@@ -215,10 +268,10 @@ fun AlphabetOverlay(
                     }
                 },
             ) { row ->
-                val isRowActive = when (activeEntry) {
+                val isRowActive = when (val entry = displayedScrubEntry) {
                     is RailEntry.Letter -> when (row) {
-                        is AlphabetListRow.Header -> row.char == activeEntry.char
-                        is AlphabetListRow.App -> row.app.sectionChar == activeEntry.char
+                        is AlphabetListRow.Header -> row.char == entry.char
+                        is AlphabetListRow.App -> row.app.sectionChar == entry.char
                         AlphabetListRow.LauncherFooter -> false
                     }
                     RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter

@@ -136,8 +136,9 @@ fun computeDynamicWaveParams(
     baseRadiusPx: Float,
     pullDeadzonePx: Float,
     maxTotalShiftPx: Float,
+    pullDamping: Float = 0.65f,
 ): Pair<Float, Float> {
-    val extraPull = (distFromEdgePx - pullDeadzonePx).coerceAtLeast(0f)
+    val extraPull = ((distFromEdgePx - pullDeadzonePx) * pullDamping).coerceAtLeast(0f)
     val effectiveShift = (baseShiftPx + extraPull).coerceAtMost(maxTotalShiftPx.coerceAtLeast(baseShiftPx))
     val addedShift = (effectiveShift - baseShiftPx).coerceAtLeast(0f)
     val effectiveRadius = baseRadiusPx + addedShift * 0.85f
@@ -162,14 +163,14 @@ fun NiagaraWaveRail(
     val screenHeightDp = configuration.screenHeightDp
     val screenWidthPx = with(density) { configuration.screenWidthDp.dp.toPx() }
 
-    val baseWaveRadiusPx = with(density) { 155.dp.toPx() }
-    val baseMaxShiftPx = with(density) { 76.dp.toPx() }
-    val pullDeadzonePx = with(density) { 36.dp.toPx() }
-    val maxTotalShiftPx = (screenWidthPx * 0.70f).coerceAtLeast(baseMaxShiftPx)
+    val baseWaveRadiusPx = with(density) { 140.dp.toPx() }
+    val baseMaxShiftPx = with(density) { 68.dp.toPx() }
+    val pullDeadzonePx = with(density) { 72.dp.toPx() }
+    val maxTotalShiftPx = (screenWidthPx * 0.58f).coerceAtLeast(baseMaxShiftPx)
     val exclusionHeightPx = with(density) { 200.dp.toPx() }
     val minRailTopPx = with(density) { 48.dp.toPx() }
     val bottomMarginPx = with(density) { 36.dp.toPx() }
-    val badgeGapPx = with(density) { 40.dp.toPx() }
+    val badgeGapPx = with(density) { 38.dp.toPx() }
     val badgeHalfPx = with(density) { 22.dp.toPx() }
     val badgeEdgeMarginPx = with(density) { 56.dp.toPx() }
     val dragStartSlopPx = with(density) { 6.dp.toPx() }
@@ -455,46 +456,37 @@ fun NiagaraWaveRail(
                     },
                 contentAlignment = Alignment.Center,
             ) {
-                when (currentActiveEntry) {
-                    RailEntry.Favorites -> {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(Color(0x551C1C1E), CircleShape)
-                                .border(1.dp, HomeTextColor.copy(alpha = 0.45f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .background(Color(0xCC1C1C1E), CircleShape)
+                        .border(1.dp, HomeTextColor.copy(alpha = 0.28f), CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when (currentActiveEntry) {
+                        RailEntry.Favorites -> {
                             Text(
                                 text = "☆",
-                                fontSize = 18.sp,
+                                fontSize = 19.sp,
                                 color = HomeTextColor,
                             )
                         }
-                    }
-                    RailEntry.Launcher -> {
-                        Box(
-                            modifier = Modifier
-                                .size(40.dp)
-                                .background(Color(0x551C1C1E), CircleShape)
-                                .border(1.dp, HomeTextColor.copy(alpha = 0.45f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
+                        RailEntry.Launcher -> {
                             Icon(
                                 painter = painterResource(R.drawable.ic_settings),
                                 contentDescription = null,
                                 tint = HomeTextColor,
-                                modifier = Modifier.size(19.dp),
+                                modifier = Modifier.size(20.dp),
                             )
                         }
-                    }
-                    is RailEntry.Letter -> {
-                        Text(
-                            text = currentActiveEntry.char.toString(),
-                            fontSize = 26.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = HomeTextColor.copy(alpha = 0.85f),
-                            style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
-                        )
+                        is RailEntry.Letter -> {
+                            Text(
+                                text = currentActiveEntry.char.toString(),
+                                fontSize = 19.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = HomeTextColor,
+                            )
+                        }
                     }
                 }
             }

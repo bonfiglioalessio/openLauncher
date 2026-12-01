@@ -166,35 +166,37 @@ class NiagaraWaveMathTest {
     }
 
     @Test
-    fun `computeDynamicWaveParams stays baseline in deadzone and expands proportionally leftward`() {
+    fun `computeDynamicWaveParams stays baseline in deadzone and expands with damping`() {
         val inDeadzone = computeDynamicWaveParams(
-            distFromEdgePx = 20f,
+            distFromEdgePx = 40f,
             baseShiftPx = 80f,
-            baseRadiusPx = 150f,
-            pullDeadzonePx = 36f,
+            baseRadiusPx = 140f,
+            pullDeadzonePx = 72f,
             maxTotalShiftPx = 300f,
         )
         assertEquals(80f, inDeadzone.first, 0.001f)
-        assertEquals(150f, inDeadzone.second, 0.001f)
+        assertEquals(140f, inDeadzone.second, 0.001f)
 
         val pulledInward = computeDynamicWaveParams(
-            distFromEdgePx = 136f,
+            distFromEdgePx = 172f,
             baseShiftPx = 80f,
-            baseRadiusPx = 150f,
-            pullDeadzonePx = 36f,
+            baseRadiusPx = 140f,
+            pullDeadzonePx = 72f,
             maxTotalShiftPx = 300f,
         )
-        assertEquals(180f, pulledInward.first, 0.001f)
-        assertEquals(235f, pulledInward.second, 0.001f)
+        // extraPull = (172 - 72) * 0.65 = 65 -> shift = 145, radius = 140 + 65 * 0.85 = 195.25
+        assertEquals(145f, pulledInward.first, 0.001f)
+        assertEquals(195.25f, pulledInward.second, 0.001f)
 
         val capped = computeDynamicWaveParams(
-            distFromEdgePx = 500f,
+            distFromEdgePx = 600f,
             baseShiftPx = 80f,
-            baseRadiusPx = 150f,
-            pullDeadzonePx = 36f,
+            baseRadiusPx = 140f,
+            pullDeadzonePx = 72f,
             maxTotalShiftPx = 300f,
         )
+        // capped shift = 300 (added 220), radius = 140 + 220 * 0.85 = 327
         assertEquals(300f, capped.first, 0.001f)
-        assertEquals(337f, capped.second, 0.001f)
+        assertEquals(327f, capped.second, 0.001f)
     }
 }
