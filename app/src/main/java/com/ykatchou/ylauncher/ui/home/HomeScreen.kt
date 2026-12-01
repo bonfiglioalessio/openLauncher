@@ -34,10 +34,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -171,31 +176,58 @@ fun HomeScreen(
         label = "homeAlpha",
     )
 
+    val currentUiMode by rememberUpdatedState(uiMode)
+    val homeNestedScroll = remember {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (currentUiMode is HomeUiMode.Home && source == NestedScrollSource.UserInput) {
+                    if (available.y < -36f) {
+                        viewModel.openSearch()
+                        return available
+                    } else if (available.y > 36f) {
+                        context.expandNotificationDrawer()
+                        return available
+                    }
+                }
+                return Offset.Zero
+            }
+        }
+    }
+
     Box(modifier = Modifier.fillMaxSize()) {
         // 1. Immersive Wallpaper-First Home Layer
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = homeAlpha }
-                .then(
-                    if (uiMode is HomeUiMode.Home) {
-                        Modifier.pointerInput(Unit) {
-                            var totalDy = 0f
-                            detectVerticalDragGestures(
-                                onDragStart = { totalDy = 0f },
-                                onVerticalDrag = { _, dragAmount -> totalDy += dragAmount },
-                                onDragEnd = {
-                                    when {
-                                        totalDy < -90f -> viewModel.openSearch()
-                                        totalDy > 90f -> context.expandNotificationDrawer()
-                                    }
-                                },
-                            )
-                        }
-                    } else {
-                        Modifier
-                    }
-                ),
+                .pointerInput(Unit) {
+                    var totalDy = 0f
+                    var triggered = false
+                    detectVerticalDragGestures(
+                        onDragStart = {
+                            totalDy = 0f
+                            triggered = false
+                        },
+                        onVerticalDrag = { _, dragAmount ->
+                            if (triggered || currentUiMode !is HomeUiMode.Home) return@detectVerticalDragGestures
+                            totalDy += dragAmount
+                            when {
+                                totalDy < -85f -> {
+                                    triggered = true
+                                    viewModel.openSearch()
+                                }
+                                totalDy > 85f -> {
+                                    triggered = true
+                                    context.expandNotificationDrawer()
+                                }
+                            }
+                        },
+                    )
+                },
         ) {
             Column(
                 modifier = Modifier
@@ -236,7 +268,9 @@ fun HomeScreen(
                 } else {
                     LazyColumn(
                         contentPadding = PaddingValues(bottom = 32.dp),
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .nestedScroll(homeNestedScroll),
                     ) {
                         items(
                             items = favorites,
