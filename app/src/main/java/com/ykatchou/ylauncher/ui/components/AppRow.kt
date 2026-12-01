@@ -1,0 +1,131 @@
+package com.ykatchou.ylauncher.ui.components
+
+import android.content.Context
+import android.content.pm.LauncherApps
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.ykatchou.ylauncher.data.model.AppInfo
+import com.ykatchou.ylauncher.ui.theme.HomeTextColor
+import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
+import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
+import com.ykatchou.ylauncher.util.AppIconCache
+
+@Composable
+fun AppIcon(
+    app: AppInfo,
+    size: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val sizePx = with(density) { size.roundToPx() }
+    val densityDpi = context.resources.displayMetrics.densityDpi
+
+    val cached = remember(app.appKey, sizePx) {
+        AppIconCache.getIfCached(app.packageName, app.userSerialNumber, sizePx)
+    }
+    val iconBitmap by produceState<ImageBitmap?>(
+        initialValue = cached,
+        key1 = app.appKey,
+        key2 = sizePx,
+    ) {
+        if (value == null) {
+            val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+            value = AppIconCache.loadIcon(
+                launcherApps = launcherApps,
+                packageName = app.packageName,
+                activityClassName = app.activityClassName,
+                userHandle = app.userHandle,
+                userSerialNumber = app.userSerialNumber,
+                sizePx = sizePx,
+                densityDpi = densityDpi,
+            )
+        }
+    }
+
+    Box(
+        modifier = modifier.size(size),
+        contentAlignment = Alignment.Center,
+    ) {
+        val bmp = iconBitmap
+        if (bmp != null) {
+            Image(
+                bitmap = bmp,
+                contentDescription = null,
+                modifier = Modifier.size(size),
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun AppRow(
+    app: AppInfo,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    subtitle: String? = null,
+    iconSize: Dp = 32.dp,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .combinedClickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(color = HomeTextColor.copy(alpha = 0.2f)),
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIcon(app = app, size = iconSize)
+
+        Spacer(modifier = Modifier.width(18.dp))
+
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = app.appLabel,
+                style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                color = HomeTextColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                    color = HomeTextColorDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
+    }
+}
