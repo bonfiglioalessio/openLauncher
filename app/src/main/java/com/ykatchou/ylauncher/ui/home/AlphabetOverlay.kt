@@ -1,9 +1,13 @@
 package com.ykatchou.ylauncher.ui.home
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -12,10 +16,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -25,9 +27,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -41,6 +52,7 @@ import com.ykatchou.ylauncher.ui.components.AppRow
 import com.ykatchou.ylauncher.ui.theme.HomeTextColor
 import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
+import kotlin.math.abs
 
 @Composable
 fun AlphabetOverlay(
@@ -54,102 +66,170 @@ fun AlphabetOverlay(
     onReturnHome: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val startPad = if (leftHandMode) 64.dp else 28.dp
-    val endPad = if (leftHandMode) 28.dp else 64.dp
+    val density = LocalDensity.current
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
+    val isScrubbing = mode is HomeUiMode.AlphabetScrubbing
+    val activeEntry = (mode as? HomeUiMode.AlphabetScrubbing)?.entry
+    val showOverlay = mode is HomeUiMode.AlphabetBrowse ||
+        (mode is HomeUiMode.AlphabetScrubbing && mode.entry != RailEntry.Favorites)
 
-    when (mode) {
-        is HomeUiMode.AlphabetScrubbing -> {
-            if (mode.entry == RailEntry.Favorites) return
+    if (mode is HomeUiMode.AlphabetBrowse) {
+        BackHandler(onBack = onReturnHome)
+    }
 
-            Box(
-                modifier = modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.25f))
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(start = startPad, end = endPad),
-            ) {
-                when (val entry = mode.entry) {
-                    is RailEntry.Letter -> {
-                        val apps = appIndex.appsBySection[entry.char].orEmpty()
-                        Column(
-                            modifier = Modifier.fillMaxSize(),
-                            verticalArrangement = Arrangement.Center,
-                        ) {
-                            Text(
-                                text = entry.char.toString(),
-                                style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
-                                color = HomeTextColorDim,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(bottom = 12.dp),
-                            )
-                            apps.forEach { app ->
-                                AppRow(
-                                    app = app,
-                                    onClick = { onAppClick(app) },
-                                    onLongClick = { onAppLongClick(app) },
-                                )
-                            }
-                        }
-                    }
+    val overlayAlpha by animateFloatAsState(
+        targetValue = if (showOverlay) 1f else 0f,
+        animationSpec = tween(durationMillis = 140),
+        label = "alphabetOverlayAlpha",
+    )
+    val otherSectionsAlpha by animateFloatAsState(
+        targetValue = if (isScrubbing) 0f else 1f,
+        animationSpec = tween(durationMillis = 180),
+        label = "otherSectionsAlpha",
+    )
 
-                    RailEntry.Launcher -> {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(bottom = 48.dp),
-                            contentAlignment = Alignment.BottomStart,
-                        ) {
-                            LauncherFooterSection(
-                                onOpenRecentInstalls = onOpenRecentInstalls,
-                                onOpenSettings = onOpenSettings,
-                            )
-                        }
-                    }
-
-                    RailEntry.Favorites -> Unit
-                }
+    val initialTargetIndex = remember(appIndex) {
+        when (mode) {
+            is HomeUiMode.AlphabetScrubbing -> when (val e = mode.entry) {
+                is RailEntry.Letter -> appIndex.sectionRowIndices[e.char] ?: 0
+                RailEntry.Launcher -> appIndex.launcherFooterRowIndex
+                RailEntry.Favorites -> 0
             }
-        }
-
-        is HomeUiMode.AlphabetBrowse -> {
-            BackHandler(onBack = onReturnHome)
-
-            val targetIndex = when {
+            is HomeUiMode.AlphabetBrowse -> when {
                 mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
                 mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
                 else -> 0
-            }.coerceIn(0, (appIndex.flatRows.size - 1).coerceAtLeast(0))
-
-            val listState = rememberLazyListState(initialFirstVisibleItemIndex = targetIndex)
-            LaunchedEffect(targetIndex) {
-                if (targetIndex in appIndex.flatRows.indices) {
-                    listState.scrollToItem(targetIndex)
-                }
             }
+            else -> 0
+        }.coerceIn(0, (appIndex.flatRows.size - 1).coerceAtLeast(0))
+    }
 
-            LazyColumn(
-                state = listState,
-                contentPadding = PaddingValues(
-                    top = 72.dp,
-                    bottom = 96.dp,
-                    start = startPad,
-                    end = endPad,
-                ),
-                modifier = modifier
-                    .fillMaxSize()
-                    .background(Color.Black.copy(alpha = 0.25f)),
+    val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialTargetIndex)
+    val sectionNudgeY = remember { Animatable(0f) }
+    val nudgePx = with(density) { 14.dp.toPx() }
+    var lastRailOrder by remember { mutableIntStateOf(-1) }
+
+    // Scroll cleanly when scrubbing across letters or opening a Browse target — never re-scroll on release!
+    LaunchedEffect(activeEntry, appIndex) {
+        val entry = activeEntry ?: return@LaunchedEffect
+        if (entry == RailEntry.Favorites) return@LaunchedEffect
+        val targetIndex = when (entry) {
+            is RailEntry.Letter -> appIndex.sectionRowIndices[entry.char]
+            RailEntry.Launcher -> appIndex.launcherFooterRowIndex
+            RailEntry.Favorites -> null
+        } ?: return@LaunchedEffect
+
+        val railOrder = appIndex.railEntries.indexOf(entry)
+        val direction = when {
+            lastRailOrder < 0 -> 0f
+            railOrder > lastRailOrder -> 1f
+            railOrder < lastRailOrder -> -1f
+            else -> 0f
+        }
+        lastRailOrder = railOrder
+
+        if (targetIndex in appIndex.flatRows.indices) {
+            listState.scrollToItem(targetIndex)
+            if (direction != 0f) {
+                sectionNudgeY.snapTo(direction * nudgePx)
+                sectionNudgeY.animateTo(0f, tween(durationMillis = 110))
+            }
+        }
+    }
+
+    LaunchedEffect(mode) {
+        if (mode is HomeUiMode.AlphabetBrowse) {
+            lastRailOrder = -1
+            val targetIndex = when {
+                mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
+                mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
+                else -> null
+            }
+            if (targetIndex != null && targetIndex in appIndex.flatRows.indices &&
+                listState.firstVisibleItemIndex != targetIndex
             ) {
-                items(
-                    items = appIndex.flatRows,
-                    key = { row ->
-                        when (row) {
-                            is AlphabetListRow.Header -> "header_${row.char}"
-                            is AlphabetListRow.App -> "app_${row.app.appKey}"
-                            AlphabetListRow.LauncherFooter -> "launcher_footer"
+                listState.scrollToItem(targetIndex)
+            }
+        }
+    }
+
+    val topPad = (screenHeightDp * 0.24f).dp
+    val bottomPad = (screenHeightDp * 0.44f).dp
+    val startPad = if (leftHandMode) 76.dp else 28.dp
+    val endPad = if (leftHandMode) 28.dp else 76.dp
+    val swipeBackThresholdPx = with(density) { 64.dp.toPx() }
+
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = overlayAlpha }
+            .background(Color.Black.copy(alpha = 0.16f))
+            .pointerInput(leftHandMode, isScrubbing) {
+                if (isScrubbing) return@pointerInput
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    var totalDx = 0f
+                    var totalDy = 0f
+                    var fired = false
+                    while (true) {
+                        val event = awaitPointerEvent()
+                        val change = event.changes.firstOrNull() ?: break
+                        if (!change.pressed) break
+                        val delta = change.positionChange()
+                        totalDx += delta.x
+                        totalDy += delta.y
+                        if (!fired && abs(totalDx) > abs(totalDy) * 1.4f) {
+                            val swipeToHome = if (leftHandMode) {
+                                totalDx < -swipeBackThresholdPx
+                            } else {
+                                totalDx > swipeBackThresholdPx
+                            }
+                            if (swipeToHome) {
+                                fired = true
+                                change.consume()
+                                onReturnHome()
+                            }
                         }
-                    },
-                ) { row ->
+                    }
+                }
+            },
+    ) {
+        LazyColumn(
+            state = listState,
+            userScrollEnabled = !isScrubbing,
+            contentPadding = PaddingValues(
+                top = topPad,
+                bottom = bottomPad,
+                start = startPad,
+                end = endPad,
+            ),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { translationY = sectionNudgeY.value },
+        ) {
+            items(
+                items = appIndex.flatRows,
+                key = { row ->
+                    when (row) {
+                        is AlphabetListRow.Header -> "header_${row.char}"
+                        is AlphabetListRow.App -> "app_${row.app.appKey}"
+                        AlphabetListRow.LauncherFooter -> "launcher_footer"
+                    }
+                },
+            ) { row ->
+                val isRowActive = when (activeEntry) {
+                    is RailEntry.Letter -> when (row) {
+                        is AlphabetListRow.Header -> row.char == activeEntry.char
+                        is AlphabetListRow.App -> row.app.sectionChar == activeEntry.char
+                        AlphabetListRow.LauncherFooter -> false
+                    }
+                    RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter
+                    RailEntry.Favorites -> false
+                    null -> true
+                }
+                val rowAlpha = if (isRowActive) 1f else otherSectionsAlpha
+
+                Box(modifier = Modifier.graphicsLayer { alpha = rowAlpha }) {
                     when (row) {
                         is AlphabetListRow.Header -> {
                             Text(
@@ -157,7 +237,7 @@ fun AlphabetOverlay(
                                 style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
                                 color = HomeTextColorDim,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(top = 20.dp, bottom = 8.dp),
+                                modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
                             )
                         }
 
@@ -170,18 +250,17 @@ fun AlphabetOverlay(
                         }
 
                         AlphabetListRow.LauncherFooter -> {
-                            Spacer(modifier = Modifier.height(28.dp))
-                            LauncherFooterSection(
-                                onOpenRecentInstalls = onOpenRecentInstalls,
-                                onOpenSettings = onOpenSettings,
-                            )
+                            Column(modifier = Modifier.padding(top = 24.dp)) {
+                                LauncherFooterSection(
+                                    onOpenRecentInstalls = onOpenRecentInstalls,
+                                    onOpenSettings = onOpenSettings,
+                                )
+                            }
                         }
                     }
                 }
             }
         }
-
-        else -> Unit
     }
 }
 

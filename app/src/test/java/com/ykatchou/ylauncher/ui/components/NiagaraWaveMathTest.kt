@@ -15,7 +15,7 @@ class NiagaraWaveMathTest {
             leftHandMode = false,
         )
         assertEquals(-40f, rightHand.translationX, 0.001f)
-        assertEquals(1.35f, rightHand.scale, 0.001f)
+        assertEquals(1.45f, rightHand.scale, 0.001f)
         assertEquals(1f, rightHand.alpha, 0.001f)
 
         val leftHand = computeWaveTransform(
@@ -26,7 +26,7 @@ class NiagaraWaveMathTest {
             leftHandMode = true,
         )
         assertEquals(40f, leftHand.translationX, 0.001f)
-        assertEquals(1.35f, leftHand.scale, 0.001f)
+        assertEquals(1.45f, leftHand.scale, 0.001f)
     }
 
     @Test
@@ -40,7 +40,7 @@ class NiagaraWaveMathTest {
         )
         assertEquals(0f, outside.translationX, 0.001f)
         assertEquals(1f, outside.scale, 0.001f)
-        assertEquals(0.7f, outside.alpha, 0.001f)
+        assertEquals(0.68f, outside.alpha, 0.001f)
     }
 
     @Test
@@ -53,7 +53,7 @@ class NiagaraWaveMathTest {
             leftHandMode = false,
         )
         assertEquals(-20f, mid.translationX, 0.01f)
-        assertEquals(1.175f, mid.scale, 0.01f)
+        assertEquals(1.225f, mid.scale, 0.01f)
     }
 
     @Test

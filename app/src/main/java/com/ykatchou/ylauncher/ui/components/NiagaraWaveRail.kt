@@ -1,5 +1,7 @@
 package com.ykatchou.ylauncher.ui.components
 
+import android.os.Build
+import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -10,8 +12,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,12 +26,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -54,14 +59,14 @@ fun computeWaveTransform(
 ): WaveTransform {
     val dist = abs(itemCenterY - fingerY)
     if (waveRadiusPx <= 0f || dist >= waveRadiusPx) {
-        return WaveTransform(translationX = 0f, scale = 1f, alpha = 0.7f)
+        return WaveTransform(translationX = 0f, scale = 1f, alpha = 0.68f)
     }
     val factor = 0.5f * (1f + cos(PI.toFloat() * (dist / waveRadiusPx)))
     val direction = if (leftHandMode) 1f else -1f
     return WaveTransform(
         translationX = maxShiftPx * factor * direction,
-        scale = 1f + 0.35f * factor,
-        alpha = 0.7f + 0.3f * factor,
+        scale = 1f + 0.45f * factor,
+        alpha = 0.68f + 0.32f * factor,
     )
 }
 
@@ -80,21 +85,25 @@ fun NiagaraWaveRail(
     onScrubStart: (RailEntry) -> Unit,
     onScrubMove: (RailEntry) -> Unit,
     onScrubEnd: () -> Unit,
-    onEntryTap: (RailEntry) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val density = LocalDensity.current
-    val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
+    val screenHeightDp = LocalConfiguration.current.screenHeightDp
 
-    val waveRadiusPx = with(density) { 120.dp.toPx() }
-    val maxShiftPx = with(density) { 46.dp.toPx() }
+    val waveRadiusPx = with(density) { 155.dp.toPx() }
+    val maxShiftPx = with(density) { 88.dp.toPx() }
+    val exclusionHeightPx = with(density) { 200.dp.toPx() }
+
+    val maxRailHeightDp = (screenHeightDp * 0.68f).dp
+    val compactHeightDp = (entries.size * 22).dp.coerceIn(140.dp, maxRailHeightDp)
 
     var railHeightPx by remember { mutableIntStateOf(0) }
     val fingerYState = remember { mutableFloatStateOf(-10_000f) }
 
     val railAlpha by animateFloatAsState(
         targetValue = if (isVisible || isScrubbing) 1f else 0f,
-        animationSpec = tween(durationMillis = if (isVisible || isScrubbing) 140 else 200),
+        animationSpec = tween(durationMillis = if (isVisible || isScrubbing) 130 else 190),
         label = "railAlpha",
     )
     val waveProgress by animateFloatAsState(
@@ -106,60 +115,88 @@ fun NiagaraWaveRail(
         label = "waveProgress",
     )
 
-    val hitWidth = if (isVisible || isScrubbing) 48.dp else 28.dp
+    val hitWidth = when {
+        isVisible || isScrubbing -> 64.dp
+        leftHandMode -> 36.dp
+        else -> 60.dp
+    }
+
+    fun triggerHaptic(entry: RailEntry) {
+        val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Launcher
+        val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            if (isBoundary) {
+                HapticFeedbackConstants.SEGMENT_TICK
+            } else {
+                HapticFeedbackConstants.SEGMENT_FREQUENT_TICK
+            }
+        } else {
+            HapticFeedbackConstants.CLOCK_TICK
+        }
+        view.performHapticFeedback(constant)
+    }
 
     Box(
-        modifier = modifier
-            .width(hitWidth)
-            .onSizeChanged { railHeightPx = it.height }
-            .pointerInput(entries) {
-                if (entries.isEmpty()) return@pointerInput
-                awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false)
-                    val heightF = size.height.toFloat().coerceAtLeast(1f)
-                    val startIndex = railIndexForY(down.position.y, heightF, entries.size)
-                    if (startIndex < 0) return@awaitEachGesture
-
-                    fingerYState.floatValue = down.position.y
-                    var lastIndex = startIndex
-                    var dragged = false
-
-                    onScrubStart(entries[startIndex])
-                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-
-                    while (true) {
-                        val event = awaitPointerEvent()
-                        val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
-                        if (change == null || !change.pressed) break
-
-                        change.consume()
-                        fingerYState.floatValue = change.position.y
-                        if (abs(change.position.y - down.position.y) > viewConfiguration.touchSlop) {
-                            dragged = true
-                        }
-                        val nextIndex = railIndexForY(change.position.y, heightF, entries.size)
-                        if (nextIndex in entries.indices && nextIndex != lastIndex) {
-                            lastIndex = nextIndex
-                            dragged = true
-                            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                            onScrubMove(entries[nextIndex])
-                        }
-                    }
-
-                    if (!dragged && lastIndex in entries.indices) {
-                        onEntryTap(entries[lastIndex])
-                    }
-                    onScrubEnd()
-                }
-            },
+        modifier = modifier.width(hitWidth),
         contentAlignment = if (leftHandMode) Alignment.CenterStart else Alignment.CenterEnd,
     ) {
         Column(
             modifier = Modifier
-                .fillMaxHeight()
-                .padding(horizontal = 10.dp),
-            verticalArrangement = Arrangement.SpaceEvenly,
-            horizontalAlignment = Alignment.CenterHorizontally,
+                .width(hitWidth)
+                .height(compactHeightDp)
+                .systemGestureExclusion { coords ->
+                    val w = coords.size.width.toFloat()
+                    val h = coords.size.height.toFloat()
+                    val top = ((h - exclusionHeightPx) / 2f).coerceAtLeast(0f)
+                    val bottom = (top + exclusionHeightPx).coerceAtMost(h)
+                    Rect(0f, top, w, bottom)
+                }
+                .onSizeChanged { railHeightPx = it.height }
+                .pointerInput(entries) {
+                    if (entries.isEmpty()) return@pointerInput
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val heightF = size.height.toFloat().coerceAtLeast(1f)
+                        val startIndex = railIndexForY(down.position.y, heightF, entries.size)
+                        if (startIndex < 0) return@awaitEachGesture
+
+                        var scrubbingStarted = false
+                        try {
+                            fingerYState.floatValue = down.position.y
+                            var lastIndex = startIndex
+                            val initialEntry = entries[startIndex]
+                            onScrubStart(initialEntry)
+                            scrubbingStarted = true
+                            triggerHaptic(initialEntry)
+
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                    ?: event.changes.firstOrNull()
+                                if (change == null || !change.pressed) break
+
+                                change.consume()
+                                fingerYState.floatValue = change.position.y
+                                val nextIndex = railIndexForY(change.position.y, heightF, entries.size)
+                                if (nextIndex in entries.indices && nextIndex != lastIndex) {
+                                    lastIndex = nextIndex
+                                    val entry = entries[nextIndex]
+                                    triggerHaptic(entry)
+                                    onScrubMove(entry)
+                                }
+                            }
+                        } finally {
+                            if (scrubbingStarted) {
+                                onScrubEnd()
+                            }
+                        }
+                    }
+                }
+                .padding(
+                    start = if (leftHandMode) 12.dp else 0.dp,
+                    end = if (leftHandMode) 0.dp else 12.dp,
+                ),
+            verticalArrangement = Arrangement.SpaceBetween,
+            horizontalAlignment = if (leftHandMode) Alignment.Start else Alignment.End,
         ) {
             val count = entries.size.coerceAtLeast(1)
             entries.forEachIndexed { index, entry ->
@@ -172,31 +209,34 @@ fun NiagaraWaveRail(
 
                 Text(
                     text = label,
-                    fontSize = 11.sp,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    fontSize = 13.sp,
+                    lineHeight = 14.sp,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                     color = HomeTextColor,
                     textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall.copy(shadow = WallpaperTextShadow),
-                    modifier = Modifier.graphicsLayer {
-                        val heightF = railHeightPx.toFloat()
-                        if (heightF <= 0f) {
-                            alpha = railAlpha
-                            return@graphicsLayer
-                        }
-                        val itemCenterY = (index + 0.5f) * (heightF / count)
-                        val wave = computeWaveTransform(
-                            itemCenterY = itemCenterY,
-                            fingerY = fingerYState.floatValue,
-                            waveRadiusPx = waveRadiusPx,
-                            maxShiftPx = maxShiftPx,
-                            leftHandMode = leftHandMode,
-                        )
-                        translationX = wave.translationX * waveProgress
-                        val scale = 1f + (wave.scale - 1f) * waveProgress
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = railAlpha * (if (waveProgress > 0.01f) wave.alpha else 0.78f)
-                    },
+                    modifier = Modifier
+                        .width(22.dp)
+                        .graphicsLayer {
+                            val heightF = railHeightPx.toFloat()
+                            if (heightF <= 0f) {
+                                alpha = railAlpha
+                                return@graphicsLayer
+                            }
+                            val itemCenterY = (index + 0.5f) * (heightF / count)
+                            val wave = computeWaveTransform(
+                                itemCenterY = itemCenterY,
+                                fingerY = fingerYState.floatValue,
+                                waveRadiusPx = waveRadiusPx,
+                                maxShiftPx = maxShiftPx,
+                                leftHandMode = leftHandMode,
+                            )
+                            translationX = wave.translationX * waveProgress
+                            val scale = 1f + (wave.scale - 1f) * waveProgress
+                            scaleX = scale
+                            scaleY = scale
+                            alpha = railAlpha * (if (waveProgress > 0.01f) wave.alpha else 0.78f)
+                        },
                 )
             }
         }

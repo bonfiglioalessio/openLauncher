@@ -15,7 +15,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -47,6 +47,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -74,7 +75,6 @@ import com.ykatchou.ylauncher.util.AppIconCache
 import com.ykatchou.ylauncher.util.AppLauncher
 import com.ykatchou.ylauncher.util.SwipeDirection
 import com.ykatchou.ylauncher.util.SwipeThresholdTracker
-import com.ykatchou.ylauncher.util.expandNotificationDrawer
 import com.ykatchou.ylauncher.util.openAppInfo
 import com.ykatchou.ylauncher.util.showToast
 import com.ykatchou.ylauncher.util.uninstallApp
@@ -203,6 +203,11 @@ fun HomeScreen(
     val currentUiMode by rememberUpdatedState(uiMode)
     val swipeThresholdPx = with(density) { 40.dp.toPx() }
     val nestedSwipeTracker = remember(swipeThresholdPx) { SwipeThresholdTracker(swipeThresholdPx) }
+    LaunchedEffect(uiMode) {
+        if (uiMode is HomeUiMode.Home) {
+            nestedSwipeTracker.reset()
+        }
+    }
     val homeNestedScroll = remember(nestedSwipeTracker) {
         object : NestedScrollConnection {
             override fun onPostScroll(
@@ -212,12 +217,10 @@ fun HomeScreen(
             ): Offset {
                 if (currentUiMode is HomeUiMode.Home && source == NestedScrollSource.UserInput) {
                     when (nestedSwipeTracker.onDelta(available.y)) {
-                        SwipeDirection.UP -> {
+                        SwipeDirection.UP,
+                        SwipeDirection.DOWN,
+                        -> {
                             viewModel.openSearch()
-                            return available
-                        }
-                        SwipeDirection.DOWN -> {
-                            context.expandNotificationDrawer()
                             return available
                         }
                         null -> Unit
@@ -249,18 +252,31 @@ fun HomeScreen(
                         }
                     }
                 }
-                .pointerInput(swipeThresholdPx) {
-                    val tracker = SwipeThresholdTracker(swipeThresholdPx)
-                    detectVerticalDragGestures(
-                        onDragStart = { tracker.reset() },
-                        onDragEnd = { tracker.reset() },
-                        onDragCancel = { tracker.reset() },
-                        onVerticalDrag = { _, dragAmount ->
-                            if (currentUiMode !is HomeUiMode.Home) return@detectVerticalDragGestures
-                            when (tracker.onDelta(dragAmount)) {
-                                SwipeDirection.UP -> viewModel.openSearch()
-                                SwipeDirection.DOWN -> context.expandNotificationDrawer()
-                                null -> Unit
+                .pointerInput(swipeThresholdPx, homePrefs.leftHandMode) {
+                    var totalDx = 0f
+                    var totalDy = 0f
+                    var triggered = false
+                    detectDragGestures(
+                        onDragStart = {
+                            totalDx = 0f
+                            totalDy = 0f
+                            triggered = false
+                        },
+                        onDrag = { change, dragAmount ->
+                            if (triggered || currentUiMode !is HomeUiMode.Home) return@detectDragGestures
+                            totalDx += dragAmount.x
+                            totalDy += dragAmount.y
+                            val absX = abs(totalDx)
+                            val absY = abs(totalDy)
+                            if (maxOf(absX, absY) >= swipeThresholdPx) {
+                                triggered = true
+                                change.consume()
+                                if (absY >= absX) {
+                                    viewModel.openSearch()
+                                } else {
+                                    val openApps = if (homePrefs.leftHandMode) totalDx > 0f else totalDx < 0f
+                                    if (openApps) viewModel.openAlphabetList()
+                                }
                             }
                         },
                     )
@@ -277,8 +293,8 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(
-                        start = if (homePrefs.leftHandMode) 36.dp else 28.dp,
-                        end = if (homePrefs.leftHandMode) 28.dp else 36.dp,
+                        start = if (homePrefs.leftHandMode) 44.dp else 28.dp,
+                        end = if (homePrefs.leftHandMode) 28.dp else 44.dp,
                     ),
             ) {
                 Spacer(modifier = Modifier.fillMaxHeight(topSpacerFraction))
@@ -387,10 +403,8 @@ fun HomeScreen(
                 onScrubStart = { viewModel.startScrubbing(it) },
                 onScrubMove = { viewModel.updateScrubbing(it) },
                 onScrubEnd = { viewModel.endScrubbing() },
-                onEntryTap = { viewModel.jumpToRailEntry(it) },
                 modifier = Modifier
-                    .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd)
-                    .fillMaxHeight(0.78f),
+                    .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd),
             )
         }
 

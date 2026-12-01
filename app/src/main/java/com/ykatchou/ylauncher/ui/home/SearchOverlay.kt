@@ -216,26 +216,37 @@ fun SearchOverlay(
                     .nestedScroll(listNestedScroll),
             ) {
                 if (query.isBlank()) {
-                    items(
-                        items = suggestions,
-                        key = { it.app.appKey },
-                    ) { suggestion ->
-                        AppRow(
-                            app = suggestion.app,
-                            subtitle = stringResource(
-                                if (suggestion.isLastResult) {
-                                    R.string.last_search_result
-                                } else {
-                                    R.string.frequent_searches
-                                }
-                            ),
-                            onClick = {
-                                keyboardController?.hide()
-                                onAppClick(suggestion.app)
-                            },
-                            onLongClick = { onAppLongClick(suggestion.app) },
-                            modifier = Modifier.padding(horizontal = 6.dp),
-                        )
+                    if (suggestions.isEmpty()) {
+                        item(key = "search_empty_hint") {
+                            Text(
+                                text = stringResource(R.string.search_empty_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = HomeTextColorDim,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 16.dp),
+                            )
+                        }
+                    } else {
+                        items(
+                            items = suggestions,
+                            key = { it.app.appKey },
+                        ) { suggestion ->
+                            AppRow(
+                                app = suggestion.app,
+                                subtitle = stringResource(
+                                    if (suggestion.isLastResult) {
+                                        R.string.last_search_result
+                                    } else {
+                                        R.string.frequent_searches
+                                    }
+                                ),
+                                onClick = {
+                                    keyboardController?.hide()
+                                    onAppClick(suggestion.app)
+                                },
+                                onLongClick = { onAppLongClick(suggestion.app) },
+                                modifier = Modifier.padding(horizontal = 6.dp),
+                            )
+                        }
                     }
                 } else {
                     items(

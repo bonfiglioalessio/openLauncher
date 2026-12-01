@@ -204,6 +204,13 @@ class HomeViewModel internal constructor(
         _uiMode.value = HomeUiMode.RecentInstalls
     }
 
+    fun openAlphabetList() {
+        _uiMode.value = HomeUiMode.AlphabetBrowse(
+            targetSection = null,
+            scrollToLauncherFooter = false,
+        )
+    }
+
     fun closeRecentInstalls() {
         _uiMode.value = HomeUiMode.AlphabetBrowse(scrollToLauncherFooter = true)
     }

@@ -136,6 +136,15 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun `openAlphabetList transitions from Home to AlphabetBrowse and returnHome resets cleanly`() {
+        viewModel.openAlphabetList()
+        assertEquals(HomeUiMode.AlphabetBrowse(targetSection = null, scrollToLauncherFooter = false), viewModel.uiMode.value)
+
+        viewModel.returnHome()
+        assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+    }
+
+    @Test
     fun `openRecentInstalls and closeRecentInstalls return to AlphabetBrowse launcher footer`() {
         viewModel.openRecentInstalls()
         assertEquals(HomeUiMode.RecentInstalls, viewModel.uiMode.value)
