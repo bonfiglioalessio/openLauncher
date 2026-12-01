@@ -31,6 +31,91 @@ fun computeSectionChar(label: String): Char {
     return if (ch in 'A'..'Z') ch else '#'
 }
 
+private val WORD_SPLIT_REGEX = Regex("[^\\p{Alnum}]+")
+
+/**
+ * Extracts lowercase initials from word starts and uppercase transitions
+ * (e.g. "Foody Tracker" -> "ft", "WhatsApp" -> "wa", "YT Music" -> "ytm").
+ */
+fun extractAppInitials(label: String): String {
+    if (label.isBlank()) return ""
+    val stripped = DIACRITICS_REGEX.replace(Normalizer.normalize(label, Normalizer.Form.NFD), "")
+    val sb = StringBuilder(8)
+    var prevWasSeparator = true
+    for (ch in stripped) {
+        if (!ch.isLetterOrDigit()) {
+            prevWasSeparator = true
+        } else {
+            if (prevWasSeparator || ch.isUpperCase()) {
+                sb.append(ch.lowercaseChar())
+            }
+            prevWasSeparator = false
+        }
+    }
+    return sb.toString()
+}
+
+private fun isOrderedSubsequence(query: String, target: String): Boolean {
+    var qi = 0
+    for (ch in target) {
+        if (ch == query[qi]) {
+            qi++
+            if (qi == query.length) return true
+        }
+    }
+    return false
+}
+
+/**
+ * Scores how well an app matches a user search query (higher = better, 0 = no match).
+ */
+fun scoreAppSearchMatch(
+    appLabel: String,
+    normalizedLabel: String,
+    rawQuery: String,
+    normalizedQuery: String,
+): Int {
+    val trimmed = rawQuery.trim()
+    if (trimmed.isEmpty()) return 0
+
+    if (appLabel.startsWith(trimmed, ignoreCase = true) ||
+        (normalizedQuery.isNotEmpty() && normalizedLabel.startsWith(normalizedQuery))
+    ) {
+        return 100
+    }
+
+    val strippedWords = DIACRITICS_REGEX
+        .replace(Normalizer.normalize(appLabel, Normalizer.Form.NFD), "")
+        .split(WORD_SPLIT_REGEX)
+    val matchesWordPrefix = strippedWords.any { word ->
+        word.isNotEmpty() && (
+            word.startsWith(trimmed, ignoreCase = true) ||
+                (normalizedQuery.isNotEmpty() && word.lowercase().startsWith(normalizedQuery))
+            )
+    }
+    if (matchesWordPrefix) return 80
+
+    if (normalizedQuery.isNotEmpty() && extractAppInitials(appLabel).startsWith(normalizedQuery)) {
+        return 60
+    }
+
+    if (appLabel.contains(trimmed, ignoreCase = true) ||
+        (normalizedQuery.isNotEmpty() && normalizedLabel.contains(normalizedQuery))
+    ) {
+        return 40
+    }
+
+    if (normalizedQuery.length >= 2 &&
+        normalizedLabel.isNotEmpty() &&
+        normalizedLabel[0] == normalizedQuery[0] &&
+        isOrderedSubsequence(normalizedQuery, normalizedLabel)
+    ) {
+        return 20
+    }
+
+    return 0
+}
+
 @Immutable
 data class AppInfo(
     val appLabel: String,

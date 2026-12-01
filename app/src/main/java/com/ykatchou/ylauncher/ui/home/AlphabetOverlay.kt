@@ -7,9 +7,11 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -18,12 +20,14 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -37,13 +41,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
@@ -96,6 +95,25 @@ internal fun resolveDisplayedScrubEntry(
     }
 }
 
+internal fun computeRowEdgeAlpha(
+    centerY: Float,
+    viewportHeight: Float,
+    topClearPx: Float,
+    topFadeEndPx: Float,
+    bottomClearPx: Float,
+    bottomFadeHeightPx: Float,
+): Float {
+    val topSpan = (topFadeEndPx - topClearPx).coerceAtLeast(1f)
+    val topFactor = ((centerY - topClearPx) / topSpan).coerceIn(0f, 1f)
+
+    val bottomFadeStart = viewportHeight - bottomFadeHeightPx
+    val bottomFadeEnd = viewportHeight - bottomClearPx
+    val bottomSpan = (bottomFadeEnd - bottomFadeStart).coerceAtLeast(1f)
+    val bottomFactor = ((bottomFadeEnd - centerY) / bottomSpan).coerceIn(0f, 1f)
+
+    return (topFactor * bottomFactor).coerceIn(0f, 1f)
+}
+
 @Composable
 fun AlphabetOverlay(
     mode: HomeUiMode,
@@ -108,6 +126,7 @@ fun AlphabetOverlay(
     onReturnHome: () -> Unit,
     modifier: Modifier = Modifier,
     isActive: Boolean = true,
+    onOpenSearch: () -> Unit = {},
 ) {
     val density = LocalDensity.current
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
@@ -266,61 +285,25 @@ fun AlphabetOverlay(
             ),
             modifier = Modifier
                 .fillMaxSize()
-                .graphicsLayer {
-                    translationY = sectionNudgeY.value
-                    compositingStrategy = CompositingStrategy.Offscreen
-                }
-                .drawWithContent {
-                    drawContent()
-                    val topClearStop = (topClearPx / topFadeEndPx).coerceIn(0f, 0.99f)
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            0f to Color.Transparent,
-                            topClearStop to Color.Transparent,
-                            1f to Color.Black,
-                            startY = 0f,
-                            endY = topFadeEndPx,
-                        ),
-                        topLeft = Offset.Zero,
-                        size = Size(size.width, topFadeEndPx.coerceAtMost(size.height)),
-                        blendMode = BlendMode.DstIn,
-                    )
-                    val bottomFadeTop = (size.height - bottomFadeHeightPx).coerceAtLeast(topFadeEndPx)
-                    if (size.height > bottomFadeTop) {
-                        val bottomHeight = size.height - bottomFadeTop
-                        val solidEndStop = ((bottomHeight - bottomClearPx) / bottomHeight).coerceIn(0.01f, 1f)
-                        drawRect(
-                            brush = Brush.verticalGradient(
-                                0f to Color.Black,
-                                solidEndStop to Color.Transparent,
-                                1f to Color.Transparent,
-                                startY = bottomFadeTop,
-                                endY = size.height,
-                            ),
-                            topLeft = Offset(0f, bottomFadeTop),
-                            size = Size(size.width, bottomHeight),
-                            blendMode = BlendMode.DstIn,
-                        )
-                    }
-                },
+                .graphicsLayer { translationY = sectionNudgeY.value },
         ) {
-            items(
+            itemsIndexed(
                 items = appIndex.flatRows,
-                key = { row ->
+                key = { _, row ->
                     when (row) {
                         is AlphabetListRow.Header -> "header_${row.char}"
                         is AlphabetListRow.App -> "app_${row.app.appKey}"
                         AlphabetListRow.LauncherFooter -> "launcher_footer"
                     }
                 },
-                contentType = { row ->
+                contentType = { _, row ->
                     when (row) {
                         is AlphabetListRow.Header -> 0
                         is AlphabetListRow.App -> 1
                         AlphabetListRow.LauncherFooter -> 2
                     }
                 },
-            ) { row ->
+            ) { rowIndex, row ->
                 Box(
                     modifier = Modifier.graphicsLayer {
                         val entry = displayedScrubEntryState.value
@@ -334,7 +317,28 @@ fun AlphabetOverlay(
                             RailEntry.Favorites -> false
                             null -> true
                         }
-                        alpha = if (isRowActive) 1f else otherSectionsAlphaState.value
+                        val baseAlpha = if (isRowActive) 1f else otherSectionsAlphaState.value
+                        val edgeAlpha = if (isScrubbing || baseAlpha <= 0f) {
+                            1f
+                        } else {
+                            val layoutInfo = listState.layoutInfo
+                            val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == rowIndex }
+                            val viewportH = layoutInfo.viewportSize.height.toFloat()
+                            if (itemInfo != null && viewportH > 0f) {
+                                val centerY = layoutInfo.beforeContentPadding + itemInfo.offset + itemInfo.size * 0.5f
+                                computeRowEdgeAlpha(
+                                    centerY = centerY,
+                                    viewportHeight = viewportH,
+                                    topClearPx = topClearPx,
+                                    topFadeEndPx = topFadeEndPx,
+                                    bottomClearPx = bottomClearPx,
+                                    bottomFadeHeightPx = bottomFadeHeightPx,
+                                )
+                            } else {
+                                1f
+                            }
+                        }
+                        alpha = baseAlpha * edgeAlpha
                     },
                 ) {
                     when (row) {
@@ -367,6 +371,37 @@ fun AlphabetOverlay(
                     }
                 }
             }
+        }
+
+        val searchBtnInteraction = remember { MutableInteractionSource() }
+        Box(
+            modifier = Modifier
+                .align(if (leftHandMode) Alignment.BottomStart else Alignment.BottomEnd)
+                .navigationBarsPadding()
+                .padding(
+                    start = if (leftHandMode) 64.dp else 0.dp,
+                    end = if (leftHandMode) 0.dp else 64.dp,
+                    bottom = 28.dp,
+                )
+                .size(52.dp)
+                .graphicsLayer { alpha = otherSectionsAlphaState.value }
+                .clip(CircleShape)
+                .background(Color(0xBB1C1C1E))
+                .border(1.dp, HomeTextColor.copy(alpha = 0.22f), CircleShape)
+                .clickable(
+                    interactionSource = searchBtnInteraction,
+                    indication = null,
+                    enabled = !isScrubbing && isActive,
+                    onClick = onOpenSearch,
+                ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = stringResource(R.string.search_placeholder),
+                tint = HomeTextColor,
+                modifier = Modifier.size(22.dp),
+            )
         }
     }
 }

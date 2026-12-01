@@ -228,10 +228,10 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `filteredApps matches diacritic-normalized queries`() = runTest {
+    fun `filteredApps matches diacritic-normalized queries and ranks prefix above substring`() = runTest {
         viewModel.updateSearchQuery("elive")
         val results = viewModel.filteredApps.value
-        assertEquals(listOf("Deliveroo", "Èlive"), results.map { it.appLabel })
+        assertEquals(listOf("Èlive", "Deliveroo"), results.map { it.appLabel })
     }
 
     @Test

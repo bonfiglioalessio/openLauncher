@@ -434,6 +434,7 @@ fun HomeScreen(
                     onNavigateToSettings()
                 },
                 onReturnHome = { viewModel.returnHome() },
+                onOpenSearch = { viewModel.openSearch() },
             )
         }
 

@@ -14,6 +14,7 @@ import com.ykatchou.ylauncher.data.model.FavoriteApp
 import com.ykatchou.ylauncher.data.model.RailEntry
 import com.ykatchou.ylauncher.data.model.buildAppIndex
 import com.ykatchou.ylauncher.data.model.normalizeAppLabel
+import com.ykatchou.ylauncher.data.model.scoreAppSearchMatch
 import com.ykatchou.ylauncher.data.repository.AppRepository
 import com.ykatchou.ylauncher.data.repository.HomePrefs
 import com.ykatchou.ylauncher.data.repository.PrefsRepository
@@ -140,10 +141,17 @@ class HomeViewModel internal constructor(
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return@combine emptyList()
         val normalized = normalizeAppLabel(trimmed)
-        apps.filter { app ->
-            app.appLabel.contains(trimmed, ignoreCase = true) ||
-                (normalized.isNotEmpty() && app.normalizedLabel.contains(normalized, ignoreCase = true))
+        apps.mapNotNull { app ->
+            val score = scoreAppSearchMatch(
+                appLabel = app.appLabel,
+                normalizedLabel = app.normalizedLabel,
+                rawQuery = trimmed,
+                normalizedQuery = normalized,
+            )
+            if (score > 0) score to app else null
         }
+            .sortedWith(compareByDescending<Pair<Int, AppInfo>> { it.first }.thenBy { it.second })
+            .map { it.second }
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())

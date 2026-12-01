@@ -85,4 +85,33 @@ class AppInfoTest {
         assertEquals("elive", normalizeAppLabel("Èlive"))
         assertEquals("ancora1", normalizeAppLabel("Àncora_1"))
     }
+
+    @Test
+    fun `extractAppInitials handles multi-word camelCase and acronyms`() {
+        assertEquals("ft", extractAppInitials("Foody Tracker"))
+        assertEquals("wa", extractAppInitials("WhatsApp"))
+        assertEquals("ytm", extractAppInitials("YT Music"))
+        assertEquals("msd", extractAppInitials("MSDefender"))
+        assertEquals("ndk", extractAppInitials("Note di Keep"))
+    }
+
+    @Test
+    fun `scoreAppSearchMatch ranks prefix word initials substring and anchored fuzzy`() {
+        val foody = appInfo(label = "Foody Tracker")
+        val whatsapp = appInfo(label = "WhatsApp")
+        val keep = appInfo(label = "Note di Keep")
+        val instagram = appInfo(label = "Instagram")
+        val ytMusic = appInfo(label = "YT Music")
+
+        assertEquals(100, scoreAppSearchMatch(foody.appLabel, foody.normalizedLabel, "foo", "foo"))
+        assertEquals(80, scoreAppSearchMatch(keep.appLabel, keep.normalizedLabel, "keep", "keep"))
+        assertEquals(60, scoreAppSearchMatch(foody.appLabel, foody.normalizedLabel, "ft", "ft"))
+        assertEquals(60, scoreAppSearchMatch(whatsapp.appLabel, whatsapp.normalizedLabel, "wa", "wa"))
+        assertEquals(60, scoreAppSearchMatch(keep.appLabel, keep.normalizedLabel, "ndk", "ndk"))
+        assertEquals(100, scoreAppSearchMatch(ytMusic.appLabel, ytMusic.normalizedLabel, "ytm", "ytm"))
+        assertEquals(40, scoreAppSearchMatch(foody.appLabel, foody.normalizedLabel, "ood", "ood"))
+        assertEquals(20, scoreAppSearchMatch(instagram.appLabel, instagram.normalizedLabel, "ig", "ig"))
+        // Should not match anchored subsequence if first character differs
+        assertEquals(0, scoreAppSearchMatch(instagram.appLabel, instagram.normalizedLabel, "nt", "nt"))
+    }
 }

@@ -96,4 +96,13 @@ class AlphabetScrubResolveTest {
             )
         )
     }
+
+    @Test
+    fun `computeRowEdgeAlpha fades smoothly at top and bottom boundaries and stays opaque in center`() {
+        assertEquals(0f, computeRowEdgeAlpha(20f, 1000f, 44f, 104f, 14f, 56f), 0.001f)
+        assertEquals(0.5f, computeRowEdgeAlpha(74f, 1000f, 44f, 104f, 14f, 56f), 0.001f)
+        assertEquals(1f, computeRowEdgeAlpha(500f, 1000f, 44f, 104f, 14f, 56f), 0.001f)
+        assertEquals(0.5f, computeRowEdgeAlpha(965f, 1000f, 44f, 104f, 14f, 56f), 0.001f)
+        assertEquals(0f, computeRowEdgeAlpha(990f, 1000f, 44f, 104f, 14f, 56f), 0.001f)
+    }
 }
