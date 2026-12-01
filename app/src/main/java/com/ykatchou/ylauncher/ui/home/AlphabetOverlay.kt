@@ -73,9 +73,7 @@ fun AlphabetOverlay(
     val showOverlay = mode is HomeUiMode.AlphabetBrowse ||
         (mode is HomeUiMode.AlphabetScrubbing && mode.entry != RailEntry.Favorites)
 
-    if (mode is HomeUiMode.AlphabetBrowse) {
-        BackHandler(onBack = onReturnHome)
-    }
+    BackHandler(onBack = onReturnHome)
 
     val overlayAlpha by animateFloatAsState(
         targetValue = if (showOverlay) 1f else 0f,

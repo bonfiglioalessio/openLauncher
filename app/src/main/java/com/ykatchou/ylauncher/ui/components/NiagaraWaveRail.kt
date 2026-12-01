@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
@@ -171,6 +172,7 @@ fun NiagaraWaveRail(
     val badgeGapPx = with(density) { 40.dp.toPx() }
     val badgeHalfPx = with(density) { 22.dp.toPx() }
     val badgeEdgeMarginPx = with(density) { 56.dp.toPx() }
+    val dragStartSlopPx = with(density) { 6.dp.toPx() }
 
     val maxRailHeightDp = (screenHeightDp * 0.56f).dp
     val compactHeightDp = (entries.size * 19).dp.coerceIn(140.dp, maxRailHeightDp)
@@ -235,18 +237,24 @@ fun NiagaraWaveRail(
         return if (raw.isNaN()) (minRailTopPx + maxTop) * 0.5f else raw.coerceIn(minRailTopPx, maxTop)
     }
 
+    val exclusionModifier = if (!isVisible || isScrubbing) {
+        Modifier.systemGestureExclusion { coords ->
+            val w = coords.size.width.toFloat()
+            val h = coords.size.height.toFloat()
+            val center = h * 0.55f
+            val top = (center - exclusionHeightPx * 0.5f).coerceAtLeast(0f)
+            val bottom = (top + exclusionHeightPx).coerceAtMost(h)
+            Rect(0f, top, w, bottom)
+        }
+    } else {
+        Modifier
+    }
+
     Box(
         modifier = modifier
             .fillMaxHeight()
             .width(hitWidth)
-            .systemGestureExclusion { coords ->
-                val w = coords.size.width.toFloat()
-                val h = coords.size.height.toFloat()
-                val center = h * 0.55f
-                val top = (center - exclusionHeightPx * 0.5f).coerceAtLeast(0f)
-                val bottom = (top + exclusionHeightPx).coerceAtMost(h)
-                Rect(0f, top, w, bottom)
-            }
+            .then(exclusionModifier)
             .onSizeChanged { containerHeightPx = it.height }
             .pointerInput(entries, leftHandMode) {
                 if (entries.isEmpty()) return@pointerInput
@@ -267,30 +275,66 @@ fun NiagaraWaveRail(
                         minTopPx = minRailTopPx,
                         maxTopPx = maxTop,
                     )
-                    railTopState.floatValue = initialTop
-                    fingerYState.floatValue = down.position.y
-                    distFromEdgeState.floatValue = if (leftHandMode) {
-                        down.position.x.coerceAtLeast(0f)
-                    } else {
-                        (totalW - down.position.x).coerceAtLeast(0f)
-                    }
-
                     val startIndex = railIndexForY(down.position.y - initialTop, railH, entries.size)
                     if (startIndex < 0) return@awaitEachGesture
 
                     var scrubbingStarted = false
-                    try {
-                        var lastIndex = startIndex
-                        val initialEntry = entries[startIndex]
-                        currentOnScrubStart(initialEntry)
+                    var lastIndex = startIndex
+
+                    fun edgeDistance(posX: Float, width: Float): Float =
+                        if (leftHandMode) posX.coerceAtLeast(0f) else (width - posX).coerceAtLeast(0f)
+
+                    fun beginScrub(posX: Float, posY: Float, top: Float, index: Int) {
+                        val width = size.width.toFloat().coerceAtLeast(1f)
+                        railTopState.floatValue = top
+                        fingerYState.floatValue = posY
+                        distFromEdgeState.floatValue = edgeDistance(posX, width)
+                        lastIndex = index
+                        val entry = entries[index]
+                        currentOnScrubStart(entry)
                         scrubbingStarted = true
-                        triggerHaptic(initialEntry)
+                        triggerHaptic(entry)
+                    }
+
+                    try {
+                        if (!currentIsVisible) {
+                            beginScrub(down.position.x, down.position.y, initialTop, startIndex)
+                        }
 
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull { it.id == down.id }
                                 ?: event.changes.firstOrNull()
-                            if (change == null || !change.pressed) break
+                            if (change == null) break
+
+                            if (!change.pressed) {
+                                if (!scrubbingStarted && change.changedToUp()) {
+                                    beginScrub(down.position.x, down.position.y, initialTop, startIndex)
+                                }
+                                break
+                            }
+
+                            if (!scrubbingStarted) {
+                                val dx = abs(change.position.x - down.position.x)
+                                val dy = abs(change.position.y - down.position.y)
+                                if (dx >= dragStartSlopPx || dy >= dragStartSlopPx) {
+                                    val curRailH = resolveRailHeightPx()
+                                    val curMaxTop = resolveMaxTopPx(size.height.toFloat().coerceAtLeast(1f), curRailH)
+                                    val movedTop = computeDraggedRailTop(
+                                        fingerY = change.position.y,
+                                        currentRailTop = initialTop,
+                                        railHeightPx = curRailH,
+                                        count = entries.size,
+                                        minTopPx = minRailTopPx,
+                                        maxTopPx = curMaxTop,
+                                    )
+                                    val movedIdx = railIndexForY(change.position.y - movedTop, curRailH, entries.size)
+                                        .coerceIn(0, entries.size - 1)
+                                    beginScrub(change.position.x, change.position.y, movedTop, movedIdx)
+                                    change.consume()
+                                }
+                                continue
+                            }
 
                             change.consume()
                             val curRailH = resolveRailHeightPx()
@@ -305,11 +349,7 @@ fun NiagaraWaveRail(
                             )
                             railTopState.floatValue = newTop
                             fingerYState.floatValue = change.position.y
-                            distFromEdgeState.floatValue = if (leftHandMode) {
-                                change.position.x.coerceAtLeast(0f)
-                            } else {
-                                (size.width.toFloat() - change.position.x).coerceAtLeast(0f)
-                            }
+                            distFromEdgeState.floatValue = edgeDistance(change.position.x, size.width.toFloat())
 
                             val nextIndex = railIndexForY(change.position.y - newTop, curRailH, entries.size)
                             if (nextIndex in entries.indices && nextIndex != lastIndex) {
