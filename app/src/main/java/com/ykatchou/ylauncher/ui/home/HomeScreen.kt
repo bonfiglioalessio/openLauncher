@@ -9,8 +9,10 @@ import android.provider.CalendarContract
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -62,6 +64,7 @@ import com.ykatchou.ylauncher.data.model.RailEntry
 import com.ykatchou.ylauncher.ui.components.AppActionModal
 import com.ykatchou.ylauncher.ui.components.AppRow
 import com.ykatchou.ylauncher.ui.components.ClockBatteryHeader
+import com.ykatchou.ylauncher.ui.components.MediaPlayerWidget
 import com.ykatchou.ylauncher.ui.components.NiagaraWaveRail
 import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
@@ -90,6 +93,7 @@ fun HomeScreen(
     val favorites by viewModel.favorites.collectAsState()
     val favoriteKeys by viewModel.favoriteKeys.collectAsState()
     val homePrefs by viewModel.homePrefs.collectAsState()
+    val mediaState by viewModel.mediaState.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val searchSuggestions by viewModel.searchSuggestions.collectAsState()
     val filteredApps by viewModel.filteredApps.collectAsState()
@@ -127,14 +131,30 @@ fun HomeScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner) {
+    DisposableEffect(lifecycleOwner, homePrefs.showMediaWidget) {
+        if (homePrefs.showMediaWidget &&
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        ) {
+            viewModel.startMediaMonitor()
+        } else {
+            viewModel.stopMediaMonitor()
+        }
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                viewModel.refreshAppsIfEmpty()
+            when (event) {
+                Lifecycle.Event.ON_START -> if (homePrefs.showMediaWidget) viewModel.startMediaMonitor()
+                Lifecycle.Event.ON_RESUME -> {
+                    viewModel.refreshAppsIfEmpty()
+                    if (homePrefs.showMediaWidget) viewModel.startMediaMonitor()
+                }
+                Lifecycle.Event.ON_STOP -> viewModel.stopMediaMonitor()
+                else -> Unit
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.stopMediaMonitor()
+        }
     }
 
     // Pre-warm only favorite app icons on IO so Home renders instantaneously with minimal RAM
@@ -229,12 +249,19 @@ fun HomeScreen(
                     )
                 },
         ) {
+            val showMedia = homePrefs.showMediaWidget && mediaState != null
+            val topSpacerFraction by animateFloatAsState(
+                targetValue = if (showMedia) 0.19f else 0.24f,
+                animationSpec = tween(durationMillis = 180),
+                label = "topSpacerFraction",
+            )
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(horizontal = 28.dp),
             ) {
-                Spacer(modifier = Modifier.fillMaxHeight(0.24f))
+                Spacer(modifier = Modifier.fillMaxHeight(topSpacerFraction))
 
                 ClockBatteryHeader(
                     onClockClick = {
@@ -256,7 +283,25 @@ fun HomeScreen(
                     },
                 )
 
-                Spacer(modifier = Modifier.height(28.dp))
+                AnimatedVisibility(
+                    visible = showMedia,
+                    enter = fadeIn(tween(180)) + expandVertically(),
+                    exit = fadeOut(tween(150)) + shrinkVertically(),
+                ) {
+                    val activeMedia = mediaState
+                    if (activeMedia != null) {
+                        MediaPlayerWidget(
+                            state = activeMedia,
+                            onPrevious = { viewModel.skipMediaPrevious() },
+                            onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
+                            onNext = { viewModel.skipMediaNext() },
+                            onOpenApp = { viewModel.openMediaApp(context) },
+                            modifier = Modifier.padding(top = 20.dp),
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(24.dp))
 
                 if (favorites.isEmpty()) {
                     Text(

@@ -21,6 +21,7 @@ data class HomePrefs(
     val hideNavBar: Boolean = true,
     val leftHandMode: Boolean = false,
     val textSizeScale: Float = 1f,
+    val showMediaWidget: Boolean = true,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ylauncher_prefs")
@@ -37,6 +38,7 @@ class PrefsRepository internal constructor(
         val HIDE_NAV_BAR = booleanPreferencesKey("hide_nav_bar")
         val LEFT_HAND_MODE = booleanPreferencesKey("left_hand_mode")
         val TEXT_SIZE_SCALE = intPreferencesKey("text_size_scale")
+        val SHOW_MEDIA_WIDGET = booleanPreferencesKey("show_media_widget")
     }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
@@ -49,6 +51,7 @@ class PrefsRepository internal constructor(
             hideNavBar = p[HIDE_NAV_BAR] ?: true,
             leftHandMode = p[LEFT_HAND_MODE] ?: false,
             textSizeScale = ((p[TEXT_SIZE_SCALE] ?: 100).coerceIn(85, 130)) / 100f,
+            showMediaWidget = p[SHOW_MEDIA_WIDGET] ?: true,
         )
     }.distinctUntilChanged()
 
@@ -66,5 +69,9 @@ class PrefsRepository internal constructor(
 
     suspend fun setTextSizeScale(scalePercent: Int) {
         dataStore.edit { it[TEXT_SIZE_SCALE] = scalePercent.coerceIn(85, 130) }
+    }
+
+    suspend fun setShowMediaWidget(show: Boolean) {
+        dataStore.edit { it[SHOW_MEDIA_WIDGET] = show }
     }
 }

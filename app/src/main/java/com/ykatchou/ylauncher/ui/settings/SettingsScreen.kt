@@ -43,11 +43,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ykatchou.ylauncher.R
 import com.ykatchou.ylauncher.data.db.FavoriteDao
 import com.ykatchou.ylauncher.data.repository.AppRepository
 import com.ykatchou.ylauncher.data.repository.HomePrefs
 import com.ykatchou.ylauncher.data.repository.PrefsRepository
+import com.ykatchou.ylauncher.service.MediaNotificationListener
 import com.ykatchou.ylauncher.ui.home.EditFavoritesSheet
 import com.ykatchou.ylauncher.util.openDefaultLauncherSettings
 import kotlinx.coroutines.Dispatchers
@@ -69,10 +73,24 @@ fun SettingsScreen(
     val homePrefs by prefsRepository.homePrefs.collectAsState(initial = HomePrefs())
     val favorites by favoriteDao.getAllFavorites().collectAsState(initial = emptyList())
     val appList by appRepository.appList.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     var showEditFavorites by remember { mutableStateOf(false) }
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
+    }
+    var isNotifAccessEnabled by remember {
+        mutableStateOf(MediaNotificationListener.isEnabled(context))
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isNotifAccessEnabled = MediaNotificationListener.isEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     // Restore system bars while inside Settings
@@ -145,6 +163,19 @@ fun SettingsScreen(
                 checked = homePrefs.leftHandMode,
                 onCheckedChange = { scope.launch { prefsRepository.setLeftHandMode(it) } },
             )
+            SettingsToggle(
+                title = "Widget media in Home",
+                subtitle = "Mostra Spotify e i controlli media quando in riproduzione",
+                checked = homePrefs.showMediaWidget,
+                onCheckedChange = { scope.launch { prefsRepository.setShowMediaWidget(it) } },
+            )
+            if (homePrefs.showMediaWidget && !isNotifAccessEnabled) {
+                SettingsAction(
+                    title = "Abilita accesso notifiche per il player",
+                    subtitle = "Necessario per leggere Spotify e altri player attivi",
+                    onClick = { MediaNotificationListener.openSettings(context) },
+                )
+            }
 
             Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
                 Row(

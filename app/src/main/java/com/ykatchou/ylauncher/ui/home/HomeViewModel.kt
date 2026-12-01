@@ -1,10 +1,13 @@
 package com.ykatchou.ylauncher.ui.home
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.ykatchou.ylauncher.data.db.FavoriteDao
 import com.ykatchou.ylauncher.data.db.SearchHistoryDao
+import com.ykatchou.ylauncher.data.media.MediaPlaybackMonitor
+import com.ykatchou.ylauncher.data.media.MediaPlaybackState
 import com.ykatchou.ylauncher.data.model.AppIndex
 import com.ykatchou.ylauncher.data.model.AppInfo
 import com.ykatchou.ylauncher.data.model.FavoriteApp
@@ -51,6 +54,7 @@ class HomeViewModel internal constructor(
     private val favoriteDao: FavoriteDao,
     private val searchHistoryDao: SearchHistoryDao,
     prefsRepository: PrefsRepository,
+    private val mediaPlaybackMonitor: MediaPlaybackMonitor,
     private val ioDispatcher: CoroutineDispatcher,
     defaultDispatcher: CoroutineDispatcher,
 ) : ViewModel() {
@@ -61,11 +65,13 @@ class HomeViewModel internal constructor(
         favoriteDao: FavoriteDao,
         searchHistoryDao: SearchHistoryDao,
         prefsRepository: PrefsRepository,
+        mediaPlaybackMonitor: MediaPlaybackMonitor,
     ) : this(
         appRepository = appRepository,
         favoriteDao = favoriteDao,
         searchHistoryDao = searchHistoryDao,
         prefsRepository = prefsRepository,
+        mediaPlaybackMonitor = mediaPlaybackMonitor,
         ioDispatcher = Dispatchers.IO,
         defaultDispatcher = Dispatchers.Default,
     )
@@ -90,6 +96,8 @@ class HomeViewModel internal constructor(
 
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomePrefs())
+
+    val mediaState: StateFlow<MediaPlaybackState?> = mediaPlaybackMonitor.playbackState
 
     val searchSuggestions: StateFlow<List<SearchSuggestion>> = combine(
         searchHistoryDao.observeAll(),
@@ -150,7 +158,20 @@ class HomeViewModel internal constructor(
     override fun onCleared() {
         super.onCleared()
         appRepository.unregisterCallback()
+        mediaPlaybackMonitor.stop()
     }
+
+    fun startMediaMonitor() = mediaPlaybackMonitor.start()
+
+    fun stopMediaMonitor() = mediaPlaybackMonitor.stop()
+
+    fun toggleMediaPlayPause() = mediaPlaybackMonitor.togglePlayPause()
+
+    fun skipMediaNext() = mediaPlaybackMonitor.skipToNext()
+
+    fun skipMediaPrevious() = mediaPlaybackMonitor.skipToPrevious()
+
+    fun openMediaApp(context: Context) = mediaPlaybackMonitor.openMediaApp(context)
 
     fun startScrubbing(entry: RailEntry) {
         _uiMode.value = HomeUiMode.AlphabetScrubbing(entry)

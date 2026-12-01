@@ -3,6 +3,8 @@ package com.ykatchou.ylauncher.ui.home
 import android.os.Process
 import com.ykatchou.ylauncher.data.db.FavoriteDao
 import com.ykatchou.ylauncher.data.db.SearchHistoryDao
+import com.ykatchou.ylauncher.data.media.MediaPlaybackMonitor
+import com.ykatchou.ylauncher.data.media.MediaPlaybackState
 import com.ykatchou.ylauncher.data.model.AppInfo
 import com.ykatchou.ylauncher.data.model.FavoriteApp
 import com.ykatchou.ylauncher.data.model.RailEntry
@@ -93,12 +95,16 @@ class HomeViewModelTest {
         prefsRepository = mockk(relaxed = true) {
             every { homePrefs } returns homePrefsFlow
         }
+        val mediaPlaybackMonitor = mockk<MediaPlaybackMonitor>(relaxed = true) {
+            every { playbackState } returns MutableStateFlow<MediaPlaybackState?>(null)
+        }
 
         viewModel = HomeViewModel(
             appRepository = appRepository,
             favoriteDao = favoriteDao,
             searchHistoryDao = searchHistoryDao,
             prefsRepository = prefsRepository,
+            mediaPlaybackMonitor = mediaPlaybackMonitor,
             ioDispatcher = mainDispatcherRule.testDispatcher,
             defaultDispatcher = mainDispatcherRule.testDispatcher,
         )

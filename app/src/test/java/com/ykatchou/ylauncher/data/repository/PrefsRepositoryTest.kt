@@ -41,6 +41,7 @@ class PrefsRepositoryTest {
             assertTrue(prefs.hideNavBar)
             assertFalse(prefs.leftHandMode)
             assertEquals(1f, prefs.textSizeScale, 0.001f)
+            assertTrue(prefs.showMediaWidget)
         }
 
     @Test
@@ -52,11 +53,13 @@ class PrefsRepositoryTest {
             repo.setHideNavBar(false)
             repo.setLeftHandMode(true)
             repo.setTextSizeScale(120)
+            repo.setShowMediaWidget(false)
 
             val prefs = repo.homePrefs.first()
             assertFalse(prefs.hideStatusBar)
             assertFalse(prefs.hideNavBar)
             assertTrue(prefs.leftHandMode)
             assertEquals(1.2f, prefs.textSizeScale, 0.001f)
+            assertFalse(prefs.showMediaWidget)
         }
 }
