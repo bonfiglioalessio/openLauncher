@@ -48,6 +48,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -75,6 +76,7 @@ import com.ykatchou.ylauncher.util.AppIconCache
 import com.ykatchou.ylauncher.util.AppLauncher
 import com.ykatchou.ylauncher.util.SwipeDirection
 import com.ykatchou.ylauncher.util.SwipeThresholdTracker
+import com.ykatchou.ylauncher.util.expandNotificationDrawer
 import com.ykatchou.ylauncher.util.openAppInfo
 import com.ykatchou.ylauncher.util.showToast
 import com.ykatchou.ylauncher.util.uninstallApp
@@ -202,6 +204,7 @@ fun HomeScreen(
 
     val currentUiMode by rememberUpdatedState(uiMode)
     val swipeThresholdPx = with(density) { 40.dp.toPx() }
+    val topShadeZonePx = with(density) { (LocalConfiguration.current.screenHeightDp * 0.25f).dp.toPx() }
     val nestedSwipeTracker = remember(swipeThresholdPx) { SwipeThresholdTracker(swipeThresholdPx) }
     LaunchedEffect(uiMode) {
         if (uiMode is HomeUiMode.Home) {
@@ -252,12 +255,14 @@ fun HomeScreen(
                         }
                     }
                 }
-                .pointerInput(swipeThresholdPx, homePrefs.leftHandMode) {
+                .pointerInput(swipeThresholdPx, topShadeZonePx, homePrefs.leftHandMode) {
+                    var startY = 0f
                     var totalDx = 0f
                     var totalDy = 0f
                     var triggered = false
                     detectDragGestures(
-                        onDragStart = {
+                        onDragStart = { offset ->
+                            startY = offset.y
                             totalDx = 0f
                             totalDy = 0f
                             triggered = false
@@ -272,7 +277,11 @@ fun HomeScreen(
                                 triggered = true
                                 change.consume()
                                 if (absY >= absX) {
-                                    viewModel.openSearch()
+                                    if (totalDy > 0f && startY <= topShadeZonePx) {
+                                        context.expandNotificationDrawer()
+                                    } else {
+                                        viewModel.openSearch()
+                                    }
                                 } else {
                                     val openApps = if (homePrefs.leftHandMode) totalDx > 0f else totalDx < 0f
                                     if (openApps) viewModel.openAlphabetList()

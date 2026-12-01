@@ -164,7 +164,7 @@ class MediaPlaybackMonitor @Inject constructor(
     private fun refreshFromControllers(controllers: List<MediaController>) {
         val candidates = controllers.map { controller ->
             val state = controller.playbackState?.state ?: PlaybackState.STATE_NONE
-            val title = controller.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty()
+            val title = extractTitle(controller.metadata)
             SessionCandidate(state = state, hasTitle = title.isNotBlank())
         }
         val idx = selectActiveSessionIndex(candidates)
@@ -178,9 +178,8 @@ class MediaPlaybackMonitor @Inject constructor(
         activeController = chosen
         val metadata = chosen.metadata
         val state = chosen.playbackState?.state ?: PlaybackState.STATE_NONE
-        val title = metadata?.getString(MediaMetadata.METADATA_KEY_TITLE).orEmpty().trim()
-        val artist = (metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
-            ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)).orEmpty().trim()
+        val title = extractTitle(metadata)
+        val artist = extractArtist(metadata)
 
         val rawArt = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
             ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
@@ -195,6 +194,21 @@ class MediaPlaybackMonitor @Inject constructor(
             artwork = artwork,
         )
     }
+
+    private fun extractTitle(metadata: MediaMetadata?): String =
+        (metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+            ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+            ?: metadata?.description?.title?.toString())
+            .orEmpty()
+            .trim()
+
+    private fun extractArtist(metadata: MediaMetadata?): String =
+        (metadata?.getString(MediaMetadata.METADATA_KEY_ARTIST)
+            ?: metadata?.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+            ?: metadata?.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+            ?: metadata?.description?.subtitle?.toString())
+            .orEmpty()
+            .trim()
 
     private fun clearControllerCallbacks() {
         for ((controller, cb) in trackedControllers) {
