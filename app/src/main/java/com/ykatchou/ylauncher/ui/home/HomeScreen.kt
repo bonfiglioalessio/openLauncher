@@ -80,6 +80,7 @@ import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
 import com.ykatchou.ylauncher.util.AppIconCache
 import com.ykatchou.ylauncher.util.AppLauncher
+import com.ykatchou.ylauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import com.ykatchou.ylauncher.util.IconPackManager
 import com.ykatchou.ylauncher.util.SwipeDirection
 import com.ykatchou.ylauncher.util.SwipeThresholdTracker
@@ -120,6 +121,11 @@ fun HomeScreen(
         val requested = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
         if (requested == AppIconCache.activeIconPackPackage()) {
             activeIconPackKey = requested
+            return@LaunchedEffect
+        }
+        if (requested == BUILTIN_OUTLINE_ICON_PACK) {
+            AppIconCache.setBuiltInOutlineMode()
+            activeIconPackKey = BUILTIN_OUTLINE_ICON_PACK
             return@LaunchedEffect
         }
         val loadedPack = IconPackManager.loadIconPack(context, requested)
@@ -223,6 +229,7 @@ fun HomeScreen(
                     sizePx = sizePx,
                     densityDpi = densityDpi,
                     packageManager = packageManager,
+                    appLabel = resolved.appLabel,
                 )
             }
             delay(250)

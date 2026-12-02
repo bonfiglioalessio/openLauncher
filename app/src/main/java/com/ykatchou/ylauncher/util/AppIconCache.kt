@@ -24,6 +24,9 @@ object AppIconCache {
     @Volatile
     private var activeIconPack: LoadedIconPack? = null
 
+    @Volatile
+    private var builtInOutlineEnabled: Boolean = false
+
     private val cache = object : LruCache<String, ImageBitmap>(MAX_SIZE_KB) {
         override fun sizeOf(key: String, value: ImageBitmap): Int {
             return maxOf(1, (value.width * value.height * 4) / 1024)
@@ -31,13 +34,23 @@ object AppIconCache {
     }
 
     fun setActiveIconPack(pack: LoadedIconPack?) {
-        if (activeIconPack?.packageName != pack?.packageName) {
+        if (builtInOutlineEnabled || activeIconPack?.packageName != pack?.packageName) {
+            builtInOutlineEnabled = false
             activeIconPack = pack
             cache.evictAll()
         }
     }
 
-    fun activeIconPackPackage(): String? = activeIconPack?.packageName
+    fun setBuiltInOutlineMode() {
+        if (!builtInOutlineEnabled || activeIconPack != null) {
+            builtInOutlineEnabled = true
+            activeIconPack = null
+            cache.evictAll()
+        }
+    }
+
+    fun activeIconPackPackage(): String? =
+        if (builtInOutlineEnabled) BUILTIN_OUTLINE_ICON_PACK else activeIconPack?.packageName
 
     private fun key(packageName: String, userSerialNumber: Long, sizePx: Int): String =
         "$packageName|$userSerialNumber|$sizePx"
@@ -76,29 +89,52 @@ object AppIconCache {
         sizePx: Int,
         densityDpi: Int,
         packageManager: PackageManager? = null,
+        appLabel: String? = null,
     ): ImageBitmap? {
         val cacheKey = key(packageName, userSerialNumber, sizePx)
         cache[cacheKey]?.let { return it }
 
         val bitmap = withContext(Dispatchers.IO) {
-            loadFromIconPack(
-                packageName = packageName,
-                activityClassName = activityClassName,
-                userHandle = userHandle,
-                userSerialNumber = userSerialNumber,
-                sizePx = sizePx,
-                densityDpi = densityDpi,
-                packageManager = packageManager,
-            ) ?: try {
-                val activities = launcherApps.getActivityList(packageName, userHandle)
-                val target = activities.firstOrNull {
-                    activityClassName == null || it.componentName.className == activityClassName
-                } ?: activities.firstOrNull() ?: return@withContext null
-                target.getBadgedIcon(densityDpi)
-                    .toBitmap(width = sizePx, height = sizePx)
-                    .asImageBitmap()
-            } catch (_: Exception) {
-                null
+            if (builtInOutlineEnabled) {
+                renderBuiltInOutlineIcon(
+                    packageName = packageName,
+                    appLabel = appLabel,
+                    fallbackDrawableProvider = {
+                        try {
+                            val activities = launcherApps.getActivityList(packageName, userHandle)
+                            val target = activities.firstOrNull {
+                                activityClassName == null || it.componentName.className == activityClassName
+                            } ?: activities.firstOrNull()
+                            target?.getIcon(densityDpi)
+                        } catch (_: Exception) {
+                            null
+                        }
+                    },
+                    sizePx = sizePx,
+                    userHandle = userHandle,
+                    userSerialNumber = userSerialNumber,
+                    packageManager = packageManager,
+                )
+            } else {
+                loadFromIconPack(
+                    packageName = packageName,
+                    activityClassName = activityClassName,
+                    userHandle = userHandle,
+                    userSerialNumber = userSerialNumber,
+                    sizePx = sizePx,
+                    densityDpi = densityDpi,
+                    packageManager = packageManager,
+                ) ?: try {
+                    val activities = launcherApps.getActivityList(packageName, userHandle)
+                    val target = activities.firstOrNull {
+                        activityClassName == null || it.componentName.className == activityClassName
+                    } ?: activities.firstOrNull() ?: return@withContext null
+                    target.getBadgedIcon(densityDpi)
+                        .toBitmap(width = sizePx, height = sizePx)
+                        .asImageBitmap()
+                } catch (_: Exception) {
+                    null
+                }
             }
         } ?: return null
 
@@ -122,32 +158,52 @@ object AppIconCache {
             if (cache.size() >= MAX_SIZE_KB - 64) break
             var exactMap: HashMap<Pair<String, String>, LauncherActivityInfo>? = null
             var pkgFallbackMap: HashMap<String, LauncherActivityInfo>? = null
+            var ipcLoaded = false
 
             for (app in userApps) {
                 if (cache.size() >= MAX_SIZE_KB - 64) break
                 val cacheKey = key(app.packageName, app.userSerialNumber, sizePx)
                 if (cache[cacheKey] != null) continue
 
-                val themed = loadFromIconPack(
-                    packageName = app.packageName,
-                    activityClassName = app.activityClassName,
-                    userHandle = userHandle,
-                    userSerialNumber = app.userSerialNumber,
-                    sizePx = sizePx,
-                    densityDpi = densityDpi,
-                    packageManager = packageManager,
-                )
-                if (themed != null) {
-                    cache.put(cacheKey, themed)
-                    yield()
-                    continue
+                if (builtInOutlineEnabled) {
+                    val directGlyph = resolveOutlineGlyph(app.packageName, app.appLabel)
+                    if (directGlyph != null) {
+                        val rendered = renderBuiltInOutlineIcon(
+                            packageName = app.packageName,
+                            appLabel = app.appLabel,
+                            fallbackDrawableProvider = { null },
+                            sizePx = sizePx,
+                            userHandle = userHandle,
+                            userSerialNumber = app.userSerialNumber,
+                            packageManager = packageManager,
+                        )
+                        if (rendered != null) cache.put(cacheKey, rendered)
+                        yield()
+                        continue
+                    }
+                } else {
+                    val themed = loadFromIconPack(
+                        packageName = app.packageName,
+                        activityClassName = app.activityClassName,
+                        userHandle = userHandle,
+                        userSerialNumber = app.userSerialNumber,
+                        sizePx = sizePx,
+                        densityDpi = densityDpi,
+                        packageManager = packageManager,
+                    )
+                    if (themed != null) {
+                        cache.put(cacheKey, themed)
+                        yield()
+                        continue
+                    }
                 }
 
-                if (exactMap == null) {
+                if (!ipcLoaded) {
+                    ipcLoaded = true
                     val activities = try {
                         launcherApps.getActivityList(null, userHandle)
                     } catch (_: Exception) {
-                        break
+                        emptyList()
                     }
                     exactMap = HashMap(activities.size)
                     pkgFallbackMap = HashMap(activities.size)
@@ -158,14 +214,26 @@ object AppIconCache {
                     }
                 }
 
-                val target = app.activityClassName?.let { exactMap[app.packageName to it] }
+                val target = app.activityClassName?.let { exactMap?.get(app.packageName to it) }
                     ?: pkgFallbackMap?.get(app.packageName)
                     ?: continue
                 try {
-                    val bitmap = target.getBadgedIcon(densityDpi)
-                        .toBitmap(width = sizePx, height = sizePx)
-                        .asImageBitmap()
-                    cache.put(cacheKey, bitmap)
+                    val bitmap = if (builtInOutlineEnabled) {
+                        renderBuiltInOutlineIcon(
+                            packageName = app.packageName,
+                            appLabel = app.appLabel,
+                            fallbackDrawableProvider = { target.getIcon(densityDpi) },
+                            sizePx = sizePx,
+                            userHandle = userHandle,
+                            userSerialNumber = app.userSerialNumber,
+                            packageManager = packageManager,
+                        )
+                    } else {
+                        target.getBadgedIcon(densityDpi)
+                            .toBitmap(width = sizePx, height = sizePx)
+                            .asImageBitmap()
+                    }
+                    if (bitmap != null) cache.put(cacheKey, bitmap)
                 } catch (_: Exception) {
                     // Skip broken icon
                 }

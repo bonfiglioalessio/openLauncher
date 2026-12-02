@@ -69,6 +69,7 @@ fun AppIcon(
                 sizePx = sizePx,
                 densityDpi = densityDpi,
                 packageManager = context.packageManager,
+                appLabel = app.appLabel,
             )
         }
     }
