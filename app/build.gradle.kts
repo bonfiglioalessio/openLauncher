@@ -16,11 +16,11 @@ val keystoreProperties = Properties().apply {
 }
 
 android {
-    namespace = "com.ykatchou.ylauncher"
+    namespace = "io.github.bonfiglioalessio.openlauncher"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.ykatchou.ylauncher"
+        applicationId = "io.github.bonfiglioalessio.openlauncher"
         minSdk = 26
         targetSdk = 36
         versionCode = 17
@@ -74,7 +74,7 @@ android {
     testOptions {
         unitTests {
             // android.util.Log is a stub in local unit tests and throws by default.
-            // YLogger calls it from ViewModel init coroutines, where the throw surfaces
+            // AppLogger calls it from ViewModel init coroutines, where the throw surfaces
             // as an uncaught exception and fails an unrelated later test.
             isReturnDefaultValues = true
         }

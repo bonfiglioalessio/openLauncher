@@ -1,14 +1,98 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenLauncher</string>
-    <string name="search_placeholder">Cerca app</string>
-    <string name="last_search_result">Ultimo risultato</string>
-    <string name="frequent_searches">Ricerche frequenti</string>
-    <string name="search_empty_hint">Cerca un\'app: qui appariranno Ultimo risultato e Ricerche frequenti</string>
-    <string name="recent_installs">Installate recenti</string>
-    <string name="settings">Impostazioni</string>
-    <string name="add_to_favorites">Aggiungi ai preferiti</string>
-    <string name="remove_from_favorites">Rimuovi dai preferiti</string>
-    <string name="app_info">Info app</string>
-    <string name="uninstall">Disinstalla</string>
+    <string name="search_placeholder">Search apps</string>
+    <string name="last_search_result">Last result</string>
+    <string name="frequent_searches">Frequent searches</string>
+    <string name="search_empty_hint">Search for an app: your Last result and Frequent searches will appear here</string>
+    <string name="recent_installs">Recently installed</string>
+    <string name="settings">Settings</string>
+    <string name="add_to_favorites">Add to favorites</string>
+    <string name="remove_from_favorites">Remove from favorites</string>
+    <string name="app_info">App info</string>
+    <string name="uninstall">Uninstall</string>
+
+    <string name="app_not_found">App not found</string>
+    <string name="home_empty_favorites">Swipe along the edge to add favorites</string>
+    <string name="open_keyboard">Open keyboard</string>
+    <string name="action_back">Back</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_save">Save</string>
+    <string name="action_reorder">Reorder</string>
+    <string name="action_remove">Remove</string>
+
+    <string name="media_previous">Previous</string>
+    <string name="media_pause">Pause</string>
+    <string name="media_play">Play</string>
+    <string name="media_next">Next</string>
+
+    <string name="gemini_ask">Ask Gemini</string>
+    <string name="gemini_voice_cd">Gemini voice</string>
+    <string name="gemini_open_cd">Open Gemini</string>
+
+    <string name="edit_favorites_title">Manage favorites</string>
+    <string name="edit_favorites_empty">No favorites selected.</string>
+
+    <string name="settings_section_favorites">Favorites</string>
+    <string name="settings_manage_favorites">Manage and reorder favorites</string>
+    <plurals name="settings_favorites_count">
+        <item quantity="one">%1$d app on Home</item>
+        <item quantity="other">%1$d apps on Home</item>
+    </plurals>
+    <string name="settings_section_appearance">Appearance</string>
+    <string name="settings_hide_status_bar">Hide status bar on Home</string>
+    <string name="settings_hide_status_bar_desc">Full screen without clock and system icons</string>
+    <string name="settings_hide_nav_bar">Hide navigation bar on Home</string>
+    <string name="settings_hide_nav_bar_desc">Hides the bottom bar on Home</string>
+    <string name="settings_left_hand_mode">Left-hand mode</string>
+    <string name="settings_left_hand_mode_desc">Moves the alphabet rail to the left edge</string>
+    <string name="settings_media_widget">Media widget on Home</string>
+    <string name="settings_media_widget_desc">Shows Spotify and media controls while playing</string>
+    <string name="settings_notif_badges">Notification badges on favorites</string>
+    <string name="settings_notif_badges_desc">Shows only the notification count (e.g. 1) without text for privacy</string>
+    <string name="settings_gemini_bar">\"Ask Gemini\" bar on Home</string>
+    <string name="settings_gemini_bar_desc">Shows a quick bottom pill to open Gemini or voice</string>
+    <string name="settings_enable_notif_access">Enable notification access</string>
+    <string name="settings_enable_notif_access_desc">Required to read Spotify and notification badges on Home</string>
+    <string name="settings_icon_pack">Icon pack</string>
+    <string name="icon_pack_system_default">System default</string>
+    <string name="icon_pack_builtin_outline">Outline (built-in)</string>
+    <string name="icon_pack_builtin_outline_desc">Minimalist white outline icons</string>
+    <string name="icon_pack_external_hint">You can also install compatible third-party icon packs (Nova/ADW/Apex).</string>
+    <string name="settings_clock_style">Clock style</string>
+    <string name="settings_clock_font">Clock font</string>
+    <string name="clock_font_custom">Custom</string>
+    <string name="clock_font_custom_named">Custom (%1$s)</string>
+    <string name="clock_font_import">Import .ttf / .otf</string>
+    <string name="clock_font_applied">Font applied: %1$s</string>
+    <string name="clock_font_invalid">Invalid font file (.ttf / .otf)</string>
+    <string name="settings_text_size">Text size</string>
+    <string name="settings_wallpaper_dim">Dim wallpaper</string>
+    <string name="settings_off">Off</string>
+    <string name="settings_wallpaper_dim_desc">Adds a dark scrim over the wallpaper to improve legibility</string>
+    <string name="settings_section_system">System</string>
+    <string name="settings_default_launcher">Set as default launcher</string>
+    <string name="settings_default_launcher_desc">Choose OpenLauncher as your system Home screen</string>
+
+    <string name="clock_style_classic">Classic</string>
+    <string name="clock_style_classic_desc">Large and clean with a soft colon</string>
+    <string name="clock_style_minimal">Minimal light</string>
+    <string name="clock_style_minimal_desc">Sleek and lightweight Niagara-style</string>
+    <string name="clock_style_outline">Outline</string>
+    <string name="clock_style_outline_desc">White outlined digits matching the icons</string>
+    <string name="clock_style_stacked">Stacked</string>
+    <string name="clock_style_stacked_desc">Hours and minutes on two Pixel-style lines</string>
+
+    <string name="font_error_open_failed">Unable to open selected file</string>
+    <string name="font_error_too_large">Font file too large (max 10 MB)</string>
+    <string name="font_error_empty">Empty font file</string>
+    <string name="font_error_invalid">Invalid font file</string>
+
+    <string name="toast_no_dialer">No dialer app found</string>
+    <string name="toast_no_camera">No camera app found</string>
+    <string name="toast_no_browser">No browser found</string>
+    <string name="toast_cannot_open_app_info">Cannot open app info</string>
+    <string name="toast_cannot_uninstall">Cannot uninstall app</string>
+    <string name="toast_cannot_open_launcher_settings">Cannot open launcher settings</string>
+    <string name="toast_gemini_not_found">Gemini not found</string>
 </resources>

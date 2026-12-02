@@ -1,0 +1,202 @@
+package io.github.bonfiglioalessio.openlauncher.ui.components
+
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class NiagaraWaveMathTest {
+
+    @Test
+    fun `computeWaveTransform returns peak inward shift and scale at fingerY`() {
+        val rightHand = computeWaveTransform(
+            itemCenterY = 300f,
+            fingerY = 300f,
+            waveRadiusPx = 100f,
+            maxShiftPx = 40f,
+            leftHandMode = false,
+        )
+        assertEquals(-40f, rightHand.translationX, 0.001f)
+        assertEquals(1.45f, rightHand.scale, 0.001f)
+        assertEquals(1f, rightHand.alpha, 0.001f)
+
+        val leftHand = computeWaveTransform(
+            itemCenterY = 300f,
+            fingerY = 300f,
+            waveRadiusPx = 100f,
+            maxShiftPx = 40f,
+            leftHandMode = true,
+        )
+        assertEquals(40f, leftHand.translationX, 0.001f)
+        assertEquals(1.45f, leftHand.scale, 0.001f)
+    }
+
+    @Test
+    fun `computeWaveTransform drops to zero shift and neutral scale outside waveRadius`() {
+        val outside = computeWaveTransform(
+            itemCenterY = 500f,
+            fingerY = 300f,
+            waveRadiusPx = 100f,
+            maxShiftPx = 40f,
+            leftHandMode = false,
+        )
+        assertEquals(0f, outside.translationX, 0.001f)
+        assertEquals(1f, outside.scale, 0.001f)
+        assertEquals(0.68f, outside.alpha, 0.001f)
+    }
+
+    @Test
+    fun `computeWaveTransform follows smooth raised cosine at half radius`() {
+        val mid = computeWaveTransform(
+            itemCenterY = 350f,
+            fingerY = 300f,
+            waveRadiusPx = 100f,
+            maxShiftPx = 40f,
+            leftHandMode = false,
+        )
+        assertEquals(-20f, mid.translationX, 0.01f)
+        assertEquals(1.225f, mid.scale, 0.01f)
+    }
+
+    @Test
+    fun `railIndexForY clamps out of bounds coordinates and handles empty rail`() {
+        assertEquals(-1, railIndexForY(100f, 500f, 0))
+        assertEquals(0, railIndexForY(-50f, 500f, 10))
+        assertEquals(9, railIndexForY(600f, 500f, 10))
+        assertEquals(5, railIndexForY(275f, 500f, 10))
+    }
+
+    @Test
+    fun `computeInitialRailTop centers near finger when hidden and preserves when visible`() {
+        val centered = computeInitialRailTop(
+            downY = 500f,
+            currentRailTop = 200f,
+            isAlreadyVisible = false,
+            railHeightPx = 400f,
+            minTopPx = 50f,
+            maxTopPx = 700f,
+        )
+        assertEquals(320f, centered, 0.001f)
+
+        val clampedLow = computeInitialRailTop(
+            downY = 20f,
+            currentRailTop = 300f,
+            isAlreadyVisible = false,
+            railHeightPx = 400f,
+            minTopPx = 50f,
+            maxTopPx = 700f,
+        )
+        assertEquals(50f, clampedLow, 0.001f)
+
+        val clampedHigh = computeInitialRailTop(
+            downY = 950f,
+            currentRailTop = 300f,
+            isAlreadyVisible = false,
+            railHeightPx = 400f,
+            minTopPx = 50f,
+            maxTopPx = 700f,
+        )
+        assertEquals(700f, clampedHigh, 0.001f)
+
+        val preserved = computeInitialRailTop(
+            downY = 450f,
+            currentRailTop = 300f,
+            isAlreadyVisible = true,
+            railHeightPx = 400f,
+            minTopPx = 50f,
+            maxTopPx = 700f,
+        )
+        assertEquals(300f, preserved, 0.001f)
+
+        val slidWhenOutsideVisible = computeInitialRailTop(
+            downY = 120f,
+            currentRailTop = 300f,
+            isAlreadyVisible = true,
+            railHeightPx = 400f,
+            minTopPx = 50f,
+            maxTopPx = 700f,
+        )
+        assertEquals(50f, slidWhenOutsideVisible, 0.001f)
+    }
+
+    @Test
+    fun `computeDraggedRailTop locks inside bounds and slides smoothly beyond star and footer`() {
+        // Inside [200 + 20, 600 - 20]: stays fixed
+        val inside = computeDraggedRailTop(
+            fingerY = 400f,
+            currentRailTop = 200f,
+            railHeightPx = 400f,
+            count = 10,
+            minTopPx = 50f,
+            maxTopPx = 700f,
+        )
+        assertEquals(200f, inside, 0.001f)
+
+        // Past top star: 150 < 220 -> 150 - 20 = 130
+        val slideUp = computeDraggedRailTop(
+            fingerY = 150f,
+            currentRailTop = 200f,
+            railHeightPx = 400f,
+            count = 10,
+            minTopPx = 50f,
+            maxTopPx = 700f,
+        )
+        assertEquals(130f, slideUp, 0.001f)
+
+        // Past bottom footer: 650 > 580 -> 650 - 400 + 20 = 270
+        val slideDown = computeDraggedRailTop(
+            fingerY = 650f,
+            currentRailTop = 200f,
+            railHeightPx = 400f,
+            count = 10,
+            minTopPx = 50f,
+            maxTopPx = 700f,
+        )
+        assertEquals(270f, slideDown, 0.001f)
+
+        // Clamped at min and max
+        assertEquals(
+            50f,
+            computeDraggedRailTop(10f, 200f, 400f, 10, 50f, 700f),
+            0.001f,
+        )
+        assertEquals(
+            700f,
+            computeDraggedRailTop(1200f, 200f, 400f, 10, 50f, 700f),
+            0.001f,
+        )
+    }
+
+    @Test
+    fun `computeDynamicWaveParams stays baseline in deadzone and expands with damping`() {
+        val inDeadzone = computeDynamicWaveParams(
+            distFromEdgePx = 40f,
+            baseShiftPx = 80f,
+            baseRadiusPx = 140f,
+            pullDeadzonePx = 72f,
+            maxTotalShiftPx = 300f,
+        )
+        assertEquals(80f, inDeadzone.first, 0.001f)
+        assertEquals(140f, inDeadzone.second, 0.001f)
+
+        val pulledInward = computeDynamicWaveParams(
+            distFromEdgePx = 172f,
+            baseShiftPx = 80f,
+            baseRadiusPx = 140f,
+            pullDeadzonePx = 72f,
+            maxTotalShiftPx = 300f,
+        )
+        // extraPull = (172 - 72) * 0.65 = 65 -> shift = 145, radius = 140 + 65 * 0.85 = 195.25
+        assertEquals(145f, pulledInward.first, 0.001f)
+        assertEquals(195.25f, pulledInward.second, 0.001f)
+
+        val capped = computeDynamicWaveParams(
+            distFromEdgePx = 600f,
+            baseShiftPx = 80f,
+            baseRadiusPx = 140f,
+            pullDeadzonePx = 72f,
+            maxTotalShiftPx = 300f,
+        )
+        // capped shift = 300 (added 220), radius = 140 + 220 * 0.85 = 327
+        assertEquals(300f, capped.first, 0.001f)
+        assertEquals(327f, capped.second, 0.001f)
+    }
+}

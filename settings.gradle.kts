@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "yLauncher"
+rootProject.name = "OpenLauncher"
 include(":app")

@@ -1,0 +1,263 @@
+package io.github.bonfiglioalessio.openlauncher.ui.home
+
+import android.os.Process
+import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
+import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
+import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
+import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
+import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchHistoryEntry
+import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.util.MainDispatcherRule
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@OptIn(ExperimentalCoroutinesApi::class)
+@RunWith(RobolectricTestRunner::class)
+class HomeViewModelTest {
+
+    @get:Rule
+    val mainDispatcherRule = MainDispatcherRule()
+
+    private val userHandle = Process.myUserHandle()
+    private lateinit var appListFlow: MutableStateFlow<List<AppInfo>>
+    private lateinit var favoritesFlow: MutableStateFlow<List<FavoriteApp>>
+    private lateinit var historyFlow: MutableStateFlow<List<SearchHistoryEntry>>
+    private lateinit var homePrefsFlow: MutableStateFlow<HomePrefs>
+
+    private lateinit var appRepository: AppRepository
+    private lateinit var favoriteDao: FavoriteDao
+    private lateinit var searchHistoryDao: SearchHistoryDao
+    private lateinit var prefsRepository: PrefsRepository
+    private lateinit var viewModel: HomeViewModel
+
+    private fun app(
+        label: String,
+        pkg: String = "com.${label.lowercase().replace(" ", "")}",
+        serial: Long = 0L,
+    ) = AppInfo(
+        appLabel = label,
+        packageName = pkg,
+        activityClassName = "$pkg.MainActivity",
+        userHandle = userHandle,
+        userSerialNumber = serial,
+    )
+
+    @Before
+    fun setUp() {
+        appListFlow = MutableStateFlow(
+            listOf(
+                app("WhatsApp", "com.whatsapp"),
+                app("Spotify", "com.spotify"),
+                app("Deliveroo", "com.deliveroo"),
+                app("Èlive", "com.elive"),
+                app("Gmail", "com.gmail"),
+                app("Chrome", "com.chrome"),
+                app("Instagram", "com.instagram"),
+                app("Reddit", "com.reddit"),
+            ).sorted()
+        )
+        favoritesFlow = MutableStateFlow(emptyList())
+        historyFlow = MutableStateFlow(emptyList())
+        homePrefsFlow = MutableStateFlow(HomePrefs())
+
+        appRepository = mockk(relaxed = true) {
+            every { appList } returns appListFlow
+        }
+        favoriteDao = mockk(relaxed = true) {
+            every { getAllFavorites() } returns favoritesFlow
+            coEvery { getAllFavoritesOnce() } answers { favoritesFlow.value }
+            coEvery { replaceAll(any()) } answers {
+                favoritesFlow.value = firstArg<List<FavoriteApp>>().mapIndexed { i, f -> f.copy(position = i) }
+            }
+        }
+        searchHistoryDao = mockk(relaxed = true) {
+            every { observeAll() } returns historyFlow
+        }
+        prefsRepository = mockk(relaxed = true) {
+            every { homePrefs } returns homePrefsFlow
+        }
+        val mediaPlaybackMonitor = mockk<MediaPlaybackMonitor>(relaxed = true) {
+            every { playbackState } returns MutableStateFlow<MediaPlaybackState?>(null)
+        }
+
+        viewModel = HomeViewModel(
+            appRepository = appRepository,
+            favoriteDao = favoriteDao,
+            searchHistoryDao = searchHistoryDao,
+            prefsRepository = prefsRepository,
+            mediaPlaybackMonitor = mediaPlaybackMonitor,
+            ioDispatcher = mainDispatcherRule.testDispatcher,
+            defaultDispatcher = mainDispatcherRule.testDispatcher,
+        )
+    }
+
+    @Test
+    fun `scrubbing to Letter D and releasing transitions to AlphabetBrowse at D`() {
+        viewModel.startScrubbing(RailEntry.Favorites)
+        viewModel.updateScrubbing(RailEntry.Letter('D'))
+        assertEquals(HomeUiMode.AlphabetScrubbing(RailEntry.Letter('D')), viewModel.uiMode.value)
+
+        viewModel.endScrubbing()
+        assertEquals(HomeUiMode.AlphabetBrowse(targetSection = 'D'), viewModel.uiMode.value)
+    }
+
+    @Test
+    fun `scrubbing to Favorites returns Home and Launcher opens AlphabetBrowse at footer`() {
+        viewModel.startScrubbing(RailEntry.Letter('A'))
+        viewModel.updateScrubbing(RailEntry.Favorites)
+        viewModel.endScrubbing()
+        assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+
+        viewModel.startScrubbing(RailEntry.Launcher)
+        viewModel.endScrubbing()
+        assertEquals(
+            HomeUiMode.AlphabetBrowse(targetSection = null, scrollToLauncherFooter = true),
+            viewModel.uiMode.value,
+        )
+    }
+
+    @Test
+    fun `openAlphabetList transitions from Home to AlphabetBrowse and returnHome resets cleanly`() {
+        viewModel.openAlphabetList()
+        assertEquals(HomeUiMode.AlphabetBrowse(targetSection = null, scrollToLauncherFooter = false), viewModel.uiMode.value)
+
+        viewModel.returnHome()
+        assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+    }
+
+    @Test
+    fun `openRecentInstalls and closeRecentInstalls return to AlphabetBrowse launcher footer`() {
+        viewModel.openRecentInstalls()
+        assertEquals(HomeUiMode.RecentInstalls, viewModel.uiMode.value)
+
+        viewModel.closeRecentInstalls()
+        assertEquals(
+            HomeUiMode.AlphabetBrowse(targetSection = null, scrollToLauncherFooter = true),
+            viewModel.uiMode.value,
+        )
+    }
+
+    @Test
+    fun `returnHome resets mode to Home and clears searchQuery`() {
+        viewModel.openSearch()
+        viewModel.updateSearchQuery("spo")
+        assertEquals(HomeUiMode.Search, viewModel.uiMode.value)
+
+        viewModel.returnHome()
+        assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+        assertEquals("", viewModel.searchQuery.value)
+
+        viewModel.openRecentInstalls()
+        viewModel.returnHome()
+        assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+    }
+
+    @Test
+    fun `toggleFavorite adds absent app and removes + reindexes existing app`() = runTest {
+        val whatsapp = app("WhatsApp", "com.whatsapp")
+        val spotify = app("Spotify", "com.spotify")
+        favoritesFlow.value = listOf(
+            FavoriteApp(0, whatsapp.packageName, whatsapp.activityClassName, whatsapp.appLabel, "0"),
+        )
+
+        viewModel.toggleFavorite(spotify)
+        coVerify {
+            favoriteDao.replaceAll(
+                match { list ->
+                    list.size == 2 &&
+                        list[0].packageName == "com.whatsapp" &&
+                        list[1].packageName == "com.spotify"
+                }
+            )
+        }
+
+        viewModel.toggleFavorite(whatsapp)
+        assertEquals(listOf("com.spotify"), favoritesFlow.value.map { it.packageName })
+        assertEquals(listOf(0), favoritesFlow.value.map { it.position })
+    }
+
+    @Test
+    fun `searchSuggestions returns empty list when search_history is empty`() = runTest {
+        historyFlow.value = emptyList()
+        assertEquals(emptyList<SearchSuggestion>(), viewModel.searchSuggestions.value)
+    }
+
+    @Test
+    fun `searchSuggestions shows last result first, then up to 5 frequents without duplicates or uninstalled apps`() = runTest {
+        historyFlow.value = listOf(
+            SearchHistoryEntry("com.spotify|0", "com.spotify", null, "0", searchCount = 20, lastSearchedAt = 5000L),
+            SearchHistoryEntry("com.uninstalled|0", "com.uninstalled", null, "0", searchCount = 99, lastSearchedAt = 4000L),
+            SearchHistoryEntry("com.chrome|0", "com.chrome", null, "0", searchCount = 15, lastSearchedAt = 3000L),
+            SearchHistoryEntry("com.gmail|0", "com.gmail", null, "0", searchCount = 12, lastSearchedAt = 2000L),
+            SearchHistoryEntry("com.whatsapp|0", "com.whatsapp", null, "0", searchCount = 10, lastSearchedAt = 1500L),
+            SearchHistoryEntry("com.instagram|0", "com.instagram", null, "0", searchCount = 8, lastSearchedAt = 1200L),
+            SearchHistoryEntry("com.reddit|0", "com.reddit", null, "0", searchCount = 6, lastSearchedAt = 1100L),
+            SearchHistoryEntry("com.deliveroo|0", "com.deliveroo", null, "0", searchCount = 2, lastSearchedAt = 1000L),
+        )
+
+        val suggestions = viewModel.searchSuggestions.first { it.isNotEmpty() }
+
+        assertEquals(6, suggestions.size)
+        assertEquals("com.spotify", suggestions[0].app.packageName)
+        assertTrue(suggestions[0].isLastResult)
+        assertEquals(
+            listOf("com.chrome", "com.gmail", "com.whatsapp", "com.instagram", "com.reddit"),
+            suggestions.drop(1).map { it.app.packageName },
+        )
+        assertTrue(suggestions.drop(1).none { it.isLastResult })
+        assertTrue(suggestions.none { it.app.packageName == "com.uninstalled" })
+    }
+
+    @Test
+    fun `filteredApps matches diacritic-normalized queries and ranks prefix above substring`() = runTest {
+        viewModel.updateSearchQuery("elive")
+        val results = viewModel.filteredApps.first { it.isNotEmpty() }
+        assertEquals(listOf("Èlive", "Deliveroo"), results.map { it.appLabel })
+    }
+
+    @Test
+    fun `resolveApp matches legacy empty userHandleString to personal profile`() {
+        val legacyFav = FavoriteApp(0, "com.whatsapp", null, "WhatsApp", userHandleString = "")
+        val resolved = viewModel.resolveApp(legacyFav)
+        assertEquals("com.whatsapp", resolved?.packageName)
+        assertNull(viewModel.resolveApp(FavoriteApp(0, "com.missing", null, "Missing", "")))
+    }
+
+    @Test
+    fun `resolvedFavorites updates reactively when appList loads after favorites`() = runTest {
+        appListFlow.value = emptyList()
+        favoritesFlow.value = listOf(
+            FavoriteApp(0, "com.whatsapp", null, "WhatsApp", userHandleString = ""),
+            FavoriteApp(1, "com.spotify", null, "Spotify", userHandleString = "0"),
+        )
+        assertTrue(viewModel.resolvedFavorites.value.isEmpty())
+
+        appListFlow.value = listOf(
+            app("WhatsApp", "com.whatsapp"),
+            app("Spotify", "com.spotify"),
+        )
+        assertEquals(
+            listOf("com.whatsapp", "com.spotify"),
+            viewModel.resolvedFavorites.value.map { it.packageName },
+        )
+    }
+}

@@ -7,8 +7,8 @@ Canonical reference for AI coding agents working in this repository. Keep [`CLAU
 ## 1. Project Identity & Language
 
 - **App Name**: `OpenLauncher` (`app/src/main/res/values/strings.xml`).
-- **Application ID**: Keep `applicationId = "com.ykatchou.ylauncher"` (`app/build.gradle.kts`) unchanged so wireless/USB installs update in-place without resetting the device's default launcher or Notification Access grant.
-- **UI Copy Language**: All user-facing strings in the app (`strings.xml`, `SettingsScreen`, modals, toasts) are in **Italian**.
+- **Application ID**: `applicationId = "io.github.bonfiglioalessio.openlauncher"` (`app/build.gradle.kts`). Keep it stable across releases so wireless/USB installs update in-place without resetting the device's default launcher or Notification Access grant.
+- **UI Copy Language**: All user-facing strings in the app (`res/values/strings.xml` default English, `res/values-it/strings.xml` Italian) are bilingual EN/IT.
 - **Design Docs**: See `docs/superpowers/specs/2026-12-01-niagara-style-launcher-design.md` and `docs/superpowers/plans/2026-12-01-niagara-style-launcher.md` for architecture rationale.
 
 ---
@@ -16,13 +16,13 @@ Canonical reference for AI coding agents working in this repository. Keep [`CLAU
 ## 2. Architecture Map
 
 ```text
-app/src/main/java/com/ykatchou/ylauncher/
+app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 ├── MainActivity.kt                      # Single Activity, edge-to-edge host, NavHost ("home", "settings"), homePressed bus
-├── YLauncherApp.kt                      # Hilt Application + onTrimMemory hook -> AppIconCache.trimMemory
+├── OpenLauncherApp.kt                   # Hilt Application + onTrimMemory hook -> AppIconCache.trimMemory
 ├── di/AppModule.kt                      # Hilt bindings for Room DB (v6), DAOs, DataStore PrefsRepository
 ├── data/
 │   ├── db/
-│   │   ├── YLauncherDatabase.kt         # Room DB v6 + MIGRATION_5_6
+│   │   ├── OpenLauncherDatabase.kt      # Room DB v6 + MIGRATION_5_6
 │   │   ├── FavoriteDao.kt               # Transactional replaceAll/delete/observe (profile-isolated)
 │   │   └── SearchHistoryDao.kt          # recordLaunch upsert + observeAll sorted by searchCount/lastSearchedAt
 │   ├── media/MediaPlaybackMonitor.kt    # Active MediaSession tracker (PlaybackState + resilient metadata + 160px artwork)

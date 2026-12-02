@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenLauncher</string>
+    <string name="search_placeholder">Cerca app</string>
+    <string name="last_search_result">Ultimo risultato</string>
+    <string name="frequent_searches">Ricerche frequenti</string>
+    <string name="search_empty_hint">Cerca un\'app: qui appariranno Ultimo risultato e Ricerche frequenti</string>
+    <string name="recent_installs">Installate recenti</string>
+    <string name="settings">Impostazioni</string>
+    <string name="add_to_favorites">Aggiungi ai preferiti</string>
+    <string name="remove_from_favorites">Rimuovi dai preferiti</string>
+    <string name="app_info">Info app</string>
+    <string name="uninstall">Disinstalla</string>
+
+    <string name="app_not_found">App non trovata</string>
+    <string name="home_empty_favorites">Trascina lungo il bordo per aggiungere i preferiti</string>
+    <string name="open_keyboard">Apri tastiera</string>
+    <string name="action_back">Indietro</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_save">Salva</string>
+    <string name="action_reorder">Riordina</string>
+    <string name="action_remove">Rimuovi</string>
+
+    <string name="media_previous">Precedente</string>
+    <string name="media_pause">Pausa</string>
+    <string name="media_play">Riproduci</string>
+    <string name="media_next">Successivo</string>
+
+    <string name="gemini_ask">Chiedi a Gemini</string>
+    <string name="gemini_voice_cd">Voce Gemini</string>
+    <string name="gemini_open_cd">Apri Gemini</string>
+
+    <string name="edit_favorites_title">Gestisci preferiti</string>
+    <string name="edit_favorites_empty">Nessun preferito selezionato.</string>
+
+    <string name="settings_section_favorites">Preferiti</string>
+    <string name="settings_manage_favorites">Gestisci e riordina preferiti</string>
+    <plurals name="settings_favorites_count">
+        <item quantity="one">%1$d app in Home</item>
+        <item quantity="other">%1$d app in Home</item>
+    </plurals>
+    <string name="settings_section_appearance">Aspetto</string>
+    <string name="settings_hide_status_bar">Nascondi barra di stato in Home</string>
+    <string name="settings_hide_status_bar_desc">Schermo intero senza orologio e icone di sistema</string>
+    <string name="settings_hide_nav_bar">Nascondi barra di navigazione in Home</string>
+    <string name="settings_hide_nav_bar_desc">Rende invisibile la barra inferiore in Home</string>
+    <string name="settings_left_hand_mode">Modalità mano sinistra</string>
+    <string name="settings_left_hand_mode_desc">Sposta la barra alfabetica sul bordo sinistro</string>
+    <string name="settings_media_widget">Widget media in Home</string>
+    <string name="settings_media_widget_desc">Mostra Spotify e i controlli media quando in riproduzione</string>
+    <string name="settings_notif_badges">Badge notifiche sui preferiti</string>
+    <string name="settings_notif_badges_desc">Mostra solo il numero di notifiche (es. 1) senza testo per privacy</string>
+    <string name="settings_gemini_bar">Barra \"Chiedi a Gemini\" in Home</string>
+    <string name="settings_gemini_bar_desc">Mostra la pillola rapida in basso per aprire Gemini o la voce</string>
+    <string name="settings_enable_notif_access">Abilita accesso notifiche</string>
+    <string name="settings_enable_notif_access_desc">Necessario per leggere Spotify e i badge notifiche in Home</string>
+    <string name="settings_icon_pack">Pacchetto icone</string>
+    <string name="icon_pack_system_default">Predefinito di sistema</string>
+    <string name="icon_pack_builtin_outline">Outline (integrato)</string>
+    <string name="icon_pack_builtin_outline_desc">Icone minimaliste bianche a contorno</string>
+    <string name="icon_pack_external_hint">Puoi anche installare icon pack esterni compatibili (Nova/ADW/Apex).</string>
+    <string name="settings_clock_style">Stile orologio</string>
+    <string name="settings_clock_font">Font orologio</string>
+    <string name="clock_font_custom">Personalizzato</string>
+    <string name="clock_font_custom_named">Personalizzato (%1$s)</string>
+    <string name="clock_font_import">Importa .ttf / .otf</string>
+    <string name="clock_font_applied">Font applicato: %1$s</string>
+    <string name="clock_font_invalid">File font non valido (.ttf / .otf)</string>
+    <string name="settings_text_size">Dimensione testo</string>
+    <string name="settings_wallpaper_dim">Oscura sfondo</string>
+    <string name="settings_off">Off</string>
+    <string name="settings_wallpaper_dim_desc">Aggiunge un velo scuro sopra lo sfondo per migliorare la leggibilità</string>
+    <string name="settings_section_system">Sistema</string>
+    <string name="settings_default_launcher">Imposta come launcher predefinito</string>
+    <string name="settings_default_launcher_desc">Scegli OpenLauncher come schermata Home di sistema</string>
+
+    <string name="clock_style_classic">Classico</string>
+    <string name="clock_style_classic_desc">Grande e pulito con due punti morbidi</string>
+    <string name="clock_style_minimal">Minimal sottile</string>
+    <string name="clock_style_minimal_desc">Elegante e leggero in stile Niagara</string>
+    <string name="clock_style_outline">Outline</string>
+    <string name="clock_style_outline_desc">Cifre a contorno bianco coordinate alle icone</string>
+    <string name="clock_style_stacked">Impilato</string>
+    <string name="clock_style_stacked_desc">Ore e minuti su due righe stile Pixel</string>
+
+    <string name="font_error_open_failed">Impossibile aprire il file selezionato</string>
+    <string name="font_error_too_large">File font troppo grande (max 10 MB)</string>
+    <string name="font_error_empty">File font vuoto</string>
+    <string name="font_error_invalid">File font non valido</string>
+
+    <string name="toast_no_dialer">Nessuna app telefono trovata</string>
+    <string name="toast_no_camera">Nessuna app fotocamera trovata</string>
+    <string name="toast_no_browser">Nessun browser trovato</string>
+    <string name="toast_cannot_open_app_info">Impossibile aprire le info app</string>
+    <string name="toast_cannot_uninstall">Impossibile disinstallare l\'app</string>
+    <string name="toast_cannot_open_launcher_settings">Impossibile aprire le impostazioni launcher</string>
+    <string name="toast_gemini_not_found">Gemini non trovato</string>
+</resources>

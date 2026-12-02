@@ -1,0 +1,617 @@
+package io.github.bonfiglioalessio.openlauncher.ui.home
+
+import android.app.Activity
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.provider.AlarmClock
+import android.provider.CalendarContract
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlin.math.abs
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Velocity
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.bonfiglioalessio.openlauncher.MainActivity
+import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
+import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
+import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
+import io.github.bonfiglioalessio.openlauncher.ui.components.GeminiBar
+import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
+import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
+import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
+import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
+import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
+import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
+import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
+import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
+import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
+import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
+import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
+import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
+import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
+import io.github.bonfiglioalessio.openlauncher.util.showToast
+import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+
+@Composable
+fun HomeScreen(
+    onNavigateToSettings: () -> Unit,
+    viewModel: HomeViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val density = LocalDensity.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    val uiMode by viewModel.uiMode.collectAsStateWithLifecycle()
+    val appIndex by viewModel.appIndex.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val resolvedFavorites by viewModel.resolvedFavorites.collectAsStateWithLifecycle()
+    val favoriteKeys by viewModel.favoriteKeys.collectAsStateWithLifecycle()
+    val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
+    val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
+    val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
+    val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
+
+    var modalApp by remember { mutableStateOf<AppInfo?>(null) }
+    var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
+
+    LaunchedEffect(homePrefs.iconPackPackage) {
+        val requested = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
+        if (requested == AppIconCache.activeIconPackPackage()) {
+            activeIconPackKey = requested
+            return@LaunchedEffect
+        }
+        if (requested == BUILTIN_OUTLINE_ICON_PACK) {
+            AppIconCache.setBuiltInOutlineMode()
+            activeIconPackKey = BUILTIN_OUTLINE_ICON_PACK
+            return@LaunchedEffect
+        }
+        val loadedPack = IconPackManager.loadIconPack(context, requested)
+        AppIconCache.setActiveIconPack(loadedPack)
+        activeIconPackKey = loadedPack?.packageName
+    }
+
+    LaunchedEffect(homePrefs.showNotificationPreviews) {
+        NotificationPreviewStore.setEnabled(homePrefs.showNotificationPreviews)
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        NotificationPreviewStore.setHomeActive(
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        )
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> NotificationPreviewStore.setHomeActive(true)
+                Lifecycle.Event.ON_STOP -> NotificationPreviewStore.setHomeActive(false)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            NotificationPreviewStore.setHomeActive(false)
+        }
+    }
+
+    // Manage immersive status & navigation bars cleanly without touching settings screens
+    val isSearchMode = uiMode is HomeUiMode.Search
+    DisposableEffect(isSearchMode, homePrefs.hideStatusBar, homePrefs.hideNavBar) {
+        val window = (context as? Activity)?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            val shouldHideStatus = homePrefs.hideStatusBar && !isSearchMode
+            val shouldHideNav = homePrefs.hideNavBar
+            if (shouldHideStatus) {
+                controller.hide(WindowInsetsCompat.Type.statusBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.statusBars())
+            }
+            if (shouldHideNav) {
+                controller.hide(WindowInsetsCompat.Type.navigationBars())
+            } else {
+                controller.show(WindowInsetsCompat.Type.navigationBars())
+            }
+        }
+        onDispose { }
+    }
+
+    LaunchedEffect(Unit) {
+        MainActivity.homePressed.collect {
+            modalApp = null
+            keyboardController?.hide()
+            viewModel.returnHome()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, homePrefs.showMediaWidget) {
+        if (homePrefs.showMediaWidget &&
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        ) {
+            viewModel.startMediaMonitor()
+        } else {
+            viewModel.stopMediaMonitor()
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> if (homePrefs.showMediaWidget) viewModel.startMediaMonitor()
+                Lifecycle.Event.ON_RESUME -> viewModel.refreshAppsIfEmpty()
+                Lifecycle.Event.ON_STOP -> viewModel.stopMediaMonitor()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            viewModel.stopMediaMonitor()
+        }
+    }
+
+    // Pre-warm favorite app icons immediately, then warm all drawer icons in one IO pass
+    LaunchedEffect(resolvedFavorites, appIndex, activeIconPackKey) {
+        if (resolvedFavorites.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
+        val sizePx = with(density) { 32.dp.roundToPx() }
+        val densityDpi = context.resources.displayMetrics.densityDpi
+        val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val packageManager = context.packageManager
+        withContext(Dispatchers.IO) {
+            resolvedFavorites.forEach { resolved ->
+                AppIconCache.loadIcon(
+                    launcherApps = launcherApps,
+                    packageName = resolved.packageName,
+                    activityClassName = resolved.activityClassName,
+                    userHandle = resolved.userHandle,
+                    userSerialNumber = resolved.userSerialNumber,
+                    sizePx = sizePx,
+                    densityDpi = densityDpi,
+                    packageManager = packageManager,
+                    appLabel = resolved.appLabel,
+                )
+            }
+            delay(250)
+            val allDrawerApps = appIndex.flatRows.mapNotNull { (it as? AlphabetListRow.App)?.app }
+            AppIconCache.prewarmAll(
+                launcherApps = launcherApps,
+                apps = allDrawerApps,
+                sizePx = sizePx,
+                densityDpi = densityDpi,
+                packageManager = packageManager,
+            )
+        }
+    }
+
+    val launchApp: (AppInfo, Boolean) -> Unit = { app, fromSearch ->
+        val ok = AppLauncher.launch(context, app.packageName, app.activityClassName, app.userHandle)
+        if (ok) {
+            if (fromSearch) viewModel.recordSearchLaunch(app)
+            viewModel.returnHome()
+        } else {
+            context.showToast(context.getString(R.string.app_not_found))
+        }
+    }
+
+    val showHomeContent = uiMode is HomeUiMode.Home ||
+        (uiMode is HomeUiMode.AlphabetScrubbing && (uiMode as HomeUiMode.AlphabetScrubbing).entry == RailEntry.Favorites)
+    val homeAlphaState = animateFloatAsState(
+        targetValue = if (showHomeContent) 1f else 0f,
+        animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
+        label = "homeAlpha",
+    )
+    val homeScaleState = animateFloatAsState(
+        targetValue = if (showHomeContent) 1f else 0.94f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "homeScale",
+    )
+    val homeOffsetYPx = with(density) { (-16).dp.toPx() }
+    val homeOffsetYState = animateFloatAsState(
+        targetValue = if (uiMode is HomeUiMode.Search) homeOffsetYPx else 0f,
+        animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
+        label = "homeOffsetY",
+    )
+
+    val currentUiMode by rememberUpdatedState(uiMode)
+    val swipeThresholdPx = with(density) { 40.dp.toPx() }
+    val nestedSwipeTracker = remember(swipeThresholdPx) { SwipeThresholdTracker(swipeThresholdPx) }
+    LaunchedEffect(uiMode) {
+        if (uiMode is HomeUiMode.Home) {
+            nestedSwipeTracker.reset()
+        }
+    }
+    val homeNestedScroll = remember(nestedSwipeTracker) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(
+                consumed: Offset,
+                available: Offset,
+                source: NestedScrollSource,
+            ): Offset {
+                if (currentUiMode is HomeUiMode.Home && source == NestedScrollSource.UserInput) {
+                    when (nestedSwipeTracker.onDelta(available.y)) {
+                        SwipeDirection.UP -> {
+                            viewModel.openSearch()
+                            return available
+                        }
+                        SwipeDirection.DOWN -> {
+                            context.expandNotificationDrawer()
+                            return available
+                        }
+                        null -> Unit
+                    }
+                }
+                return Offset.Zero
+            }
+
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                nestedSwipeTracker.reset()
+                return Velocity.Zero
+            }
+        }
+    }
+
+    val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
+    CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (dimAlpha > 0f) Modifier.background(Color.Black.copy(alpha = dimAlpha))
+                    else Modifier
+                ),
+        ) {
+        // 1. Immersive Wallpaper-First Home Layer
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer {
+                    alpha = homeAlphaState.value
+                    val s = homeScaleState.value
+                    scaleX = s
+                    scaleY = s
+                    translationY = homeOffsetYState.value
+                }
+                .pointerInput(showHomeContent) {
+                    if (!showHomeContent) {
+                        awaitPointerEventScope {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                event.changes.forEach { it.consume() }
+                            }
+                        }
+                    }
+                }
+                .pointerInput(swipeThresholdPx, homePrefs.leftHandMode) {
+                    var totalDx = 0f
+                    var totalDy = 0f
+                    var triggered = false
+                    detectDragGestures(
+                        onDragStart = {
+                            totalDx = 0f
+                            totalDy = 0f
+                            triggered = false
+                        },
+                        onDrag = { change, dragAmount ->
+                            if (triggered || currentUiMode !is HomeUiMode.Home) return@detectDragGestures
+                            totalDx += dragAmount.x
+                            totalDy += dragAmount.y
+                            val absX = abs(totalDx)
+                            val absY = abs(totalDy)
+                            if (maxOf(absX, absY) >= swipeThresholdPx) {
+                                triggered = true
+                                change.consume()
+                                if (absY >= absX) {
+                                    if (totalDy > 0f) context.expandNotificationDrawer()
+                                    else viewModel.openSearch()
+                                } else {
+                                    val openApps = if (homePrefs.leftHandMode) totalDx > 0f else totalDx < 0f
+                                    if (openApps) viewModel.openAlphabetList()
+                                }
+                            }
+                        },
+                    )
+                },
+        ) {
+            val showMedia = homePrefs.showMediaWidget && mediaState != null
+            var lastMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
+            if (mediaState != null) {
+                lastMediaState = mediaState
+            }
+            val bottomListPadding = when {
+                showMedia && homePrefs.showGeminiBar -> 176.dp
+                showMedia -> 108.dp
+                homePrefs.showGeminiBar -> 96.dp
+                else -> 32.dp
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(
+                        start = if (homePrefs.leftHandMode) 44.dp else 28.dp,
+                        end = if (homePrefs.leftHandMode) 28.dp else 44.dp,
+                    ),
+            ) {
+                Spacer(modifier = Modifier.fillMaxHeight(0.24f))
+
+                ClockBatteryHeader(
+                    onClockClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(AlarmClock.ACTION_SHOW_ALARMS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    onDateClick = {
+                        runCatching {
+                            val builder = CalendarContract.CONTENT_URI.buildUpon().appendPath("time")
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, builder.build())
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    clockFontPreset = homePrefs.clockFontPreset,
+                    clockFontCustomName = homePrefs.clockFontCustomName,
+                    clockStyle = homePrefs.clockStyle,
+                )
+
+                Spacer(modifier = Modifier.height(24.dp))
+
+                if (favorites.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.home_empty_favorites),
+                        style = MaterialTheme.typography.bodyMedium.copy(shadow = WallpaperTextShadow),
+                        color = HomeTextColorDim,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(bottom = bottomListPadding),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .nestedScroll(homeNestedScroll),
+                    ) {
+                        items(
+                            items = resolvedFavorites,
+                            key = { it.appKey },
+                        ) { resolved ->
+                            val notifCount = if (homePrefs.showNotificationPreviews) {
+                                notificationPreviews[resolved.appKey]?.count ?: 0
+                            } else {
+                                0
+                            }
+                            AppRow(
+                                app = resolved,
+                                notificationCount = notifCount,
+                                onClick = { launchApp(resolved, false) },
+                                onLongClick = { modalApp = resolved },
+                            )
+                        }
+                    }
+                }
+            }
+
+            if (homePrefs.showMediaWidget || homePrefs.showGeminiBar) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AnimatedVisibility(
+                        visible = showMedia,
+                        enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 3 },
+                        exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 3 },
+                    ) {
+                        val activeMedia = mediaState ?: lastMediaState
+                        if (activeMedia != null) {
+                            MediaPlayerWidget(
+                                state = activeMedia,
+                                onPrevious = { viewModel.skipMediaPrevious() },
+                                onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
+                                onNext = { viewModel.skipMediaNext() },
+                                onOpenApp = { viewModel.openMediaApp(context) },
+                            )
+                        }
+                    }
+
+                    if (homePrefs.showGeminiBar) {
+                        GeminiBar(
+                            onAskClick = { context.openGeminiText() },
+                            onVoiceClick = { context.openGeminiVoice() },
+                            onLiveClick = { context.openGeminiApp() },
+                        )
+                    }
+                }
+            }
+        }
+
+        // 2. Alphabet Scrubbing & Scrollable A-Z List Overlay
+        val isAlphabetActive = uiMode is HomeUiMode.AlphabetScrubbing || uiMode is HomeUiMode.AlphabetBrowse
+        val isAlphabetVisible = uiMode is HomeUiMode.AlphabetBrowse ||
+            (uiMode is HomeUiMode.AlphabetScrubbing && (uiMode as HomeUiMode.AlphabetScrubbing).entry != RailEntry.Favorites)
+        var lastAlphabetMode by remember { mutableStateOf<HomeUiMode>(HomeUiMode.AlphabetBrowse()) }
+        if (isAlphabetVisible) {
+            lastAlphabetMode = uiMode
+        }
+        AnimatedVisibility(
+            visible = isAlphabetVisible,
+            enter = fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+                scaleIn(tween(210, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                scaleOut(tween(200, easing = FastOutSlowInEasing), targetScale = 0.96f),
+        ) {
+            AlphabetOverlay(
+                mode = if (isAlphabetVisible) uiMode else lastAlphabetMode,
+                isActive = isAlphabetActive,
+                appIndex = appIndex,
+                leftHandMode = homePrefs.leftHandMode,
+                onAppClick = { launchApp(it, false) },
+                onAppLongClick = { modalApp = it },
+                onOpenRecentInstalls = { viewModel.openRecentInstalls() },
+                onOpenSettings = {
+                    viewModel.returnHome()
+                    onNavigateToSettings()
+                },
+                onReturnHome = { viewModel.returnHome() },
+                onOpenSearch = { viewModel.openSearch() },
+            )
+        }
+
+        // 3. GPU-Driven Wave Alphabet Rail (invisible at rest on Home, always touchable on edge)
+        if (uiMode !is HomeUiMode.Search && uiMode !is HomeUiMode.RecentInstalls) {
+            val isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing
+            val activeEntry = (uiMode as? HomeUiMode.AlphabetScrubbing)?.entry
+            val isRailVisible = uiMode is HomeUiMode.AlphabetBrowse || isScrubbing
+
+            NiagaraWaveRail(
+                entries = appIndex.railEntries,
+                isVisible = isRailVisible,
+                isScrubbing = isScrubbing,
+                activeEntry = activeEntry,
+                leftHandMode = homePrefs.leftHandMode,
+                onScrubStart = { viewModel.startScrubbing(it) },
+                onScrubMove = { viewModel.updateScrubbing(it) },
+                onScrubEnd = { viewModel.endScrubbing() },
+                modifier = Modifier
+                    .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd),
+            )
+        }
+
+        // 4. Recent Installs Overlay
+        AnimatedVisibility(
+            visible = uiMode is HomeUiMode.RecentInstalls,
+            enter = fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
+                scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.96f),
+        ) {
+            RecentInstallsOverlay(
+                recentApps = appIndex.recentInstalls,
+                onAppClick = { launchApp(it, false) },
+                onAppLongClick = { modalApp = it },
+                onBack = { viewModel.closeRecentInstalls() },
+            )
+        }
+
+        // 5. Search Overlay
+        AnimatedVisibility(
+            visible = uiMode is HomeUiMode.Search,
+            enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                slideInVertically(tween(240, easing = FastOutSlowInEasing)) { it / 12 } +
+                scaleIn(tween(240, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { it / 14 } +
+                scaleOut(tween(200, easing = FastOutSlowInEasing), targetScale = 0.96f),
+        ) {
+            SearchOverlay(
+                query = searchQuery,
+                suggestions = searchSuggestions,
+                filteredApps = filteredApps,
+                onQueryChange = { viewModel.updateSearchQuery(it) },
+                onAppClick = { launchApp(it, true) },
+                onAppLongClick = { modalApp = it },
+                onClose = { viewModel.closeSearch() },
+            )
+        }
+
+        // 6. Shared Niagara-Style 3-Action App Modal
+        val activeModalApp = modalApp
+        if (activeModalApp != null) {
+            AppActionModal(
+                app = activeModalApp,
+                isFavorite = activeModalApp.appKey in favoriteKeys,
+                onToggleFavorite = { viewModel.toggleFavorite(activeModalApp) },
+                onAppInfo = {
+                    context.openAppInfo(
+                        packageName = activeModalApp.packageName,
+                        activityClassName = activeModalApp.activityClassName,
+                        userHandle = activeModalApp.userHandle,
+                    )
+                },
+                onUninstall = {
+                    context.uninstallApp(
+                        packageName = activeModalApp.packageName,
+                        userHandle = activeModalApp.userHandle,
+                    )
+                },
+                onDismiss = { modalApp = null },
+            )
+        }
+        }
+    }
+}

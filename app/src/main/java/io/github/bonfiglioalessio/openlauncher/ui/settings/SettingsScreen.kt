@@ -1,0 +1,677 @@
+package io.github.bonfiglioalessio.openlauncher.ui.settings
+
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
+import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
+import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
+import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
+import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
+import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
+import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
+import io.github.bonfiglioalessio.openlauncher.util.customFontFile
+import io.github.bonfiglioalessio.openlauncher.util.importCustomFont
+import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
+import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
+import io.github.bonfiglioalessio.openlauncher.util.showToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
+
+@Composable
+fun SettingsScreen(
+    prefsRepository: PrefsRepository,
+    favoriteDao: FavoriteDao,
+    appRepository: AppRepository,
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val view = LocalView.current
+    val scope = rememberCoroutineScope()
+
+    val homePrefs by prefsRepository.homePrefs.collectAsState(initial = HomePrefs())
+    val favorites by favoriteDao.getAllFavorites().collectAsState(initial = emptyList())
+    val appList by appRepository.appList.collectAsState()
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    var showEditFavorites by remember { mutableStateOf(false) }
+    var showIconPackDialog by remember { mutableStateOf(false) }
+    var showClockStyleDialog by remember { mutableStateOf(false) }
+    var showClockFontDialog by remember { mutableStateOf(false) }
+    var textScaleSlider by remember(homePrefs.textSizeScale) {
+        mutableFloatStateOf(homePrefs.textSizeScale)
+    }
+    var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
+        mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
+    }
+    var isNotifAccessEnabled by remember {
+        mutableStateOf(MediaNotificationListener.isEnabled(context))
+    }
+    val installedIconPacks = remember(showIconPackDialog, homePrefs.iconPackPackage) {
+        IconPackManager.queryInstalledIconPacks(context.packageManager)
+    }
+    val systemDefaultLabel = stringResource(R.string.icon_pack_system_default)
+    val builtInOutlineLabel = stringResource(R.string.icon_pack_builtin_outline)
+    val selectedPackLabel = remember(
+        homePrefs.iconPackPackage,
+        installedIconPacks,
+        systemDefaultLabel,
+        builtInOutlineLabel,
+    ) {
+        when (val pkg = homePrefs.iconPackPackage) {
+            null -> systemDefaultLabel
+            BUILTIN_OUTLINE_ICON_PACK -> builtInOutlineLabel
+            else -> installedIconPacks.firstOrNull { it.packageName == pkg }?.label ?: pkg
+        }
+    }
+    val selectedClockStyle = remember(homePrefs.clockStyle) {
+        ClockStyle.fromId(homePrefs.clockStyle)
+    }
+    val currentClockFontSpec = remember(homePrefs.clockFontPreset, homePrefs.clockFontCustomName) {
+        resolveClockFontSpec(context, homePrefs.clockFontPreset)
+    }
+    val customClockFontLabel = stringResource(R.string.clock_font_custom)
+    val selectedClockFontLabel = remember(
+        homePrefs.clockFontPreset,
+        homePrefs.clockFontCustomName,
+        customClockFontLabel,
+    ) {
+        val preset = ClockFontPreset.fromId(homePrefs.clockFontPreset)
+        if (preset == ClockFontPreset.CUSTOM) {
+            homePrefs.clockFontCustomName ?: customClockFontLabel
+        } else {
+            preset.label
+        }
+    }
+    val fontPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = importCustomFont(context, uri)
+                res.onSuccess { fileName ->
+                    prefsRepository.setClockFont(ClockFontPreset.CUSTOM.id, fileName)
+                    context.showToast(context.getString(R.string.clock_font_applied, fileName))
+                    showClockFontDialog = false
+                }.onFailure { err ->
+                    context.showToast(err.message ?: context.getString(R.string.clock_font_invalid))
+                }
+            }
+        }
+    }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                isNotifAccessEnabled = MediaNotificationListener.isEnabled(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    // Restore system bars while inside Settings
+    DisposableEffect(Unit) {
+        val window = (context as? Activity)?.window
+        if (window != null) {
+            val controller = WindowCompat.getInsetsController(window, view)
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose { }
+    }
+
+    Surface(
+        modifier = modifier.fillMaxSize(),
+        color = MaterialTheme.colorScheme.background,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 16.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                IconButton(onClick = onBack) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.action_back),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = stringResource(R.string.settings),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+            SectionHeader(stringResource(R.string.settings_section_favorites))
+            SettingsAction(
+                title = stringResource(R.string.settings_manage_favorites),
+                subtitle = pluralStringResource(
+                    R.plurals.settings_favorites_count,
+                    favorites.size,
+                    favorites.size,
+                ),
+                onClick = { showEditFavorites = true },
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_appearance))
+
+            SettingsToggle(
+                title = stringResource(R.string.settings_hide_status_bar),
+                subtitle = stringResource(R.string.settings_hide_status_bar_desc),
+                checked = homePrefs.hideStatusBar,
+                onCheckedChange = { scope.launch { prefsRepository.setHideStatusBar(it) } },
+            )
+            SettingsToggle(
+                title = stringResource(R.string.settings_hide_nav_bar),
+                subtitle = stringResource(R.string.settings_hide_nav_bar_desc),
+                checked = homePrefs.hideNavBar,
+                onCheckedChange = { scope.launch { prefsRepository.setHideNavBar(it) } },
+            )
+            SettingsToggle(
+                title = stringResource(R.string.settings_left_hand_mode),
+                subtitle = stringResource(R.string.settings_left_hand_mode_desc),
+                checked = homePrefs.leftHandMode,
+                onCheckedChange = { scope.launch { prefsRepository.setLeftHandMode(it) } },
+            )
+            SettingsToggle(
+                title = stringResource(R.string.settings_media_widget),
+                subtitle = stringResource(R.string.settings_media_widget_desc),
+                checked = homePrefs.showMediaWidget,
+                onCheckedChange = { scope.launch { prefsRepository.setShowMediaWidget(it) } },
+            )
+            SettingsToggle(
+                title = stringResource(R.string.settings_notif_badges),
+                subtitle = stringResource(R.string.settings_notif_badges_desc),
+                checked = homePrefs.showNotificationPreviews,
+                onCheckedChange = { scope.launch { prefsRepository.setShowNotificationPreviews(it) } },
+            )
+            SettingsToggle(
+                title = stringResource(R.string.settings_gemini_bar),
+                subtitle = stringResource(R.string.settings_gemini_bar_desc),
+                checked = homePrefs.showGeminiBar,
+                onCheckedChange = { scope.launch { prefsRepository.setShowGeminiBar(it) } },
+            )
+            if ((homePrefs.showMediaWidget || homePrefs.showNotificationPreviews) && !isNotifAccessEnabled) {
+                SettingsAction(
+                    title = stringResource(R.string.settings_enable_notif_access),
+                    subtitle = stringResource(R.string.settings_enable_notif_access_desc),
+                    onClick = { MediaNotificationListener.openSettings(context) },
+                )
+            }
+            SettingsAction(
+                title = stringResource(R.string.settings_icon_pack),
+                subtitle = selectedPackLabel,
+                onClick = { showIconPackDialog = true },
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_clock_style),
+                subtitle = stringResource(selectedClockStyle.labelRes),
+                onClick = { showClockStyleDialog = true },
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_clock_font),
+                subtitle = selectedClockFontLabel,
+                onClick = { showClockFontDialog = true },
+            )
+
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_text_size),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = "${(textScaleSlider * 100).roundToInt()}%",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Slider(
+                    value = textScaleSlider,
+                    onValueChange = { textScaleSlider = it },
+                    onValueChangeFinished = {
+                        scope.launch {
+                            prefsRepository.setTextSizeScale((textScaleSlider * 100).roundToInt())
+                        }
+                    },
+                    valueRange = 0.85f..1.30f,
+                    steps = 8,
+                )
+            }
+
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+                val dimRounded = wallpaperDimSlider.roundToInt()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_wallpaper_dim),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = if (dimRounded == 0) stringResource(R.string.settings_off) else "$dimRounded%",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.settings_wallpaper_dim_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = wallpaperDimSlider,
+                    onValueChange = { wallpaperDimSlider = it },
+                    onValueChangeFinished = {
+                        scope.launch {
+                            prefsRepository.setWallpaperDimPercent(wallpaperDimSlider.roundToInt())
+                        }
+                    },
+                    valueRange = 0f..70f,
+                    steps = 13,
+                )
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_system))
+            SettingsAction(
+                title = stringResource(R.string.settings_default_launcher),
+                subtitle = stringResource(R.string.settings_default_launcher_desc),
+                onClick = { context.openDefaultLauncherSettings() },
+            )
+        }
+    }
+
+    if (showEditFavorites) {
+        NiagaraBottomSheet(
+            onDismiss = { showEditFavorites = false },
+            sheetGesturesEnabled = false,
+        ) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                EditFavoritesSheet(
+                    favorites = favorites,
+                    resolveApp = { fav ->
+                        val serial = fav.userHandleString.toLongOrNull() ?: 0L
+                        appList.firstOrNull {
+                            it.packageName == fav.packageName && it.userSerialNumber == serial
+                        } ?: appList.firstOrNull { it.packageName == fav.packageName }
+                    },
+                    onSave = { reordered ->
+                        scope.launch(Dispatchers.IO) {
+                            favoriteDao.replaceAll(reordered)
+                        }
+                        showEditFavorites = false
+                    },
+                    onDismiss = { showEditFavorites = false },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    if (showIconPackDialog) {
+        NiagaraBottomSheet(onDismiss = { showIconPackDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_icon_pack),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                PickerOptionRow(
+                    title = stringResource(R.string.icon_pack_system_default),
+                    selected = homePrefs.iconPackPackage == null,
+                    onClick = {
+                        scope.launch { prefsRepository.setIconPackPackage(null) }
+                        showIconPackDialog = false
+                    },
+                )
+                PickerOptionRow(
+                    title = stringResource(R.string.icon_pack_builtin_outline),
+                    subtitle = stringResource(R.string.icon_pack_builtin_outline_desc),
+                    selected = homePrefs.iconPackPackage == BUILTIN_OUTLINE_ICON_PACK,
+                    onClick = {
+                        scope.launch { prefsRepository.setIconPackPackage(BUILTIN_OUTLINE_ICON_PACK) }
+                        showIconPackDialog = false
+                    },
+                )
+                if (installedIconPacks.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.icon_pack_external_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.62f),
+                        modifier = Modifier.padding(vertical = 10.dp),
+                    )
+                } else {
+                    installedIconPacks.forEach { pack ->
+                        PickerOptionRow(
+                            title = pack.label,
+                            selected = homePrefs.iconPackPackage == pack.packageName,
+                            onClick = {
+                                scope.launch { prefsRepository.setIconPackPackage(pack.packageName) }
+                                showIconPackDialog = false
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (showClockStyleDialog) {
+        NiagaraBottomSheet(onDismiss = { showClockStyleDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_clock_style),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                ClockStyle.entries.forEach { style ->
+                    PickerOptionRow(
+                        title = stringResource(style.labelRes),
+                        subtitle = stringResource(style.subtitleRes),
+                        selected = homePrefs.clockStyle == style.id,
+                        trailingContent = {
+                            ClockTimeText(
+                                hours = "12",
+                                minutes = "39",
+                                fontSpec = currentClockFontSpec,
+                                style = style,
+                                scale = 0.36f,
+                                clockFontPreset = homePrefs.clockFontPreset,
+                                clockFontCustomName = homePrefs.clockFontCustomName,
+                            )
+                        },
+                        onClick = {
+                            scope.launch { prefsRepository.setClockStyle(style.id) }
+                            showClockStyleDialog = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    if (showClockFontDialog) {
+        val hasImportedCustom = remember(showClockFontDialog, homePrefs.clockFontCustomName) {
+            customFontFile(context).isFile
+        }
+        NiagaraBottomSheet(onDismiss = { showClockFontDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_clock_font),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                ClockFontPreset.entries
+                    .filterNot { it == ClockFontPreset.CUSTOM }
+                    .forEach { preset ->
+                        val previewSpec = remember(preset) {
+                            resolveClockFontSpec(context, preset.id)
+                        }
+                        PickerOptionRow(
+                            title = preset.label,
+                            selected = homePrefs.clockFontPreset == preset.id,
+                            trailingContent = {
+                                ClockTimeText(
+                                    hours = "12",
+                                    minutes = "39",
+                                    fontSpec = previewSpec,
+                                    style = selectedClockStyle,
+                                    scale = 0.36f,
+                                    clockFontPreset = preset.id,
+                                )
+                            },
+                            onClick = {
+                                scope.launch { prefsRepository.setClockFont(preset.id) }
+                                showClockFontDialog = false
+                            },
+                        )
+                    }
+                if (hasImportedCustom) {
+                    val customPreviewSpec = remember(homePrefs.clockFontCustomName) {
+                        resolveClockFontSpec(context, ClockFontPreset.CUSTOM.id)
+                    }
+                    PickerOptionRow(
+                        title = stringResource(
+                            R.string.clock_font_custom_named,
+                            homePrefs.clockFontCustomName ?: "font.ttf",
+                        ),
+                        selected = homePrefs.clockFontPreset == ClockFontPreset.CUSTOM.id,
+                        trailingContent = {
+                            ClockTimeText(
+                                hours = "12",
+                                minutes = "39",
+                                fontSpec = customPreviewSpec,
+                                style = selectedClockStyle,
+                                scale = 0.36f,
+                                clockFontPreset = ClockFontPreset.CUSTOM.id,
+                                clockFontCustomName = homePrefs.clockFontCustomName,
+                            )
+                        },
+                        onClick = {
+                            scope.launch {
+                                prefsRepository.setClockFont(
+                                    ClockFontPreset.CUSTOM.id,
+                                    homePrefs.clockFontCustomName,
+                                )
+                            }
+                            showClockFontDialog = false
+                        },
+                    )
+                }
+                HorizontalDivider(
+                    color = Color.White.copy(alpha = 0.10f),
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                Text(
+                    text = stringResource(R.string.clock_font_import),
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = Color.White,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable {
+                            fontPickerLauncher.launch(
+                                arrayOf("font/*", "application/octet-stream", "*/*"),
+                            )
+                        }
+                        .padding(vertical = 12.dp, horizontal = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerOptionRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    subtitle: String? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                color = Color.White,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.62f),
+                )
+            }
+        }
+        if (trailingContent != null) {
+            trailingContent()
+            Spacer(modifier = Modifier.width(12.dp))
+        }
+        Text(
+            text = if (selected) "✓" else "",
+            style = MaterialTheme.typography.bodyLarge,
+            color = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun SectionHeader(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.labelLarge,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun SettingsToggle(
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onCheckedChange(!checked) }
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+@Composable
+private fun SettingsAction(
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            text = subtitle,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
