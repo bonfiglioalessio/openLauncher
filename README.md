@@ -1,8 +1,13 @@
-# OpenLauncher
+<p align="center">
+  <img src="docs/icon.png" width="88" height="88" alt="OpenLauncher icon" />
+</p>
 
-Ultra-lightweight, low-RAM, 120fps Niagara-inspired Android launcher built with Kotlin and Jetpack Compose (forked and heavily pruned from [yLauncher](https://github.com/ykatchou/ylauncher)).
+<h1 align="center">OpenLauncher</h1>
 
-Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy search · Inline media widget
+<p align="center">
+  Ultra-lightweight, low-RAM, 120fps Niagara-inspired Android launcher built with Kotlin and Jetpack Compose<br />
+  <sub>Forked and heavily redesigned from <a href="https://github.com/ykatchou/ylauncher">yLauncher</a> · Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy search · Inline media widget</sub>
+</p>
 
 ## Screenshots
 
@@ -19,7 +24,7 @@ Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy sea
 
 ## Features
 
-- **Wallpaper-First Home Screen**: Full-screen transparent layout over the system/live wallpaper (with an adjustable `0%–70%` **Oscura sfondo** dim overlay for legibility), optional hidden status bar and navigation bar, live `BroadcastReceiver`-driven clock (`HH:mm`), lowercase short date & battery (`mer 2 dic · 100%`), plus vertically arranged favorite apps.
+- **Wallpaper-First Home Screen**: Full-screen transparent layout over the system/live wallpaper (with an adjustable `0%–70%` **Oscura sfondo** dim overlay for legibility), optional hidden status bar and navigation bar, live `BroadcastReceiver`-driven clock (`HH:mm`), Pixel-style date & battery (`Mer 2 dic · 100%`), plus vertically arranged favorite apps.
 - **Dynamic Wave Alphabet Rail & Zero-Jump A–Z Drawer**:
   - Invisible at rest on Home; touching the right edge (or left in left-hand mode) spawns the rail centered under the thumb and slides vertically past `☆` (Home) and `°` (Launcher footer).
   - Pulls horizontally into a GPU-driven arc with a dark circular pop-out bubble (`☆`, active letter, settings gear) and Pixel haptic ticks.

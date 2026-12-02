@@ -5,100 +5,53 @@
     android:viewportWidth="108"
     android:viewportHeight="108">
 
-    <!-- Divider line between panels -->
+    <!-- Row 1 -->
     <path
-        android:pathData="M54,28 L54,80"
-        android:strokeWidth="0.5"
-        android:strokeColor="#1FFFFFFF"
+        android:pathData="M35.5,40m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
+        android:strokeWidth="2.1"
+        android:strokeColor="#E6FFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M43,40 L56,40"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeColor="#E6FFFFFF"
         android:fillColor="#00000000" />
 
-    <!-- Left panel label -->
+    <!-- Row 2 (active highlight) -->
     <path
-        android:pathData="M22,30h14.8v3h-14.8z"
-        android:fillColor="#B3FF6B35" />
+        android:pathData="M35.5,54m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
+        android:strokeWidth="2.3"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
+    <path
+        android:pathData="M43,54 L58.5,54"
+        android:strokeWidth="3.0"
+        android:strokeLineCap="round"
+        android:strokeColor="#FFFFFFFF"
+        android:fillColor="#00000000" />
 
-    <!-- Left panel - app dot 1 -->
+    <!-- Row 3 -->
     <path
-        android:pathData="M25.2,42.2m-2.1,0a2.1,2.1,0,1,1,4.2,0a2.1,2.1,0,1,1,-4.2,0"
-        android:fillColor="#80FF6B35" />
-    <!-- Left panel - line 1 -->
+        android:pathData="M35.5,68m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
+        android:strokeWidth="2.1"
+        android:strokeColor="#BFFFFFFF"
+        android:fillColor="#00000000" />
     <path
-        android:pathData="M29.5,40.5h21v3.4h-21z"
-        android:fillColor="#B3FFFFFF" />
+        android:pathData="M43,68 L53.5,68"
+        android:strokeWidth="2.8"
+        android:strokeLineCap="round"
+        android:strokeColor="#BFFFFFFF"
+        android:fillColor="#00000000" />
 
-    <!-- Left panel - app dot 2 -->
+    <!-- Wave Alphabet Rail -->
     <path
-        android:pathData="M25.2,51.9m-2.1,0a2.1,2.1,0,1,1,4.2,0a2.1,2.1,0,1,1,-4.2,0"
-        android:fillColor="#59FF6B35" />
-    <!-- Left panel - line 2 -->
+        android:pathData="M75.5,33 C75.5,42.5 68.5,45.5 68.5,54 C68.5,62.5 75.5,65.5 75.5,75"
+        android:strokeWidth="2.6"
+        android:strokeLineCap="round"
+        android:strokeColor="#E6FFFFFF"
+        android:fillColor="#00000000" />
     <path
-        android:pathData="M29.5,50.2h16.8v3.4h-16.8z"
-        android:fillColor="#73FFFFFF" />
-
-    <!-- Left panel - app dot 3 -->
-    <path
-        android:pathData="M25.2,61.6m-2.1,0a2.1,2.1,0,1,1,4.2,0a2.1,2.1,0,1,1,-4.2,0"
-        android:fillColor="#40FF6B35" />
-    <!-- Left panel - line 3 -->
-    <path
-        android:pathData="M29.5,59.9h20v3.4h-20z"
-        android:fillColor="#4DFFFFFF" />
-
-    <!-- Left panel - app dot 4 -->
-    <path
-        android:pathData="M25.2,71.3m-2.1,0a2.1,2.1,0,1,1,4.2,0a2.1,2.1,0,1,1,-4.2,0"
-        android:fillColor="#26FF6B35" />
-    <!-- Left panel - line 4 -->
-    <path
-        android:pathData="M29.5,69.6h13.7v3.4h-13.7z"
-        android:fillColor="#33FFFFFF" />
-
-    <!-- Right panel label -->
-    <path
-        android:pathData="M61.5,30h11.6v3h-11.6z"
-        android:fillColor="#B3E63946" />
-
-    <!-- Right panel - app dot 1 -->
-    <path
-        android:pathData="M64.7,42.2m-2.1,0a2.1,2.1,0,1,1,4.2,0a2.1,2.1,0,1,1,-4.2,0"
-        android:fillColor="#80E63946" />
-    <!-- Right panel - line 1 -->
-    <path
-        android:pathData="M69,40.5h17.9v3.4h-17.9z"
-        android:fillColor="#B3FFFFFF" />
-
-    <!-- Right panel - app dot 2 -->
-    <path
-        android:pathData="M64.7,51.9m-2.1,0a2.1,2.1,0,1,1,4.2,0a2.1,2.1,0,1,1,-4.2,0"
-        android:fillColor="#59E63946" />
-    <!-- Right panel - line 2 -->
-    <path
-        android:pathData="M69,50.2h22.1v3.4h-22.1z"
-        android:fillColor="#73FFFFFF" />
-
-    <!-- Right panel - app dot 3 -->
-    <path
-        android:pathData="M64.7,61.6m-2.1,0a2.1,2.1,0,1,1,4.2,0a2.1,2.1,0,1,1,-4.2,0"
-        android:fillColor="#40E63946" />
-    <!-- Right panel - line 3 -->
-    <path
-        android:pathData="M69,59.9h14.7v3.4h-14.7z"
-        android:fillColor="#4DFFFFFF" />
-
-    <!-- Right panel - app dot 4 -->
-    <path
-        android:pathData="M64.7,71.3m-2.1,0a2.1,2.1,0,1,1,4.2,0a2.1,2.1,0,1,1,-4.2,0"
-        android:fillColor="#26E63946" />
-    <!-- Right panel - line 4 -->
-    <path
-        android:pathData="M69,69.6h18.9v3.4h-18.9z"
-        android:fillColor="#33FFFFFF" />
-
-    <!-- Bottom panel indicator dots -->
-    <path
-        android:pathData="M50,80m-1.7,0a1.7,1.7,0,1,1,3.4,0a1.7,1.7,0,1,1,-3.4,0"
-        android:fillColor="#E6FF6B35" />
-    <path
-        android:pathData="M56.7,80m-1.3,0a1.3,1.3,0,1,1,2.6,0a1.3,1.3,0,1,1,-2.6,0"
-        android:fillColor="#4DFFFFFF" />
+        android:pathData="M68.5,54m-3.4,0a3.4,3.4,0,1,1,6.8,0a3.4,3.4,0,1,1,-6.8,0"
+        android:fillColor="#FFFFFFFF" />
 </vector>

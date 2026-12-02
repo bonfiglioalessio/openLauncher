@@ -36,7 +36,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.ykatchou.ylauncher.ui.theme.HomeTextColor
-import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
 import com.ykatchou.ylauncher.util.ClockFontPreset
 import com.ykatchou.ylauncher.util.ClockFontSpec
@@ -122,12 +121,28 @@ fun ClockBatteryHeader(
     }
 
     val date = remember(currentTimeMs / 60_000L) { Date(currentTimeMs) }
-    val hoursFormat = remember { SimpleDateFormat("HH", Locale.getDefault()) }
-    val minutesFormat = remember { SimpleDateFormat("mm", Locale.getDefault()) }
-    val dateFormat = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
-    val dateLabel = remember(date, batteryPercent) {
-        val formattedDate = dateFormat.format(date).lowercase(Locale.getDefault()).replace(".", "")
-        if (batteryPercent >= 0) "$formattedDate  ·  $batteryPercent%" else formattedDate
+    val locale = Locale.getDefault()
+    val hoursFormat = remember(locale) { SimpleDateFormat("HH", locale) }
+    val minutesFormat = remember(locale) { SimpleDateFormat("mm", locale) }
+    val dateFormat = remember(locale) { SimpleDateFormat("EEE d MMM", locale) }
+    val dateAnnotated = remember(date, batteryPercent, locale) {
+        val rawDate = dateFormat.format(date)
+            .lowercase(locale)
+            .replace(".", "")
+            .replaceFirstChar { ch ->
+                if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString()
+            }
+        buildAnnotatedString {
+            append(rawDate)
+            if (batteryPercent >= 0) {
+                withStyle(SpanStyle(color = HomeTextColor.copy(alpha = 0.50f))) {
+                    append("  ·  ")
+                }
+                withStyle(SpanStyle(color = HomeTextColor.copy(alpha = 0.90f))) {
+                    append("$batteryPercent%")
+                }
+            }
+        }
     }
 
     val fontSpec = remember(clockFontPreset, clockFontCustomName) {
@@ -148,14 +163,18 @@ fun ClockBatteryHeader(
             ),
         )
         Text(
-            text = dateLabel,
-            style = MaterialTheme.typography.labelLarge.copy(
-                letterSpacing = 0.35.sp,
+            text = dateAnnotated,
+            style = MaterialTheme.typography.titleMedium.copy(
+                fontSize = 16.sp,
+                lineHeight = 22.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = (-0.15).sp,
+                fontFeatureSettings = "tnum",
                 shadow = WallpaperTextShadow,
             ),
-            color = HomeTextColorDim,
+            color = HomeTextColor,
             modifier = Modifier
-                .padding(top = 6.dp)
+                .padding(top = 8.dp)
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
