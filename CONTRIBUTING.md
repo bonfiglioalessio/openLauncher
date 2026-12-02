@@ -48,8 +48,8 @@ Please keep these core principles intact in every Pull Request:
 2. **Low RAM & Lightweight APK**:
    - Store metadata only in `AppInfo` / `AppRepository` (never hold `Drawable` or `Bitmap` instances).
    - Never add `material-icons-extended`; add lightweight XML vector drawables in `app/src/main/res/drawable/`.
-3. **120fps GPU Animations & Gesture Safety**:
-   - Keep scrub/transition state reads inside `graphicsLayer { }` lambdas so 120Hz gestures avoid recompositions.
+3. **Smooth Animations & Gesture Safety**:
+   - Keep scrub/transition state reads inside `graphicsLayer { }` lambdas so gestures avoid unnecessary recompositions.
    - Do not wrap full-screen `LazyColumn` layers in `CompositingStrategy.Offscreen`.
    - Preserve Android system Back gesture compatibility along the edge.
 4. **Bilingual Strings**: Keep `res/values/strings.xml` (EN) and `res/values-it/strings.xml` (IT) in sync for any new user-facing text.

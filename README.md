@@ -5,7 +5,7 @@
 <h1 align="center">OpenLauncher</h1>
 
 <p align="center">
-  Ultra-lightweight, low-RAM, 120fps Niagara-inspired Android launcher built with Kotlin and Jetpack Compose<br />
+  Minimalist, fast Niagara-inspired Android launcher built with Kotlin and Jetpack Compose<br />
   <sub>Forked and heavily redesigned from <a href="https://github.com/ykatchou/ylauncher">yLauncher</a> · Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy search · Bottom media dock</sub>
 </p>
 
