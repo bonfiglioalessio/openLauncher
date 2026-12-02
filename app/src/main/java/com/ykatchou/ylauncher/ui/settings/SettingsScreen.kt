@@ -55,16 +55,19 @@ import com.ykatchou.ylauncher.data.repository.AppRepository
 import com.ykatchou.ylauncher.data.repository.HomePrefs
 import com.ykatchou.ylauncher.data.repository.PrefsRepository
 import com.ykatchou.ylauncher.service.MediaNotificationListener
+import com.ykatchou.ylauncher.ui.components.ClockTimeText
 import com.ykatchou.ylauncher.ui.components.LocalIconPackKey
 import com.ykatchou.ylauncher.ui.components.NiagaraBottomSheet
 import com.ykatchou.ylauncher.ui.home.EditFavoritesSheet
 import com.ykatchou.ylauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import com.ykatchou.ylauncher.util.BUILTIN_OUTLINE_ICON_PACK_LABEL
 import com.ykatchou.ylauncher.util.ClockFontPreset
+import com.ykatchou.ylauncher.util.ClockStyle
 import com.ykatchou.ylauncher.util.IconPackManager
 import com.ykatchou.ylauncher.util.customFontFile
 import com.ykatchou.ylauncher.util.importCustomFont
 import com.ykatchou.ylauncher.util.openDefaultLauncherSettings
+import com.ykatchou.ylauncher.util.resolveClockFontSpec
 import com.ykatchou.ylauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -89,9 +92,13 @@ fun SettingsScreen(
 
     var showEditFavorites by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
+    var showClockStyleDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
+    }
+    var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
+        mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
     }
     var isNotifAccessEnabled by remember {
         mutableStateOf(MediaNotificationListener.isEnabled(context))
@@ -105,6 +112,12 @@ fun SettingsScreen(
             BUILTIN_OUTLINE_ICON_PACK -> BUILTIN_OUTLINE_ICON_PACK_LABEL
             else -> installedIconPacks.firstOrNull { it.packageName == pkg }?.label ?: pkg
         }
+    }
+    val selectedClockStyle = remember(homePrefs.clockStyle) {
+        ClockStyle.fromId(homePrefs.clockStyle)
+    }
+    val currentClockFontSpec = remember(homePrefs.clockFontPreset, homePrefs.clockFontCustomName) {
+        resolveClockFontSpec(context, homePrefs.clockFontPreset)
     }
     val selectedClockFontLabel = remember(homePrefs.clockFontPreset, homePrefs.clockFontCustomName) {
         val preset = ClockFontPreset.fromId(homePrefs.clockFontPreset)
@@ -236,6 +249,11 @@ fun SettingsScreen(
                 onClick = { showIconPackDialog = true },
             )
             SettingsAction(
+                title = "Stile orologio",
+                subtitle = selectedClockStyle.label,
+                onClick = { showClockStyleDialog = true },
+            )
+            SettingsAction(
                 title = "Font orologio",
                 subtitle = selectedClockFontLabel,
                 onClick = { showClockFontDialog = true },
@@ -266,6 +284,40 @@ fun SettingsScreen(
                     },
                     valueRange = 0.85f..1.30f,
                     steps = 8,
+                )
+            }
+
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+                val dimRounded = wallpaperDimSlider.roundToInt()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = "Oscura sfondo",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = if (dimRounded == 0) "Off" else "$dimRounded%",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = "Aggiunge un velo scuro sopra lo sfondo per migliorare la leggibilità",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = wallpaperDimSlider,
+                    onValueChange = { wallpaperDimSlider = it },
+                    onValueChangeFinished = {
+                        scope.launch {
+                            prefsRepository.setWallpaperDimPercent(wallpaperDimSlider.roundToInt())
+                        }
+                    },
+                    valueRange = 0f..70f,
+                    steps = 13,
                 )
             }
 
@@ -361,6 +413,45 @@ fun SettingsScreen(
         }
     }
 
+    if (showClockStyleDialog) {
+        NiagaraBottomSheet(onDismiss = { showClockStyleDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = "Stile orologio",
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                ClockStyle.entries.forEach { style ->
+                    PickerOptionRow(
+                        title = style.label,
+                        subtitle = style.subtitle,
+                        selected = homePrefs.clockStyle == style.id,
+                        trailingContent = {
+                            ClockTimeText(
+                                hours = "12",
+                                minutes = "39",
+                                fontSpec = currentClockFontSpec,
+                                style = style,
+                                scale = 0.36f,
+                            )
+                        },
+                        onClick = {
+                            scope.launch { prefsRepository.setClockStyle(style.id) }
+                            showClockStyleDialog = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+
     if (showClockFontDialog) {
         val hasImportedCustom = remember(showClockFontDialog, homePrefs.clockFontCustomName) {
             customFontFile(context).isFile
@@ -382,9 +473,21 @@ fun SettingsScreen(
                 ClockFontPreset.entries
                     .filterNot { it == ClockFontPreset.CUSTOM }
                     .forEach { preset ->
+                        val previewSpec = remember(preset) {
+                            resolveClockFontSpec(context, preset.id)
+                        }
                         PickerOptionRow(
                             title = preset.label,
                             selected = homePrefs.clockFontPreset == preset.id,
+                            trailingContent = {
+                                ClockTimeText(
+                                    hours = "12",
+                                    minutes = "39",
+                                    fontSpec = previewSpec,
+                                    style = selectedClockStyle,
+                                    scale = 0.36f,
+                                )
+                            },
                             onClick = {
                                 scope.launch { prefsRepository.setClockFont(preset.id) }
                                 showClockFontDialog = false
@@ -392,9 +495,21 @@ fun SettingsScreen(
                         )
                     }
                 if (hasImportedCustom) {
+                    val customPreviewSpec = remember(homePrefs.clockFontCustomName) {
+                        resolveClockFontSpec(context, ClockFontPreset.CUSTOM.id)
+                    }
                     PickerOptionRow(
                         title = "Personalizzato (${homePrefs.clockFontCustomName ?: "font.ttf"})",
                         selected = homePrefs.clockFontPreset == ClockFontPreset.CUSTOM.id,
+                        trailingContent = {
+                            ClockTimeText(
+                                hours = "12",
+                                minutes = "39",
+                                fontSpec = customPreviewSpec,
+                                style = selectedClockStyle,
+                                scale = 0.36f,
+                            )
+                        },
                         onClick = {
                             scope.launch {
                                 prefsRepository.setClockFont(
@@ -435,6 +550,7 @@ private fun PickerOptionRow(
     selected: Boolean,
     onClick: () -> Unit,
     subtitle: String? = null,
+    trailingContent: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
@@ -458,6 +574,10 @@ private fun PickerOptionRow(
                     color = Color.White.copy(alpha = 0.62f),
                 )
             }
+        }
+        if (trailingContent != null) {
+            trailingContent()
+            Spacer(modifier = Modifier.width(12.dp))
         }
         Text(
             text = if (selected) "✓" else "",

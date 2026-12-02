@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.ykatchou.ylauncher.util.ClockFontPreset
+import com.ykatchou.ylauncher.util.ClockStyle
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -28,6 +29,8 @@ data class HomePrefs(
     val clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
     val clockFontCustomName: String? = null,
     val showNotificationPreviews: Boolean = true,
+    val wallpaperDimPercent: Int = 0,
+    val clockStyle: String = ClockStyle.OUTLINE.id,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ylauncher_prefs")
@@ -49,6 +52,8 @@ class PrefsRepository internal constructor(
         val CLOCK_FONT_PRESET = stringPreferencesKey("clock_font_preset")
         val CLOCK_FONT_CUSTOM_NAME = stringPreferencesKey("clock_font_custom_name")
         val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
+        val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
+        val CLOCK_STYLE = stringPreferencesKey("clock_style")
     }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
@@ -66,6 +71,8 @@ class PrefsRepository internal constructor(
             clockFontPreset = p[CLOCK_FONT_PRESET] ?: ClockFontPreset.JOSEFIN_BOLD.id,
             clockFontCustomName = p[CLOCK_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
             showNotificationPreviews = p[SHOW_NOTIFICATION_PREVIEWS] ?: true,
+            wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
+            clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
         )
     }.distinctUntilChanged()
 
@@ -114,5 +121,13 @@ class PrefsRepository internal constructor(
 
     suspend fun setShowNotificationPreviews(show: Boolean) {
         dataStore.edit { it[SHOW_NOTIFICATION_PREVIEWS] = show }
+    }
+
+    suspend fun setWallpaperDimPercent(percent: Int) {
+        dataStore.edit { it[WALLPAPER_DIM_PERCENT] = percent.coerceIn(0, 70) }
+    }
+
+    suspend fun setClockStyle(styleId: String) {
+        dataStore.edit { it[CLOCK_STYLE] = ClockStyle.fromId(styleId).id }
     }
 }

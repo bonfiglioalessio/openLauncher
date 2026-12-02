@@ -27,6 +27,9 @@ object AppIconCache {
     @Volatile
     private var builtInOutlineEnabled: Boolean = false
 
+    @Volatile
+    private var packGeneration: Int = 0
+
     private val cache = object : LruCache<String, ImageBitmap>(MAX_SIZE_KB) {
         override fun sizeOf(key: String, value: ImageBitmap): Int {
             return maxOf(1, (value.width * value.height * 4) / 1024)
@@ -37,6 +40,7 @@ object AppIconCache {
         if (builtInOutlineEnabled || activeIconPack?.packageName != pack?.packageName) {
             builtInOutlineEnabled = false
             activeIconPack = pack
+            packGeneration++
             cache.evictAll()
         }
     }
@@ -45,6 +49,7 @@ object AppIconCache {
         if (!builtInOutlineEnabled || activeIconPack != null) {
             builtInOutlineEnabled = true
             activeIconPack = null
+            packGeneration++
             cache.evictAll()
         }
     }
@@ -94,8 +99,10 @@ object AppIconCache {
         val cacheKey = key(packageName, userSerialNumber, sizePx)
         cache[cacheKey]?.let { return it }
 
+        val startGen = packGeneration
+        val useOutline = builtInOutlineEnabled
         val bitmap = withContext(Dispatchers.IO) {
-            if (builtInOutlineEnabled) {
+            if (useOutline) {
                 renderBuiltInOutlineIcon(
                     packageName = packageName,
                     appLabel = appLabel,
@@ -138,7 +145,9 @@ object AppIconCache {
             }
         } ?: return null
 
-        cache.put(cacheKey, bitmap)
+        if (packGeneration == startGen) {
+            cache.put(cacheKey, bitmap)
+        }
         return bitmap
     }
 
@@ -150,22 +159,24 @@ object AppIconCache {
         packageManager: PackageManager? = null,
     ) = withContext(Dispatchers.IO) {
         if (apps.isEmpty() || sizePx <= 0) return@withContext
+        val startGen = packGeneration
+        val useOutline = builtInOutlineEnabled
         val uncachedByUser = apps
             .filter { getIfCached(it.packageName, it.userSerialNumber, sizePx) == null }
             .groupBy { it.userHandle }
 
         for ((userHandle, userApps) in uncachedByUser) {
-            if (cache.size() >= MAX_SIZE_KB - 64) break
+            if (packGeneration != startGen || cache.size() >= MAX_SIZE_KB - 64) break
             var exactMap: HashMap<Pair<String, String>, LauncherActivityInfo>? = null
             var pkgFallbackMap: HashMap<String, LauncherActivityInfo>? = null
             var ipcLoaded = false
 
             for (app in userApps) {
-                if (cache.size() >= MAX_SIZE_KB - 64) break
+                if (packGeneration != startGen || cache.size() >= MAX_SIZE_KB - 64) break
                 val cacheKey = key(app.packageName, app.userSerialNumber, sizePx)
                 if (cache[cacheKey] != null) continue
 
-                if (builtInOutlineEnabled) {
+                if (useOutline) {
                     val directGlyph = resolveOutlineGlyph(app.packageName, app.appLabel)
                     if (directGlyph != null) {
                         val rendered = renderBuiltInOutlineIcon(
@@ -177,7 +188,9 @@ object AppIconCache {
                             userSerialNumber = app.userSerialNumber,
                             packageManager = packageManager,
                         )
-                        if (rendered != null) cache.put(cacheKey, rendered)
+                        if (rendered != null && packGeneration == startGen) {
+                            cache.put(cacheKey, rendered)
+                        }
                         yield()
                         continue
                     }
@@ -192,7 +205,7 @@ object AppIconCache {
                         packageManager = packageManager,
                     )
                     if (themed != null) {
-                        cache.put(cacheKey, themed)
+                        if (packGeneration == startGen) cache.put(cacheKey, themed)
                         yield()
                         continue
                     }
@@ -218,7 +231,7 @@ object AppIconCache {
                     ?: pkgFallbackMap?.get(app.packageName)
                     ?: continue
                 try {
-                    val bitmap = if (builtInOutlineEnabled) {
+                    val bitmap = if (useOutline) {
                         renderBuiltInOutlineIcon(
                             packageName = app.packageName,
                             appLabel = app.appLabel,
@@ -233,7 +246,9 @@ object AppIconCache {
                             .toBitmap(width = sizePx, height = sizePx)
                             .asImageBitmap()
                     }
-                    if (bitmap != null) cache.put(cacheKey, bitmap)
+                    if (bitmap != null && packGeneration == startGen) {
+                        cache.put(cacheKey, bitmap)
+                    }
                 } catch (_: Exception) {
                     // Skip broken icon
                 }

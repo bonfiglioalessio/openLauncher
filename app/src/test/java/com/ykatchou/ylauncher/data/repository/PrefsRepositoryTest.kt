@@ -2,6 +2,7 @@ package com.ykatchou.ylauncher.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.ykatchou.ylauncher.util.ClockFontPreset
+import com.ykatchou.ylauncher.util.ClockStyle
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -48,6 +49,8 @@ class PrefsRepositoryTest {
             assertEquals(ClockFontPreset.JOSEFIN_BOLD.id, prefs.clockFontPreset)
             assertNull(prefs.clockFontCustomName)
             assertTrue(prefs.showNotificationPreviews)
+            assertEquals(0, prefs.wallpaperDimPercent)
+            assertEquals(ClockStyle.OUTLINE.id, prefs.clockStyle)
         }
 
     @Test
@@ -63,6 +66,8 @@ class PrefsRepositoryTest {
             repo.setIconPackPackage("com.whicons.iconpack")
             repo.setClockFont(ClockFontPreset.CUSTOM.id, "CustomClock.ttf")
             repo.setShowNotificationPreviews(false)
+            repo.setWallpaperDimPercent(40)
+            repo.setClockStyle(ClockStyle.STACKED.id)
 
             val prefs = repo.homePrefs.first()
             assertFalse(prefs.hideStatusBar)
@@ -74,6 +79,11 @@ class PrefsRepositoryTest {
             assertEquals(ClockFontPreset.CUSTOM.id, prefs.clockFontPreset)
             assertEquals("CustomClock.ttf", prefs.clockFontCustomName)
             assertFalse(prefs.showNotificationPreviews)
+            assertEquals(40, prefs.wallpaperDimPercent)
+            assertEquals(ClockStyle.STACKED.id, prefs.clockStyle)
+
+            repo.setWallpaperDimPercent(95)
+            assertEquals(70, repo.homePrefs.first().wallpaperDimPercent)
 
             repo.setIconPackPackage(null)
             assertNull(repo.homePrefs.first().iconPackPackage)

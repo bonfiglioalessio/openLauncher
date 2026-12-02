@@ -55,4 +55,14 @@ class ClockFontHelperTest {
             resolveClockFontSpec(context, ClockFontPreset.CUSTOM.id),
         )
     }
+
+    @Test
+    fun `ClockStyle fromId resolves all styles and falls back to OUTLINE`() {
+        assertEquals(ClockStyle.CLASSIC, ClockStyle.fromId("classic"))
+        assertEquals(ClockStyle.MINIMAL, ClockStyle.fromId("minimal"))
+        assertEquals(ClockStyle.OUTLINE, ClockStyle.fromId("outline"))
+        assertEquals(ClockStyle.STACKED, ClockStyle.fromId("stacked"))
+        assertEquals(ClockStyle.OUTLINE, ClockStyle.fromId("unknown"))
+        assertEquals(ClockStyle.OUTLINE, ClockStyle.fromId(null))
+    }
 }

@@ -18,6 +18,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -44,6 +45,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
@@ -106,6 +108,7 @@ fun HomeScreen(
     val uiMode by viewModel.uiMode.collectAsStateWithLifecycle()
     val appIndex by viewModel.appIndex.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val resolvedFavorites by viewModel.resolvedFavorites.collectAsStateWithLifecycle()
     val favoriteKeys by viewModel.favoriteKeys.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
@@ -211,15 +214,14 @@ fun HomeScreen(
     }
 
     // Pre-warm favorite app icons immediately, then warm all drawer icons in one IO pass
-    LaunchedEffect(favorites, appIndex, activeIconPackKey) {
-        if (favorites.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(resolvedFavorites, appIndex, activeIconPackKey) {
+        if (resolvedFavorites.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
         val sizePx = with(density) { 32.dp.roundToPx() }
         val densityDpi = context.resources.displayMetrics.densityDpi
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val packageManager = context.packageManager
         withContext(Dispatchers.IO) {
-            favorites.forEach { fav ->
-                val resolved = viewModel.resolveApp(fav) ?: return@forEach
+            resolvedFavorites.forEach { resolved ->
                 AppIconCache.loadIcon(
                     launcherApps = launcherApps,
                     packageName = resolved.packageName,
@@ -311,8 +313,16 @@ fun HomeScreen(
         }
     }
 
+    val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
     CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-        Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(
+                    if (dimAlpha > 0f) Modifier.background(Color.Black.copy(alpha = dimAlpha))
+                    else Modifier
+                ),
+        ) {
         // 1. Immersive Wallpaper-First Home Layer
         Box(
             modifier = Modifier
@@ -402,6 +412,7 @@ fun HomeScreen(
                     },
                     clockFontPreset = homePrefs.clockFontPreset,
                     clockFontCustomName = homePrefs.clockFontCustomName,
+                    clockStyle = homePrefs.clockStyle,
                 )
 
                 AnimatedVisibility(
@@ -439,23 +450,20 @@ fun HomeScreen(
                             .nestedScroll(homeNestedScroll),
                     ) {
                         items(
-                            items = favorites,
-                            key = { "${it.position}|${it.appKey}" },
-                        ) { fav ->
-                            val resolved = viewModel.resolveApp(fav)
-                            if (resolved != null) {
-                                val notifSubtitle = if (homePrefs.showNotificationPreviews) {
-                                    notificationPreviews[resolved.appKey]?.summary
-                                } else {
-                                    null
-                                }
-                                AppRow(
-                                    app = resolved,
-                                    subtitle = notifSubtitle,
-                                    onClick = { launchApp(resolved, false) },
-                                    onLongClick = { modalApp = resolved },
-                                )
+                            items = resolvedFavorites,
+                            key = { it.appKey },
+                        ) { resolved ->
+                            val notifSubtitle = if (homePrefs.showNotificationPreviews) {
+                                notificationPreviews[resolved.appKey]?.summary
+                            } else {
+                                null
                             }
+                            AppRow(
+                                app = resolved,
+                                subtitle = notifSubtitle,
+                                onClick = { launchApp(resolved, false) },
+                                onLongClick = { modalApp = resolved },
+                            )
                         }
                     }
                 }

@@ -32,6 +32,18 @@ data class ClockFontSpec(
     val fontWeight: FontWeight,
 )
 
+enum class ClockStyle(val id: String, val label: String, val subtitle: String) {
+    CLASSIC("classic", "Classico", "Grande e pulito con due punti morbidi"),
+    MINIMAL("minimal", "Minimal sottile", "Elegante e leggero in stile Niagara"),
+    OUTLINE("outline", "Outline", "Cifre a contorno bianco coordinate alle icone"),
+    STACKED("stacked", "Impilato", "Ore e minuti su due righe stile Pixel");
+
+    companion object {
+        fun fromId(id: String?): ClockStyle =
+            entries.firstOrNull { it.id == id } ?: OUTLINE
+    }
+}
+
 const val MAX_CUSTOM_FONT_BYTES = 10L * 1024L * 1024L
 private const val CUSTOM_FONT_FILENAME = "custom_clock_font.ttf"
 

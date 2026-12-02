@@ -93,6 +93,24 @@ class HomeViewModel internal constructor(
     val favorites: StateFlow<List<FavoriteApp>> = favoriteDao.getAllFavorites()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val resolvedFavorites: StateFlow<List<AppInfo>> = combine(
+        favorites,
+        appRepository.appList,
+    ) { favs, apps ->
+        if (favs.isEmpty() || apps.isEmpty()) return@combine emptyList()
+        val appsByKey = apps.associateBy { it.appKey }
+        favs.mapNotNull { fav ->
+            val favKey = normalizedFavoriteKey(fav)
+            appsByKey[favKey]
+                ?: if (fav.userHandleString.isBlank() || fav.userHandleString == "0") {
+                    apps.firstOrNull { it.packageName == fav.packageName && it.userSerialNumber == 0L }
+                } else {
+                    null
+                }
+        }.distinctBy { it.appKey }
+    }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val favoriteKeys: StateFlow<Set<String>> = favorites
         .map { list -> list.map { normalizedFavoriteKey(it) }.toSet() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())

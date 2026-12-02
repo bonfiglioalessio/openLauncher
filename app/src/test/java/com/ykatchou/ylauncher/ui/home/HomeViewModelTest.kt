@@ -241,4 +241,23 @@ class HomeViewModelTest {
         assertEquals("com.whatsapp", resolved?.packageName)
         assertNull(viewModel.resolveApp(FavoriteApp(0, "com.missing", null, "Missing", "")))
     }
+
+    @Test
+    fun `resolvedFavorites updates reactively when appList loads after favorites`() = runTest {
+        appListFlow.value = emptyList()
+        favoritesFlow.value = listOf(
+            FavoriteApp(0, "com.whatsapp", null, "WhatsApp", userHandleString = ""),
+            FavoriteApp(1, "com.spotify", null, "Spotify", userHandleString = "0"),
+        )
+        assertTrue(viewModel.resolvedFavorites.value.isEmpty())
+
+        appListFlow.value = listOf(
+            app("WhatsApp", "com.whatsapp"),
+            app("Spotify", "com.spotify"),
+        )
+        assertEquals(
+            listOf("com.whatsapp", "com.spotify"),
+            viewModel.resolvedFavorites.value.map { it.packageName },
+        )
+    }
 }
