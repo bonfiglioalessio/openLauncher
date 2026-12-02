@@ -6,8 +6,21 @@
 
 <p align="center">
   Ultra-lightweight, low-RAM, 120fps Niagara-inspired Android launcher built with Kotlin and Jetpack Compose<br />
-  <sub>Forked and heavily redesigned from <a href="https://github.com/ykatchou/ylauncher">yLauncher</a> · Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy search · Inline media widget</sub>
+  <sub>Forked and heavily redesigned from <a href="https://github.com/ykatchou/ylauncher">yLauncher</a> · Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy search · Bottom media dock</sub>
 </p>
+
+<p align="center">
+  <a href="https://github.com/bonfiglioalessio/openLauncher/releases/latest"><img src="https://img.shields.io/github/v/release/bonfiglioalessio/openLauncher?include_prereleases&label=Release&color=111111" alt="Latest Release" /></a>
+  <a href="https://github.com/bonfiglioalessio/openLauncher/actions/workflows/build-apk.yml"><img src="https://github.com/bonfiglioalessio/openLauncher/actions/workflows/build-apk.yml/badge.svg" alt="Build & Release APK" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-blue.svg" alt="License: GPL-3.0" /></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3DDC84" alt="Android 8.0+" />
+</p>
+
+## Download
+
+Grab the latest release APK (~1.8 MB) and SHA-256 checksum directly from [GitHub Releases](https://github.com/bonfiglioalessio/openLauncher/releases/latest) — see [`CHANGELOG.md`](CHANGELOG.md) for release notes.
+
+> Notification Access is optional and only required for the bottom media player widget and privacy-first in-memory notification count badges (no analytics, no network permission, zero disk persistence).
 
 ## Screenshots
 
@@ -84,6 +97,14 @@ just deploy-release  # Build release APK & adb install -r
 | Navigation | Navigation Compose `2.9.8` (`home`, `settings`) |
 | Toolchain | Kotlin `2.4.10` · AGP `9.3.2` · Gradle `9.7.1` · JDK 25 (JVM target 21) |
 | Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (65 tests / 17 suites) |
+
+---
+
+## Contributing
+
+Contributions are welcome — bug reports, feature ideas, new translations, built-in Outline icon mappings, and performance improvements! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup instructions (JDK 25), architecture invariants, and the pull request workflow.
+
+All pull requests run automated CI checks ([`PR Checks`](.github/workflows/pr-check.yml)) and require maintainer approval before merging into `main`.
 
 ---
 

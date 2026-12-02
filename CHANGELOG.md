@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to **OpenLauncher** are documented in this file.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+---
+
+## [1.0.0] - 2026-12-02
+
+Initial public **OpenLauncher** release (forked and extensively redesigned from [yLauncher](https://github.com/ykatchou/ylauncher)).
+
+### Added
+- **Wallpaper-First Minimalist Home**:
+  - Full-screen edge-to-edge layout over your system or live wallpaper with an adjustable `0%–70%` **Dim wallpaper** scrim for legibility.
+  - Optional hidden status bar and navigation bar on Home (`Settings → Appearance`).
+  - Live `BroadcastReceiver`-driven clock paired with a Pixel-style date & battery line (`Wed 2 dec · 100%`).
+  - Simple home gestures: swipe down for the notification shade, swipe up for app search, swipe sideways for the A–Z drawer.
+- **Customizable Clock Styles & Typography**:
+  - 4 selectable clock styles: **Outline** (default, using Skia `Path.Op.UNION` contour simplification for crisp stroke joints with zero overlapping lines), **Classic**, **Minimal light**, and **Stacked**.
+  - 5 built-in typography presets (**Josefin Bold**, **Josefin Light**, **Work Sans**, **Serif**, **Monospace**) plus custom `.ttf` / `.otf` font import with live previews.
+- **Dynamic Wave Alphabet Rail & Zero-Jump A–Z Drawer**:
+  - Invisible edge rail at rest on Home that blooms horizontally into a GPU-driven wave arc with a circular pop-out bubble and Pixel haptic ticks while scrubbing past `☆` (Home) and `°` (OpenLauncher footer).
+  - Single persistent `LazyColumn` shared across scrubbing and browsing (zero layout jump on release), per-row edge fade (`graphicsLayer`), quick-search floating button, **Recently installed** list, and Android edge-back gesture compatibility.
+- **Bottom-Docked Compact Media Player Widget**:
+  - Symmetric dark-glass single-row media controller anchored cleanly at the bottom of Home (directly above the **Ask Gemini** bar when enabled, without shifting the clock or favorites).
+  - Downscaled album art (`<=160px`) and thumb-sized **Previous / Play-Pause / Next** controls driven by active Android media sessions.
+- **Optional "Ask Gemini" Quick Bar**:
+  - Translucent bottom pill (toggleable in Settings) for one-tap access to Gemini text, voice, or the Gemini app.
+- **Privacy-First Notification Count Badges**:
+  - Optional numeric notification badge (`1`–`99`, `99+`) on favorite app icons on Home.
+  - Zero message content reading, zero sender/title retention, and zero disk storage (`MediaNotificationListener` counts active notifications strictly in RAM while Home is visible).
+- **Ranked Fuzzy & Initials Search**:
+  - Instant diacritic-normalized app search with **`Last result`**, up to 5 **`Frequent searches`**, and ranking across exact prefix → word prefix → initials (e.g. `ft` → *Foody Tracker*, `wa` → *WhatsApp*) → substring → anchored subsequence, plus 2-step Back navigation.
+- **Icon Packs & Work Profile / Private Space Support**:
+  - Built-in minimalist white **Outline (built-in)** icon pack and support for external ADW/Nova/Apex icon packs (`appfilter.xml`).
+  - Drag-and-drop favorites organizer (`Manage favorites`) and 3-action bottom sheet (`Add/Remove favorites`, `App info`, `Uninstall`) isolated per Android `UserHandle`.
+- **Full Bilingual Localization & Open-Source Tooling**:
+  - Complete **English** (`res/values/strings.xml`) and **Italian** (`res/values-it/strings.xml`) localization.
+  - GitHub Actions CI (`PR Checks`) and automated tagged APK release workflow (`Build & Release APK`).
+
+### Architecture & Performance
+- Standalone application ID `io.github.bonfiglioalessio.openlauncher` (`OpenLauncherApp`, Room DB v6 `OpenLauncherDatabase`, DataStore `openlauncher_prefs`).
+- ~1.8 MB R8-minified release APK, zero `Drawable`/`Bitmap` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC pre-warming, zero full-screen offscreen FBOs, and 65 JVM unit tests across 17 suites.
+
+[1.0.0]: https://github.com/bonfiglioalessio/openLauncher/releases/tag/v1.0.0
