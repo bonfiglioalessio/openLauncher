@@ -36,7 +36,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +64,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ykatchou.ylauncher.MainActivity
 import com.ykatchou.ylauncher.data.model.AlphabetListRow
 import com.ykatchou.ylauncher.data.model.AppInfo
@@ -102,22 +102,27 @@ fun HomeScreen(
     val keyboardController = LocalSoftwareKeyboardController.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val uiMode by viewModel.uiMode.collectAsState()
-    val appIndex by viewModel.appIndex.collectAsState()
-    val favorites by viewModel.favorites.collectAsState()
-    val favoriteKeys by viewModel.favoriteKeys.collectAsState()
-    val homePrefs by viewModel.homePrefs.collectAsState()
-    val mediaState by viewModel.mediaState.collectAsState()
-    val notificationPreviews by viewModel.notificationPreviews.collectAsState()
-    val searchQuery by viewModel.searchQuery.collectAsState()
-    val searchSuggestions by viewModel.searchSuggestions.collectAsState()
-    val filteredApps by viewModel.filteredApps.collectAsState()
+    val uiMode by viewModel.uiMode.collectAsStateWithLifecycle()
+    val appIndex by viewModel.appIndex.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val favoriteKeys by viewModel.favoriteKeys.collectAsStateWithLifecycle()
+    val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
+    val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
+    val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
+    val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
+    val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
+    val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
 
     var modalApp by remember { mutableStateOf<AppInfo?>(null) }
-    var activeIconPackKey by remember { mutableStateOf<String?>(null) }
+    var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
 
     LaunchedEffect(homePrefs.iconPackPackage) {
-        val loadedPack = IconPackManager.loadIconPack(context, homePrefs.iconPackPackage)
+        val requested = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
+        if (requested == AppIconCache.activeIconPackPackage()) {
+            activeIconPackKey = requested
+            return@LaunchedEffect
+        }
+        val loadedPack = IconPackManager.loadIconPack(context, requested)
         AppIconCache.setActiveIconPack(loadedPack)
         activeIconPackKey = loadedPack?.packageName
     }
@@ -187,10 +192,7 @@ fun HomeScreen(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> if (homePrefs.showMediaWidget) viewModel.startMediaMonitor()
-                Lifecycle.Event.ON_RESUME -> {
-                    viewModel.refreshAppsIfEmpty()
-                    if (homePrefs.showMediaWidget) viewModel.startMediaMonitor()
-                }
+                Lifecycle.Event.ON_RESUME -> viewModel.refreshAppsIfEmpty()
                 Lifecycle.Event.ON_STOP -> viewModel.stopMediaMonitor()
                 else -> Unit
             }
@@ -204,6 +206,7 @@ fun HomeScreen(
 
     // Pre-warm favorite app icons immediately, then warm all drawer icons in one IO pass
     LaunchedEffect(favorites, appIndex, activeIconPackKey) {
+        if (favorites.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
         val sizePx = with(density) { 32.dp.roundToPx() }
         val densityDpi = context.resources.displayMetrics.densityDpi
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps

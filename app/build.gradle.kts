@@ -28,6 +28,10 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    androidResources {
+        localeFilters += listOf("it", "en")
+    }
+
     signingConfigs {
         create("release") {
             if (keystorePropertiesFile.exists()) {

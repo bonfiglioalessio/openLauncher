@@ -35,6 +35,16 @@ data class ClockFontSpec(
 const val MAX_CUSTOM_FONT_BYTES = 10L * 1024L * 1024L
 private const val CUSTOM_FONT_FILENAME = "custom_clock_font.ttf"
 
+private data class CachedCustomFont(
+    val path: String,
+    val lastModified: Long,
+    val length: Long,
+    val fontFamily: FontFamily,
+)
+
+private val customFontLock = Any()
+private var cachedCustomFont: CachedCustomFont? = null
+
 fun customFontFile(context: Context): File = File(context.filesDir, CUSTOM_FONT_FILENAME)
 
 suspend fun importCustomFont(context: Context, uri: Uri): Result<String> = withContext(Dispatchers.IO) {
@@ -83,6 +93,14 @@ suspend fun importCustomFont(context: Context, uri: Uri): Result<String> = withC
             tempFile.copyTo(target, overwrite = true)
             tempFile.delete()
         }
+        synchronized(customFontLock) {
+            cachedCustomFont = CachedCustomFont(
+                path = target.absolutePath,
+                lastModified = target.lastModified(),
+                length = target.length(),
+                fontFamily = FontFamily(typeface),
+            )
+        }
         displayName
     }.onFailure {
         tempFile.delete()
@@ -98,11 +116,28 @@ fun resolveClockFontSpec(context: Context, presetId: String?): ClockFontSpec {
         ClockFontPreset.MONO -> ClockFontSpec(FontFamily.Monospace, FontWeight.Bold)
         ClockFontPreset.CUSTOM -> {
             val file = customFontFile(context)
-            if (file.isFile && file.length() in 1L..MAX_CUSTOM_FONT_BYTES) {
+            val length = if (file.isFile) file.length() else 0L
+            if (length in 1L..MAX_CUSTOM_FONT_BYTES) {
+                val lastModified = file.lastModified()
+                val path = file.absolutePath
+                val cached = synchronized(customFontLock) {
+                    cachedCustomFont?.takeIf {
+                        it.path == path && it.lastModified == lastModified && it.length == length
+                    }
+                }
+                if (cached != null) {
+                    return ClockFontSpec(cached.fontFamily, FontWeight.Normal)
+                }
                 val customTypeface = runCatching { Typeface.createFromFile(file) }.getOrNull()
                 if (customTypeface != null) {
-                    return ClockFontSpec(FontFamily(customTypeface), FontWeight.Normal)
+                    val family = FontFamily(customTypeface)
+                    synchronized(customFontLock) {
+                        cachedCustomFont = CachedCustomFont(path, lastModified, length, family)
+                    }
+                    return ClockFontSpec(family, FontWeight.Normal)
                 }
+            } else {
+                synchronized(customFontLock) { cachedCustomFont = null }
             }
             ClockFontSpec(JosefinSans, FontWeight.Bold)
         }

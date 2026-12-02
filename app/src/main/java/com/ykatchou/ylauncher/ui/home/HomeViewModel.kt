@@ -137,7 +137,7 @@ class HomeViewModel internal constructor(
         result
     }
         .flowOn(defaultDispatcher)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val filteredApps: StateFlow<List<AppInfo>> = combine(
         _searchQuery,
@@ -159,7 +159,7 @@ class HomeViewModel internal constructor(
             .map { it.second }
     }
         .flowOn(defaultDispatcher)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     init {
         viewModelScope.launch(ioDispatcher) {

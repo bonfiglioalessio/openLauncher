@@ -18,10 +18,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
@@ -53,17 +55,12 @@ fun AppIcon(
     val launcherApps = remember(context) {
         context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     }
-    val cached = remember(app.appKey, sizePx, iconPackKey) {
-        AppIconCache.getIfCached(app.packageName, app.userSerialNumber, sizePx)
+    var iconBitmap by remember(app.appKey, sizePx, iconPackKey) {
+        mutableStateOf(AppIconCache.getIfCached(app.packageName, app.userSerialNumber, sizePx))
     }
-    val iconBitmap by produceState<ImageBitmap?>(
-        initialValue = cached,
-        key1 = app.appKey,
-        key2 = sizePx,
-        key3 = iconPackKey,
-    ) {
-        if (value == null) {
-            value = AppIconCache.loadIcon(
+    if (iconBitmap == null) {
+        LaunchedEffect(app.appKey, sizePx, iconPackKey) {
+            iconBitmap = AppIconCache.loadIcon(
                 launcherApps = launcherApps,
                 packageName = app.packageName,
                 activityClassName = app.activityClassName,
