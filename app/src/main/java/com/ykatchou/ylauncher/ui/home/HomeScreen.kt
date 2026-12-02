@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -75,6 +76,7 @@ import com.ykatchou.ylauncher.data.notification.NotificationPreviewStore
 import com.ykatchou.ylauncher.ui.components.AppActionModal
 import com.ykatchou.ylauncher.ui.components.AppRow
 import com.ykatchou.ylauncher.ui.components.ClockBatteryHeader
+import com.ykatchou.ylauncher.ui.components.GeminiBar
 import com.ykatchou.ylauncher.ui.components.LocalIconPackKey
 import com.ykatchou.ylauncher.ui.components.MediaPlayerWidget
 import com.ykatchou.ylauncher.ui.components.NiagaraWaveRail
@@ -88,6 +90,9 @@ import com.ykatchou.ylauncher.util.SwipeDirection
 import com.ykatchou.ylauncher.util.SwipeThresholdTracker
 import com.ykatchou.ylauncher.util.expandNotificationDrawer
 import com.ykatchou.ylauncher.util.openAppInfo
+import com.ykatchou.ylauncher.util.openGeminiApp
+import com.ykatchou.ylauncher.util.openGeminiText
+import com.ykatchou.ylauncher.util.openGeminiVoice
 import com.ykatchou.ylauncher.util.showToast
 import com.ykatchou.ylauncher.util.uninstallApp
 import kotlinx.coroutines.Dispatchers
@@ -444,7 +449,9 @@ fun HomeScreen(
                     )
                 } else {
                     LazyColumn(
-                        contentPadding = PaddingValues(bottom = 32.dp),
+                        contentPadding = PaddingValues(
+                            bottom = if (homePrefs.showGeminiBar) 96.dp else 32.dp,
+                        ),
                         modifier = Modifier
                             .fillMaxWidth()
                             .nestedScroll(homeNestedScroll),
@@ -453,20 +460,32 @@ fun HomeScreen(
                             items = resolvedFavorites,
                             key = { it.appKey },
                         ) { resolved ->
-                            val notifSubtitle = if (homePrefs.showNotificationPreviews) {
-                                notificationPreviews[resolved.appKey]?.summary
+                            val notifCount = if (homePrefs.showNotificationPreviews) {
+                                notificationPreviews[resolved.appKey]?.count ?: 0
                             } else {
-                                null
+                                0
                             }
                             AppRow(
                                 app = resolved,
-                                subtitle = notifSubtitle,
+                                notificationCount = notifCount,
                                 onClick = { launchApp(resolved, false) },
                                 onLongClick = { modalApp = resolved },
                             )
                         }
                     }
                 }
+            }
+
+            if (homePrefs.showGeminiBar) {
+                GeminiBar(
+                    onAskClick = { context.openGeminiText() },
+                    onVoiceClick = { context.openGeminiVoice() },
+                    onLiveClick = { context.openGeminiApp() },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 18.dp),
+                )
             }
         }
 

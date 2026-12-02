@@ -139,4 +139,15 @@ class NotificationPreviewLogicTest {
             NotificationPreviewStore.setEnabled(false)
         }
     }
+
+    @Test
+    fun `formatNotificationBadge formats counts and caps over 99`() {
+        assertNull(formatNotificationBadge(-1))
+        assertNull(formatNotificationBadge(0))
+        assertEquals("1", formatNotificationBadge(1))
+        assertEquals("9", formatNotificationBadge(9))
+        assertEquals("99", formatNotificationBadge(99))
+        assertEquals("99+", formatNotificationBadge(100))
+        assertEquals("99+", formatNotificationBadge(250))
+    }
 }

@@ -89,6 +89,12 @@ fun buildNotificationPreviews(
     return result
 }
 
+fun formatNotificationBadge(count: Int): String? = when {
+    count <= 0 -> null
+    count > 99 -> "99+"
+    else -> count.toString()
+}
+
 /**
  * Ephemeral in-memory holder for active notification previews under Home favorites.
  * Stores zero data to disk and holds zero Bitmaps or PendingIntents.

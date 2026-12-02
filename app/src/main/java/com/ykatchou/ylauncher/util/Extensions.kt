@@ -112,3 +112,55 @@ fun Context.openDefaultLauncherSettings() {
         showToast("Cannot open launcher settings")
     }
 }
+
+private const val GOOGLE_SEARCH_PACKAGE = "com.google.android.googlequicksearchbox"
+private const val GEMINI_APP_PACKAGE = "com.google.android.apps.bard"
+
+private fun Context.tryStartActivity(intent: Intent?): Boolean {
+    if (intent == null) return false
+    return try {
+        startActivity(intent)
+        true
+    } catch (_: Exception) {
+        false
+    }
+}
+
+fun Context.openGeminiText() {
+    val targetedAssist = Intent(Intent.ACTION_ASSIST)
+        .setPackage(GOOGLE_SEARCH_PACKAGE)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (tryStartActivity(targetedAssist)) return
+
+    val bardLaunch = packageManager.getLaunchIntentForPackage(GEMINI_APP_PACKAGE)
+        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (tryStartActivity(bardLaunch)) return
+
+    val genericAssist = Intent(Intent.ACTION_ASSIST)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (tryStartActivity(genericAssist)) return
+
+    showToast("Gemini non trovato")
+}
+
+fun Context.openGeminiVoice() {
+    val voiceAssist = Intent("android.intent.action.VOICE_ASSIST")
+        .setPackage(GOOGLE_SEARCH_PACKAGE)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (tryStartActivity(voiceAssist)) return
+
+    val voiceCommand = Intent(Intent.ACTION_VOICE_COMMAND)
+        .setPackage(GOOGLE_SEARCH_PACKAGE)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (tryStartActivity(voiceCommand)) return
+
+    openGeminiText()
+}
+
+fun Context.openGeminiApp() {
+    val bardLaunch = packageManager.getLaunchIntentForPackage(GEMINI_APP_PACKAGE)
+        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (tryStartActivity(bardLaunch)) return
+
+    openGeminiText()
+}

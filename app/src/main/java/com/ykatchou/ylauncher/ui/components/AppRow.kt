@@ -4,16 +4,21 @@ import android.content.Context
 import android.content.pm.LauncherApps
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
@@ -26,13 +31,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.ykatchou.ylauncher.data.model.AppInfo
+import com.ykatchou.ylauncher.data.notification.formatNotificationBadge
 import com.ykatchou.ylauncher.ui.theme.HomeTextColor
 import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
@@ -96,6 +105,7 @@ fun AppRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     subtitle: String? = null,
+    notificationCount: Int = 0,
     iconSize: Dp = 32.dp,
     modifier: Modifier = Modifier,
 ) {
@@ -108,6 +118,15 @@ fun AppRow(
     val subtitleStyle = remember(typography) {
         typography.bodySmall.copy(shadow = WallpaperTextShadow)
     }
+    val badgeStyle = remember(typography) {
+        typography.labelSmall.copy(
+            fontSize = 10.sp,
+            lineHeight = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFeatureSettings = "tnum",
+        )
+    }
+    val badgeLabel = formatNotificationBadge(notificationCount)
 
     Row(
         modifier = modifier
@@ -121,7 +140,35 @@ fun AppRow(
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        AppIcon(app = app, size = iconSize)
+        Box(contentAlignment = Alignment.Center) {
+            AppIcon(app = app, size = iconSize)
+            if (badgeLabel != null) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .offset(x = 5.dp, y = (-4).dp)
+                        .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
+                        .background(
+                            color = HomeTextColor,
+                            shape = CircleShape,
+                        )
+                        .border(
+                            width = 1.5.dp,
+                            color = Color(0xE60D0D10),
+                            shape = CircleShape,
+                        )
+                        .padding(horizontal = 4.dp, vertical = 1.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = badgeLabel,
+                        style = badgeStyle,
+                        color = Color(0xFF0D0D10),
+                        maxLines = 1,
+                    )
+                }
+            }
+        }
 
         Spacer(modifier = Modifier.width(18.dp))
 

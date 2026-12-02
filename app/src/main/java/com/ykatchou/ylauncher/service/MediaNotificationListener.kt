@@ -1,6 +1,5 @@
 package com.ykatchou.ylauncher.service
 
-import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -17,7 +16,8 @@ import com.ykatchou.ylauncher.data.notification.buildNotificationPreviews
 
 /**
  * Minimal NotificationListenerService required by MediaSessionManager and ephemeral
- * Home notification previews. Stores zero data to disk and holds zero Bitmaps/PendingIntents.
+ * Home notification count badges. Reads zero message content, stores zero data to disk,
+ * and holds zero Bitmaps/PendingIntents.
  */
 class MediaNotificationListener : NotificationListenerService() {
 
@@ -78,17 +78,12 @@ class MediaNotificationListener : NotificationListenerService() {
         val userManager = getSystemService(Context.USER_SERVICE) as? UserManager
         val rawList = active.map { sbn ->
             val notif = sbn.notification
-            val extras = notif.extras
-            val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
-            val text = (extras?.getCharSequence(Notification.EXTRA_TEXT)
-                ?: extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)
-                ?: extras?.getCharSequence(Notification.EXTRA_SUB_TEXT))?.toString()
             val serial = userManager?.getSerialNumberForUser(sbn.user)?.takeIf { it >= 0L } ?: 0L
             RawNotificationInfo(
                 packageName = sbn.packageName,
                 userSerialNumber = serial,
-                title = title,
-                text = text,
+                title = null,
+                text = null,
                 flags = notif.flags,
                 category = notif.category,
                 postTime = sbn.postTime,

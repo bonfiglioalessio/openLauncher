@@ -231,15 +231,21 @@ fun SettingsScreen(
                 onCheckedChange = { scope.launch { prefsRepository.setShowMediaWidget(it) } },
             )
             SettingsToggle(
-                title = "Anteprima notifiche sui preferiti",
-                subtitle = "Mostra un'anteprima compatta sotto le app preferite in Home",
+                title = "Badge notifiche sui preferiti",
+                subtitle = "Mostra solo il numero di notifiche (es. 1) senza testo per privacy",
                 checked = homePrefs.showNotificationPreviews,
                 onCheckedChange = { scope.launch { prefsRepository.setShowNotificationPreviews(it) } },
+            )
+            SettingsToggle(
+                title = "Barra \"Chiedi a Gemini\" in Home",
+                subtitle = "Mostra la pillola rapida in basso per aprire Gemini o la voce",
+                checked = homePrefs.showGeminiBar,
+                onCheckedChange = { scope.launch { prefsRepository.setShowGeminiBar(it) } },
             )
             if ((homePrefs.showMediaWidget || homePrefs.showNotificationPreviews) && !isNotifAccessEnabled) {
                 SettingsAction(
                     title = "Abilita accesso notifiche",
-                    subtitle = "Necessario per leggere Spotify e anteprime notifiche in Home",
+                    subtitle = "Necessario per leggere Spotify e i badge notifiche in Home",
                     onClick = { MediaNotificationListener.openSettings(context) },
                 )
             }

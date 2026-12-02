@@ -31,6 +31,7 @@ data class HomePrefs(
     val showNotificationPreviews: Boolean = true,
     val wallpaperDimPercent: Int = 0,
     val clockStyle: String = ClockStyle.OUTLINE.id,
+    val showGeminiBar: Boolean = false,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ylauncher_prefs")
@@ -54,6 +55,7 @@ class PrefsRepository internal constructor(
         val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
+        val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
     }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
@@ -73,6 +75,7 @@ class PrefsRepository internal constructor(
             showNotificationPreviews = p[SHOW_NOTIFICATION_PREVIEWS] ?: true,
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
+            showGeminiBar = p[SHOW_GEMINI_BAR] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -129,5 +132,9 @@ class PrefsRepository internal constructor(
 
     suspend fun setClockStyle(styleId: String) {
         dataStore.edit { it[CLOCK_STYLE] = ClockStyle.fromId(styleId).id }
+    }
+
+    suspend fun setShowGeminiBar(show: Boolean) {
+        dataStore.edit { it[SHOW_GEMINI_BAR] = show }
     }
 }
