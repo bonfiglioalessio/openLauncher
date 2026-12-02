@@ -4,6 +4,17 @@ Ultra-lightweight, low-RAM, 120fps Niagara-inspired Android launcher built with 
 
 Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy search · Inline media widget
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/home.png" width="200" alt="Home screen" /><br /><sub><b>Home</b></sub></td>
+    <td align="center"><img src="docs/screenshots/drawer.png" width="200" alt="A–Z drawer and alphabet rail" /><br /><sub><b>A–Z Drawer</b></sub></td>
+    <td align="center"><img src="docs/screenshots/search.png" width="200" alt="Ranked fuzzy search" /><br /><sub><b>Fuzzy Search</b></sub></td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="200" alt="Settings" /><br /><sub><b>Settings</b></sub></td>
+  </tr>
+</table>
+
 ---
 
 ## Features
@@ -31,7 +42,7 @@ Requires **JDK 25** (e.g. Android Studio's bundled JBR) and the **Android SDK** 
 git clone git@github.com:bonfiglioalessio/openLauncher.git
 cd openLauncher
 
-# Run all 56 unit tests across 16 suites
+# Run all 58 unit tests across 16 suites
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
 ANDROID_HOME="$HOME/Library/Android/sdk" \
 ./gradlew --no-daemon :app:testDebugUnitTest
@@ -66,7 +77,7 @@ just deploy-release  # Build release APK & adb install -r
 | DI | Hilt `2.60.1` · KSP `2.3.11` |
 | Navigation | Navigation Compose `2.9.8` (`home`, `settings`) |
 | Toolchain | Kotlin `2.4.10` · AGP `9.3.2` · Gradle `9.7.1` · JDK 25 (JVM target 21) |
-| Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (56 tests / 16 suites) |
+| Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (58 tests / 16 suites) |
 
 ---
 
