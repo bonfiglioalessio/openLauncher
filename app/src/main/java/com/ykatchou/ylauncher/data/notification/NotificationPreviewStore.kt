@@ -102,13 +102,27 @@ object NotificationPreviewStore {
         private set
 
     @Volatile
+    var isHomeActive: Boolean = false
+        private set
+
+    val shouldSyncLive: Boolean
+        get() = isEnabled && isHomeActive
+
+    @Volatile
     private var refreshHook: (() -> Unit)? = null
 
     fun setEnabled(enabled: Boolean) {
         isEnabled = enabled
         if (!enabled) {
             _previews.value = emptyMap()
-        } else {
+        } else if (isHomeActive) {
+            refreshHook?.invoke()
+        }
+    }
+
+    fun setHomeActive(active: Boolean) {
+        isHomeActive = active
+        if (active && isEnabled) {
             refreshHook?.invoke()
         }
     }

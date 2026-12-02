@@ -4,6 +4,9 @@ import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Handler
+import android.os.Looper
+import android.os.PowerManager
 import android.os.UserManager
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
@@ -18,28 +21,49 @@ import com.ykatchou.ylauncher.data.notification.buildNotificationPreviews
  */
 class MediaNotificationListener : NotificationListenerService() {
 
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val syncRunnable = Runnable { syncActiveNotifications() }
+
+    private fun scheduleSync(immediate: Boolean = false) {
+        mainHandler.removeCallbacks(syncRunnable)
+        if (!NotificationPreviewStore.shouldSyncLive) return
+        if (immediate) {
+            mainHandler.post(syncRunnable)
+        } else {
+            mainHandler.postDelayed(syncRunnable, SYNC_DEBOUNCE_MS)
+        }
+    }
+
     override fun onListenerConnected() {
         super.onListenerConnected()
-        NotificationPreviewStore.registerRefreshHook { syncActiveNotifications() }
-        syncActiveNotifications()
+        NotificationPreviewStore.registerRefreshHook { scheduleSync(immediate = true) }
+        if (NotificationPreviewStore.shouldSyncLive) {
+            scheduleSync(immediate = true)
+        }
     }
 
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        if (NotificationPreviewStore.isEnabled) {
-            syncActiveNotifications()
+        if (NotificationPreviewStore.shouldSyncLive && sbn?.packageName != packageName) {
+            scheduleSync(immediate = false)
         }
     }
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
-        if (NotificationPreviewStore.isEnabled) {
-            syncActiveNotifications()
+        if (NotificationPreviewStore.shouldSyncLive && sbn?.packageName != packageName) {
+            scheduleSync(immediate = false)
         }
     }
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        mainHandler.removeCallbacks(syncRunnable)
         NotificationPreviewStore.registerRefreshHook(null)
         NotificationPreviewStore.clear()
+    }
+
+    override fun onDestroy() {
+        mainHandler.removeCallbacks(syncRunnable)
+        super.onDestroy()
     }
 
     private fun syncActiveNotifications() {
@@ -47,6 +71,9 @@ class MediaNotificationListener : NotificationListenerService() {
             NotificationPreviewStore.clear()
             return
         }
+        if (!NotificationPreviewStore.isHomeActive) return
+        val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
+        if (powerManager != null && !powerManager.isInteractive) return
         val active = runCatching { activeNotifications }.getOrNull().orEmpty()
         val userManager = getSystemService(Context.USER_SERVICE) as? UserManager
         val rawList = active.map { sbn ->
@@ -71,6 +98,8 @@ class MediaNotificationListener : NotificationListenerService() {
     }
 
     companion object {
+        private const val SYNC_DEBOUNCE_MS = 150L
+
         fun componentName(context: Context): ComponentName =
             ComponentName(context, MediaNotificationListener::class.java)
 

@@ -126,6 +126,24 @@ fun HomeScreen(
         NotificationPreviewStore.setEnabled(homePrefs.showNotificationPreviews)
     }
 
+    DisposableEffect(lifecycleOwner) {
+        NotificationPreviewStore.setHomeActive(
+            lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        )
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_START -> NotificationPreviewStore.setHomeActive(true)
+                Lifecycle.Event.ON_STOP -> NotificationPreviewStore.setHomeActive(false)
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            NotificationPreviewStore.setHomeActive(false)
+        }
+    }
+
     // Manage immersive status & navigation bars cleanly without touching settings screens
     val isSearchMode = uiMode is HomeUiMode.Search
     DisposableEffect(isSearchMode, homePrefs.hideStatusBar, homePrefs.hideNavBar) {

@@ -60,6 +60,19 @@ fun downscaleArtwork(bitmap: Bitmap, maxSizePx: Int = 160): Bitmap {
     return Bitmap.createScaledBitmap(bitmap, targetW, targetH, true)
 }
 
+internal data class ArtworkCacheKey(
+    val packageName: String,
+    val title: String,
+    val artist: String,
+)
+
+internal fun shouldReuseCachedArtwork(
+    forceRefresh: Boolean,
+    previousKey: ArtworkCacheKey?,
+    currentKey: ArtworkCacheKey,
+    hasCachedArtwork: Boolean,
+): Boolean = !forceRefresh && hasCachedArtwork && previousKey == currentKey
+
 @Singleton
 class MediaPlaybackMonitor @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -74,6 +87,8 @@ class MediaPlaybackMonitor @Inject constructor(
     private val trackedControllers = mutableListOf<Pair<MediaController, MediaController.Callback>>()
     private var activeController: MediaController? = null
     private var isListening = false
+    private var cachedArtworkKey: ArtworkCacheKey? = null
+    private var cachedArtwork: ImageBitmap? = null
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
         bindControllers(controllers.orEmpty())
@@ -105,6 +120,8 @@ class MediaPlaybackMonitor @Inject constructor(
             isListening = false
         }
         activeController = null
+        cachedArtworkKey = null
+        cachedArtwork = null
         _playbackState.value = null
     }
 
@@ -144,24 +161,30 @@ class MediaPlaybackMonitor @Inject constructor(
         for (controller in controllers) {
             val cb = object : MediaController.Callback() {
                 override fun onPlaybackStateChanged(state: PlaybackState?) {
-                    refreshFromControllers(controllers)
+                    refreshFromControllers(controllers, forceArtworkRefresh = false)
                 }
 
                 override fun onMetadataChanged(metadata: MediaMetadata?) {
-                    refreshFromControllers(controllers)
+                    refreshFromControllers(controllers, forceArtworkRefresh = true)
                 }
 
                 override fun onSessionDestroyed() {
-                    refreshFromControllers(controllers.filter { it.sessionToken != controller.sessionToken })
+                    refreshFromControllers(
+                        controllers.filter { it.sessionToken != controller.sessionToken },
+                        forceArtworkRefresh = false,
+                    )
                 }
             }
             controller.registerCallback(cb, mainHandler)
             trackedControllers.add(controller to cb)
         }
-        refreshFromControllers(controllers)
+        refreshFromControllers(controllers, forceArtworkRefresh = false)
     }
 
-    private fun refreshFromControllers(controllers: List<MediaController>) {
+    private fun refreshFromControllers(
+        controllers: List<MediaController>,
+        forceArtworkRefresh: Boolean = false,
+    ) {
         val candidates = controllers.map { controller ->
             val state = controller.playbackState?.state ?: PlaybackState.STATE_NONE
             val title = extractTitle(controller.metadata)
@@ -170,6 +193,8 @@ class MediaPlaybackMonitor @Inject constructor(
         val idx = selectActiveSessionIndex(candidates)
         if (idx !in controllers.indices) {
             activeController = null
+            cachedArtworkKey = null
+            cachedArtwork = null
             _playbackState.value = null
             return
         }
@@ -181,10 +206,25 @@ class MediaPlaybackMonitor @Inject constructor(
         val title = extractTitle(metadata)
         val artist = extractArtist(metadata)
 
-        val rawArt = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
-            ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
-            ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-        val artwork = rawArt?.let { downscaleArtwork(it, maxSizePx = 160).asImageBitmap() }
+        val artKey = ArtworkCacheKey(chosen.packageName, title, artist)
+        val artwork = if (
+            shouldReuseCachedArtwork(
+                forceRefresh = forceArtworkRefresh,
+                previousKey = cachedArtworkKey,
+                currentKey = artKey,
+                hasCachedArtwork = cachedArtwork != null,
+            )
+        ) {
+            cachedArtwork
+        } else {
+            val rawArt = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
+                ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+            val scaled = rawArt?.let { downscaleArtwork(it, maxSizePx = 160).asImageBitmap() }
+            cachedArtworkKey = artKey
+            cachedArtwork = scaled
+            scaled
+        }
 
         _playbackState.value = MediaPlaybackState(
             packageName = chosen.packageName,

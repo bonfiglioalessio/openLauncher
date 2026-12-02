@@ -2,7 +2,9 @@ package com.ykatchou.ylauncher.data.notification
 
 import android.app.Notification
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NotificationPreviewLogicTest {
@@ -97,5 +99,44 @@ class NotificationPreviewLogicTest {
         assertEquals(1, work.count)
         assertEquals(80, work.summary.length)
         assertEquals(true, work.summary.endsWith("…"))
+    }
+
+    @Test
+    fun `NotificationPreviewStore gates live sync on enabled and active home without flicker`() {
+        var refreshCalls = 0
+        try {
+            NotificationPreviewStore.setHomeActive(false)
+            NotificationPreviewStore.setEnabled(false)
+            NotificationPreviewStore.registerRefreshHook { refreshCalls++ }
+
+            NotificationPreviewStore.setEnabled(true)
+            assertFalse(NotificationPreviewStore.shouldSyncLive)
+            assertEquals(0, refreshCalls)
+
+            NotificationPreviewStore.setHomeActive(true)
+            assertTrue(NotificationPreviewStore.shouldSyncLive)
+            assertEquals(1, refreshCalls)
+
+            val sample = mapOf(
+                "com.whatsapp|0" to AppNotificationPreview(
+                    appKey = "com.whatsapp|0",
+                    summary = "Ciao",
+                    count = 1,
+                ),
+            )
+            NotificationPreviewStore.update(sample)
+            assertEquals(sample, NotificationPreviewStore.previews.value)
+
+            NotificationPreviewStore.setHomeActive(false)
+            assertFalse(NotificationPreviewStore.shouldSyncLive)
+            assertEquals(sample, NotificationPreviewStore.previews.value)
+
+            NotificationPreviewStore.setEnabled(false)
+            assertTrue(NotificationPreviewStore.previews.value.isEmpty())
+        } finally {
+            NotificationPreviewStore.registerRefreshHook(null)
+            NotificationPreviewStore.setHomeActive(false)
+            NotificationPreviewStore.setEnabled(false)
+        }
     }
 }

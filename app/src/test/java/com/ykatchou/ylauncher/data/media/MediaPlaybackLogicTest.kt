@@ -59,4 +59,43 @@ class MediaPlaybackLogicTest {
         assertEquals(96, scaledSmall.width)
         assertEquals(96, scaledSmall.height)
     }
+
+    @Test
+    fun `shouldReuseCachedArtwork reuses only on matching track without forceRefresh`() {
+        val trackA = ArtworkCacheKey("com.spotify.music", "Track A", "Artist 1")
+        val trackB = ArtworkCacheKey("com.spotify.music", "Track B", "Artist 1")
+
+        assertTrue(
+            shouldReuseCachedArtwork(
+                forceRefresh = false,
+                previousKey = trackA,
+                currentKey = trackA,
+                hasCachedArtwork = true,
+            ),
+        )
+        assertFalse(
+            shouldReuseCachedArtwork(
+                forceRefresh = true,
+                previousKey = trackA,
+                currentKey = trackA,
+                hasCachedArtwork = true,
+            ),
+        )
+        assertFalse(
+            shouldReuseCachedArtwork(
+                forceRefresh = false,
+                previousKey = trackA,
+                currentKey = trackA,
+                hasCachedArtwork = false,
+            ),
+        )
+        assertFalse(
+            shouldReuseCachedArtwork(
+                forceRefresh = false,
+                previousKey = trackA,
+                currentKey = trackB,
+                hasCachedArtwork = true,
+            ),
+        )
+    }
 }
