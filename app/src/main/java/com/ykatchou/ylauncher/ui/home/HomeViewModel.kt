@@ -15,6 +15,8 @@ import com.ykatchou.ylauncher.data.model.RailEntry
 import com.ykatchou.ylauncher.data.model.buildAppIndex
 import com.ykatchou.ylauncher.data.model.normalizeAppLabel
 import com.ykatchou.ylauncher.data.model.scoreAppSearchMatch
+import com.ykatchou.ylauncher.data.notification.AppNotificationPreview
+import com.ykatchou.ylauncher.data.notification.NotificationPreviewStore
 import com.ykatchou.ylauncher.data.repository.AppRepository
 import com.ykatchou.ylauncher.data.repository.HomePrefs
 import com.ykatchou.ylauncher.data.repository.PrefsRepository
@@ -99,6 +101,9 @@ class HomeViewModel internal constructor(
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomePrefs())
 
     val mediaState: StateFlow<MediaPlaybackState?> = mediaPlaybackMonitor.playbackState
+
+    val notificationPreviews: StateFlow<Map<String, AppNotificationPreview>> =
+        NotificationPreviewStore.previews
 
     val searchSuggestions: StateFlow<List<SearchSuggestion>> = combine(
         searchHistoryDao.observeAll(),

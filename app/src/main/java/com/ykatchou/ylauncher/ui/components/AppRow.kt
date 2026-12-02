@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -35,6 +36,8 @@ import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
 import com.ykatchou.ylauncher.util.AppIconCache
 
+val LocalIconPackKey = compositionLocalOf<String?> { null }
+
 @Composable
 fun AppIcon(
     app: AppInfo,
@@ -45,17 +48,19 @@ fun AppIcon(
     val density = LocalDensity.current
     val sizePx = with(density) { size.roundToPx() }
     val densityDpi = context.resources.displayMetrics.densityDpi
+    val iconPackKey = LocalIconPackKey.current
 
     val launcherApps = remember(context) {
         context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
     }
-    val cached = remember(app.appKey, sizePx) {
+    val cached = remember(app.appKey, sizePx, iconPackKey) {
         AppIconCache.getIfCached(app.packageName, app.userSerialNumber, sizePx)
     }
     val iconBitmap by produceState<ImageBitmap?>(
         initialValue = cached,
         key1 = app.appKey,
         key2 = sizePx,
+        key3 = iconPackKey,
     ) {
         if (value == null) {
             value = AppIconCache.loadIcon(
@@ -66,6 +71,7 @@ fun AppIcon(
                 userSerialNumber = app.userSerialNumber,
                 sizePx = sizePx,
                 densityDpi = densityDpi,
+                packageManager = context.packageManager,
             )
         }
     }

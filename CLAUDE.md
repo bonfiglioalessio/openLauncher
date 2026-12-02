@@ -18,7 +18,7 @@ This file provides quick-reference instructions for Claude Code and other agents
 
 ## Key Commands
 
-- Unit tests (51 tests across 13 suites): `:app:testDebugUnitTest`
+- Unit tests (56 tests across 16 suites): `:app:testDebugUnitTest`
 - R8 release APK (~1.7 MB, auto-uses `key.properties` or local debug keystore): `:app:assembleRelease`
 - Debug APK: `:app:assembleDebug`
 - Signed Play Store bundle: `:app:bundleRelease` (`app/build/outputs/bundle/release/app-release.aab`; mapping & baseline profile are embedded)
@@ -35,4 +35,4 @@ Every Play/public release gets a lightweight `v`-prefixed git tag (`v<versionNam
 ## Database & Permissions Notes
 
 - Room DB is at **v6** (`favorite_apps` with no foreign keys + `search_history`, migrated via `MIGRATION_5_6`). Always scope profile queries/deletes by `(packageName, userHandleString)` without cross-profile collisions, and add a Robolectric migration test for any future schema bump.
-- Never grant `NotificationListenerService` access or bypass OS checks via ADB; `MediaNotificationListener` stores zero notifications.
+- Never grant `NotificationListenerService` access or bypass OS checks via ADB; `MediaNotificationListener` and `NotificationPreviewStore` keep all notification data strictly in-memory with zero disk storage.

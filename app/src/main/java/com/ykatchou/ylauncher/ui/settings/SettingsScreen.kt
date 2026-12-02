@@ -1,6 +1,8 @@
 package com.ykatchou.ylauncher.ui.settings
 
 import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -15,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -24,6 +27,7 @@ import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
@@ -53,7 +57,12 @@ import com.ykatchou.ylauncher.data.repository.HomePrefs
 import com.ykatchou.ylauncher.data.repository.PrefsRepository
 import com.ykatchou.ylauncher.service.MediaNotificationListener
 import com.ykatchou.ylauncher.ui.home.EditFavoritesSheet
+import com.ykatchou.ylauncher.util.ClockFontPreset
+import com.ykatchou.ylauncher.util.IconPackManager
+import com.ykatchou.ylauncher.util.customFontFile
+import com.ykatchou.ylauncher.util.importCustomFont
 import com.ykatchou.ylauncher.util.openDefaultLauncherSettings
+import com.ykatchou.ylauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
@@ -76,11 +85,45 @@ fun SettingsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var showEditFavorites by remember { mutableStateOf(false) }
+    var showIconPackDialog by remember { mutableStateOf(false) }
+    var showClockFontDialog by remember { mutableStateOf(false) }
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
     }
     var isNotifAccessEnabled by remember {
         mutableStateOf(MediaNotificationListener.isEnabled(context))
+    }
+    val installedIconPacks = remember(showIconPackDialog, homePrefs.iconPackPackage) {
+        IconPackManager.queryInstalledIconPacks(context.packageManager)
+    }
+    val selectedPackLabel = remember(homePrefs.iconPackPackage, installedIconPacks) {
+        homePrefs.iconPackPackage?.let { pkg ->
+            installedIconPacks.firstOrNull { it.packageName == pkg }?.label ?: pkg
+        } ?: "Predefinito di sistema"
+    }
+    val selectedClockFontLabel = remember(homePrefs.clockFontPreset, homePrefs.clockFontCustomName) {
+        val preset = ClockFontPreset.fromId(homePrefs.clockFontPreset)
+        if (preset == ClockFontPreset.CUSTOM) {
+            homePrefs.clockFontCustomName ?: "Personalizzato"
+        } else {
+            preset.label
+        }
+    }
+    val fontPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                val res = importCustomFont(context, uri)
+                res.onSuccess { fileName ->
+                    prefsRepository.setClockFont(ClockFontPreset.CUSTOM.id, fileName)
+                    context.showToast("Font applicato: $fileName")
+                    showClockFontDialog = false
+                }.onFailure { err ->
+                    context.showToast(err.message ?: "File font non valido (.ttf / .otf)")
+                }
+            }
+        }
     }
 
     DisposableEffect(lifecycleOwner) {
@@ -169,13 +212,29 @@ fun SettingsScreen(
                 checked = homePrefs.showMediaWidget,
                 onCheckedChange = { scope.launch { prefsRepository.setShowMediaWidget(it) } },
             )
-            if (homePrefs.showMediaWidget && !isNotifAccessEnabled) {
+            SettingsToggle(
+                title = "Anteprima notifiche sui preferiti",
+                subtitle = "Mostra un'anteprima compatta sotto le app preferite in Home",
+                checked = homePrefs.showNotificationPreviews,
+                onCheckedChange = { scope.launch { prefsRepository.setShowNotificationPreviews(it) } },
+            )
+            if ((homePrefs.showMediaWidget || homePrefs.showNotificationPreviews) && !isNotifAccessEnabled) {
                 SettingsAction(
-                    title = "Abilita accesso notifiche per il player",
-                    subtitle = "Necessario per leggere Spotify e altri player attivi",
+                    title = "Abilita accesso notifiche",
+                    subtitle = "Necessario per leggere Spotify e anteprime notifiche in Home",
                     onClick = { MediaNotificationListener.openSettings(context) },
                 )
             }
+            SettingsAction(
+                title = "Pacchetto icone",
+                subtitle = selectedPackLabel,
+                onClick = { showIconPackDialog = true },
+            )
+            SettingsAction(
+                title = "Font orologio",
+                subtitle = selectedClockFontLabel,
+                onClick = { showClockFontDialog = true },
+            )
 
             Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
                 Row(
@@ -235,6 +294,166 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+
+    if (showIconPackDialog) {
+        Dialog(onDismissRequest = { showIconPackDialog = false }) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                tonalElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = "Pacchetto icone",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    PickerOptionRow(
+                        title = "Predefinito di sistema",
+                        selected = homePrefs.iconPackPackage == null,
+                        onClick = {
+                            scope.launch { prefsRepository.setIconPackPackage(null) }
+                            showIconPackDialog = false
+                        },
+                    )
+                    if (installedIconPacks.isEmpty()) {
+                        Text(
+                            text = "Nessun icon pack compatibile trovato sul dispositivo.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 10.dp),
+                        )
+                    } else {
+                        installedIconPacks.forEach { pack ->
+                            PickerOptionRow(
+                                title = pack.label,
+                                selected = homePrefs.iconPackPackage == pack.packageName,
+                                onClick = {
+                                    scope.launch { prefsRepository.setIconPackPackage(pack.packageName) }
+                                    showIconPackDialog = false
+                                },
+                            )
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                    ) {
+                        TextButton(onClick = { showIconPackDialog = false }) {
+                            Text("Chiudi")
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showClockFontDialog) {
+        val hasImportedCustom = remember(showClockFontDialog, homePrefs.clockFontCustomName) {
+            customFontFile(context).isFile
+        }
+        Dialog(onDismissRequest = { showClockFontDialog = false }) {
+            Surface(
+                shape = RoundedCornerShape(24.dp),
+                tonalElevation = 6.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = "Font orologio",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    ClockFontPreset.entries
+                        .filterNot { it == ClockFontPreset.CUSTOM }
+                        .forEach { preset ->
+                            PickerOptionRow(
+                                title = preset.label,
+                                selected = homePrefs.clockFontPreset == preset.id,
+                                onClick = {
+                                    scope.launch { prefsRepository.setClockFont(preset.id) }
+                                    showClockFontDialog = false
+                                },
+                            )
+                        }
+                    if (hasImportedCustom) {
+                        PickerOptionRow(
+                            title = "Personalizzato (${homePrefs.clockFontCustomName ?: "font.ttf"})",
+                            selected = homePrefs.clockFontPreset == ClockFontPreset.CUSTOM.id,
+                            onClick = {
+                                scope.launch {
+                                    prefsRepository.setClockFont(
+                                        ClockFontPreset.CUSTOM.id,
+                                        homePrefs.clockFontCustomName,
+                                    )
+                                }
+                                showClockFontDialog = false
+                            },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 8.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        TextButton(
+                            onClick = {
+                                fontPickerLauncher.launch(
+                                    arrayOf("font/*", "application/octet-stream", "*/*"),
+                                )
+                            },
+                        ) {
+                            Text("Importa .ttf / .otf")
+                        }
+                        TextButton(onClick = { showClockFontDialog = false }) {
+                            Text("Chiudi")
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PickerOptionRow(
+    title: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 4.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.bodyLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            modifier = Modifier.weight(1f).padding(end = 12.dp),
+        )
+        Text(
+            text = if (selected) "✓" else "",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.primary,
+        )
     }
 }
 

@@ -7,7 +7,9 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import com.ykatchou.ylauncher.util.ClockFontPreset
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -22,6 +24,10 @@ data class HomePrefs(
     val leftHandMode: Boolean = false,
     val textSizeScale: Float = 1f,
     val showMediaWidget: Boolean = true,
+    val iconPackPackage: String? = null,
+    val clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
+    val clockFontCustomName: String? = null,
+    val showNotificationPreviews: Boolean = true,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "ylauncher_prefs")
@@ -39,6 +45,10 @@ class PrefsRepository internal constructor(
         val LEFT_HAND_MODE = booleanPreferencesKey("left_hand_mode")
         val TEXT_SIZE_SCALE = intPreferencesKey("text_size_scale")
         val SHOW_MEDIA_WIDGET = booleanPreferencesKey("show_media_widget")
+        val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
+        val CLOCK_FONT_PRESET = stringPreferencesKey("clock_font_preset")
+        val CLOCK_FONT_CUSTOM_NAME = stringPreferencesKey("clock_font_custom_name")
+        val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
     }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
@@ -52,6 +62,10 @@ class PrefsRepository internal constructor(
             leftHandMode = p[LEFT_HAND_MODE] ?: false,
             textSizeScale = ((p[TEXT_SIZE_SCALE] ?: 100).coerceIn(85, 130)) / 100f,
             showMediaWidget = p[SHOW_MEDIA_WIDGET] ?: true,
+            iconPackPackage = p[ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
+            clockFontPreset = p[CLOCK_FONT_PRESET] ?: ClockFontPreset.JOSEFIN_BOLD.id,
+            clockFontCustomName = p[CLOCK_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
+            showNotificationPreviews = p[SHOW_NOTIFICATION_PREVIEWS] ?: true,
         )
     }.distinctUntilChanged()
 
@@ -73,5 +87,32 @@ class PrefsRepository internal constructor(
 
     suspend fun setShowMediaWidget(show: Boolean) {
         dataStore.edit { it[SHOW_MEDIA_WIDGET] = show }
+    }
+
+    suspend fun setIconPackPackage(packageName: String?) {
+        dataStore.edit { prefs ->
+            val trimmed = packageName?.trim().orEmpty()
+            if (trimmed.isEmpty()) {
+                prefs.remove(ICON_PACK_PACKAGE)
+            } else {
+                prefs[ICON_PACK_PACKAGE] = trimmed
+            }
+        }
+    }
+
+    suspend fun setClockFont(presetId: String, customName: String? = null) {
+        dataStore.edit { prefs ->
+            prefs[CLOCK_FONT_PRESET] = presetId
+            val trimmedCustom = customName?.trim().orEmpty()
+            if (trimmedCustom.isNotEmpty()) {
+                prefs[CLOCK_FONT_CUSTOM_NAME] = trimmedCustom
+            } else if (presetId != ClockFontPreset.CUSTOM.id) {
+                // Preserve existing custom font display name unless switching away only leaves it untouched
+            }
+        }
+    }
+
+    suspend fun setShowNotificationPreviews(show: Boolean) {
+        dataStore.edit { it[SHOW_NOTIFICATION_PREVIEWS] = show }
     }
 }

@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import com.ykatchou.ylauncher.ui.theme.HomeTextColor
 import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
+import com.ykatchou.ylauncher.util.ClockFontPreset
+import com.ykatchou.ylauncher.util.resolveClockFontSpec
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -32,6 +34,8 @@ import java.util.Locale
 fun ClockBatteryHeader(
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
+    clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
+    clockFontCustomName: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -79,10 +83,22 @@ fun ClockBatteryHeader(
         if (batteryPercent >= 0) "$formattedDate  $batteryPercent%" else formattedDate
     }
 
+    val fontSpec = remember(clockFontPreset, clockFontCustomName) {
+        resolveClockFontSpec(context, clockFontPreset)
+    }
+    val typography = MaterialTheme.typography
+    val clockStyle = remember(typography, fontSpec) {
+        typography.displayLarge.copy(
+            fontFamily = fontSpec.fontFamily,
+            fontWeight = fontSpec.fontWeight,
+            shadow = WallpaperTextShadow,
+        )
+    }
+
     Column(modifier = modifier) {
         Text(
             text = timeFormat.format(date),
-            style = MaterialTheme.typography.displayLarge.copy(shadow = WallpaperTextShadow),
+            style = clockStyle,
             color = HomeTextColor,
             modifier = Modifier.clickable(
                 interactionSource = remember { MutableInteractionSource() },

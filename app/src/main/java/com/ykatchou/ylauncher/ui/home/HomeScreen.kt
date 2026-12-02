@@ -33,6 +33,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,15 +69,18 @@ import com.ykatchou.ylauncher.MainActivity
 import com.ykatchou.ylauncher.data.model.AlphabetListRow
 import com.ykatchou.ylauncher.data.model.AppInfo
 import com.ykatchou.ylauncher.data.model.RailEntry
+import com.ykatchou.ylauncher.data.notification.NotificationPreviewStore
 import com.ykatchou.ylauncher.ui.components.AppActionModal
 import com.ykatchou.ylauncher.ui.components.AppRow
 import com.ykatchou.ylauncher.ui.components.ClockBatteryHeader
+import com.ykatchou.ylauncher.ui.components.LocalIconPackKey
 import com.ykatchou.ylauncher.ui.components.MediaPlayerWidget
 import com.ykatchou.ylauncher.ui.components.NiagaraWaveRail
 import com.ykatchou.ylauncher.ui.theme.HomeTextColorDim
 import com.ykatchou.ylauncher.ui.theme.WallpaperTextShadow
 import com.ykatchou.ylauncher.util.AppIconCache
 import com.ykatchou.ylauncher.util.AppLauncher
+import com.ykatchou.ylauncher.util.IconPackManager
 import com.ykatchou.ylauncher.util.SwipeDirection
 import com.ykatchou.ylauncher.util.SwipeThresholdTracker
 import com.ykatchou.ylauncher.util.expandNotificationDrawer
@@ -104,11 +108,23 @@ fun HomeScreen(
     val favoriteKeys by viewModel.favoriteKeys.collectAsState()
     val homePrefs by viewModel.homePrefs.collectAsState()
     val mediaState by viewModel.mediaState.collectAsState()
+    val notificationPreviews by viewModel.notificationPreviews.collectAsState()
     val searchQuery by viewModel.searchQuery.collectAsState()
     val searchSuggestions by viewModel.searchSuggestions.collectAsState()
     val filteredApps by viewModel.filteredApps.collectAsState()
 
     var modalApp by remember { mutableStateOf<AppInfo?>(null) }
+    var activeIconPackKey by remember { mutableStateOf<String?>(null) }
+
+    LaunchedEffect(homePrefs.iconPackPackage) {
+        val loadedPack = IconPackManager.loadIconPack(context, homePrefs.iconPackPackage)
+        AppIconCache.setActiveIconPack(loadedPack)
+        activeIconPackKey = loadedPack?.packageName
+    }
+
+    LaunchedEffect(homePrefs.showNotificationPreviews) {
+        NotificationPreviewStore.setEnabled(homePrefs.showNotificationPreviews)
+    }
 
     // Manage immersive status & navigation bars cleanly without touching settings screens
     val isSearchMode = uiMode is HomeUiMode.Search
@@ -169,10 +185,11 @@ fun HomeScreen(
     }
 
     // Pre-warm favorite app icons immediately, then warm all drawer icons in one IO pass
-    LaunchedEffect(favorites, appIndex) {
+    LaunchedEffect(favorites, appIndex, activeIconPackKey) {
         val sizePx = with(density) { 32.dp.roundToPx() }
         val densityDpi = context.resources.displayMetrics.densityDpi
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val packageManager = context.packageManager
         withContext(Dispatchers.IO) {
             favorites.forEach { fav ->
                 val resolved = viewModel.resolveApp(fav) ?: return@forEach
@@ -184,6 +201,7 @@ fun HomeScreen(
                     userSerialNumber = resolved.userSerialNumber,
                     sizePx = sizePx,
                     densityDpi = densityDpi,
+                    packageManager = packageManager,
                 )
             }
             delay(250)
@@ -193,6 +211,7 @@ fun HomeScreen(
                 apps = allDrawerApps,
                 sizePx = sizePx,
                 densityDpi = densityDpi,
+                packageManager = packageManager,
             )
         }
     }
@@ -264,7 +283,8 @@ fun HomeScreen(
         }
     }
 
-    Box(modifier = Modifier.fillMaxSize()) {
+    CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+        Box(modifier = Modifier.fillMaxSize()) {
         // 1. Immersive Wallpaper-First Home Layer
         Box(
             modifier = Modifier
@@ -352,6 +372,8 @@ fun HomeScreen(
                             )
                         }
                     },
+                    clockFontPreset = homePrefs.clockFontPreset,
+                    clockFontCustomName = homePrefs.clockFontCustomName,
                 )
 
                 AnimatedVisibility(
@@ -394,8 +416,14 @@ fun HomeScreen(
                         ) { fav ->
                             val resolved = viewModel.resolveApp(fav)
                             if (resolved != null) {
+                                val notifSubtitle = if (homePrefs.showNotificationPreviews) {
+                                    notificationPreviews[resolved.appKey]?.summary
+                                } else {
+                                    null
+                                }
                                 AppRow(
                                     app = resolved,
+                                    subtitle = notifSubtitle,
                                     onClick = { launchApp(resolved, false) },
                                     onLongClick = { modalApp = resolved },
                                 )
@@ -517,6 +545,7 @@ fun HomeScreen(
                 },
                 onDismiss = { modalApp = null },
             )
+        }
         }
     }
 }

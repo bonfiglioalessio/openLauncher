@@ -26,6 +26,7 @@ app/src/main/java/com/ykatchou/ylauncher/
 │   │   ├── FavoriteDao.kt               # Transactional replaceAll/delete/observe (profile-isolated)
 │   │   └── SearchHistoryDao.kt          # recordLaunch upsert + observeAll sorted by searchCount/lastSearchedAt
 │   ├── media/MediaPlaybackMonitor.kt    # Active MediaSession tracker (PlaybackState + resilient metadata + 160px artwork)
+│   ├── notification/NotificationPreviewStore.kt # Ephemeral in-memory notification summaries (zero disk storage)
 │   ├── model/
 │   │   ├── AppInfo.kt                   # @Immutable metadata-only model + normalizeAppLabel / initials / fuzzy scorer
 │   │   ├── AppIndex.kt                  # Pre-computed A-Z/'#' sections, railEntries, flatRows, recentInstalls
@@ -33,8 +34,8 @@ app/src/main/java/com/ykatchou/ylauncher/
 │   │   └── SearchHistoryEntry.kt        # Room entity ("search_history")
 │   └── repository/
 │       ├── AppRepository.kt             # Synchronized LauncherApps query + PackageManager callback
-│       └── PrefsRepository.kt           # Slim DataStore prefs (HomePrefs: hideStatusBar, hideNavBar, leftHandMode, showMediaWidget, textSizeScale)
-├── service/MediaNotificationListener.kt # Zero-storage NotificationListenerService required by MediaSessionManager
+│       └── PrefsRepository.kt           # Slim DataStore prefs (HomePrefs: hideStatusBar, hideNavBar, leftHandMode, showMediaWidget, iconPackPackage, clockFontPreset, showNotificationPreviews, textSizeScale)
+├── service/MediaNotificationListener.kt # Ephemeral in-memory NotificationListenerService (media + Home previews, zero disk storage)
 ├── ui/
 │   ├── home/
 │   │   ├── HomeViewModel.kt             # HomeUiMode state machine (Home, AlphabetScrubbing, AlphabetBrowse, RecentInstalls, Search)
@@ -50,12 +51,14 @@ app/src/main/java/com/ykatchou/ylauncher/
 │   │   ├── ClockBatteryHeader.kt        # BroadcastReceiver-driven clock/date/battery (no polling loop)
 │   │   ├── MediaPlayerWidget.kt         # Transparent Spotify/media widget
 │   │   └── DragDropList.kt              # Lightweight drag-reorder list for EditFavoritesSheet
-│   ├── settings/SettingsScreen.kt       # Minimal settings (favorites sheet, system bars, left-hand, media toggle + permission link, text scale, default home)
+│   ├── settings/SettingsScreen.kt       # Minimal settings (favorites sheet, system bars, left-hand, media + notif previews, icon packs, clock fonts, text scale, default home)
 │   └── theme/{Color,Theme,Type}.kt      # Monochrome dark-friendly palette & font scaling
 └── util/
-    ├── AppIconCache.kt                  # 3 MB byte-bounded LRU ImageBitmap cache + single-IPC prewarmAll + profile eviction
+    ├── AppIconCache.kt                  # 3 MB byte-bounded LRU ImageBitmap cache + icon pack overlay + single-IPC prewarmAll + profile eviction
     ├── AppLauncher.kt                   # LauncherApps.startMainActivity (Work Profile aware)
+    ├── ClockFontHelper.kt               # 5 built-in clock font presets + SAF .ttf/.otf import
     ├── Extensions.kt                    # expandNotificationDrawer, openAppInfo (Work Profile), uninstallApp (EXTRA_USER), openDefaultLauncherSettings
+    ├── IconPackManager.kt               # ADW/Nova/Apex appfilter.xml parser & installed icon pack resolver
     └── SwipeThresholdTracker.kt         # Frame-by-frame delta accumulator for 120Hz vertical swipes
 ```
 
@@ -73,7 +76,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 ```
 
 - **Verification commands**:
-  - Unit tests (51 tests across 13 suites): `:app:testDebugUnitTest`
+  - Unit tests (56 tests across 16 suites): `:app:testDebugUnitTest`
   - R8 release APK (~1.7 MB): `:app:assembleRelease` (`app/build/outputs/apk/release/app-release.apk`)
   - Debug APK: `:app:assembleDebug` (`app/build/outputs/apk/debug/app-debug.apk`)
   - Play Store bundle: `:app:bundleRelease` (`app/build/outputs/bundle/release/app-release.aab`)
@@ -104,7 +107,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
    - Open App Info via `LauncherApps.startAppDetailsActivity` and uninstall via `Intent.EXTRA_USER` (`Extensions.kt`).
 9. **Database (Room v6)**: `favorite_apps` has no foreign keys; `search_history` tracks `searchCount` and `lastSearchedAt`. Any schema change requires an explicit `Migration` + Robolectric migration test (pattern: `Migration5To6Test`).
 10. **Security & Permissions**:
-    - `MediaNotificationListener` must store/parse zero notifications.
+    - `MediaNotificationListener` and `NotificationPreviewStore` must store **zero** notifications on disk (no Room/DataStore/file persistence, no `Bitmap`/`PendingIntent` retention) — ephemeral single-line summaries in RAM only.
     - Never bypass Android permission checks or grant `enabled_notification_listeners` via `adb shell cmd notification allow_listener` or similar; users grant Notification Access in system Settings.
 11. **Device Deployment**: Always check `adb devices -l`, pass `-s <serial>` explicitly, verify `ro.product.model`, and never run `adb uninstall` automatically on signature mismatch.
 12. **No Proprietary Assets**: Never read, inspect, or copy code/assets from third-party APK dumps.

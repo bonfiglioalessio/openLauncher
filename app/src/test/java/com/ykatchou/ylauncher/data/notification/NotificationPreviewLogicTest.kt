@@ -1,0 +1,101 @@
+package com.ykatchou.ylauncher.data.notification
+
+import android.app.Notification
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class NotificationPreviewLogicTest {
+
+    @Test
+    fun `buildNotificationPreviews filters system ongoing summaries and formats single-line previews`() {
+        val raw = listOf(
+            RawNotificationInfo(
+                packageName = "com.ykatchou.ylauncher",
+                userSerialNumber = 0L,
+                title = "Self",
+                text = "Ignored",
+                flags = 0,
+                category = null,
+                postTime = 100L,
+            ),
+            RawNotificationInfo(
+                packageName = "com.spotify.music",
+                userSerialNumber = 0L,
+                title = "Track",
+                text = "Artist",
+                flags = Notification.FLAG_ONGOING_EVENT,
+                category = Notification.CATEGORY_TRANSPORT,
+                postTime = 200L,
+            ),
+            RawNotificationInfo(
+                packageName = "com.whatsapp",
+                userSerialNumber = 0L,
+                title = "WhatsApp",
+                text = "3 messaggi",
+                flags = Notification.FLAG_GROUP_SUMMARY,
+                category = null,
+                postTime = 300L,
+            ),
+            RawNotificationInfo(
+                packageName = "com.whatsapp",
+                userSerialNumber = 0L,
+                title = "Mario",
+                text = "Ciao,\nci vediamo\nstasera?",
+                flags = 0,
+                category = Notification.CATEGORY_MESSAGE,
+                postTime = 400L,
+            ),
+            RawNotificationInfo(
+                packageName = "com.whatsapp",
+                userSerialNumber = 0L,
+                title = "Luigi",
+                text = "Perfetto!",
+                flags = 0,
+                category = Notification.CATEGORY_MESSAGE,
+                postTime = 500L,
+            ),
+        )
+
+        val previews = buildNotificationPreviews(raw, "com.ykatchou.ylauncher")
+
+        assertNull(previews["com.ykatchou.ylauncher|0"])
+        assertNull(previews["com.spotify.music|0"])
+        val wa = previews.getValue("com.whatsapp|0")
+        assertEquals(2, wa.count)
+        assertEquals("Luigi: Perfetto! · +1", wa.summary)
+    }
+
+    @Test
+    fun `buildNotificationPreviews isolates work profile and handles blank or long notifications`() {
+        val longText = "a".repeat(120)
+        val raw = listOf(
+            RawNotificationInfo(
+                packageName = "com.slack",
+                userSerialNumber = 0L,
+                title = null,
+                text = null,
+                flags = 0,
+                category = null,
+                postTime = 100L,
+            ),
+            RawNotificationInfo(
+                packageName = "com.slack",
+                userSerialNumber = 10L,
+                title = "Work",
+                text = longText,
+                flags = 0,
+                category = null,
+                postTime = 200L,
+            ),
+        )
+
+        val previews = buildNotificationPreviews(raw, "com.ykatchou.ylauncher")
+
+        assertEquals("Nuova notifica", previews.getValue("com.slack|0").summary)
+        val work = previews.getValue("com.slack|10")
+        assertEquals(1, work.count)
+        assertEquals(80, work.summary.length)
+        assertEquals(true, work.summary.endsWith("…"))
+    }
+}

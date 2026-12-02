@@ -1,6 +1,7 @@
 package com.ykatchou.ylauncher.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.ykatchou.ylauncher.util.ClockFontPreset
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -8,6 +9,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -42,6 +44,10 @@ class PrefsRepositoryTest {
             assertFalse(prefs.leftHandMode)
             assertEquals(1f, prefs.textSizeScale, 0.001f)
             assertTrue(prefs.showMediaWidget)
+            assertNull(prefs.iconPackPackage)
+            assertEquals(ClockFontPreset.JOSEFIN_BOLD.id, prefs.clockFontPreset)
+            assertNull(prefs.clockFontCustomName)
+            assertTrue(prefs.showNotificationPreviews)
         }
 
     @Test
@@ -54,6 +60,9 @@ class PrefsRepositoryTest {
             repo.setLeftHandMode(true)
             repo.setTextSizeScale(120)
             repo.setShowMediaWidget(false)
+            repo.setIconPackPackage("com.whicons.iconpack")
+            repo.setClockFont(ClockFontPreset.CUSTOM.id, "CustomClock.ttf")
+            repo.setShowNotificationPreviews(false)
 
             val prefs = repo.homePrefs.first()
             assertFalse(prefs.hideStatusBar)
@@ -61,5 +70,12 @@ class PrefsRepositoryTest {
             assertTrue(prefs.leftHandMode)
             assertEquals(1.2f, prefs.textSizeScale, 0.001f)
             assertFalse(prefs.showMediaWidget)
+            assertEquals("com.whicons.iconpack", prefs.iconPackPackage)
+            assertEquals(ClockFontPreset.CUSTOM.id, prefs.clockFontPreset)
+            assertEquals("CustomClock.ttf", prefs.clockFontCustomName)
+            assertFalse(prefs.showNotificationPreviews)
+
+            repo.setIconPackPackage(null)
+            assertNull(repo.homePrefs.first().iconPackPackage)
         }
 }
