@@ -19,7 +19,7 @@ Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy sea
 
 ## Features
 
-- **Wallpaper-First Home Screen**: Full-screen transparent layout over the system/live wallpaper with optional hidden status bar and navigation bar, live `BroadcastReceiver`-driven clock (`HH:mm`), lowercase short date, and battery percentage (`mar 1 dic 35%`), plus vertically arranged favorite apps.
+- **Wallpaper-First Home Screen**: Full-screen transparent layout over the system/live wallpaper (with an adjustable `0%–70%` **Oscura sfondo** dim overlay for legibility), optional hidden status bar and navigation bar, live `BroadcastReceiver`-driven clock (`HH:mm`), lowercase short date & battery (`mer 2 dic · 100%`), plus vertically arranged favorite apps.
 - **Dynamic Wave Alphabet Rail & Zero-Jump A–Z Drawer**:
   - Invisible at rest on Home; touching the right edge (or left in left-hand mode) spawns the rail centered under the thumb and slides vertically past `☆` (Home) and `°` (Launcher footer).
   - Pulls horizontally into a GPU-driven arc with a dark circular pop-out bubble (`☆`, active letter, settings gear) and Pixel haptic ticks.
@@ -28,7 +28,7 @@ Immersive wallpaper-first home · Dynamic wave alphabet rail · Ranked fuzzy sea
 - **Ranked Fuzzy & Initials Search**: Swipe up anywhere on Home (or tap `🔍` in the A–Z drawer) for instant diacritic-normalized search with automatic keyboard, **`Ultimo risultato`**, and up to 5 **`Ricerche frequenti`**. Matches rank exact prefix → word prefix → initials (`ft` → *Foody Tracker*, `wa` → *WhatsApp*, `ndk` → *Note di Keep*) → substring → anchored subsequence (`ig` → *Instagram*). Includes 2-step Back (dismiss keyboard first, showing a floating keyboard reopen button) and swipe-down to close.
 - **3-Action App Bottom-Sheet Modal**: Native Material 3 bottom sheet rising smoothly from the bottom (`Preferiti`, `Info app`, `Disinstalla`), with full Android Work Profile / Private Space (`UserHandle`) isolation.
 - **Minimal Notification Previews**: Optional single-line ephemeral notification summaries displayed cleanly under Home favorites (in-memory only via `NotificationListenerService`, zero disk persistence).
-- **Built-in Outline Pack, External Icon Packs & Custom Clock Fonts**: Includes the built-in minimalist white **Outline (integrato)** icon pack, supports standard Android icon packs (`appfilter.xml` from ADW/Nova/Go/Apex packs), and includes 5 built-in clock typography presets plus `.ttf`/`.otf` font import.
+- **Built-in Outline Pack, External Icon Packs & Customizable Clock**: Includes the built-in minimalist white **Outline (integrato)** icon pack, supports standard Android icon packs (`appfilter.xml` from ADW/Nova/Go/Apex packs), and offers 4 selectable clock styles (**Outline** default, **Classico**, **Minimal sottile**, **Impilato**) paired with 5 built-in typography presets plus `.ttf`/`.otf` font import and live picker previews.
 - **Gestures**: Swipe down anywhere on Home → native Android notification shade / status bar; swipe up → Search; swipe left (or right in left-hand mode) → A–Z drawer.
 - **Low RAM & Release Optimization**: ~1.7 MB R8-minified release APK, zero `Drawable` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC background pre-warming, and zero full-screen offscreen FBOs (~7.5 MB Graphics RAM on Pixel 11 Pro).
 
@@ -42,7 +42,7 @@ Requires **JDK 25** (e.g. Android Studio's bundled JBR) and the **Android SDK** 
 git clone git@github.com:bonfiglioalessio/openLauncher.git
 cd openLauncher
 
-# Run all 62 unit tests across 17 suites
+# Run all 64 unit tests across 17 suites
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
 ANDROID_HOME="$HOME/Library/Android/sdk" \
 ./gradlew --no-daemon :app:testDebugUnitTest
@@ -77,7 +77,7 @@ just deploy-release  # Build release APK & adb install -r
 | DI | Hilt `2.60.1` · KSP `2.3.11` |
 | Navigation | Navigation Compose `2.9.8` (`home`, `settings`) |
 | Toolchain | Kotlin `2.4.10` · AGP `9.3.2` · Gradle `9.7.1` · JDK 25 (JVM target 21) |
-| Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (62 tests / 17 suites) |
+| Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (64 tests / 17 suites) |
 
 ---
 
