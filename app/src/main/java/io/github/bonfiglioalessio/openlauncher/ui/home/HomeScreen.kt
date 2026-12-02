@@ -388,8 +388,8 @@ fun HomeScreen(
                 lastMediaState = mediaState
             }
             val bottomListPadding = when {
-                showMedia && homePrefs.showGeminiBar -> 176.dp
-                showMedia -> 108.dp
+                showMedia && homePrefs.showGeminiBar -> 184.dp
+                showMedia -> 112.dp
                 homePrefs.showGeminiBar -> 96.dp
                 else -> 32.dp
             }
@@ -470,7 +470,7 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .navigationBarsPadding()
                         .padding(horizontal = 24.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     AnimatedVisibility(
                         visible = showMedia,

@@ -57,13 +57,13 @@ fun MediaPlayerWidget(
             .clip(cardShape)
             .background(Color(0xCC16161A))
             .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
-            .padding(start = 10.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
+            .padding(all = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val artShape = RoundedCornerShape(12.dp)
         Box(
             modifier = Modifier
-                .size(48.dp)
+                .size(52.dp)
                 .clip(artShape)
                 .background(Color(0xCC1C1C20))
                 .border(0.75.dp, Color.White.copy(alpha = 0.14f), artShape)
@@ -75,14 +75,14 @@ fun MediaPlayerWidget(
                     bitmap = state.artwork,
                     contentDescription = state.title,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(48.dp),
+                    modifier = Modifier.size(52.dp),
                 )
             } else {
                 Icon(
                     painter = painterResource(R.drawable.ic_play),
                     contentDescription = null,
                     tint = HomeTextColorDim,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(22.dp),
                 )
             }
         }
@@ -129,7 +129,7 @@ fun MediaPlayerWidget(
         Spacer(modifier = Modifier.width(8.dp))
 
         Row(
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MediaControlIcon(
@@ -140,10 +140,10 @@ fun MediaPlayerWidget(
 
             Box(
                 modifier = Modifier
-                    .size(36.dp)
+                    .size(42.dp)
                     .clip(CircleShape)
                     .background(Color.White.copy(alpha = 0.12f))
-                    .border(1.25.dp, HomeTextColor.copy(alpha = 0.88f), CircleShape)
+                    .border(1.35.dp, HomeTextColor.copy(alpha = 0.88f), CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = ripple(bounded = true, color = HomeTextColor.copy(alpha = 0.25f)),
@@ -160,7 +160,7 @@ fun MediaPlayerWidget(
                     ),
                     tint = HomeTextColor,
                     modifier = Modifier
-                        .size(18.dp)
+                        .size(21.dp)
                         .offset(x = if (state.isPlaying) 0.dp else 1.dp),
                 )
             }
@@ -182,7 +182,7 @@ private fun MediaControlIcon(
 ) {
     Box(
         modifier = Modifier
-            .size(32.dp)
+            .size(38.dp)
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -195,7 +195,7 @@ private fun MediaControlIcon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
             tint = HomeTextColor,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(21.dp),
         )
     }
 }
