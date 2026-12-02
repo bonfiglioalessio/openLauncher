@@ -18,6 +18,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -75,6 +76,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
+import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
@@ -380,6 +382,22 @@ fun HomeScreen(
                             }
                         },
                     )
+                }
+                .pointerInput(homePrefs.doubleTapToLock) {
+                    if (homePrefs.doubleTapToLock) {
+                        detectTapGestures(
+                            onDoubleTap = {
+                                if (currentUiMode is HomeUiMode.Home) {
+                                    if (!ScreenLockAccessibilityService.lockScreen()) {
+                                        context.showToast(
+                                            context.getString(R.string.toast_enable_accessibility_lock),
+                                        )
+                                        ScreenLockAccessibilityService.openSettings(context)
+                                    }
+                                }
+                            },
+                        )
+                    }
                 },
         ) {
             val showMedia = homePrefs.showMediaWidget && mediaState != null

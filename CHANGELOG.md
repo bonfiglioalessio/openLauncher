@@ -15,7 +15,7 @@ Initial public **OpenLauncher** release (forked and extensively redesigned from 
   - Full-screen edge-to-edge layout over your system or live wallpaper with an adjustable `0%–70%` **Dim wallpaper** scrim for legibility.
   - Optional hidden status bar and navigation bar on Home (`Settings → Appearance`).
   - Live `BroadcastReceiver`-driven clock paired with a Pixel-style date & battery line (`Wed 2 dec · 100%`).
-  - Simple home gestures: swipe down for the notification shade, swipe up for app search, swipe sideways for the A–Z drawer.
+  - Simple home gestures: swipe down for the notification shade, swipe up for app search, swipe sideways for the A–Z drawer, and optional **Double-tap empty space to lock screen** (`ScreenLockAccessibilityService`, `canRetrieveWindowContent="false"`, Android 9+).
 - **Customizable Clock Styles & Typography**:
   - 4 selectable clock styles: **Outline** (default, using Skia `Path.Op.UNION` contour simplification for crisp stroke joints with zero overlapping lines), **Classic**, **Minimal light**, and **Stacked**.
   - 5 built-in typography presets (**Josefin Bold**, **Josefin Light**, **Work Sans**, **Serif**, **Monospace**) plus custom `.ttf` / `.otf` font import with live previews.
@@ -35,12 +35,13 @@ Initial public **OpenLauncher** release (forked and extensively redesigned from 
 - **Icon Packs & Work Profile / Private Space Support**:
   - Built-in minimalist white **Outline (built-in)** icon pack and support for external ADW/Nova/Apex icon packs (`appfilter.xml`).
   - Drag-and-drop favorites organizer (`Manage favorites`) and 3-action bottom sheet (`Add/Remove favorites`, `App info`, `Uninstall`) isolated per Android `UserHandle`.
+  - Full EN/IT settings screen with an **Open-source (GPL-3.0) · Alessio Bonfiglio** footer and repository link.
 - **Full Bilingual Localization & Open-Source Tooling**:
   - Complete **English** (`res/values/strings.xml`) and **Italian** (`res/values-it/strings.xml`) localization.
   - GitHub Actions CI (`PR Checks`) and automated tagged APK release workflow (`Build & Release APK`).
 
 ### Architecture & Performance
 - Standalone application ID `io.github.bonfiglioalessio.openlauncher` (`OpenLauncherApp`, Room DB v6 `OpenLauncherDatabase`, DataStore `openlauncher_prefs`).
-- ~1.8 MB R8-minified release APK, zero `Drawable`/`Bitmap` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC pre-warming, zero full-screen offscreen FBOs, and 65 JVM unit tests across 17 suites.
+- ~1.8 MB R8-minified release APK, zero `Drawable`/`Bitmap` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC pre-warming, zero full-screen offscreen FBOs, and 70 JVM unit tests across 18 suites.
 
 [1.0.0]: https://github.com/bonfiglioalessio/openLauncher/releases/tag/v1.0.0

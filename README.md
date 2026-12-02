@@ -48,7 +48,7 @@ Grab the latest release APK (~1.8 MB) and SHA-256 checksum directly from [GitHub
 - **Privacy-First Notification Badges**: Optional minimalist numeric count badge (`1`–`99`, `99+`) displayed cleanly on favorite app icons on Home without reading or exposing message content or sender names (counted in-memory only via `NotificationListenerService`, zero disk persistence).
 - **Optional "Ask Gemini" Quick Bar & Full EN/IT Localization**: Translucent dark-glass bottom pill (toggleable in Settings) for launching Gemini text, voice, or Live directly from Home, with complete bilingual **English** (`values/strings.xml`) and **Italian** (`values-it/strings.xml`) UI support.
 - **Built-in Outline Pack, External Icon Packs & Customizable Clock**: Includes the built-in minimalist white **Outline (built-in)** icon pack, supports standard Android icon packs (`appfilter.xml` from ADW/Nova/Go/Apex packs), and offers 4 selectable clock styles (**Outline** default with Skia `Path.Op.UNION` contour simplification, **Classic**, **Minimal light**, **Stacked**) paired with 5 built-in typography presets plus `.ttf`/`.otf` font import and live picker previews.
-- **Gestures**: Swipe down anywhere on Home → native Android notification shade / status bar; swipe up → Search; swipe left (or right in left-hand mode) → A–Z drawer.
+- **Gestures**: Swipe down anywhere on Home → native Android notification shade / status bar; swipe up → Search; swipe left (or right in left-hand mode) → A–Z drawer; optional **Double-tap empty space on Home to lock screen** (Android 9+, powered by a zero-content-reading Accessibility Service).
 - **Low RAM & Release Optimization**: ~1.7 MB R8-minified release APK, zero `Drawable` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC background pre-warming, and zero full-screen offscreen FBOs (~7.5 MB Graphics RAM on Pixel 11 Pro).
 
 ---
@@ -61,7 +61,7 @@ Requires **JDK 25** (e.g. Android Studio's bundled JBR) and the **Android SDK** 
 git clone git@github.com:bonfiglioalessio/openLauncher.git
 cd openLauncher
 
-# Run all 65 unit tests across 17 suites
+# Run all 70 unit tests across 18 suites
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
 ANDROID_HOME="$HOME/Library/Android/sdk" \
 ./gradlew --no-daemon :app:testDebugUnitTest
@@ -96,7 +96,7 @@ just deploy-release  # Build release APK & adb install -r
 | DI | Hilt `2.60.1` · KSP `2.3.11` |
 | Navigation | Navigation Compose `2.9.8` (`home`, `settings`) |
 | Toolchain | Kotlin `2.4.10` · AGP `9.3.2` · Gradle `9.7.1` · JDK 25 (JVM target 21) |
-| Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (65 tests / 17 suites) |
+| Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (70 tests / 18 suites) |
 
 ---
 

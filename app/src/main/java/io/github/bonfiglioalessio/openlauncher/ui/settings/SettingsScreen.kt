@@ -1,6 +1,9 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -45,6 +48,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -57,6 +61,7 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
+import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -103,6 +108,9 @@ fun SettingsScreen(
     }
     var isNotifAccessEnabled by remember {
         mutableStateOf(MediaNotificationListener.isEnabled(context))
+    }
+    var isAccessibilityEnabled by remember {
+        mutableStateOf(ScreenLockAccessibilityService.isEnabled(context))
     }
     val installedIconPacks = remember(showIconPackDialog, homePrefs.iconPackPackage) {
         IconPackManager.queryInstalledIconPacks(context.packageManager)
@@ -161,6 +169,7 @@ fun SettingsScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 isNotifAccessEnabled = MediaNotificationListener.isEnabled(context)
+                isAccessibilityEnabled = ScreenLockAccessibilityService.isEnabled(context)
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -266,6 +275,21 @@ fun SettingsScreen(
                     onClick = { MediaNotificationListener.openSettings(context) },
                 )
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                SettingsToggle(
+                    title = stringResource(R.string.settings_double_tap_lock),
+                    subtitle = stringResource(R.string.settings_double_tap_lock_desc),
+                    checked = homePrefs.doubleTapToLock,
+                    onCheckedChange = { scope.launch { prefsRepository.setDoubleTapToLock(it) } },
+                )
+                if (homePrefs.doubleTapToLock && !isAccessibilityEnabled) {
+                    SettingsAction(
+                        title = stringResource(R.string.settings_enable_accessibility),
+                        subtitle = stringResource(R.string.settings_enable_accessibility_desc),
+                        onClick = { ScreenLockAccessibilityService.openSettings(context) },
+                    )
+                }
+            }
             SettingsAction(
                 title = stringResource(R.string.settings_icon_pack),
                 subtitle = selectedPackLabel,
@@ -351,6 +375,59 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.settings_default_launcher_desc),
                 onClick = { context.openDefaultLauncherSettings() },
             )
+
+            val appVersion = remember(context) {
+                runCatching {
+                    context.packageManager.getPackageInfo(context.packageName, 0).versionName
+                }.getOrNull().orEmpty().ifBlank { "1.0.0" }
+            }
+            Spacer(modifier = Modifier.height(28.dp))
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+            )
+            Spacer(modifier = Modifier.height(20.dp))
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(
+                        R.string.settings_footer_version,
+                        stringResource(R.string.app_name),
+                        appVersion,
+                    ),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(R.string.settings_footer_license),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
+                    textAlign = TextAlign.Center,
+                )
+                Text(
+                    text = stringResource(R.string.settings_footer_repo),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://github.com/bonfiglioalessio/openLauncher"),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+            }
         }
     }
 

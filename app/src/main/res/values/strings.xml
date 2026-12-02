@@ -95,4 +95,15 @@
     <string name="toast_cannot_uninstall">Cannot uninstall app</string>
     <string name="toast_cannot_open_launcher_settings">Cannot open launcher settings</string>
     <string name="toast_gemini_not_found">Gemini not found</string>
+    <string name="toast_enable_accessibility_lock">Enable OpenLauncher in Accessibility settings to lock screen</string>
+
+    <string name="settings_double_tap_lock">Double-tap to lock screen</string>
+    <string name="settings_double_tap_lock_desc">Double-tap empty space on Home to turn off the display</string>
+    <string name="settings_enable_accessibility">Enable accessibility service</string>
+    <string name="settings_enable_accessibility_desc">Used only to lock the screen on double-tap (reads zero screen data)</string>
+    <string name="accessibility_lock_screen_desc">Used strictly to lock the screen when you double-tap empty space on Home. OpenLauncher never reads screen content or inputs.</string>
+
+    <string name="settings_footer_version">%1$s · v%2$s</string>
+    <string name="settings_footer_license">Open-source (GPL-3.0) · Alessio Bonfiglio</string>
+    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
 </resources>

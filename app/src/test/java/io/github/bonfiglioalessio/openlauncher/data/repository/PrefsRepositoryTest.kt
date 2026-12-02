@@ -52,6 +52,7 @@ class PrefsRepositoryTest {
             assertEquals(0, prefs.wallpaperDimPercent)
             assertEquals(ClockStyle.OUTLINE.id, prefs.clockStyle)
             assertFalse(prefs.showGeminiBar)
+            assertFalse(prefs.doubleTapToLock)
         }
 
     @Test
@@ -70,6 +71,7 @@ class PrefsRepositoryTest {
             repo.setWallpaperDimPercent(40)
             repo.setClockStyle(ClockStyle.STACKED.id)
             repo.setShowGeminiBar(true)
+            repo.setDoubleTapToLock(true)
 
             val prefs = repo.homePrefs.first()
             assertFalse(prefs.hideStatusBar)
@@ -84,6 +86,7 @@ class PrefsRepositoryTest {
             assertEquals(40, prefs.wallpaperDimPercent)
             assertEquals(ClockStyle.STACKED.id, prefs.clockStyle)
             assertTrue(prefs.showGeminiBar)
+            assertTrue(prefs.doubleTapToLock)
 
             repo.setWallpaperDimPercent(95)
             assertEquals(70, repo.homePrefs.first().wallpaperDimPercent)

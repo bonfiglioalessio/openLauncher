@@ -32,6 +32,7 @@ data class HomePrefs(
     val wallpaperDimPercent: Int = 0,
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val showGeminiBar: Boolean = false,
+    val doubleTapToLock: Boolean = false,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "openlauncher_prefs")
@@ -56,6 +57,7 @@ class PrefsRepository internal constructor(
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
+        val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
     }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
@@ -76,6 +78,7 @@ class PrefsRepository internal constructor(
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             showGeminiBar = p[SHOW_GEMINI_BAR] ?: false,
+            doubleTapToLock = p[DOUBLE_TAP_TO_LOCK] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -136,5 +139,9 @@ class PrefsRepository internal constructor(
 
     suspend fun setShowGeminiBar(show: Boolean) {
         dataStore.edit { it[SHOW_GEMINI_BAR] = show }
+    }
+
+    suspend fun setDoubleTapToLock(enabled: Boolean) {
+        dataStore.edit { it[DOUBLE_TAP_TO_LOCK] = enabled }
     }
 }

@@ -95,4 +95,15 @@
     <string name="toast_cannot_uninstall">Impossibile disinstallare l\'app</string>
     <string name="toast_cannot_open_launcher_settings">Impossibile aprire le impostazioni launcher</string>
     <string name="toast_gemini_not_found">Gemini non trovato</string>
+    <string name="toast_enable_accessibility_lock">Abilita OpenLauncher in Accessibilità per spegnere lo schermo</string>
+
+    <string name="settings_double_tap_lock">Doppio tocco per spegnere lo schermo</string>
+    <string name="settings_double_tap_lock_desc">Tocca due volte lo sfondo in Home per spegnere il display</string>
+    <string name="settings_enable_accessibility">Abilita servizio di accessibilità</string>
+    <string name="settings_enable_accessibility_desc">Usato solo per spegnere lo schermo al doppio tocco (non legge alcun dato)</string>
+    <string name="accessibility_lock_screen_desc">Usato esclusivamente per bloccare lo schermo al doppio tocco sullo sfondo vuoto in Home. OpenLauncher non legge mai contenuti o input.</string>
+
+    <string name="settings_footer_version">%1$s · v%2$s</string>
+    <string name="settings_footer_license">Open-source (GPL-3.0) · Alessio Bonfiglio</string>
+    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
 </resources>
