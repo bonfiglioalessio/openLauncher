@@ -325,6 +325,12 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun refreshAppsOnResume(minIntervalMs: Long = 15_000L) {
+        viewModelScope.launch(ioDispatcher) {
+            appRepository.refreshAppsIfStale(minIntervalMs)
+        }
+    }
+
     private fun normalizedFavoriteKey(favorite: FavoriteApp): String =
         "${favorite.packageName}|${favorite.userHandleString.ifBlank { "0" }}"
 }

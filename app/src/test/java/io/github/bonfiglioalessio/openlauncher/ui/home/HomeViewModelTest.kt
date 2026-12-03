@@ -17,6 +17,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
@@ -259,5 +260,11 @@ class HomeViewModelTest {
             listOf("com.whatsapp", "com.spotify"),
             viewModel.resolvedFavorites.value.map { it.packageName },
         )
+    }
+
+    @Test
+    fun `refreshAppsOnResume delegates to refreshAppsIfStale`() {
+        viewModel.refreshAppsOnResume(12_345L)
+        verify { appRepository.refreshAppsIfStale(12_345L) }
     }
 }

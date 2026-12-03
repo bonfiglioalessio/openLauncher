@@ -6,6 +6,28 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.1] - 2026-12-03
+
+Community feedback update focused on ergonomics, discoverability, and search.
+
+### Added
+- **Show Alphabet Bar on Home**: Optional toggle in `Settings → Appearance` (off by default) to keep the A–Z edge index visible on Home at subtle opacity for direct jumping while preserving Android's right-edge Back gesture when browsing.
+- **Swipe Actions & Android App Shortcuts**: Swiping horizontally on any app row (right, or left in left-hand mode) now opens the app action sheet, which also loads dynamic/manifest Android **App Shortcuts** (`LauncherApps.getShortcuts`, Work Profile aware, zero extra permissions) when OpenLauncher is set as the default launcher.
+- **In-App Web Search & Configurable Bottom Bar**:
+  - Typing in `Search` now offers a clickable **Search web for "..."** row (and runs web search on keyboard Search/Enter when no app matches) using the browser without requiring `INTERNET` permission.
+  - Added a **Web search engine** selector (**DuckDuckGo**, **Google**, **Startpage**, **Brave Search**, **Kagi**).
+  - Replaced the single Gemini toggle with a **Bottom bar on Home** selector (**Off** / **Search bar** / **Ask Gemini**).
+- **App List Refresh**: Added a manual **Refresh app list** action in `Settings → System` (reloading installed apps and clearing `AppIconCache`) alongside a throttled (`15s`) automatic refresh on `ON_RESUME`.
+
+### Fixed
+- **Gemini Intent Priority**: `Ask Gemini` now prefers launching the standalone Gemini app (`com.google.android.apps.bard`) before falling back to `ACTION_ASSIST`, avoiding landing on the Google feed on devices where Gemini is not the default assistant.
+- **Recently Installed Top Safe Area**: Restored the status bar and applied `WindowInsets.statusBars.union(displayCutout)` padding in `RecentInstallsOverlay` so the header never overlaps the display cutout/punch-hole.
+
+### Testing
+- Expanded unit test coverage to 76 JVM unit tests across 19 suites (`PrefsRepositoryTest`, `ExtensionsTest`, `HomeViewModelTest`, `AppRowSwipeMathTest`).
+
+---
+
 ## [1.0.0] - 2026-12-02
 
 Initial public **OpenLauncher** release (forked and extensively redesigned from [yLauncher](https://github.com/ykatchou/ylauncher)).
@@ -44,4 +66,5 @@ Initial public **OpenLauncher** release (forked and extensively redesigned from 
 - Standalone application ID `io.github.bonfiglioalessio.openlauncher` (`OpenLauncherApp`, Room DB v6 `OpenLauncherDatabase`, DataStore `openlauncher_prefs`).
 - ~1.8 MB R8-minified release APK, zero `Drawable`/`Bitmap` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC pre-warming, zero full-screen offscreen FBOs, and 70 JVM unit tests across 18 suites.
 
+[1.0.1]: https://github.com/bonfiglioalessio/openLauncher/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/bonfiglioalessio/openLauncher/releases/tag/v1.0.0

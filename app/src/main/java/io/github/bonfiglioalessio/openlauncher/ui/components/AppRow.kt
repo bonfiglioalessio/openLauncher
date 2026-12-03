@@ -2,11 +2,14 @@ package io.github.bonfiglioalessio.openlauncher.ui.components
 
 import android.content.Context
 import android.content.pm.LauncherApps
+import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,15 +29,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -46,8 +56,19 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
+import kotlin.math.abs
 
 val LocalIconPackKey = compositionLocalOf<String?> { null }
+
+internal fun computeSwipeNudgePx(
+    directionalDx: Float,
+    maxNudgePx: Float,
+    swipeDirection: Float,
+): Float {
+    if (maxNudgePx <= 0f || directionalDx <= 0f) return 0f
+    val sign = if (swipeDirection >= 0f) 1f else -1f
+    return (directionalDx * 0.35f).coerceIn(0f, maxNudgePx) * sign
+}
 
 @Composable
 fun AppIcon(
@@ -107,6 +128,8 @@ fun AppRow(
     subtitle: String? = null,
     notificationCount: Int = 0,
     iconSize: Dp = 32.dp,
+    onSwipeAction: (() -> Unit)? = null,
+    swipeDirection: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -127,15 +150,83 @@ fun AppRow(
         )
     }
     val badgeLabel = formatNotificationBadge(notificationCount)
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val triggerThresholdPx = with(density) { 48.dp.toPx() }
+    val maxNudgePx = with(density) { 24.dp.toPx() }
+    val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
+    val currentOnSwipeAction by rememberUpdatedState(onSwipeAction)
 
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .graphicsLayer { translationX = swipeOffsetPx.floatValue }
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = rippleIndication,
                 onClick = onClick,
                 onLongClick = onLongClick,
+            )
+            .then(
+                if (onSwipeAction != null) {
+                    Modifier.pointerInput(swipeDirection) {
+                        val dir = if (swipeDirection >= 0f) 1f else -1f
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            var totalDx = 0f
+                            var totalDy = 0f
+                            var horizontalLocked = false
+                            var fired = false
+                            try {
+                                while (true) {
+                                    val event = awaitPointerEvent()
+                                    val change = event.changes.firstOrNull { it.id == down.id }
+                                        ?: event.changes.firstOrNull()
+                                        ?: break
+                                    if (!change.pressed) break
+                                    if (change.isConsumed) break
+
+                                    val delta = change.positionChange()
+                                    totalDx += delta.x
+                                    totalDy += delta.y
+
+                                    if (!horizontalLocked) {
+                                        val absX = abs(totalDx)
+                                        val absY = abs(totalDy)
+                                        if (maxOf(absX, absY) >= touchSlop) {
+                                            if (absY >= absX || totalDx * dir <= 0f) {
+                                                break
+                                            }
+                                            if (absX > absY * 1.4f) {
+                                                horizontalLocked = true
+                                            }
+                                        }
+                                    }
+
+                                    if (horizontalLocked) {
+                                        change.consume()
+                                        val directionalDx = (totalDx * dir).coerceAtLeast(0f)
+                                        swipeOffsetPx.floatValue = computeSwipeNudgePx(
+                                            directionalDx = directionalDx,
+                                            maxNudgePx = maxNudgePx,
+                                            swipeDirection = dir,
+                                        )
+                                        if (!fired && directionalDx >= triggerThresholdPx) {
+                                            fired = true
+                                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                                            currentOnSwipeAction?.invoke()
+                                        }
+                                    }
+                                }
+                            } finally {
+                                swipeOffsetPx.floatValue = 0f
+                            }
+                        }
+                    }
+                } else {
+                    Modifier
+                }
             )
             .padding(vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

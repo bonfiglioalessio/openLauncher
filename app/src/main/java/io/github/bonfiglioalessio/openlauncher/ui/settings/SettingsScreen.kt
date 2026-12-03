@@ -66,10 +66,13 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
+import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
+import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
+import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
 import io.github.bonfiglioalessio.openlauncher.util.importCustomFont
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
@@ -77,6 +80,7 @@ import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
 @Composable
@@ -100,6 +104,8 @@ fun SettingsScreen(
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockStyleDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
+    var showBottomBarDialog by remember { mutableStateOf(false) }
+    var showSearchEngineDialog by remember { mutableStateOf(false) }
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
     }
@@ -147,6 +153,12 @@ fun SettingsScreen(
         } else {
             preset.label
         }
+    }
+    val selectedBottomBarMode = remember(homePrefs.bottomBarMode) {
+        BottomBarMode.fromId(homePrefs.bottomBarMode)
+    }
+    val selectedWebSearchEngine = remember(homePrefs.webSearchEngine) {
+        WebSearchEngine.fromId(homePrefs.webSearchEngine)
     }
     val fontPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -251,6 +263,12 @@ fun SettingsScreen(
                 onCheckedChange = { scope.launch { prefsRepository.setLeftHandMode(it) } },
             )
             SettingsToggle(
+                title = stringResource(R.string.settings_show_alphabet_home),
+                subtitle = stringResource(R.string.settings_show_alphabet_home_desc),
+                checked = homePrefs.showAlphabetOnHome,
+                onCheckedChange = { scope.launch { prefsRepository.setShowAlphabetOnHome(it) } },
+            )
+            SettingsToggle(
                 title = stringResource(R.string.settings_media_widget),
                 subtitle = stringResource(R.string.settings_media_widget_desc),
                 checked = homePrefs.showMediaWidget,
@@ -262,11 +280,19 @@ fun SettingsScreen(
                 checked = homePrefs.showNotificationPreviews,
                 onCheckedChange = { scope.launch { prefsRepository.setShowNotificationPreviews(it) } },
             )
-            SettingsToggle(
-                title = stringResource(R.string.settings_gemini_bar),
-                subtitle = stringResource(R.string.settings_gemini_bar_desc),
-                checked = homePrefs.showGeminiBar,
-                onCheckedChange = { scope.launch { prefsRepository.setShowGeminiBar(it) } },
+            SettingsAction(
+                title = stringResource(R.string.settings_bottom_bar),
+                subtitle = when (selectedBottomBarMode) {
+                    BottomBarMode.NONE -> stringResource(R.string.bottom_bar_off)
+                    BottomBarMode.SEARCH -> stringResource(R.string.bottom_bar_search)
+                    BottomBarMode.GEMINI -> stringResource(R.string.bottom_bar_gemini)
+                },
+                onClick = { showBottomBarDialog = true },
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_web_search_engine),
+                subtitle = selectedWebSearchEngine.label,
+                onClick = { showSearchEngineDialog = true },
             )
             if ((homePrefs.showMediaWidget || homePrefs.showNotificationPreviews) && !isNotifAccessEnabled) {
                 SettingsAction(
@@ -370,6 +396,20 @@ fun SettingsScreen(
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
             SectionHeader(stringResource(R.string.settings_section_system))
+            SettingsAction(
+                title = stringResource(R.string.settings_refresh_apps),
+                subtitle = stringResource(R.string.settings_refresh_apps_desc),
+                onClick = {
+                    scope.launch {
+                        val count = withContext(Dispatchers.IO) {
+                            AppIconCache.clear()
+                            appRepository.refreshApps()
+                            appRepository.appList.value.size
+                        }
+                        context.showToast(context.getString(R.string.toast_apps_refreshed, count))
+                    }
+                },
+            )
             SettingsAction(
                 title = stringResource(R.string.settings_default_launcher),
                 subtitle = stringResource(R.string.settings_default_launcher_desc),
@@ -647,6 +687,80 @@ fun SettingsScreen(
                         }
                         .padding(vertical = 12.dp, horizontal = 4.dp),
                 )
+            }
+        }
+    }
+
+    if (showBottomBarDialog) {
+        NiagaraBottomSheet(onDismiss = { showBottomBarDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_bottom_bar),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                PickerOptionRow(
+                    title = stringResource(R.string.bottom_bar_off),
+                    selected = selectedBottomBarMode == BottomBarMode.NONE,
+                    onClick = {
+                        scope.launch { prefsRepository.setBottomBarMode(BottomBarMode.NONE.id) }
+                        showBottomBarDialog = false
+                    },
+                )
+                PickerOptionRow(
+                    title = stringResource(R.string.bottom_bar_search),
+                    subtitle = stringResource(R.string.bottom_bar_search_desc),
+                    selected = selectedBottomBarMode == BottomBarMode.SEARCH,
+                    onClick = {
+                        scope.launch { prefsRepository.setBottomBarMode(BottomBarMode.SEARCH.id) }
+                        showBottomBarDialog = false
+                    },
+                )
+                PickerOptionRow(
+                    title = stringResource(R.string.bottom_bar_gemini),
+                    subtitle = stringResource(R.string.bottom_bar_gemini_desc),
+                    selected = selectedBottomBarMode == BottomBarMode.GEMINI,
+                    onClick = {
+                        scope.launch { prefsRepository.setBottomBarMode(BottomBarMode.GEMINI.id) }
+                        showBottomBarDialog = false
+                    },
+                )
+            }
+        }
+    }
+
+    if (showSearchEngineDialog) {
+        NiagaraBottomSheet(onDismiss = { showSearchEngineDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_web_search_engine),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                WebSearchEngine.entries.forEach { engine ->
+                    PickerOptionRow(
+                        title = engine.label,
+                        selected = selectedWebSearchEngine == engine,
+                        onClick = {
+                            scope.launch { prefsRepository.setWebSearchEngine(engine.id) }
+                            showSearchEngineDialog = false
+                        },
+                    )
+                }
             }
         }
     }

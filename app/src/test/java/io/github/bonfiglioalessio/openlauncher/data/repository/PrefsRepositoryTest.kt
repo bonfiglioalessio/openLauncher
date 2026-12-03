@@ -1,8 +1,11 @@
 package io.github.bonfiglioalessio.openlauncher.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.edit
+import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -53,6 +56,9 @@ class PrefsRepositoryTest {
             assertEquals(ClockStyle.OUTLINE.id, prefs.clockStyle)
             assertFalse(prefs.showGeminiBar)
             assertFalse(prefs.doubleTapToLock)
+            assertFalse(prefs.showAlphabetOnHome)
+            assertEquals(BottomBarMode.NONE.id, prefs.bottomBarMode)
+            assertEquals(WebSearchEngine.DUCKDUCKGO.id, prefs.webSearchEngine)
         }
 
     @Test
@@ -72,26 +78,54 @@ class PrefsRepositoryTest {
             repo.setClockStyle(ClockStyle.STACKED.id)
             repo.setShowGeminiBar(true)
             repo.setDoubleTapToLock(true)
+            repo.setShowAlphabetOnHome(true)
+            repo.setWebSearchEngine(WebSearchEngine.KAGI.id)
 
-            val prefs = repo.homePrefs.first()
-            assertFalse(prefs.hideStatusBar)
-            assertFalse(prefs.hideNavBar)
-            assertTrue(prefs.leftHandMode)
-            assertEquals(1.2f, prefs.textSizeScale, 0.001f)
-            assertFalse(prefs.showMediaWidget)
-            assertEquals("com.whicons.iconpack", prefs.iconPackPackage)
-            assertEquals(ClockFontPreset.CUSTOM.id, prefs.clockFontPreset)
-            assertEquals("CustomClock.ttf", prefs.clockFontCustomName)
-            assertFalse(prefs.showNotificationPreviews)
-            assertEquals(40, prefs.wallpaperDimPercent)
-            assertEquals(ClockStyle.STACKED.id, prefs.clockStyle)
-            assertTrue(prefs.showGeminiBar)
-            assertTrue(prefs.doubleTapToLock)
+            val prefsAfterGemini = repo.homePrefs.first()
+            assertFalse(prefsAfterGemini.hideStatusBar)
+            assertFalse(prefsAfterGemini.hideNavBar)
+            assertTrue(prefsAfterGemini.leftHandMode)
+            assertEquals(1.2f, prefsAfterGemini.textSizeScale, 0.001f)
+            assertFalse(prefsAfterGemini.showMediaWidget)
+            assertEquals("com.whicons.iconpack", prefsAfterGemini.iconPackPackage)
+            assertEquals(ClockFontPreset.CUSTOM.id, prefsAfterGemini.clockFontPreset)
+            assertEquals("CustomClock.ttf", prefsAfterGemini.clockFontCustomName)
+            assertFalse(prefsAfterGemini.showNotificationPreviews)
+            assertEquals(40, prefsAfterGemini.wallpaperDimPercent)
+            assertEquals(ClockStyle.STACKED.id, prefsAfterGemini.clockStyle)
+            assertTrue(prefsAfterGemini.showGeminiBar)
+            assertEquals(BottomBarMode.GEMINI.id, prefsAfterGemini.bottomBarMode)
+            assertTrue(prefsAfterGemini.doubleTapToLock)
+            assertTrue(prefsAfterGemini.showAlphabetOnHome)
+            assertEquals(WebSearchEngine.KAGI.id, prefsAfterGemini.webSearchEngine)
+
+            repo.setBottomBarMode(BottomBarMode.SEARCH.id)
+            val prefsAfterSearchBar = repo.homePrefs.first()
+            assertEquals(BottomBarMode.SEARCH.id, prefsAfterSearchBar.bottomBarMode)
+            assertFalse(prefsAfterSearchBar.showGeminiBar)
 
             repo.setWallpaperDimPercent(95)
             assertEquals(70, repo.homePrefs.first().wallpaperDimPercent)
 
             repo.setIconPackPackage(null)
             assertNull(repo.homePrefs.first().iconPackPackage)
+        }
+
+    @Test
+    fun `legacy showGeminiBar true maps to gemini bottomBarMode when bottomBarMode unset`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("legacy_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            dataStore.edit { prefs ->
+                prefs[PrefsRepository.SHOW_GEMINI_BAR] = true
+            }
+            val repo = PrefsRepository(dataStore)
+            val loaded = repo.homePrefs.first()
+
+            assertEquals(BottomBarMode.GEMINI.id, loaded.bottomBarMode)
+            assertTrue(loaded.showGeminiBar)
         }
 }

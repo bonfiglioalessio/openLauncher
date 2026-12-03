@@ -9,8 +9,10 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -33,6 +35,9 @@ data class HomePrefs(
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val showGeminiBar: Boolean = false,
     val doubleTapToLock: Boolean = false,
+    val showAlphabetOnHome: Boolean = false,
+    val bottomBarMode: String = BottomBarMode.NONE.id,
+    val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "openlauncher_prefs")
@@ -58,6 +63,9 @@ class PrefsRepository internal constructor(
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
         val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
+        val SHOW_ALPHABET_ON_HOME = booleanPreferencesKey("show_alphabet_on_home")
+        val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
+        val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
     }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
@@ -65,6 +73,8 @@ class PrefsRepository internal constructor(
     }.distinctUntilChanged()
 
     val homePrefs: Flow<HomePrefs> = dataStore.data.map { p ->
+        val resolvedBottomBarMode = p[BOTTOM_BAR_MODE]?.let { BottomBarMode.fromId(it).id }
+            ?: if (p[SHOW_GEMINI_BAR] == true) BottomBarMode.GEMINI.id else BottomBarMode.NONE.id
         HomePrefs(
             hideStatusBar = p[HIDE_STATUS_BAR] ?: true,
             hideNavBar = p[HIDE_NAV_BAR] ?: true,
@@ -77,8 +87,11 @@ class PrefsRepository internal constructor(
             showNotificationPreviews = p[SHOW_NOTIFICATION_PREVIEWS] ?: true,
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
-            showGeminiBar = p[SHOW_GEMINI_BAR] ?: false,
+            showGeminiBar = resolvedBottomBarMode == BottomBarMode.GEMINI.id,
             doubleTapToLock = p[DOUBLE_TAP_TO_LOCK] ?: false,
+            showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
+            bottomBarMode = resolvedBottomBarMode,
+            webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
         )
     }.distinctUntilChanged()
 
@@ -138,10 +151,29 @@ class PrefsRepository internal constructor(
     }
 
     suspend fun setShowGeminiBar(show: Boolean) {
-        dataStore.edit { it[SHOW_GEMINI_BAR] = show }
+        dataStore.edit {
+            it[SHOW_GEMINI_BAR] = show
+            it[BOTTOM_BAR_MODE] = if (show) BottomBarMode.GEMINI.id else BottomBarMode.NONE.id
+        }
     }
 
     suspend fun setDoubleTapToLock(enabled: Boolean) {
         dataStore.edit { it[DOUBLE_TAP_TO_LOCK] = enabled }
+    }
+
+    suspend fun setShowAlphabetOnHome(show: Boolean) {
+        dataStore.edit { it[SHOW_ALPHABET_ON_HOME] = show }
+    }
+
+    suspend fun setBottomBarMode(modeId: String) {
+        val resolved = BottomBarMode.fromId(modeId)
+        dataStore.edit {
+            it[BOTTOM_BAR_MODE] = resolved.id
+            it[SHOW_GEMINI_BAR] = resolved == BottomBarMode.GEMINI
+        }
+    }
+
+    suspend fun setWebSearchEngine(engineId: String) {
+        dataStore.edit { it[WEB_SEARCH_ENGINE] = WebSearchEngine.fromId(engineId).id }
     }
 }

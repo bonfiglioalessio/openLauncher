@@ -59,6 +59,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
@@ -66,8 +67,10 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
+import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -80,6 +83,8 @@ fun SearchOverlay(
     onAppLongClick: (AppInfo) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    webSearchEngineLabel: String = WebSearchEngine.DUCKDUCKGO.label,
+    onWebSearch: (String) -> Unit = {},
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -189,7 +194,8 @@ fun SearchOverlay(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(
                                 onSearch = {
-                                    val target = if (query.isBlank()) {
+                                    val trimmed = query.trim()
+                                    val target = if (trimmed.isEmpty()) {
                                         suggestions.firstOrNull()?.app
                                     } else {
                                         filteredApps.firstOrNull()
@@ -197,6 +203,9 @@ fun SearchOverlay(
                                     if (target != null) {
                                         keyboardController?.hide()
                                         onAppClick(target)
+                                    } else if (trimmed.isNotEmpty()) {
+                                        keyboardController?.hide()
+                                        onWebSearch(trimmed)
                                     }
                                 },
                             ),
@@ -257,6 +266,7 @@ fun SearchOverlay(
                                     onAppClick(suggestion.app)
                                 },
                                 onLongClick = { onAppLongClick(suggestion.app) },
+                                onSwipeAction = { onAppLongClick(suggestion.app) },
                                 modifier = Modifier.padding(horizontal = 6.dp),
                             )
                         }
@@ -273,8 +283,58 @@ fun SearchOverlay(
                                 onAppClick(app)
                             },
                             onLongClick = { onAppLongClick(app) },
+                            onSwipeAction = { onAppLongClick(app) },
                             modifier = Modifier.padding(horizontal = 6.dp),
                         )
+                    }
+                    item(key = "web_search_action") {
+                        val trimmedQuery = query.trim()
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    keyboardController?.hide()
+                                    onWebSearch(trimmedQuery)
+                                }
+                                .padding(horizontal = 6.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier.size(32.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_search),
+                                    contentDescription = null,
+                                    tint = HomeTextColor,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(18.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.search_web_for, trimmedQuery),
+                                    style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                                    color = HomeTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = webSearchEngineLabel,
+                                    style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                                    color = HomeTextColorDim,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Icon(
+                                painter = painterResource(R.drawable.ic_open_in_new),
+                                contentDescription = null,
+                                tint = HomeTextColorDim,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
                     }
                 }
             }

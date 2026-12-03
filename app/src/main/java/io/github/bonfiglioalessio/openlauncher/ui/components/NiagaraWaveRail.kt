@@ -156,6 +156,8 @@ fun NiagaraWaveRail(
     onScrubMove: (RailEntry) -> Unit,
     onScrubEnd: () -> Unit,
     modifier: Modifier = Modifier,
+    allowSystemBackGesture: Boolean = isVisible,
+    restingAlpha: Float = 0.78f,
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
@@ -186,6 +188,8 @@ fun NiagaraWaveRail(
     val distFromEdgeState = remember { mutableFloatStateOf(0f) }
 
     val currentIsVisible by rememberUpdatedState(isVisible)
+    val currentAllowSystemBackGesture by rememberUpdatedState(allowSystemBackGesture)
+    val currentRestingAlpha by rememberUpdatedState(restingAlpha)
     val currentOnScrubStart by rememberUpdatedState(onScrubStart)
     val currentOnScrubMove by rememberUpdatedState(onScrubMove)
     val currentOnScrubEnd by rememberUpdatedState(onScrubEnd)
@@ -234,7 +238,7 @@ fun NiagaraWaveRail(
         return if (raw.isNaN()) (minRailTopPx + maxTop) * 0.5f else raw.coerceIn(minRailTopPx, maxTop)
     }
 
-    val exclusionModifier = if (!isVisible || isScrubbing) {
+    val exclusionModifier = if (!allowSystemBackGesture || isScrubbing) {
         Modifier.systemGestureExclusion { coords ->
             val w = coords.size.width.toFloat()
             val h = coords.size.height.toFloat()
@@ -294,7 +298,7 @@ fun NiagaraWaveRail(
                     }
 
                     try {
-                        if (!currentIsVisible) {
+                        if (!currentAllowSystemBackGesture) {
                             beginScrub(down.position.x, down.position.y, initialTop, startIndex)
                         }
 
@@ -426,7 +430,7 @@ fun NiagaraWaveRail(
                             val scale = 1f + (wave.scale - 1f) * progress
                             scaleX = scale
                             scaleY = scale
-                            alpha = currentRailAlpha * (if (progress > 0.01f) wave.alpha else 0.78f)
+                            alpha = currentRailAlpha * (if (progress > 0.01f) wave.alpha else currentRestingAlpha)
                         },
                 )
             }

@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,9 +15,16 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -24,6 +32,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.util.AppShortcutItem
+import io.github.bonfiglioalessio.openlauncher.util.launchAppShortcut
+import io.github.bonfiglioalessio.openlauncher.util.loadAppShortcuts
 
 @Composable
 fun AppActionModal(
@@ -34,6 +45,21 @@ fun AppActionModal(
     onUninstall: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val shortcutIconPx = with(density) { 22.dp.roundToPx() }
+    val densityDpi = context.resources.displayMetrics.densityDpi
+    var shortcuts by remember(app.appKey) { mutableStateOf<List<AppShortcutItem>>(emptyList()) }
+
+    LaunchedEffect(app.appKey) {
+        shortcuts = loadAppShortcuts(
+            context = context,
+            app = app,
+            iconSizePx = shortcutIconPx,
+            densityDpi = densityDpi,
+        )
+    }
+
     NiagaraBottomSheet(onDismiss = onDismiss) {
         Column(modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)) {
             Row(
@@ -57,6 +83,22 @@ fun AppActionModal(
             Spacer(modifier = Modifier.height(6.dp))
             HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
             Spacer(modifier = Modifier.height(4.dp))
+
+            if (shortcuts.isNotEmpty()) {
+                shortcuts.forEach { shortcut ->
+                    ShortcutActionRow(
+                        shortcut = shortcut,
+                        onClick = {
+                            onDismiss()
+                            launchAppShortcut(context, shortcut.shortcutInfo)
+                        },
+                    )
+                }
+                HorizontalDivider(
+                    color = Color.White.copy(alpha = 0.10f),
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+            }
 
             ModalActionRow(
                 iconRes = if (isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline,
@@ -114,6 +156,43 @@ private fun ModalActionRow(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
             color = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun ShortcutActionRow(
+    shortcut: AppShortcutItem,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 24.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (shortcut.icon != null) {
+            Image(
+                bitmap = shortcut.icon,
+                contentDescription = null,
+                modifier = Modifier.size(22.dp),
+            )
+        } else {
+            Icon(
+                painter = painterResource(R.drawable.ic_open_in_new),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.9f),
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(16.dp))
+        Text(
+            text = shortcut.label,
+            style = MaterialTheme.typography.bodyLarge,
+            color = Color.White,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

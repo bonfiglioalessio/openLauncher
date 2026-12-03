@@ -7,6 +7,7 @@ import android.content.pm.LauncherApps
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.Process
+import android.os.SystemClock
 import android.os.UserHandle
 import android.os.UserManager
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
@@ -39,6 +40,9 @@ class AppRepository @Inject constructor(
     private val callbackThread = HandlerThread("AppRepositoryCallbacks").also { it.start() }
     private val callbackHandler = Handler(callbackThread.looper)
     private val listLock = Any()
+
+    @Volatile
+    private var lastRefreshElapsedMs: Long = 0L
 
     private val _appList = MutableStateFlow<List<AppInfo>>(emptyList())
     val appList: StateFlow<List<AppInfo>> = _appList.asStateFlow()
@@ -156,7 +160,18 @@ class AppRepository @Inject constructor(
         val sorted = apps.distinctBy { it.appKey }.sorted()
         synchronized(listLock) {
             _appList.value = sorted
+            lastRefreshElapsedMs = SystemClock.elapsedRealtime()
         }
+    }
+
+    fun refreshAppsIfStale(minIntervalMs: Long = 15_000L): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        val isStale = _appList.value.isEmpty() ||
+            lastRefreshElapsedMs == 0L ||
+            (now - lastRefreshElapsedMs) >= minIntervalMs
+        if (!isStale) return false
+        refreshApps()
+        return true
     }
 
     suspend fun getAppList(): List<AppInfo> = withContext(Dispatchers.IO) {

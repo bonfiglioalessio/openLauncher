@@ -81,6 +81,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.GeminiBar
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeSearchBar
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
@@ -89,14 +90,17 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
+import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
+import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
+import io.github.bonfiglioalessio.openlauncher.util.openSearch
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
 import kotlinx.coroutines.Dispatchers
@@ -168,14 +172,14 @@ fun HomeScreen(
     }
 
     // Manage immersive status & navigation bars cleanly without touching settings screens
-    val isSearchMode = uiMode is HomeUiMode.Search
-    DisposableEffect(isSearchMode, homePrefs.hideStatusBar, homePrefs.hideNavBar) {
+    val showSystemStatusBar = uiMode is HomeUiMode.Search || uiMode is HomeUiMode.RecentInstalls
+    DisposableEffect(showSystemStatusBar, homePrefs.hideStatusBar, homePrefs.hideNavBar) {
         val window = (context as? Activity)?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, view)
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            val shouldHideStatus = homePrefs.hideStatusBar && !isSearchMode
+            val shouldHideStatus = homePrefs.hideStatusBar && !showSystemStatusBar
             val shouldHideNav = homePrefs.hideNavBar
             if (shouldHideStatus) {
                 controller.hide(WindowInsetsCompat.Type.statusBars())
@@ -210,7 +214,7 @@ fun HomeScreen(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> if (homePrefs.showMediaWidget) viewModel.startMediaMonitor()
-                Lifecycle.Event.ON_RESUME -> viewModel.refreshAppsIfEmpty()
+                Lifecycle.Event.ON_RESUME -> viewModel.refreshAppsOnResume()
                 Lifecycle.Event.ON_STOP -> viewModel.stopMediaMonitor()
                 else -> Unit
             }
@@ -323,6 +327,8 @@ fun HomeScreen(
     }
 
     val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
+    val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
+    val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
     CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
         Box(
             modifier = Modifier
@@ -400,15 +406,16 @@ fun HomeScreen(
                     }
                 },
         ) {
+            val showBottomBar = bottomBarMode != BottomBarMode.NONE
             val showMedia = homePrefs.showMediaWidget && mediaState != null
             var lastMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
             if (mediaState != null) {
                 lastMediaState = mediaState
             }
             val bottomListPadding = when {
-                showMedia && homePrefs.showGeminiBar -> 184.dp
+                showMedia && showBottomBar -> 184.dp
                 showMedia -> 112.dp
-                homePrefs.showGeminiBar -> 96.dp
+                showBottomBar -> 96.dp
                 else -> 32.dp
             }
 
@@ -475,13 +482,15 @@ fun HomeScreen(
                                 notificationCount = notifCount,
                                 onClick = { launchApp(resolved, false) },
                                 onLongClick = { modalApp = resolved },
+                                onSwipeAction = { modalApp = resolved },
+                                swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                             )
                         }
                     }
                 }
             }
 
-            if (homePrefs.showMediaWidget || homePrefs.showGeminiBar) {
+            if (homePrefs.showMediaWidget || showBottomBar) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -507,12 +516,17 @@ fun HomeScreen(
                         }
                     }
 
-                    if (homePrefs.showGeminiBar) {
-                        GeminiBar(
+                    when (bottomBarMode) {
+                        BottomBarMode.SEARCH -> HomeSearchBar(
+                            onSearchClick = { viewModel.openSearch() },
+                            onVoiceClick = { context.openGeminiVoice() },
+                        )
+                        BottomBarMode.GEMINI -> GeminiBar(
                             onAskClick = { context.openGeminiText() },
                             onVoiceClick = { context.openGeminiVoice() },
                             onLiveClick = { context.openGeminiApp() },
                         )
+                        BottomBarMode.NONE -> Unit
                     }
                 }
             }
@@ -550,11 +564,12 @@ fun HomeScreen(
             )
         }
 
-        // 3. GPU-Driven Wave Alphabet Rail (invisible at rest on Home, always touchable on edge)
+        // 3. GPU-Driven Wave Alphabet Rail (optionally visible on Home, always touchable on edge)
         if (uiMode !is HomeUiMode.Search && uiMode !is HomeUiMode.RecentInstalls) {
             val isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing
+            val isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse
             val activeEntry = (uiMode as? HomeUiMode.AlphabetScrubbing)?.entry
-            val isRailVisible = uiMode is HomeUiMode.AlphabetBrowse || isScrubbing
+            val isRailVisible = homePrefs.showAlphabetOnHome || isAlphabetBrowse || isScrubbing
 
             NiagaraWaveRail(
                 entries = appIndex.railEntries,
@@ -565,6 +580,8 @@ fun HomeScreen(
                 onScrubStart = { viewModel.startScrubbing(it) },
                 onScrubMove = { viewModel.updateScrubbing(it) },
                 onScrubEnd = { viewModel.endScrubbing() },
+                allowSystemBackGesture = isAlphabetBrowse,
+                restingAlpha = if (!isAlphabetBrowse && !isScrubbing) 0.58f else 0.78f,
                 modifier = Modifier
                     .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd),
             )
@@ -604,6 +621,11 @@ fun HomeScreen(
                 onAppClick = { launchApp(it, true) },
                 onAppLongClick = { modalApp = it },
                 onClose = { viewModel.closeSearch() },
+                webSearchEngineLabel = webSearchEngine.label,
+                onWebSearch = { q ->
+                    context.openSearch(q, webSearchEngine)
+                    viewModel.closeSearch()
+                },
             )
         }
 

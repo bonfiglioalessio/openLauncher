@@ -38,6 +38,54 @@ fun GeminiBar(
     onLiveClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    HomeBottomPill(
+        iconRes = R.drawable.ic_gemini_sparkle,
+        label = stringResource(R.string.gemini_ask),
+        onMainClick = onAskClick,
+        modifier = modifier,
+    ) {
+        PillActionButton(
+            iconRes = R.drawable.ic_mic_outline,
+            contentDescription = stringResource(R.string.gemini_voice_cd),
+            onClick = onVoiceClick,
+        )
+        Spacer(modifier = Modifier.width(2.dp))
+        PillActionButton(
+            iconRes = R.drawable.ic_voice_wave,
+            contentDescription = stringResource(R.string.gemini_open_cd),
+            onClick = onLiveClick,
+        )
+    }
+}
+
+@Composable
+fun HomeSearchBar(
+    onSearchClick: () -> Unit,
+    onVoiceClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    HomeBottomPill(
+        iconRes = R.drawable.ic_search,
+        label = stringResource(R.string.search_bar_hint),
+        onMainClick = onSearchClick,
+        modifier = modifier,
+    ) {
+        PillActionButton(
+            iconRes = R.drawable.ic_mic_outline,
+            contentDescription = stringResource(R.string.gemini_voice_cd),
+            onClick = onVoiceClick,
+        )
+    }
+}
+
+@Composable
+private fun HomeBottomPill(
+    iconRes: Int,
+    label: String,
+    onMainClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    trailingActions: @Composable () -> Unit,
+) {
     val pillShape = RoundedCornerShape(30.dp)
     Row(
         modifier = modifier
@@ -56,19 +104,19 @@ fun GeminiBar(
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = ripple(bounded = true, color = Color.White.copy(alpha = 0.16f)),
-                    onClick = onAskClick,
+                    onClick = onMainClick,
                 ),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
-                painter = painterResource(R.drawable.ic_gemini_sparkle),
+                painter = painterResource(iconRes),
                 contentDescription = null,
                 tint = Color.White,
                 modifier = Modifier.size(20.dp),
             )
             Spacer(modifier = Modifier.width(14.dp))
             Text(
-                text = stringResource(R.string.gemini_ask),
+                text = label,
                 style = MaterialTheme.typography.bodyLarge,
                 color = Color.White.copy(alpha = 0.88f),
                 maxLines = 1,
@@ -76,22 +124,12 @@ fun GeminiBar(
             )
         }
 
-        GeminiPillActionButton(
-            iconRes = R.drawable.ic_mic_outline,
-            contentDescription = stringResource(R.string.gemini_voice_cd),
-            onClick = onVoiceClick,
-        )
-        Spacer(modifier = Modifier.width(2.dp))
-        GeminiPillActionButton(
-            iconRes = R.drawable.ic_voice_wave,
-            contentDescription = stringResource(R.string.gemini_open_cd),
-            onClick = onLiveClick,
-        )
+        trailingActions()
     }
 }
 
 @Composable
-private fun GeminiPillActionButton(
+private fun PillActionButton(
     iconRes: Int,
     contentDescription: String,
     onClick: () -> Unit,

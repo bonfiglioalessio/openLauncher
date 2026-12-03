@@ -29,6 +29,8 @@
     <string name="gemini_ask">Chiedi a Gemini</string>
     <string name="gemini_voice_cd">Voce Gemini</string>
     <string name="gemini_open_cd">Apri Gemini</string>
+    <string name="search_bar_hint">Cerca app e web</string>
+    <string name="search_web_for">Cerca sul web \"%1$s\"</string>
 
     <string name="edit_favorites_title">Gestisci preferiti</string>
     <string name="edit_favorites_empty">Nessun preferito selezionato.</string>
@@ -46,12 +48,19 @@
     <string name="settings_hide_nav_bar_desc">Rende invisibile la barra inferiore in Home</string>
     <string name="settings_left_hand_mode">Modalità mano sinistra</string>
     <string name="settings_left_hand_mode_desc">Sposta la barra alfabetica sul bordo sinistro</string>
+    <string name="settings_show_alphabet_home">Mostra barra alfabeto in Home</string>
+    <string name="settings_show_alphabet_home_desc">Mantiene visibile l\'indice A–Z nella schermata Home</string>
     <string name="settings_media_widget">Widget media in Home</string>
     <string name="settings_media_widget_desc">Mostra Spotify e i controlli media quando in riproduzione</string>
     <string name="settings_notif_badges">Badge notifiche sui preferiti</string>
     <string name="settings_notif_badges_desc">Mostra solo il numero di notifiche (es. 1) senza testo per privacy</string>
-    <string name="settings_gemini_bar">Barra \"Chiedi a Gemini\" in Home</string>
-    <string name="settings_gemini_bar_desc">Mostra la pillola rapida in basso per aprire Gemini o la voce</string>
+    <string name="settings_bottom_bar">Barra inferiore in Home</string>
+    <string name="bottom_bar_off">Disattivata</string>
+    <string name="bottom_bar_search">Barra di ricerca</string>
+    <string name="bottom_bar_search_desc">Apre subito la ricerca app e web dalla Home</string>
+    <string name="bottom_bar_gemini">Chiedi a Gemini</string>
+    <string name="bottom_bar_gemini_desc">Apre Gemini testo, voce o Live</string>
+    <string name="settings_web_search_engine">Motore di ricerca web</string>
     <string name="settings_enable_notif_access">Abilita accesso notifiche</string>
     <string name="settings_enable_notif_access_desc">Necessario per leggere Spotify e i badge notifiche in Home</string>
     <string name="settings_icon_pack">Pacchetto icone</string>
@@ -71,6 +80,9 @@
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_dim_desc">Aggiunge un velo scuro sopra lo sfondo per migliorare la leggibilità</string>
     <string name="settings_section_system">Sistema</string>
+    <string name="settings_refresh_apps">Aggiorna lista app</string>
+    <string name="settings_refresh_apps_desc">Ricarica le app installate e svuota la cache icone</string>
+    <string name="toast_apps_refreshed">Lista aggiornata: %1$d app</string>
     <string name="settings_default_launcher">Imposta come launcher predefinito</string>
     <string name="settings_default_launcher_desc">Scegli OpenLauncher come schermata Home di sistema</string>
 

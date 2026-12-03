@@ -44,10 +44,12 @@ fun Context.expandNotificationDrawer() {
     }
 }
 
-fun Context.openSearch(query: String? = null) {
+fun Context.openSearch(
+    query: String? = null,
+    engine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO,
+) {
     try {
-        val encoded = Uri.encode(query?.trim() ?: "")
-        val url = "https://duckduckgo.com/?q=$encoded"
+        val url = engine.buildSearchUrl(query.orEmpty())
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
@@ -128,14 +130,14 @@ private fun Context.tryStartActivity(intent: Intent?): Boolean {
 }
 
 fun Context.openGeminiText() {
+    val bardLaunch = packageManager.getLaunchIntentForPackage(GEMINI_APP_PACKAGE)
+        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (tryStartActivity(bardLaunch)) return
+
     val targetedAssist = Intent(Intent.ACTION_ASSIST)
         .setPackage(GOOGLE_SEARCH_PACKAGE)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (tryStartActivity(targetedAssist)) return
-
-    val bardLaunch = packageManager.getLaunchIntentForPackage(GEMINI_APP_PACKAGE)
-        ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    if (tryStartActivity(bardLaunch)) return
 
     val genericAssist = Intent(Intent.ACTION_ASSIST)
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

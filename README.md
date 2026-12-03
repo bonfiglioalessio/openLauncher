@@ -39,14 +39,14 @@ Grab the latest release APK (~1.8 MB) and SHA-256 checksum directly from [GitHub
 
 - **Wallpaper-First Home Screen**: Full-screen transparent layout over the system/live wallpaper (with an adjustable `0%–70%` **Dim wallpaper** / **Oscura sfondo** scrim for legibility), optional hidden status bar and navigation bar, live `BroadcastReceiver`-driven clock (`HH:mm`) with clean simplified-contour Outline typography, Pixel-style date & battery (`Wed 2 dec · 100%`), plus vertically arranged favorite apps.
 - **Dynamic Wave Alphabet Rail & Zero-Jump A–Z Drawer**:
-  - Invisible at rest on Home; touching the right edge (or left in left-hand mode) spawns the rail centered under the thumb and slides vertically past `☆` (Home) and `°` (Launcher footer).
+  - Invisible at rest on Home (or optionally visible at subtle opacity via `Show alphabet bar on Home`); touching the edge spawns or focuses the rail under the thumb and slides smoothly past `☆` (Home) and `°` (Launcher footer).
   - Pulls horizontally into a GPU-driven arc with a dark circular pop-out bubble (`☆`, active letter, settings gear) and Pixel haptic ticks.
-  - Uses one single persistent `LazyColumn` across scrubbing and browsing (zero layout jump on release), with zero-FBO per-row soft top/bottom edge fades, circular quick-search button (`🔍`), full right-edge Android Back gesture support, and **Recently installed** / **Settings** footer.
-- **Bottom-Docked Compact Media Player Widget**: Symmetric single-row dark-glass media bar docked cleanly at the bottom of Home (directly above the optional **Ask Gemini** pill when enabled, without shifting the clock or favorites) whenever Spotify or any active Android media session is playing or paused (`STATE_PLAYING`, `STATE_BUFFERING`, `STATE_PAUSED`), featuring rounded album art (`<=160px` downscaled) and crisp previous / play-pause / next controls backed by a zero-storage `NotificationListenerService`.
-- **Ranked Fuzzy & Initials Search**: Swipe up anywhere on Home (or tap `🔍` in the A–Z drawer) for instant diacritic-normalized search with automatic keyboard, **`Last result`**, and up to 5 **`Frequent searches`**. Matches rank exact prefix → word prefix → initials (`ft` → *Foody Tracker*, `wa` → *WhatsApp*, `ndk` → *Note di Keep*) → substring → anchored subsequence (`ig` → *Instagram*). Includes 2-step Back (dismiss keyboard first, showing a floating keyboard reopen button) and swipe-down to close.
-- **3-Action App Bottom-Sheet Modal**: Native Material 3 bottom sheet rising smoothly from the bottom (**Add/Remove favorites**, **App info**, **Uninstall**), with full Android Work Profile / Private Space (`UserHandle`) isolation.
+  - Uses one single persistent `LazyColumn` across scrubbing and browsing (zero layout jump on release), with zero-FBO per-row soft top/bottom edge fades, circular quick-search button (`🔍`), full right-edge Android Back gesture support, and **Recently installed** / **Settings** footer (plus manual **Refresh app list**).
+- **Bottom-Docked Compact Media Player Widget**: Symmetric single-row dark-glass media bar docked cleanly at the bottom of Home (directly above the optional bottom bar when enabled, without shifting the clock or favorites) whenever Spotify or any active Android media session is playing or paused (`STATE_PLAYING`, `STATE_BUFFERING`, `STATE_PAUSED`), featuring rounded album art (`<=160px` downscaled) and crisp previous / play-pause / next controls backed by a zero-storage `NotificationListenerService`.
+- **Ranked Fuzzy Search & Web Search**: Swipe up anywhere on Home (or tap `🔍` in the A–Z drawer, or enable the bottom **Search bar**) for instant diacritic-normalized app search with **`Last result`**, up to 5 **`Frequent searches`**, and clickable **Search web** handoff to your browser (DuckDuckGo, Google, Startpage, Brave Search, or Kagi — zero `INTERNET` permission). Matches rank exact prefix → word prefix → initials (`ft` → *Foody Tracker*, `wa` → *WhatsApp*, `ndk` → *Note di Keep*) → substring → anchored subsequence (`ig` → *Instagram*). Includes 2-step Back (dismiss keyboard first, showing a floating keyboard reopen button) and swipe-down to close.
+- **App Action Modal & Android App Shortcuts**: Long-press or swipe horizontally on any app row to open a native Material 3 bottom sheet with **Add/Remove favorites**, **App info**, **Uninstall**, and Android **App Shortcuts** (when set as default launcher), with full Android Work Profile / Private Space (`UserHandle`) isolation.
 - **Privacy-First Notification Badges**: Optional minimalist numeric count badge (`1`–`99`, `99+`) displayed cleanly on favorite app icons on Home without reading or exposing message content or sender names (counted in-memory only via `NotificationListenerService`, zero disk persistence).
-- **Optional "Ask Gemini" Quick Bar & Full EN/IT Localization**: Translucent dark-glass bottom pill (toggleable in Settings) for launching Gemini text, voice, or Live directly from Home, with complete bilingual **English** (`values/strings.xml`) and **Italian** (`values-it/strings.xml`) UI support.
+- **Configurable Bottom Pill & Full EN/IT Localization**: Choose between **Off**, **Search bar**, or **Ask Gemini** (text, voice, or Live) in Settings, with complete bilingual **English** (`values/strings.xml`) and **Italian** (`values-it/strings.xml`) UI support.
 - **Built-in Outline Pack, External Icon Packs & Customizable Clock**: Includes the built-in minimalist white **Outline (built-in)** icon pack, supports standard Android icon packs (`appfilter.xml` from ADW/Nova/Go/Apex packs), and offers 4 selectable clock styles (**Outline** default with Skia `Path.Op.UNION` contour simplification, **Classic**, **Minimal light**, **Stacked**) paired with 5 built-in typography presets plus `.ttf`/`.otf` font import and live picker previews.
 - **Gestures**: Swipe down anywhere on Home → native Android notification shade / status bar; swipe up → Search; swipe left (or right in left-hand mode) → A–Z drawer; optional **Double-tap empty space on Home to lock screen** (Android 9+, powered by a zero-content-reading Accessibility Service).
 - **Low RAM & Release Optimization**: ~1.7 MB R8-minified release APK, zero `Drawable` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC background pre-warming, and zero full-screen offscreen FBOs (~7.5 MB Graphics RAM on Pixel 11 Pro).
@@ -61,7 +61,7 @@ Requires **JDK 25** (e.g. Android Studio's bundled JBR) and the **Android SDK** 
 git clone git@github.com:bonfiglioalessio/openLauncher.git
 cd openLauncher
 
-# Run all 70 unit tests across 18 suites
+# Run all 76 unit tests across 19 suites
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
 ANDROID_HOME="$HOME/Library/Android/sdk" \
 ./gradlew --no-daemon :app:testDebugUnitTest
@@ -96,7 +96,7 @@ just deploy-release  # Build release APK & adb install -r
 | DI | Hilt `2.60.1` · KSP `2.3.11` |
 | Navigation | Navigation Compose `2.9.8` (`home`, `settings`) |
 | Toolchain | Kotlin `2.4.10` · AGP `9.3.2` · Gradle `9.7.1` · JDK 25 (JVM target 21) |
-| Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (70 tests / 18 suites) |
+| Testing | JUnit 4 · MockK · Robolectric · Coroutines Test · Room Testing (76 tests / 19 suites) |
 
 ---
 

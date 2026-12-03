@@ -254,7 +254,7 @@ fun AlphabetOverlay(
                     while (true) {
                         val event = awaitPointerEvent()
                         val change = event.changes.firstOrNull() ?: break
-                        if (!change.pressed) break
+                        if (!change.pressed || change.isConsumed) break
                         val delta = change.positionChange()
                         totalDx += delta.x
                         totalDy += delta.y
@@ -357,6 +357,8 @@ fun AlphabetOverlay(
                                 app = row.app,
                                 onClick = { onAppClick(row.app) },
                                 onLongClick = { onAppLongClick(row.app) },
+                                onSwipeAction = { onAppLongClick(row.app) },
+                                swipeDirection = if (leftHandMode) -1f else 1f,
                             )
                         }
 
