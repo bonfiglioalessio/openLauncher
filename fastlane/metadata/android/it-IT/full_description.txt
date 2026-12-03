@@ -1,0 +1,14 @@
+OpenLauncher è una schermata Home Android leggera e minimalista ispirata a Niagara Launcher, progettata in Kotlin e Jetpack Compose.
+
+Zero pubblicità, zero tracciamento e zero permesso INTERNET: OpenLauncher non effettua mai connessioni di rete.
+
+Funzionalità principali:
+• Home sullo sfondo: orologio e stato batteria live, 4 stili orologio (Outline, Classico, Minimal sottile, Impilato), 5 font integrati più importazione .ttf/.otf e regolazione oscuramento sfondo.
+• Barra alfabetica dinamica ad onda: attivabile in Home oppure richiamabile dal bordo, con arco animato su GPU, bolla circolare, feedback aptico, lista A–Z persistente senza scatti e piena compatibilità con il gesto Indietro.
+• Ricerca istantanea e web: ricerca fuzzy con iniziali, normalizzazione accenti, Ultimo risultato, Ricerche frequenti e ricerca web nel browser (DuckDuckGo, Google, Startpage, Brave Search, Kagi).
+• Swipe azioni e App Shortcuts: scorri o tieni premuta un'app per preferiti, info app, disinstallazione e scorciatoie rapide Android, con pieno supporto Profilo di lavoro / Spazio privato.
+• Widget media e badge privacy-first: controlli di riproduzione in basso e contatore numerico notifiche gestiti esclusivamente in RAM senza lettura dei testi.
+• Barra inferiore e gesture configurabili: scegli tra Off, Barra di ricerca o Chiedi a Gemini; scorri in giù per notifiche, in su per cercare, oppure doppio tocco sullo sfondo per spegnere lo schermo (Android 9+, Servizio di Accessibilità opzionale che non legge mai i contenuti).
+• Icon pack: tema bianco Outline integrato più supporto pacchetti esterni ADW/Nova/Apex.
+
+Open-source con licenza GPL-3.0.

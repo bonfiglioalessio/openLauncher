@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [1.0.2] - 2026-12-03
+
+Packaging and metadata release for IzzyOnDroid / F-Droid verification.
+
+### Changed
+- **APK Dependency Metadata Disabled**: Added `dependenciesInfo { includeInApk = false; includeInBundle = false }` in `app/build.gradle.kts` to omit AGP's encrypted `DEPENDENCY_INFO_BLOCK` (`0x504B4453`) from release artifacts.
+- **Fastlane Metadata**: Added bilingual English (`en-US`) and Italian (`it-IT`) Fastlane store metadata (`title`, `short_description`, `full_description`, `changelogs/20.txt`), app icon (`512x512`), feature graphic (`1024x500`), and phone screenshots.
+
+---
+
 ## [1.0.1] - 2026-12-03
 
 Community feedback update focused on ergonomics, discoverability, and search.
@@ -66,5 +76,6 @@ Initial public **OpenLauncher** release (forked and extensively redesigned from 
 - Standalone application ID `io.github.bonfiglioalessio.openlauncher` (`OpenLauncherApp`, Room DB v6 `OpenLauncherDatabase`, DataStore `openlauncher_prefs`).
 - ~1.8 MB R8-minified release APK, zero `Drawable`/`Bitmap` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC pre-warming, zero full-screen offscreen FBOs, and 70 JVM unit tests across 18 suites.
 
+[1.0.2]: https://github.com/bonfiglioalessio/openLauncher/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/bonfiglioalessio/openLauncher/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/bonfiglioalessio/openLauncher/releases/tag/v1.0.0

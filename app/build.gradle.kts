@@ -71,6 +71,11 @@ android {
         compose = true
     }
 
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
     testOptions {
         unitTests {
             // android.util.Log is a stub in local unit tests and throws by default.

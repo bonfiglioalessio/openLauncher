@@ -1,0 +1,3 @@
+• Disabled AGP dependency metadata block (DEPENDENCY_INFO_BLOCK) for IzzyOnDroid / F-Droid verification
+• Added EN/IT Fastlane store metadata, graphics, and screenshots
+• Includes v1.0.1 improvements: optional A-Z rail on Home, app swipe actions + Android App Shortcuts, configurable bottom Search/Gemini bar with web search engine selector, manual app list refresh, and Recent Installs cutout inset fix

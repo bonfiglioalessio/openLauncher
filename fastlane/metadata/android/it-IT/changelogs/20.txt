@@ -1,0 +1,3 @@
+• Rimosso il blocco metadati dipendenze AGP (DEPENDENCY_INFO_BLOCK) per la verifica IzzyOnDroid / F-Droid
+• Aggiunti metadati Fastlane bilingui EN/IT, banner e screenshot
+• Include le novità della v1.0.1: barra alfabeto visibile in Home (opzionale), swipe azioni app + App Shortcuts Android, barra inferiore Ricerca/Gemini con scelta motore web, aggiornamento manuale lista app e fix safe-area in Installate recenti
