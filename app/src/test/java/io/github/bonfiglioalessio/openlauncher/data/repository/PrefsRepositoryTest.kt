@@ -57,6 +57,7 @@ class PrefsRepositoryTest {
             assertFalse(prefs.showGeminiBar)
             assertFalse(prefs.doubleTapToLock)
             assertFalse(prefs.showAlphabetOnHome)
+            assertEquals(50, prefs.alphabetRailPositionPercent)
             assertEquals(BottomBarMode.NONE.id, prefs.bottomBarMode)
             assertEquals(WebSearchEngine.DUCKDUCKGO.id, prefs.webSearchEngine)
         }
@@ -79,6 +80,7 @@ class PrefsRepositoryTest {
             repo.setShowGeminiBar(true)
             repo.setDoubleTapToLock(true)
             repo.setShowAlphabetOnHome(true)
+            repo.setAlphabetRailPositionPercent(75)
             repo.setWebSearchEngine(WebSearchEngine.KAGI.id)
 
             val prefsAfterGemini = repo.homePrefs.first()
@@ -97,7 +99,13 @@ class PrefsRepositoryTest {
             assertEquals(BottomBarMode.GEMINI.id, prefsAfterGemini.bottomBarMode)
             assertTrue(prefsAfterGemini.doubleTapToLock)
             assertTrue(prefsAfterGemini.showAlphabetOnHome)
+            assertEquals(75, prefsAfterGemini.alphabetRailPositionPercent)
             assertEquals(WebSearchEngine.KAGI.id, prefsAfterGemini.webSearchEngine)
+
+            repo.setAlphabetRailPositionPercent(-10)
+            assertEquals(0, repo.homePrefs.first().alphabetRailPositionPercent)
+            repo.setAlphabetRailPositionPercent(150)
+            assertEquals(100, repo.homePrefs.first().alphabetRailPositionPercent)
 
             repo.setBottomBarMode(BottomBarMode.SEARCH.id)
             val prefsAfterSearchBar = repo.homePrefs.first()

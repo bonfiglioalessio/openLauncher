@@ -36,6 +36,7 @@ data class HomePrefs(
     val showGeminiBar: Boolean = false,
     val doubleTapToLock: Boolean = false,
     val showAlphabetOnHome: Boolean = false,
+    val alphabetRailPositionPercent: Int = 50,
     val bottomBarMode: String = BottomBarMode.NONE.id,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
 )
@@ -64,6 +65,7 @@ class PrefsRepository internal constructor(
         val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
         val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
         val SHOW_ALPHABET_ON_HOME = booleanPreferencesKey("show_alphabet_on_home")
+        val ALPHABET_RAIL_POSITION_PERCENT = intPreferencesKey("alphabet_rail_position_percent")
         val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
     }
@@ -90,6 +92,7 @@ class PrefsRepository internal constructor(
             showGeminiBar = resolvedBottomBarMode == BottomBarMode.GEMINI.id,
             doubleTapToLock = p[DOUBLE_TAP_TO_LOCK] ?: false,
             showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
+            alphabetRailPositionPercent = (p[ALPHABET_RAIL_POSITION_PERCENT] ?: 50).coerceIn(0, 100),
             bottomBarMode = resolvedBottomBarMode,
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
         )
@@ -163,6 +166,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setShowAlphabetOnHome(show: Boolean) {
         dataStore.edit { it[SHOW_ALPHABET_ON_HOME] = show }
+    }
+
+    suspend fun setAlphabetRailPositionPercent(percent: Int) {
+        dataStore.edit { it[ALPHABET_RAIL_POSITION_PERCENT] = percent.coerceIn(0, 100) }
     }
 
     suspend fun setBottomBarMode(modeId: String) {

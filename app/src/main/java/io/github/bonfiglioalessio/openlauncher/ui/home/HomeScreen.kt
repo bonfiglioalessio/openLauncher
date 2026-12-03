@@ -582,6 +582,8 @@ fun HomeScreen(
                 onScrubEnd = { viewModel.endScrubbing() },
                 allowSystemBackGesture = isAlphabetBrowse,
                 restingAlpha = if (!isAlphabetBrowse && !isScrubbing) 0.58f else 0.78f,
+                isOnHome = uiMode is HomeUiMode.Home,
+                restingPositionPercent = homePrefs.alphabetRailPositionPercent,
                 modifier = Modifier
                     .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd),
             )

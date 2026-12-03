@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.ui.components
 import android.os.Build
 import android.view.HapticFeedbackConstants
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -24,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -130,6 +132,16 @@ fun computeDraggedRailTop(
     }
 }
 
+fun computeRestingRailTop(
+    positionPercent: Int,
+    minTopPx: Float,
+    maxTopPx: Float,
+): Float {
+    if (maxTopPx <= minTopPx) return minTopPx
+    val fraction = positionPercent.coerceIn(0, 100) / 100f
+    return minTopPx + (maxTopPx - minTopPx) * fraction
+}
+
 fun computeDynamicWaveParams(
     distFromEdgePx: Float,
     baseShiftPx: Float,
@@ -158,6 +170,8 @@ fun NiagaraWaveRail(
     modifier: Modifier = Modifier,
     allowSystemBackGesture: Boolean = isVisible,
     restingAlpha: Float = 0.78f,
+    isOnHome: Boolean = !isVisible && !isScrubbing,
+    restingPositionPercent: Int = 50,
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
@@ -190,6 +204,7 @@ fun NiagaraWaveRail(
     val currentIsVisible by rememberUpdatedState(isVisible)
     val currentAllowSystemBackGesture by rememberUpdatedState(allowSystemBackGesture)
     val currentRestingAlpha by rememberUpdatedState(restingAlpha)
+    val currentRestingPositionPercent by rememberUpdatedState(restingPositionPercent)
     val currentOnScrubStart by rememberUpdatedState(onScrubStart)
     val currentOnScrubMove by rememberUpdatedState(onScrubMove)
     val currentOnScrubEnd by rememberUpdatedState(onScrubEnd)
@@ -230,19 +245,50 @@ fun NiagaraWaveRail(
     fun resolveMaxTopPx(totalHeight: Float, railH: Float): Float =
         (totalHeight - bottomMarginPx - railH).coerceAtLeast(minRailTopPx)
 
+    fun resolveRestingRailTop(totalHeight: Float, railH: Float): Float =
+        computeRestingRailTop(
+            positionPercent = currentRestingPositionPercent,
+            minTopPx = minRailTopPx,
+            maxTopPx = resolveMaxTopPx(totalHeight, railH),
+        )
+
     fun resolveEffectiveRailTop(): Float {
         val railH = resolveRailHeightPx()
         val totalH = if (containerHeightPx > 0) containerHeightPx.toFloat() else railH + minRailTopPx + bottomMarginPx
         val maxTop = resolveMaxTopPx(totalH, railH)
         val raw = railTopState.floatValue
-        return if (raw.isNaN()) (minRailTopPx + maxTop) * 0.5f else raw.coerceIn(minRailTopPx, maxTop)
+        return if (raw.isNaN()) resolveRestingRailTop(totalH, railH) else raw.coerceIn(minRailTopPx, maxTop)
+    }
+
+    LaunchedEffect(isOnHome, isScrubbing, restingPositionPercent, containerHeightPx, railHeightPx) {
+        if (isOnHome && !isScrubbing && containerHeightPx > 0) {
+            val railH = resolveRailHeightPx()
+            val targetTop = resolveRestingRailTop(containerHeightPx.toFloat(), railH)
+            val current = railTopState.floatValue
+            if (current.isNaN()) {
+                railTopState.floatValue = targetTop
+            } else if (abs(current - targetTop) > 0.5f) {
+                animate(
+                    initialValue = current,
+                    targetValue = targetTop,
+                    animationSpec = spring(
+                        stiffness = Spring.StiffnessMediumLow,
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                    ),
+                ) { value, _ ->
+                    railTopState.floatValue = value
+                }
+            }
+        }
     }
 
     val exclusionModifier = if (!allowSystemBackGesture || isScrubbing) {
         Modifier.systemGestureExclusion { coords ->
             val w = coords.size.width.toFloat()
             val h = coords.size.height.toFloat()
-            val center = h * 0.55f
+            val railH = resolveRailHeightPx()
+            val restingTop = resolveRestingRailTop(h, railH)
+            val center = (restingTop + railH * 0.5f).coerceIn(0f, h)
             val top = (center - exclusionHeightPx * 0.5f).coerceAtLeast(0f)
             val bottom = (top + exclusionHeightPx).coerceAtMost(h)
             Rect(0f, top, w, bottom)
@@ -265,7 +311,7 @@ fun NiagaraWaveRail(
                     val totalW = size.width.toFloat().coerceAtLeast(1f)
                     val railH = resolveRailHeightPx()
                     val maxTop = resolveMaxTopPx(totalH, railH)
-                    val defaultTop = (minRailTopPx + maxTop) * 0.5f
+                    val defaultTop = resolveRestingRailTop(totalH, railH)
                     val curTop = if (railTopState.floatValue.isNaN()) defaultTop else railTopState.floatValue
 
                     val initialTop = computeInitialRailTop(

@@ -109,6 +109,9 @@ fun SettingsScreen(
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
     }
+    var alphabetPosSlider by remember(homePrefs.alphabetRailPositionPercent) {
+        mutableFloatStateOf(homePrefs.alphabetRailPositionPercent.toFloat())
+    }
     var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
         mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
     }
@@ -268,6 +271,39 @@ fun SettingsScreen(
                 checked = homePrefs.showAlphabetOnHome,
                 onCheckedChange = { scope.launch { prefsRepository.setShowAlphabetOnHome(it) } },
             )
+            Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+                val posRounded = alphabetPosSlider.roundToInt()
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_alphabet_position),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    Text(
+                        text = "$posRounded%",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.settings_alphabet_position_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Slider(
+                    value = alphabetPosSlider,
+                    onValueChange = { alphabetPosSlider = it },
+                    onValueChangeFinished = {
+                        scope.launch {
+                            prefsRepository.setAlphabetRailPositionPercent(alphabetPosSlider.roundToInt())
+                        }
+                    },
+                    valueRange = 0f..100f,
+                    steps = 19,
+                )
+            }
             SettingsToggle(
                 title = stringResource(R.string.settings_media_widget),
                 subtitle = stringResource(R.string.settings_media_widget_desc),

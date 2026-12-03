@@ -199,4 +199,15 @@ class NiagaraWaveMathTest {
         assertEquals(300f, capped.first, 0.001f)
         assertEquals(327f, capped.second, 0.001f)
     }
+
+    @Test
+    fun `computeRestingRailTop interpolates between min and max and clamps bounds`() {
+        assertEquals(50f, computeRestingRailTop(0, minTopPx = 50f, maxTopPx = 450f), 0.001f)
+        assertEquals(250f, computeRestingRailTop(50, minTopPx = 50f, maxTopPx = 450f), 0.001f)
+        assertEquals(350f, computeRestingRailTop(75, minTopPx = 50f, maxTopPx = 450f), 0.001f)
+        assertEquals(450f, computeRestingRailTop(100, minTopPx = 50f, maxTopPx = 450f), 0.001f)
+        assertEquals(50f, computeRestingRailTop(-20, minTopPx = 50f, maxTopPx = 450f), 0.001f)
+        assertEquals(450f, computeRestingRailTop(140, minTopPx = 50f, maxTopPx = 450f), 0.001f)
+        assertEquals(100f, computeRestingRailTop(50, minTopPx = 100f, maxTopPx = 80f), 0.001f)
+    }
 }

@@ -50,6 +50,8 @@
     <string name="settings_left_hand_mode_desc">Moves the alphabet rail to the left edge</string>
     <string name="settings_show_alphabet_home">Show alphabet bar on Home</string>
     <string name="settings_show_alphabet_home_desc">Keeps the A–Z edge index visible on the Home screen</string>
+    <string name="settings_alphabet_position">Alphabet bar position</string>
+    <string name="settings_alphabet_position_desc">Adjust vertical resting position (lower is easier one-handed)</string>
     <string name="settings_media_widget">Media widget on Home</string>
     <string name="settings_media_widget_desc">Shows Spotify and media controls while playing</string>
     <string name="settings_notif_badges">Notification badges on favorites</string>

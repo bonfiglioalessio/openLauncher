@@ -50,6 +50,8 @@
     <string name="settings_left_hand_mode_desc">Sposta la barra alfabetica sul bordo sinistro</string>
     <string name="settings_show_alphabet_home">Mostra barra alfabeto in Home</string>
     <string name="settings_show_alphabet_home_desc">Mantiene visibile l\'indice A–Z nella schermata Home</string>
+    <string name="settings_alphabet_position">Posizione barra alfabeto</string>
+    <string name="settings_alphabet_position_desc">Regola l\'altezza di riposo (più in basso è più comoda a una mano)</string>
     <string name="settings_media_widget">Widget media in Home</string>
     <string name="settings_media_widget_desc">Mostra Spotify e i controlli media quando in riproduzione</string>
     <string name="settings_notif_badges">Badge notifiche sui preferiti</string>
