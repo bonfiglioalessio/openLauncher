@@ -314,7 +314,7 @@ fun NiagaraWaveRail(
     val hitWidth = metrics.hitWidthDp.dp
 
     fun triggerHaptic(entry: RailEntry) {
-        val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Launcher
+        val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Work || entry == RailEntry.Launcher
         val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             if (isBoundary) {
                 HapticFeedbackConstants.SEGMENT_TICK
@@ -391,12 +391,14 @@ fun NiagaraWaveRail(
     val nextSectionLabel = stringResource(R.string.rail_a11y_next_section)
     val prevSectionLabel = stringResource(R.string.rail_a11y_prev_section)
     val jumpFavoritesLabel = stringResource(R.string.rail_a11y_jump_favorites)
+    val jumpWorkLabel = stringResource(R.string.rail_a11y_jump_work)
     val jumpLauncherLabel = stringResource(R.string.rail_a11y_jump_launcher)
 
     val a11yIndex = resolveAccessibilityRailIndex(entries, currentEntry)
     val resolvedA11yEntry = entries.getOrNull(a11yIndex)
     val a11yStateDesc = when (resolvedA11yEntry) {
         RailEntry.Favorites -> stringResource(R.string.rail_a11y_favorites)
+        RailEntry.Work -> stringResource(R.string.rail_a11y_work)
         RailEntry.Launcher -> stringResource(R.string.rail_a11y_launcher)
         is RailEntry.Letter -> stringResource(R.string.rail_a11y_section, resolvedA11yEntry.char.toString())
         null -> ""
@@ -425,7 +427,7 @@ fun NiagaraWaveRail(
             }
             onClick(label = if (isOnHome) openAppsLabel else returnHomeLabel) {
                 val target = if (isOnHome) {
-                    entries.firstOrNull { it is RailEntry.Letter } ?: entries.lastOrNull()
+                    entries.firstOrNull { it is RailEntry.Letter || it is RailEntry.Work } ?: entries.lastOrNull()
                 } else {
                     RailEntry.Favorites
                 } ?: return@onClick false
@@ -459,6 +461,15 @@ fun NiagaraWaveRail(
                         CustomAccessibilityAction(jumpFavoritesLabel) {
                             triggerHaptic(RailEntry.Favorites)
                             currentOnAccessibilitySelect(RailEntry.Favorites)
+                            true
+                        },
+                    )
+                }
+                if (resolvedA11yEntry != RailEntry.Work && RailEntry.Work in entries) {
+                    add(
+                        CustomAccessibilityAction(jumpWorkLabel) {
+                            triggerHaptic(RailEntry.Work)
+                            currentOnAccessibilitySelect(RailEntry.Work)
                             true
                         },
                     )
@@ -619,51 +630,71 @@ fun NiagaraWaveRail(
                 typography.labelSmall.copy(shadow = WallpaperTextShadow)
             }
             entries.forEachIndexed { index, entry ->
-                val label = when (entry) {
-                    RailEntry.Favorites -> "☆"
-                    is RailEntry.Letter -> entry.char.toString()
-                    RailEntry.Launcher -> "°"
+                val waveItemModifier = Modifier.graphicsLayer {
+                    val progress = waveProgressState.value
+                    val currentRailAlpha = railAlphaState.value
+                    val railH = resolveRailHeightPx()
+                    val effectiveTop = resolveEffectiveRailTop()
+                    val (effectiveShift, effectiveRadius) = computeDynamicWaveParams(
+                        distFromEdgePx = distFromEdgeState.floatValue,
+                        baseShiftPx = baseMaxShiftPx,
+                        baseRadiusPx = baseWaveRadiusPx,
+                        pullDeadzonePx = pullDeadzonePx,
+                        maxTotalShiftPx = maxTotalShiftPx,
+                    )
+                    val itemCenterY = effectiveTop + (index + 0.5f) * (railH / count)
+                    val wave = computeWaveTransform(
+                        itemCenterY = itemCenterY,
+                        fingerY = fingerYState.floatValue,
+                        waveRadiusPx = effectiveRadius,
+                        maxShiftPx = effectiveShift,
+                        leftHandMode = leftHandMode,
+                    )
+                    translationX = wave.translationX * progress
+                    val scale = 1f + (wave.scale - 1f) * progress
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = currentRailAlpha * (if (progress > 0.01f) wave.alpha else currentRestingAlpha)
                 }
 
-                Text(
-                    text = label,
-                    fontSize = letterFontSizeSp,
-                    lineHeight = letterLineHeightSp,
-                    maxLines = 1,
-                    softWrap = false,
-                    fontWeight = FontWeight.SemiBold,
-                    color = HomeTextColor,
-                    textAlign = TextAlign.Center,
-                    style = railTextStyle,
-                    modifier = Modifier
-                        .width(metrics.letterWidthDp.dp)
-                        .graphicsLayer {
-                            val progress = waveProgressState.value
-                            val currentRailAlpha = railAlphaState.value
-                            val railH = resolveRailHeightPx()
-                            val effectiveTop = resolveEffectiveRailTop()
-                            val (effectiveShift, effectiveRadius) = computeDynamicWaveParams(
-                                distFromEdgePx = distFromEdgeState.floatValue,
-                                baseShiftPx = baseMaxShiftPx,
-                                baseRadiusPx = baseWaveRadiusPx,
-                                pullDeadzonePx = pullDeadzonePx,
-                                maxTotalShiftPx = maxTotalShiftPx,
-                            )
-                            val itemCenterY = effectiveTop + (index + 0.5f) * (railH / count)
-                            val wave = computeWaveTransform(
-                                itemCenterY = itemCenterY,
-                                fingerY = fingerYState.floatValue,
-                                waveRadiusPx = effectiveRadius,
-                                maxShiftPx = effectiveShift,
-                                leftHandMode = leftHandMode,
-                            )
-                            translationX = wave.translationX * progress
-                            val scale = 1f + (wave.scale - 1f) * progress
-                            scaleX = scale
-                            scaleY = scale
-                            alpha = currentRailAlpha * (if (progress > 0.01f) wave.alpha else currentRestingAlpha)
-                        },
-                )
+                if (entry == RailEntry.Work) {
+                    Box(
+                        modifier = Modifier
+                            .width(metrics.letterWidthDp.dp)
+                            .height(metrics.letterLineHeightDp.dp)
+                            .then(waveItemModifier),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_work),
+                            contentDescription = null,
+                            tint = HomeTextColor,
+                            modifier = Modifier.size((metrics.letterFontSizeDp * 0.95f).dp),
+                        )
+                    }
+                } else {
+                    val label = when (entry) {
+                        RailEntry.Favorites -> "☆"
+                        is RailEntry.Letter -> entry.char.toString()
+                        RailEntry.Launcher -> "°"
+                        RailEntry.Work -> ""
+                    }
+
+                    Text(
+                        text = label,
+                        fontSize = letterFontSizeSp,
+                        lineHeight = letterLineHeightSp,
+                        maxLines = 1,
+                        softWrap = false,
+                        fontWeight = FontWeight.SemiBold,
+                        color = HomeTextColor,
+                        textAlign = TextAlign.Center,
+                        style = railTextStyle,
+                        modifier = Modifier
+                            .width(metrics.letterWidthDp.dp)
+                            .then(waveItemModifier),
+                    )
+                }
             }
         }
 
@@ -713,6 +744,14 @@ fun NiagaraWaveRail(
                                 maxLines = 1,
                                 softWrap = false,
                                 color = HomeTextColor,
+                            )
+                        }
+                        RailEntry.Work -> {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_work),
+                                contentDescription = null,
+                                tint = HomeTextColor,
+                                modifier = Modifier.size(metrics.bubbleIconSizeDp.dp),
                             )
                         }
                         RailEntry.Launcher -> {

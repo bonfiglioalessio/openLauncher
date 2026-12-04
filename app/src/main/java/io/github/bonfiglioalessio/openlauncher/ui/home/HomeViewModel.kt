@@ -39,6 +39,7 @@ sealed interface HomeUiMode {
     data class AlphabetScrubbing(val entry: RailEntry) : HomeUiMode
     data class AlphabetBrowse(
         val targetSection: Char? = null,
+        val scrollToWorkSection: Boolean = false,
         val scrollToLauncherFooter: Boolean = false,
     ) : HomeUiMode
     data object RecentInstalls : HomeUiMode
@@ -107,7 +108,8 @@ class HomeViewModel internal constructor(
                 } else {
                     null
                 }
-        }.distinctBy { it.appKey }
+        }.filterNot { it.isProfilePaused }
+            .distinctBy { it.appKey }
     }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -173,7 +175,11 @@ class HomeViewModel internal constructor(
             )
             if (score > 0) score to app else null
         }
-            .sortedWith(compareByDescending<Pair<Int, AppInfo>> { it.first }.thenBy { it.second })
+            .sortedWith(
+                compareByDescending<Pair<Int, AppInfo>> { it.first }
+                    .thenBy { it.second.isProfilePaused }
+                    .thenBy { it.second }
+            )
             .map { it.second }
     }
         .flowOn(defaultDispatcher)
@@ -219,6 +225,7 @@ class HomeViewModel internal constructor(
         _uiMode.value = when (val entry = current.entry) {
             RailEntry.Favorites -> HomeUiMode.Home
             is RailEntry.Letter -> HomeUiMode.AlphabetBrowse(targetSection = entry.char)
+            RailEntry.Work -> HomeUiMode.AlphabetBrowse(scrollToWorkSection = true)
             RailEntry.Launcher -> HomeUiMode.AlphabetBrowse(scrollToLauncherFooter = true)
         }
     }
@@ -227,6 +234,7 @@ class HomeViewModel internal constructor(
         _uiMode.value = when (entry) {
             RailEntry.Favorites -> HomeUiMode.Home
             is RailEntry.Letter -> HomeUiMode.AlphabetBrowse(targetSection = entry.char)
+            RailEntry.Work -> HomeUiMode.AlphabetBrowse(scrollToWorkSection = true)
             RailEntry.Launcher -> HomeUiMode.AlphabetBrowse(scrollToLauncherFooter = true)
         }
     }

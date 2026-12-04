@@ -15,11 +15,13 @@ class AlphabetScrubResolveTest {
 
     private val userHandle = Process.myUserHandle()
 
-    private fun app(label: String) = AppInfo(
+    private fun app(label: String, isWork: Boolean = false) = AppInfo(
         appLabel = label,
         packageName = "pkg.${label.lowercase()}",
         activityClassName = "pkg.${label.lowercase()}.Main",
         userHandle = userHandle,
+        userSerialNumber = if (isWork) 10L else 0L,
+        isWorkProfile = isWork,
     )
 
     @Test
@@ -104,5 +106,55 @@ class AlphabetScrubResolveTest {
         assertEquals(1f, computeRowEdgeAlpha(500f, 1000f, 44f, 104f, 14f, 56f), 0.001f)
         assertEquals(0.5f, computeRowEdgeAlpha(965f, 1000f, 44f, 104f, 14f, 56f), 0.001f)
         assertEquals(0f, computeRowEdgeAlpha(990f, 1000f, 44f, 104f, 14f, 56f), 0.001f)
+    }
+
+    @Test
+    fun `resolveDisplayedScrubEntry returns Work when WorkHeader is visible at non-negative offset`() {
+        val index = buildAppIndex(
+            listOf(app("YouTube"), app("Work Mail", isWork = true)).sorted(),
+        )
+        val yHeaderIdx = index.sectionRowIndices.getValue('Y')
+        val workHeaderIdx = index.workHeaderRowIndex!!
+
+        val resolved = resolveDisplayedScrubEntry(
+            activeEntry = RailEntry.Work,
+            appIndex = index,
+            visibleRows = listOf(
+                VisibleRowInfo(index = yHeaderIdx, offset = 0),
+                VisibleRowInfo(index = yHeaderIdx + 1, offset = 80),
+                VisibleRowInfo(index = workHeaderIdx, offset = 160),
+                VisibleRowInfo(index = workHeaderIdx + 1, offset = 240),
+            ),
+            firstVisibleItemIndex = yHeaderIdx,
+        )
+
+        assertEquals(RailEntry.Work, resolved)
+    }
+
+    @Test
+    fun `resolveDisplayedScrubEntry falls back to Work when firstVisibleItemIndex is WorkHeader or WorkApp`() {
+        val index = buildAppIndex(
+            listOf(app("Alpha"), app("Slack", isWork = true)).sorted(),
+        )
+        val workHeaderIdx = index.workHeaderRowIndex!!
+
+        assertEquals(
+            RailEntry.Work,
+            resolveDisplayedScrubEntry(
+                activeEntry = RailEntry.Letter('A'),
+                appIndex = index,
+                visibleRows = listOf(VisibleRowInfo(index = workHeaderIdx, offset = 0)),
+                firstVisibleItemIndex = workHeaderIdx,
+            ),
+        )
+        assertEquals(
+            RailEntry.Work,
+            resolveDisplayedScrubEntry(
+                activeEntry = RailEntry.Launcher,
+                appIndex = index,
+                visibleRows = listOf(VisibleRowInfo(index = workHeaderIdx + 1, offset = 0)),
+                firstVisibleItemIndex = workHeaderIdx + 1,
+            ),
+        )
     }
 }

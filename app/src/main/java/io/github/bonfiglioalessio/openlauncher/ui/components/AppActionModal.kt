@@ -70,14 +70,31 @@ fun AppActionModal(
             ) {
                 AppIcon(app = app, size = 38.dp)
                 Spacer(modifier = Modifier.width(14.dp))
-                Text(
-                    text = app.appLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = Color.White,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = app.appLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (app.isWorkProfile) {
+                        Text(
+                            text = stringResource(
+                                if (app.isProfilePaused) {
+                                    R.string.work_paused_label
+                                } else {
+                                    R.string.work_section_title
+                                }
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.62f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
             }
 
             Spacer(modifier = Modifier.height(6.dp))

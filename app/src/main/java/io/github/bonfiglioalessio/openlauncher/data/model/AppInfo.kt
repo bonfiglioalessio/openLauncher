@@ -129,6 +129,8 @@ data class AppInfo(
     val sectionChar: Char = computeSectionChar(appLabel),
     val firstInstallTime: Long = 0L,
     val isSystemApp: Boolean = false,
+    val isWorkProfile: Boolean = false,
+    val isProfilePaused: Boolean = false,
 ) : Comparable<AppInfo> {
     val appKey: String get() = "$packageName|$userSerialNumber"
 

@@ -55,13 +55,17 @@
     <string name="rail_a11y_label">Alphabet index</string>
     <string name="rail_a11y_favorites">Favorites</string>
     <string name="rail_a11y_section">Section %1$s</string>
+    <string name="rail_a11y_work">Work apps</string>
     <string name="rail_a11y_launcher">Launcher options</string>
     <string name="rail_a11y_open_apps">Open app list</string>
     <string name="rail_a11y_return_home">Return to Home</string>
     <string name="rail_a11y_next_section">Next section</string>
     <string name="rail_a11y_prev_section">Previous section</string>
     <string name="rail_a11y_jump_favorites">Go to Favorites</string>
+    <string name="rail_a11y_jump_work">Go to Work apps</string>
     <string name="rail_a11y_jump_launcher">Go to launcher options</string>
+    <string name="work_section_title">Work</string>
+    <string name="work_paused_label">Work · Paused</string>
     <string name="settings_media_widget">Media widget on Home</string>
     <string name="settings_media_widget_desc">Shows Spotify and media controls while playing</string>
     <string name="settings_notif_badges">Notification badges on favorites</string>

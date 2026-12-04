@@ -91,6 +91,8 @@ fun SearchOverlay(
     val isImeVisible = WindowInsets.isImeVisible
     val listState = rememberLazyListState()
     val density = LocalDensity.current
+    val workLabel = stringResource(R.string.work_section_title)
+    val workPausedLabel = stringResource(R.string.work_paused_label)
     val dismissThresholdPx = with(density) { 48.dp.toPx() }
     val listSwipeTracker = remember(dismissThresholdPx) { SwipeThresholdTracker(dismissThresholdPx) }
     val listNestedScroll = remember(listSwipeTracker) {
@@ -252,15 +254,23 @@ fun SearchOverlay(
                             items = suggestions,
                             key = { it.app.appKey },
                         ) { suggestion ->
+                            val baseSubtitle = stringResource(
+                                if (suggestion.isLastResult) {
+                                    R.string.last_search_result
+                                } else {
+                                    R.string.frequent_searches
+                                }
+                            )
+                            val resolvedSubtitle = if (suggestion.app.isWorkProfile) {
+                                val tag = if (suggestion.app.isProfilePaused) workPausedLabel else workLabel
+                                "$baseSubtitle · $tag"
+                            } else {
+                                baseSubtitle
+                            }
                             AppRow(
                                 app = suggestion.app,
-                                subtitle = stringResource(
-                                    if (suggestion.isLastResult) {
-                                        R.string.last_search_result
-                                    } else {
-                                        R.string.frequent_searches
-                                    }
-                                ),
+                                subtitle = resolvedSubtitle,
+                                dimmed = suggestion.app.isProfilePaused,
                                 onClick = {
                                     keyboardController?.hide()
                                     onAppClick(suggestion.app)
@@ -278,6 +288,12 @@ fun SearchOverlay(
                     ) { app ->
                         AppRow(
                             app = app,
+                            subtitle = when {
+                                app.isWorkProfile && app.isProfilePaused -> workPausedLabel
+                                app.isWorkProfile -> workLabel
+                                else -> null
+                            },
+                            dimmed = app.isProfilePaused,
                             onClick = {
                                 keyboardController?.hide()
                                 onAppClick(app)

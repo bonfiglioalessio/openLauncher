@@ -253,7 +253,13 @@ fun HomeScreen(
                 )
             }
             delay(250)
-            val allDrawerApps = appIndex.flatRows.mapNotNull { (it as? AlphabetListRow.App)?.app }
+            val allDrawerApps = appIndex.flatRows.mapNotNull {
+                when (it) {
+                    is AlphabetListRow.App -> it.app
+                    is AlphabetListRow.WorkApp -> it.app
+                    else -> null
+                }
+            }
             AppIconCache.prewarmAll(
                 launcherApps = launcherApps,
                 apps = allDrawerApps,
@@ -615,8 +621,10 @@ fun HomeScreen(
                 is HomeUiMode.AlphabetScrubbing -> mode.entry
                 is HomeUiMode.AlphabetBrowse -> when {
                     mode.scrollToLauncherFooter -> RailEntry.Launcher
+                    mode.scrollToWorkSection && appIndex.workHeaderRowIndex != null -> RailEntry.Work
                     mode.targetSection != null -> RailEntry.Letter(mode.targetSection)
-                    else -> appIndex.railEntries.firstOrNull { it is RailEntry.Letter } ?: RailEntry.Favorites
+                    else -> appIndex.railEntries.firstOrNull { it is RailEntry.Letter || it is RailEntry.Work }
+                        ?: RailEntry.Favorites
                 }
                 else -> null
             }

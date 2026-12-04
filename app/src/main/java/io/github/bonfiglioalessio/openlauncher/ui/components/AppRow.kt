@@ -128,6 +128,7 @@ fun AppRow(
     subtitle: String? = null,
     notificationCount: Int = 0,
     iconSize: Dp = 32.dp,
+    dimmed: Boolean = false,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
     modifier: Modifier = Modifier,
@@ -161,7 +162,10 @@ fun AppRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .graphicsLayer { translationX = swipeOffsetPx.floatValue }
+            .graphicsLayer {
+                translationX = swipeOffsetPx.floatValue
+                alpha = if (dimmed) 0.5f else 1f
+            }
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = rippleIndication,

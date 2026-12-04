@@ -274,16 +274,19 @@ class NiagaraWaveMathTest {
             RailEntry.Favorites,
             RailEntry.Letter('A'),
             RailEntry.Letter('M'),
+            RailEntry.Work,
             RailEntry.Launcher,
         )
         assertEquals(0, resolveAccessibilityRailIndex(entries, null))
         assertEquals(0, resolveAccessibilityRailIndex(entries, RailEntry.Letter('Z')))
         assertEquals(2, resolveAccessibilityRailIndex(entries, RailEntry.Letter('M')))
-        assertEquals(3, resolveAccessibilityRailIndex(entries, RailEntry.Launcher))
+        assertEquals(3, resolveAccessibilityRailIndex(entries, RailEntry.Work))
+        assertEquals(4, resolveAccessibilityRailIndex(entries, RailEntry.Launcher))
 
         assertEquals(RailEntry.Favorites, resolveRailEntryForProgress(entries, -2f))
         assertEquals(RailEntry.Letter('A'), resolveRailEntryForProgress(entries, 1.4f))
         assertEquals(RailEntry.Letter('M'), resolveRailEntryForProgress(entries, 1.6f))
+        assertEquals(RailEntry.Work, resolveRailEntryForProgress(entries, 3.0f))
         assertEquals(RailEntry.Launcher, resolveRailEntryForProgress(entries, 10f))
     }
 }

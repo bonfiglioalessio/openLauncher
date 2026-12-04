@@ -53,13 +53,17 @@ class HomeViewModelTest {
     private fun app(
         label: String,
         pkg: String = "com.${label.lowercase().replace(" ", "")}",
-        serial: Long = 0L,
+        serial: Long = if (pkg.contains("work")) 10L else 0L,
+        isWork: Boolean = false,
+        isPaused: Boolean = false,
     ) = AppInfo(
         appLabel = label,
         packageName = pkg,
         activityClassName = "$pkg.MainActivity",
         userHandle = userHandle,
         userSerialNumber = serial,
+        isWorkProfile = isWork,
+        isProfilePaused = isPaused,
     )
 
     @Before
@@ -127,6 +131,19 @@ class HomeViewModelTest {
         viewModel.updateScrubbing(RailEntry.Favorites)
         viewModel.endScrubbing()
         assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+
+        viewModel.startScrubbing(RailEntry.Work)
+        viewModel.endScrubbing()
+        assertEquals(
+            HomeUiMode.AlphabetBrowse(targetSection = null, scrollToWorkSection = true),
+            viewModel.uiMode.value,
+        )
+
+        viewModel.jumpToRailEntry(RailEntry.Work)
+        assertEquals(
+            HomeUiMode.AlphabetBrowse(targetSection = null, scrollToWorkSection = true),
+            viewModel.uiMode.value,
+        )
 
         viewModel.startScrubbing(RailEntry.Launcher)
         viewModel.endScrubbing()
@@ -283,5 +300,33 @@ class HomeViewModelTest {
         assertNull(viewModel.resolveAppByKey("com.slack|0"))
         assertNull(viewModel.resolveAppByKey("com.slack"))
         assertNull(viewModel.resolveAppByKey(""))
+    }
+
+    @Test
+    fun `filteredApps includes paused work apps after active matches of equal score`() = runTest {
+        val pausedWorkMail = app("Mail", "com.work.mail", serial = 10L, isWork = true, isPaused = true)
+        val personalMail = app("Mail", "com.personal.mail", serial = 0L, isWork = false, isPaused = false)
+        appListFlow.value = listOf(pausedWorkMail, personalMail)
+
+        viewModel.updateSearchQuery("mail")
+        val results = viewModel.filteredApps.first { it.size == 2 }
+
+        assertEquals(listOf(personalMail, pausedWorkMail), results)
+    }
+
+    @Test
+    fun `resolvedFavorites hides paused work favorites and restores them when active again`() = runTest {
+        val personalSpotify = app("Spotify", "com.spotify", serial = 0L)
+        val pausedWorkSlack = app("Slack", "com.slack", serial = 10L, isWork = true, isPaused = true)
+        appListFlow.value = listOf(personalSpotify, pausedWorkSlack)
+        favoritesFlow.value = listOf(
+            FavoriteApp(0, "com.spotify", null, "Spotify", userHandleString = "0"),
+            FavoriteApp(1, "com.slack", null, "Slack", userHandleString = "10"),
+        )
+
+        assertEquals(listOf("com.spotify"), viewModel.resolvedFavorites.value.map { it.packageName })
+
+        appListFlow.value = listOf(personalSpotify, pausedWorkSlack.copy(isProfilePaused = false))
+        assertEquals(listOf("com.spotify", "com.slack"), viewModel.resolvedFavorites.value.map { it.packageName })
     }
 }

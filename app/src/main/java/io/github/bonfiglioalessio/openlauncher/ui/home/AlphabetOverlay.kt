@@ -82,6 +82,7 @@ internal fun resolveDisplayedScrubEntry(
 
     val targetRowIndex = when (activeEntry) {
         is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
+        RailEntry.Work -> appIndex.workHeaderRowIndex
         RailEntry.Launcher -> appIndex.launcherFooterRowIndex
         RailEntry.Favorites -> null
     }
@@ -92,6 +93,8 @@ internal fun resolveDisplayedScrubEntry(
     return when (val row = appIndex.flatRows.getOrNull(firstVisibleItemIndex)) {
         is AlphabetListRow.Header -> RailEntry.Letter(row.char)
         is AlphabetListRow.App -> RailEntry.Letter(row.app.sectionChar)
+        AlphabetListRow.WorkHeader,
+        is AlphabetListRow.WorkApp -> RailEntry.Work
         AlphabetListRow.LauncherFooter -> RailEntry.Launcher
         null -> activeEntry
     }
@@ -147,11 +150,13 @@ fun AlphabetOverlay(
         when (mode) {
             is HomeUiMode.AlphabetScrubbing -> when (val e = mode.entry) {
                 is RailEntry.Letter -> appIndex.sectionRowIndices[e.char] ?: 0
+                RailEntry.Work -> appIndex.workHeaderRowIndex ?: 0
                 RailEntry.Launcher -> appIndex.launcherFooterRowIndex
                 RailEntry.Favorites -> 0
             }
             is HomeUiMode.AlphabetBrowse -> when {
                 mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
+                mode.scrollToWorkSection -> appIndex.workHeaderRowIndex ?: 0
                 mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
                 else -> 0
             }
@@ -190,6 +195,7 @@ fun AlphabetOverlay(
         } else {
             val targetIndex = when (activeEntry) {
                 is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
+                RailEntry.Work -> appIndex.workHeaderRowIndex
                 RailEntry.Launcher -> appIndex.launcherFooterRowIndex
                 RailEntry.Favorites -> null
             }
@@ -225,6 +231,7 @@ fun AlphabetOverlay(
             lastRailOrder = -1
             val targetIndex = when {
                 mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
+                mode.scrollToWorkSection -> appIndex.workHeaderRowIndex
                 mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
                 else -> null
             }
@@ -295,14 +302,18 @@ fun AlphabetOverlay(
                     when (row) {
                         is AlphabetListRow.Header -> "header_${row.char}"
                         is AlphabetListRow.App -> "app_${row.app.appKey}"
+                        AlphabetListRow.WorkHeader -> "work_header"
+                        is AlphabetListRow.WorkApp -> "work_app_${row.app.appKey}"
                         AlphabetListRow.LauncherFooter -> "launcher_footer"
                     }
                 },
                 contentType = { _, row ->
                     when (row) {
                         is AlphabetListRow.Header -> 0
-                        is AlphabetListRow.App -> 1
+                        is AlphabetListRow.App,
+                        is AlphabetListRow.WorkApp -> 1
                         AlphabetListRow.LauncherFooter -> 2
+                        AlphabetListRow.WorkHeader -> 3
                     }
                 },
             ) { rowIndex, row ->
@@ -313,8 +324,11 @@ fun AlphabetOverlay(
                             is RailEntry.Letter -> when (row) {
                                 is AlphabetListRow.Header -> row.char == entry.char
                                 is AlphabetListRow.App -> row.app.sectionChar == entry.char
+                                AlphabetListRow.WorkHeader,
+                                is AlphabetListRow.WorkApp,
                                 AlphabetListRow.LauncherFooter -> false
                             }
+                            RailEntry.Work -> row is AlphabetListRow.WorkHeader || row is AlphabetListRow.WorkApp
                             RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter
                             RailEntry.Favorites -> false
                             null -> true
@@ -356,14 +370,43 @@ fun AlphabetOverlay(
                             )
                         }
 
-                        is AlphabetListRow.App -> {
+                        is AlphabetListRow.App,
+                        is AlphabetListRow.WorkApp -> {
+                            val appItem = if (row is AlphabetListRow.WorkApp) {
+                                row.app
+                            } else {
+                                (row as AlphabetListRow.App).app
+                            }
                             AppRow(
-                                app = row.app,
-                                onClick = { onAppClick(row.app) },
-                                onLongClick = { onAppLongClick(row.app) },
-                                onSwipeAction = { onAppLongClick(row.app) },
+                                app = appItem,
+                                onClick = { onAppClick(appItem) },
+                                onLongClick = { onAppLongClick(appItem) },
+                                onSwipeAction = { onAppLongClick(appItem) },
                                 swipeDirection = if (leftHandMode) -1f else 1f,
                             )
+                        }
+
+                        AlphabetListRow.WorkHeader -> {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .padding(top = 24.dp, bottom = 8.dp)
+                                    .semantics { heading() },
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_work),
+                                    contentDescription = null,
+                                    tint = HomeTextColorDim,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Text(
+                                    text = stringResource(R.string.work_section_title),
+                                    style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
+                                    color = HomeTextColorDim,
+                                    fontWeight = FontWeight.Medium,
+                                )
+                            }
                         }
 
                         AlphabetListRow.LauncherFooter -> {
