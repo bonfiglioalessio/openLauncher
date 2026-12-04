@@ -19,16 +19,29 @@
 ## Download
 
 <p>
-  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.bonfiglioalessio.openlauncher%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fbonfiglioalessio%2FopenLauncher%22%2C%22author%22%3A%22bonfiglioalessio%22%2C%22name%22%3A%22OpenLauncher%22%7D"><img src="https://raw.githubusercontent.com/ImranR98/Obtainium/main/assets/graphics/badge_obtainium.png" height="54" alt="Get it on Obtainium" /></a>
-  <a href="https://bonfiglioalessio.github.io/openLauncher/"><img src="https://img.shields.io/badge/F--Droid%20Repo-Add%20Repository-1F7A8C?style=for-the-badge&logo=f-droid&logoColor=white" height="44" alt="Add OpenLauncher F-Droid Repository" /></a>
+  <a href="https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.bonfiglioalessio.openlauncher%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fbonfiglioalessio%2FopenLauncher%22%2C%22author%22%3A%22bonfiglioalessio%22%2C%22name%22%3A%22OpenLauncher%22%7D"><img src="docs/badges/obtainium.svg" height="54" alt="Get it on Obtainium" /></a>&nbsp;
+  <a href="https://bonfiglioalessio.github.io/openLauncher/"><img src="docs/badges/fdroid.svg" height="54" alt="Add repo on F-Droid" /></a>&nbsp;
+  <a href="https://github.com/bonfiglioalessio/openLauncher/releases/latest"><img src="docs/badges/github.svg" height="54" alt="Direct APK on GitHub" /></a>
 </p>
 
-- **Obtainium**: Tap **Get it on Obtainium** above to track and update directly from GitHub Releases.
-- **F-Droid Repository (F-Droid / Droid-ify / Neo Store)**: Open the [F-Droid Repo Page](https://bonfiglioalessio.github.io/openLauncher/) for one-tap setup and a QR code, or add the repository manually:
-  - **Repo URL**: `https://bonfiglioalessio.github.io/openLauncher/fdroid/repo?fingerprint=6A0D9E829EC012DA03BB9F218E2DB2AEA42386047DD10FE6808BF165500D8AA6`
-  - **SHA-256 Fingerprint**: `6A0D 9E82 9EC0 12DA 03BB 9F21 8E2D B2AE A423 8604 7DD1 0FE6 808B F165 500D 8AA6`
-- **GitHub Releases**: Grab the latest release APK (~1.8 MB) and SHA-256 checksum directly from [GitHub Releases](https://github.com/bonfiglioalessio/openLauncher/releases/latest) — see [`CHANGELOG.md`](CHANGELOG.md) for release notes.
+Install via **Obtainium**, the **F-Droid / Droid-ify / Neo Store** repository (one-tap setup & QR code on the [download page](https://bonfiglioalessio.github.io/openLauncher/)), or grab the ~1.8 MB signed APK & SHA-256 checksum from [GitHub Releases](https://github.com/bonfiglioalessio/openLauncher/releases/latest) ([`CHANGELOG.md`](CHANGELOG.md)).
 
+<details>
+<summary>Manual F-Droid repository setup (URL &amp; SHA-256 fingerprint)</summary>
+
+**Repository URL**
+```text
+https://bonfiglioalessio.github.io/openLauncher/fdroid/repo?fingerprint=6A0D9E829EC012DA03BB9F218E2DB2AEA42386047DD10FE6808BF165500D8AA6
+```
+
+**SHA-256 Fingerprint**
+```text
+6A0D 9E82 9EC0 12DA 03BB 9F21 8E2D B2AE A423 8604 7DD1 0FE6 808B F165 500D 8AA6
+```
+
+</details>
+
+> [!NOTE]
 > Notification Access is optional and only required for the bottom media player widget and privacy-first in-memory notification count badges (no analytics, no network permission, zero disk persistence).
 
 ## Screenshots
