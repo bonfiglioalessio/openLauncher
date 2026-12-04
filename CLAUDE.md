@@ -25,12 +25,13 @@ This file provides quick-reference instructions for Claude Code and other agents
 
 ## Releases
 
-Every Play/public release gets a lightweight `v`-prefixed git tag (`v<versionName>`):
+Uses pragmatic SemVer (`1.X.0` for feature batches, `1.X.Y` for fixes/packaging, `2.0.0` for breaking/major overhauls) and an `## [Unreleased]` section at the top of `CHANGELOG.md`. Every public release gets a lightweight `v`-prefixed git tag (`v<versionName>`):
 
-1. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts`.
-2. Run `:app:testDebugUnitTest :app:bundleRelease` with JDK 25 before `clean` wipes `app/build/`.
-3. Commit as `Bump version to <versionName> (versionCode <code>)`.
-4. Push `main`, then `git tag v<versionName> && git push origin v<versionName>`.
+1. Promote `CHANGELOG.md` `## [Unreleased]` to `## [<versionName>] - YYYY-MM-DD` and add `fastlane/metadata/android/{en-US,it-IT}/changelogs/<code>.txt`.
+2. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` (or `just bump <versionName>`).
+3. Run `:app:testDebugUnitTest :app:bundleRelease` with JDK 25 before `clean` wipes `app/build/`.
+4. Commit as `Bump version to <versionName> (versionCode <code>)`.
+5. Push `main`, then `git tag v<versionName> && git push origin v<versionName>`.
 
 ## Database & Permissions Notes
 

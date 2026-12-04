@@ -6,6 +6,20 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ---
 
+## [Unreleased]
+
+### Added
+- **Work Profile Isolation**: Dedicated **Work** / **Lavoro** section at the bottom of the A–Z drawer with a monochrome briefcase entry on the wave alphabet rail (auto-shown only while the Work Profile is active), live profile availability updates, and dimmed (`Work · Paused` / `Lavoro · In pausa`) results in fuzzy search when the profile is paused.
+- **Configurable Home Horizontal Swipes**: Swipe left and right on Home can now be bound independently to **All apps**, any installed app (profile-isolated), or **Off** in `Settings → Gestures`.
+- **Alphabet Rail Vertical Position**: Adjustable `0%–100%` resting height slider (`Settings → Appearance`) with smooth spring return-to-rest on Home for easier one-handed reach.
+- **Self-Hosted F-Droid Repository & Obtainium Support**: Automated F-Droid repository on GitHub Pages with one-tap `fdroidrepos://` setup and QR code, plus direct Obtainium tracking.
+
+### Improved
+- **Alphabet Rail Accessibility & Font Scaling**: Full TalkBack slider/custom-action semantics on `NiagaraWaveRail` and dynamic rail sizing that prevents clipping under large system font scales.
+- **README Download Section**: Pixel-aligned local SVG badges for Obtainium, F-Droid, and GitHub Releases with collapsible manual F-Droid details.
+
+---
+
 ## [1.0.2] - 2026-12-03
 
 Packaging and metadata release for IzzyOnDroid / F-Droid verification.

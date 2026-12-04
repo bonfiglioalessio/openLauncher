@@ -116,7 +116,15 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 
 ## 5. Release Process
 
-1. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` (or `just bump <version>`).
-2. Run `:app:testDebugUnitTest :app:bundleRelease` (or `:app:assembleRelease`) under JDK 25; release signing uses `key.properties` when present, or the local debug keystore otherwise.
-3. Commit as `Bump version to <versionName> (versionCode <code>)`.
-4. Push `main`, then create and push a lightweight `v`-prefixed tag: `git tag v<versionName> && git push origin v<versionName>`.
+- **Pragmatic SemVer**: Batch commits freely on `main` and cut tags when a cohesive set of changes is ready for users:
+  - `1.X.0` (**minor**): new user-facing features / cohesive feature batches.
+  - `1.X.Y` (**patch**): bug fixes or packaging/metadata updates.
+  - `2.0.0` (**major**): breaking changes or major overhauls.
+- **Keep `[Unreleased]` updated**: Maintain `## [Unreleased]` at the top of `CHANGELOG.md` as changes land on `main`.
+
+Steps to cut a release:
+1. Promote `## [Unreleased]` in `CHANGELOG.md` to `## [<versionName>] - YYYY-MM-DD` (leaving an empty `## [Unreleased]` header above), and add `fastlane/metadata/android/{en-US,it-IT}/changelogs/<code>.txt`.
+2. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` (or `just bump <versionName>`).
+3. Run `:app:testDebugUnitTest :app:bundleRelease` (or `:app:assembleRelease`) under JDK 25; release signing uses `key.properties` when present, or the local debug keystore otherwise.
+4. Commit as `Bump version to <versionName> (versionCode <code>)`.
+5. Push `main`, then create and push a lightweight `v`-prefixed tag: `git tag v<versionName> && git push origin v<versionName>`.
