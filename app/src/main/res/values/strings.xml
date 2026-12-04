@@ -52,6 +52,16 @@
     <string name="settings_show_alphabet_home_desc">Keeps the A–Z edge index visible on the Home screen</string>
     <string name="settings_alphabet_position">Alphabet bar position</string>
     <string name="settings_alphabet_position_desc">Adjust vertical resting position (lower is easier one-handed)</string>
+    <string name="rail_a11y_label">Alphabet index</string>
+    <string name="rail_a11y_favorites">Favorites</string>
+    <string name="rail_a11y_section">Section %1$s</string>
+    <string name="rail_a11y_launcher">Launcher options</string>
+    <string name="rail_a11y_open_apps">Open app list</string>
+    <string name="rail_a11y_return_home">Return to Home</string>
+    <string name="rail_a11y_next_section">Next section</string>
+    <string name="rail_a11y_prev_section">Previous section</string>
+    <string name="rail_a11y_jump_favorites">Go to Favorites</string>
+    <string name="rail_a11y_jump_launcher">Go to launcher options</string>
     <string name="settings_media_widget">Media widget on Home</string>
     <string name="settings_media_widget_desc">Shows Spotify and media controls while playing</string>
     <string name="settings_notif_badges">Notification badges on favorites</string>
@@ -110,6 +120,14 @@
     <string name="toast_cannot_open_launcher_settings">Cannot open launcher settings</string>
     <string name="toast_gemini_not_found">Gemini not found</string>
     <string name="toast_enable_accessibility_lock">Enable OpenLauncher in Accessibility settings to lock screen</string>
+
+    <string name="settings_section_gestures">Gestures</string>
+    <string name="settings_swipe_right">Swipe right on Home</string>
+    <string name="settings_swipe_left">Swipe left on Home</string>
+    <string name="swipe_action_all_apps">All apps</string>
+    <string name="swipe_action_all_apps_desc">Open the A–Z app list</string>
+    <string name="swipe_action_no_results">No matching apps</string>
+    <string name="action_clear">Clear</string>
 
     <string name="settings_double_tap_lock">Double-tap to lock screen</string>
     <string name="settings_double_tap_lock_desc">Double-tap empty space on Home to turn off the display</string>

@@ -59,6 +59,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.hideFromAccessibility
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
@@ -91,10 +93,13 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
+import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
+import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
@@ -289,6 +294,30 @@ fun HomeScreen(
     )
 
     val currentUiMode by rememberUpdatedState(uiMode)
+    val currentOnHorizontalSwipe by rememberUpdatedState<(HorizontalSwipeDirection) -> Unit> { direction ->
+        val raw = when (direction) {
+            HorizontalSwipeDirection.RIGHT -> homePrefs.swipeRightAction
+            HorizontalSwipeDirection.LEFT -> homePrefs.swipeLeftAction
+        }
+        val action = resolveHomeSwipeAction(
+            direction = direction,
+            configured = HomeSwipeAction.fromStorageValue(raw),
+            leftHandMode = homePrefs.leftHandMode,
+        )
+        when (action) {
+            HomeSwipeAction.AllApps -> viewModel.openAlphabetList()
+            is HomeSwipeAction.LaunchApp -> {
+                val target = viewModel.resolveAppByKey(action.appKey)
+                if (target != null) {
+                    launchApp(target, false)
+                } else {
+                    context.showToast(context.getString(R.string.app_not_found))
+                }
+            }
+            HomeSwipeAction.None,
+            HomeSwipeAction.Default -> Unit
+        }
+    }
     val swipeThresholdPx = with(density) { 40.dp.toPx() }
     val nestedSwipeTracker = remember(swipeThresholdPx) { SwipeThresholdTracker(swipeThresholdPx) }
     LaunchedEffect(uiMode) {
@@ -349,6 +378,13 @@ fun HomeScreen(
                     scaleY = s
                     translationY = homeOffsetYState.value
                 }
+                .then(
+                    if (!showHomeContent) {
+                        Modifier.clearAndSetSemantics { hideFromAccessibility() }
+                    } else {
+                        Modifier
+                    }
+                )
                 .pointerInput(showHomeContent) {
                     if (!showHomeContent) {
                         awaitPointerEventScope {
@@ -359,7 +395,7 @@ fun HomeScreen(
                         }
                     }
                 }
-                .pointerInput(swipeThresholdPx, homePrefs.leftHandMode) {
+                .pointerInput(swipeThresholdPx) {
                     var totalDx = 0f
                     var totalDy = 0f
                     var triggered = false
@@ -382,8 +418,12 @@ fun HomeScreen(
                                     if (totalDy > 0f) context.expandNotificationDrawer()
                                     else viewModel.openSearch()
                                 } else {
-                                    val openApps = if (homePrefs.leftHandMode) totalDx > 0f else totalDx < 0f
-                                    if (openApps) viewModel.openAlphabetList()
+                                    val direction = if (totalDx > 0f) {
+                                        HorizontalSwipeDirection.RIGHT
+                                    } else {
+                                        HorizontalSwipeDirection.LEFT
+                                    }
+                                    currentOnHorizontalSwipe(direction)
                                 }
                             }
                         },
@@ -570,6 +610,16 @@ fun HomeScreen(
             val isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse
             val activeEntry = (uiMode as? HomeUiMode.AlphabetScrubbing)?.entry
             val isRailVisible = homePrefs.showAlphabetOnHome || isAlphabetBrowse || isScrubbing
+            val currentRailEntry = when (val mode = uiMode) {
+                HomeUiMode.Home -> RailEntry.Favorites
+                is HomeUiMode.AlphabetScrubbing -> mode.entry
+                is HomeUiMode.AlphabetBrowse -> when {
+                    mode.scrollToLauncherFooter -> RailEntry.Launcher
+                    mode.targetSection != null -> RailEntry.Letter(mode.targetSection)
+                    else -> appIndex.railEntries.firstOrNull { it is RailEntry.Letter } ?: RailEntry.Favorites
+                }
+                else -> null
+            }
 
             NiagaraWaveRail(
                 entries = appIndex.railEntries,
@@ -584,6 +634,8 @@ fun HomeScreen(
                 restingAlpha = if (!isAlphabetBrowse && !isScrubbing) 0.58f else 0.78f,
                 isOnHome = uiMode is HomeUiMode.Home,
                 restingPositionPercent = homePrefs.alphabetRailPositionPercent,
+                currentEntry = currentRailEntry,
+                onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
                 modifier = Modifier
                     .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd),
             )

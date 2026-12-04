@@ -52,6 +52,16 @@
     <string name="settings_show_alphabet_home_desc">Mantiene visibile l\'indice A–Z nella schermata Home</string>
     <string name="settings_alphabet_position">Posizione barra alfabeto</string>
     <string name="settings_alphabet_position_desc">Regola l\'altezza di riposo (più in basso è più comoda a una mano)</string>
+    <string name="rail_a11y_label">Indice alfabetico</string>
+    <string name="rail_a11y_favorites">Preferiti</string>
+    <string name="rail_a11y_section">Sezione %1$s</string>
+    <string name="rail_a11y_launcher">Opzioni launcher</string>
+    <string name="rail_a11y_open_apps">Apri lista app</string>
+    <string name="rail_a11y_return_home">Torna alla Home</string>
+    <string name="rail_a11y_next_section">Sezione successiva</string>
+    <string name="rail_a11y_prev_section">Sezione precedente</string>
+    <string name="rail_a11y_jump_favorites">Vai ai preferiti</string>
+    <string name="rail_a11y_jump_launcher">Vai alle opzioni launcher</string>
     <string name="settings_media_widget">Widget media in Home</string>
     <string name="settings_media_widget_desc">Mostra Spotify e i controlli media quando in riproduzione</string>
     <string name="settings_notif_badges">Badge notifiche sui preferiti</string>
@@ -110,6 +120,14 @@
     <string name="toast_cannot_open_launcher_settings">Impossibile aprire le impostazioni launcher</string>
     <string name="toast_gemini_not_found">Gemini non trovato</string>
     <string name="toast_enable_accessibility_lock">Abilita OpenLauncher in Accessibilità per spegnere lo schermo</string>
+
+    <string name="settings_section_gestures">Gesti</string>
+    <string name="settings_swipe_right">Scorri a destra in Home</string>
+    <string name="settings_swipe_left">Scorri a sinistra in Home</string>
+    <string name="swipe_action_all_apps">Tutte le app</string>
+    <string name="swipe_action_all_apps_desc">Apre la lista alfabetica delle app</string>
+    <string name="swipe_action_no_results">Nessuna app trovata</string>
+    <string name="action_clear">Cancella</string>
 
     <string name="settings_double_tap_lock">Doppio tocco per spegnere lo schermo</string>
     <string name="settings_double_tap_lock_desc">Tocca due volte lo sfondo in Home per spegnere il display</string>

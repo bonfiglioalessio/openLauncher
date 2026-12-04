@@ -5,6 +5,7 @@ import androidx.datastore.preferences.core.edit
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -60,6 +61,8 @@ class PrefsRepositoryTest {
             assertEquals(50, prefs.alphabetRailPositionPercent)
             assertEquals(BottomBarMode.NONE.id, prefs.bottomBarMode)
             assertEquals(WebSearchEngine.DUCKDUCKGO.id, prefs.webSearchEngine)
+            assertNull(prefs.swipeRightAction)
+            assertNull(prefs.swipeLeftAction)
         }
 
     @Test
@@ -117,6 +120,21 @@ class PrefsRepositoryTest {
 
             repo.setIconPackPackage(null)
             assertNull(repo.homePrefs.first().iconPackPackage)
+
+            repo.setSwipeRightAction(HomeSwipeAction.LaunchApp("com.android.settings|0"))
+            repo.setSwipeLeftAction(HomeSwipeAction.AllApps)
+            val prefsAfterSwipe = repo.homePrefs.first()
+            assertEquals("app:com.android.settings|0", prefsAfterSwipe.swipeRightAction)
+            assertEquals("all_apps", prefsAfterSwipe.swipeLeftAction)
+
+            repo.setSwipeRightAction(HomeSwipeAction.None)
+            assertEquals("none", repo.homePrefs.first().swipeRightAction)
+
+            repo.setSwipeRightAction(HomeSwipeAction.Default)
+            repo.setSwipeLeftAction(HomeSwipeAction.Default)
+            val prefsAfterReset = repo.homePrefs.first()
+            assertNull(prefsAfterReset.swipeRightAction)
+            assertNull(prefsAfterReset.swipeLeftAction)
         }
 
     @Test

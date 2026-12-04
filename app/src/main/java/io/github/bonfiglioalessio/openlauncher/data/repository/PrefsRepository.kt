@@ -12,6 +12,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -39,6 +40,8 @@ data class HomePrefs(
     val alphabetRailPositionPercent: Int = 50,
     val bottomBarMode: String = BottomBarMode.NONE.id,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
+    val swipeRightAction: String? = null,
+    val swipeLeftAction: String? = null,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "openlauncher_prefs")
@@ -68,6 +71,8 @@ class PrefsRepository internal constructor(
         val ALPHABET_RAIL_POSITION_PERCENT = intPreferencesKey("alphabet_rail_position_percent")
         val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
+        val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
+        val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
     }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
@@ -95,6 +100,8 @@ class PrefsRepository internal constructor(
             alphabetRailPositionPercent = (p[ALPHABET_RAIL_POSITION_PERCENT] ?: 50).coerceIn(0, 100),
             bottomBarMode = resolvedBottomBarMode,
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
+            swipeRightAction = HomeSwipeAction.fromStorageValue(p[SWIPE_RIGHT_ACTION]).toStorageValue(),
+            swipeLeftAction = HomeSwipeAction.fromStorageValue(p[SWIPE_LEFT_ACTION]).toStorageValue(),
         )
     }.distinctUntilChanged()
 
@@ -182,5 +189,27 @@ class PrefsRepository internal constructor(
 
     suspend fun setWebSearchEngine(engineId: String) {
         dataStore.edit { it[WEB_SEARCH_ENGINE] = WebSearchEngine.fromId(engineId).id }
+    }
+
+    suspend fun setSwipeRightAction(action: HomeSwipeAction) {
+        setSwipeAction(SWIPE_RIGHT_ACTION, action)
+    }
+
+    suspend fun setSwipeLeftAction(action: HomeSwipeAction) {
+        setSwipeAction(SWIPE_LEFT_ACTION, action)
+    }
+
+    private suspend fun setSwipeAction(
+        key: Preferences.Key<String>,
+        action: HomeSwipeAction,
+    ) {
+        dataStore.edit { prefs ->
+            val value = action.toStorageValue()
+            if (value == null) {
+                prefs.remove(key)
+            } else {
+                prefs[key] = value
+            }
+        }
     }
 }

@@ -71,12 +71,15 @@ import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
 import io.github.bonfiglioalessio.openlauncher.util.importCustomFont
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
+import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -106,6 +109,7 @@ fun SettingsScreen(
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
+    var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
     }
@@ -162,6 +166,33 @@ fun SettingsScreen(
     }
     val selectedWebSearchEngine = remember(homePrefs.webSearchEngine) {
         WebSearchEngine.fromId(homePrefs.webSearchEngine)
+    }
+    val resolvedSwipeRight = remember(homePrefs.swipeRightAction, homePrefs.leftHandMode) {
+        resolveHomeSwipeAction(
+            direction = HorizontalSwipeDirection.RIGHT,
+            configured = HomeSwipeAction.fromStorageValue(homePrefs.swipeRightAction),
+            leftHandMode = homePrefs.leftHandMode,
+        )
+    }
+    val resolvedSwipeLeft = remember(homePrefs.swipeLeftAction, homePrefs.leftHandMode) {
+        resolveHomeSwipeAction(
+            direction = HorizontalSwipeDirection.LEFT,
+            configured = HomeSwipeAction.fromStorageValue(homePrefs.swipeLeftAction),
+            leftHandMode = homePrefs.leftHandMode,
+        )
+    }
+    val swipeOffLabel = stringResource(R.string.settings_off)
+    val swipeAllAppsLabel = stringResource(R.string.swipe_action_all_apps)
+    val formatSwipeSubtitle: (HomeSwipeAction) -> String = { action ->
+        when (action) {
+            HomeSwipeAction.None,
+            HomeSwipeAction.Default -> swipeOffLabel
+            HomeSwipeAction.AllApps -> swipeAllAppsLabel
+            is HomeSwipeAction.LaunchApp -> {
+                appList.firstOrNull { it.appKey == action.appKey }?.appLabel
+                    ?: action.appKey.substringBefore('|')
+            }
+        }
     }
     val fontPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
@@ -337,21 +368,6 @@ fun SettingsScreen(
                     onClick = { MediaNotificationListener.openSettings(context) },
                 )
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                SettingsToggle(
-                    title = stringResource(R.string.settings_double_tap_lock),
-                    subtitle = stringResource(R.string.settings_double_tap_lock_desc),
-                    checked = homePrefs.doubleTapToLock,
-                    onCheckedChange = { scope.launch { prefsRepository.setDoubleTapToLock(it) } },
-                )
-                if (homePrefs.doubleTapToLock && !isAccessibilityEnabled) {
-                    SettingsAction(
-                        title = stringResource(R.string.settings_enable_accessibility),
-                        subtitle = stringResource(R.string.settings_enable_accessibility_desc),
-                        onClick = { ScreenLockAccessibilityService.openSettings(context) },
-                    )
-                }
-            }
             SettingsAction(
                 title = stringResource(R.string.settings_icon_pack),
                 subtitle = selectedPackLabel,
@@ -428,6 +444,34 @@ fun SettingsScreen(
                     valueRange = 0f..70f,
                     steps = 13,
                 )
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_gestures))
+            SettingsAction(
+                title = stringResource(R.string.settings_swipe_right),
+                subtitle = formatSwipeSubtitle(resolvedSwipeRight),
+                onClick = { editingSwipeDirection = HorizontalSwipeDirection.RIGHT },
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_swipe_left),
+                subtitle = formatSwipeSubtitle(resolvedSwipeLeft),
+                onClick = { editingSwipeDirection = HorizontalSwipeDirection.LEFT },
+            )
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                SettingsToggle(
+                    title = stringResource(R.string.settings_double_tap_lock),
+                    subtitle = stringResource(R.string.settings_double_tap_lock_desc),
+                    checked = homePrefs.doubleTapToLock,
+                    onCheckedChange = { scope.launch { prefsRepository.setDoubleTapToLock(it) } },
+                )
+                if (homePrefs.doubleTapToLock && !isAccessibilityEnabled) {
+                    SettingsAction(
+                        title = stringResource(R.string.settings_enable_accessibility),
+                        subtitle = stringResource(R.string.settings_enable_accessibility_desc),
+                        onClick = { ScreenLockAccessibilityService.openSettings(context) },
+                    )
+                }
             }
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
@@ -797,6 +841,36 @@ fun SettingsScreen(
                         },
                     )
                 }
+            }
+        }
+    }
+
+    val activeSwipeDirection = editingSwipeDirection
+    if (activeSwipeDirection != null) {
+        val sheetTitle = when (activeSwipeDirection) {
+            HorizontalSwipeDirection.RIGHT -> stringResource(R.string.settings_swipe_right)
+            HorizontalSwipeDirection.LEFT -> stringResource(R.string.settings_swipe_left)
+        }
+        val currentSelection = when (activeSwipeDirection) {
+            HorizontalSwipeDirection.RIGHT -> resolvedSwipeRight
+            HorizontalSwipeDirection.LEFT -> resolvedSwipeLeft
+        }
+        NiagaraBottomSheet(onDismiss = { editingSwipeDirection = null }) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                SwipeActionPickerSheet(
+                    title = sheetTitle,
+                    selectedAction = currentSelection,
+                    apps = appList,
+                    onSelect = { chosen ->
+                        scope.launch {
+                            when (activeSwipeDirection) {
+                                HorizontalSwipeDirection.RIGHT -> prefsRepository.setSwipeRightAction(chosen)
+                                HorizontalSwipeDirection.LEFT -> prefsRepository.setSwipeLeftAction(chosen)
+                            }
+                        }
+                        editingSwipeDirection = null
+                    },
+                )
             }
         }
     }

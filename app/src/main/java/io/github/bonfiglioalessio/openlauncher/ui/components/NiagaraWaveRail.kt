@@ -44,10 +44,20 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.hideFromAccessibility
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
@@ -55,6 +65,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.roundToInt
 
 data class WaveTransform(
     val translationX: Float,
@@ -157,6 +168,72 @@ fun computeDynamicWaveParams(
     return effectiveShift to effectiveRadius
 }
 
+data class RailMetrics(
+    val railHeightDp: Float,
+    val letterFontSizeDp: Float,
+    val letterLineHeightDp: Float,
+    val letterWidthDp: Float,
+    val hitWidthDp: Float,
+    val bubbleOuterSizeDp: Float,
+    val bubbleInnerSizeDp: Float,
+    val bubbleFontSizeDp: Float,
+    val bubbleIconSizeDp: Float,
+)
+
+fun computeRailMetrics(
+    entryCount: Int,
+    screenHeightDp: Float,
+    systemFontScale: Float,
+    leftHandMode: Boolean,
+): RailMetrics {
+    val clampedFontScale = systemFontScale.coerceIn(0.85f, 1.35f)
+    val heightScale = clampedFontScale.coerceAtLeast(1f)
+    val maxHeightFraction = (0.56f + (heightScale - 1f) * 0.52f).coerceIn(0.56f, 0.74f)
+    val maxRailHeightDp = (screenHeightDp * maxHeightFraction).coerceAtLeast(140f)
+    val desiredRowHeightDp = 19f * heightScale
+    val railHeightDp = (entryCount.coerceAtLeast(0) * desiredRowHeightDp).coerceIn(140f, maxRailHeightDp)
+    val slotHeightDp = if (entryCount > 0) railHeightDp / entryCount else desiredRowHeightDp
+
+    val desiredLetterDp = 13f * clampedFontScale
+    val maxLetterDp = (slotHeightDp * 0.84f).coerceAtLeast(9f)
+    val letterFontSizeDp = desiredLetterDp.coerceAtMost(maxLetterDp)
+    val letterLineHeightDp = (letterFontSizeDp + 1f).coerceAtMost(slotHeightDp.coerceAtLeast(letterFontSizeDp))
+    val letterWidthDp = (letterFontSizeDp * 1.55f).coerceIn(22f, 28f)
+
+    val baseHitWidthDp = if (leftHandMode) 36f else 44f
+    val hitWidthDp = maxOf(baseHitWidthDp, letterWidthDp + 14f)
+
+    val bubbleScale = heightScale
+    return RailMetrics(
+        railHeightDp = railHeightDp,
+        letterFontSizeDp = letterFontSizeDp,
+        letterLineHeightDp = letterLineHeightDp,
+        letterWidthDp = letterWidthDp,
+        hitWidthDp = hitWidthDp,
+        bubbleOuterSizeDp = 44f * bubbleScale,
+        bubbleInnerSizeDp = 42f * bubbleScale,
+        bubbleFontSizeDp = 19f * bubbleScale,
+        bubbleIconSizeDp = 20f * bubbleScale,
+    )
+}
+
+fun resolveAccessibilityRailIndex(
+    entries: List<RailEntry>,
+    currentEntry: RailEntry?,
+): Int {
+    if (entries.isEmpty()) return -1
+    return currentEntry?.let { entries.indexOf(it) }?.takeIf { it >= 0 } ?: 0
+}
+
+fun resolveRailEntryForProgress(
+    entries: List<RailEntry>,
+    progressValue: Float,
+): RailEntry? {
+    if (entries.isEmpty()) return null
+    val index = progressValue.roundToInt().coerceIn(0, entries.lastIndex)
+    return entries[index]
+}
+
 @Composable
 fun NiagaraWaveRail(
     entries: List<RailEntry>,
@@ -172,12 +249,20 @@ fun NiagaraWaveRail(
     restingAlpha: Float = 0.78f,
     isOnHome: Boolean = !isVisible && !isScrubbing,
     restingPositionPercent: Int = 50,
+    currentEntry: RailEntry? = activeEntry,
+    onAccessibilitySelect: (RailEntry) -> Unit = {},
 ) {
     val density = LocalDensity.current
     val view = LocalView.current
     val configuration = LocalConfiguration.current
     val screenHeightDp = configuration.screenHeightDp
     val screenWidthPx = with(density) { configuration.screenWidthDp.dp.toPx() }
+    val metrics = computeRailMetrics(
+        entryCount = entries.size,
+        screenHeightDp = screenHeightDp.toFloat(),
+        systemFontScale = density.fontScale,
+        leftHandMode = leftHandMode,
+    )
 
     val baseWaveRadiusPx = with(density) { 140.dp.toPx() }
     val baseMaxShiftPx = with(density) { 68.dp.toPx() }
@@ -187,13 +272,15 @@ fun NiagaraWaveRail(
     val minRailTopPx = with(density) { 48.dp.toPx() }
     val bottomMarginPx = with(density) { 36.dp.toPx() }
     val badgeGapPx = with(density) { 38.dp.toPx() }
-    val badgeHalfPx = with(density) { 22.dp.toPx() }
+    val badgeHalfPx = with(density) { (metrics.bubbleOuterSizeDp * 0.5f).dp.toPx() }
     val badgeEdgeMarginPx = with(density) { 56.dp.toPx() }
     val dragStartSlopPx = with(density) { 6.dp.toPx() }
 
-    val maxRailHeightDp = (screenHeightDp * 0.56f).dp
-    val compactHeightDp = (entries.size * 19).dp.coerceIn(140.dp, maxRailHeightDp)
+    val compactHeightDp = metrics.railHeightDp.dp
     val defaultRailHeightPx = with(density) { compactHeightDp.toPx() }
+    val letterFontSizeSp = with(density) { metrics.letterFontSizeDp.dp.toSp() }
+    val letterLineHeightSp = with(density) { metrics.letterLineHeightDp.dp.toSp() }
+    val bubbleFontSizeSp = with(density) { metrics.bubbleFontSizeDp.dp.toSp() }
 
     var containerHeightPx by remember { mutableIntStateOf(0) }
     var railHeightPx by remember { mutableIntStateOf(0) }
@@ -208,6 +295,7 @@ fun NiagaraWaveRail(
     val currentOnScrubStart by rememberUpdatedState(onScrubStart)
     val currentOnScrubMove by rememberUpdatedState(onScrubMove)
     val currentOnScrubEnd by rememberUpdatedState(onScrubEnd)
+    val currentOnAccessibilitySelect by rememberUpdatedState(onAccessibilitySelect)
 
     val railAlphaState = animateFloatAsState(
         targetValue = if (isVisible || isScrubbing) 1f else 0f,
@@ -223,7 +311,7 @@ fun NiagaraWaveRail(
         label = "waveProgress",
     )
 
-    val hitWidth = if (leftHandMode) 36.dp else 44.dp
+    val hitWidth = metrics.hitWidthDp.dp
 
     fun triggerHaptic(entry: RailEntry) {
         val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Launcher
@@ -297,11 +385,106 @@ fun NiagaraWaveRail(
         Modifier
     }
 
+    val railA11yLabel = stringResource(R.string.rail_a11y_label)
+    val openAppsLabel = stringResource(R.string.rail_a11y_open_apps)
+    val returnHomeLabel = stringResource(R.string.rail_a11y_return_home)
+    val nextSectionLabel = stringResource(R.string.rail_a11y_next_section)
+    val prevSectionLabel = stringResource(R.string.rail_a11y_prev_section)
+    val jumpFavoritesLabel = stringResource(R.string.rail_a11y_jump_favorites)
+    val jumpLauncherLabel = stringResource(R.string.rail_a11y_jump_launcher)
+
+    val a11yIndex = resolveAccessibilityRailIndex(entries, currentEntry)
+    val resolvedA11yEntry = entries.getOrNull(a11yIndex)
+    val a11yStateDesc = when (resolvedA11yEntry) {
+        RailEntry.Favorites -> stringResource(R.string.rail_a11y_favorites)
+        RailEntry.Launcher -> stringResource(R.string.rail_a11y_launcher)
+        is RailEntry.Letter -> stringResource(R.string.rail_a11y_section, resolvedA11yEntry.char.toString())
+        null -> ""
+    }
+
+    val semanticsModifier = if (entries.isEmpty()) {
+        Modifier.clearAndSetSemantics { hideFromAccessibility() }
+    } else {
+        Modifier.clearAndSetSemantics {
+            contentDescription = railA11yLabel
+            stateDescription = a11yStateDesc
+            if (entries.size >= 2) {
+                progressBarRangeInfo = ProgressBarRangeInfo(
+                    current = a11yIndex.toFloat(),
+                    range = 0f..entries.lastIndex.toFloat(),
+                    steps = (entries.size - 2).coerceAtLeast(0),
+                )
+                setProgress { targetValue ->
+                    val target = resolveRailEntryForProgress(entries, targetValue)
+                        ?: return@setProgress false
+                    if (target == resolvedA11yEntry) return@setProgress false
+                    triggerHaptic(target)
+                    currentOnAccessibilitySelect(target)
+                    true
+                }
+            }
+            onClick(label = if (isOnHome) openAppsLabel else returnHomeLabel) {
+                val target = if (isOnHome) {
+                    entries.firstOrNull { it is RailEntry.Letter } ?: entries.lastOrNull()
+                } else {
+                    RailEntry.Favorites
+                } ?: return@onClick false
+                triggerHaptic(target)
+                currentOnAccessibilitySelect(target)
+                true
+            }
+            val actions = buildList {
+                if (a11yIndex + 1 < entries.size) {
+                    add(
+                        CustomAccessibilityAction(nextSectionLabel) {
+                            val target = entries[a11yIndex + 1]
+                            triggerHaptic(target)
+                            currentOnAccessibilitySelect(target)
+                            true
+                        },
+                    )
+                }
+                if (a11yIndex - 1 >= 0) {
+                    add(
+                        CustomAccessibilityAction(prevSectionLabel) {
+                            val target = entries[a11yIndex - 1]
+                            triggerHaptic(target)
+                            currentOnAccessibilitySelect(target)
+                            true
+                        },
+                    )
+                }
+                if (!isOnHome && RailEntry.Favorites in entries) {
+                    add(
+                        CustomAccessibilityAction(jumpFavoritesLabel) {
+                            triggerHaptic(RailEntry.Favorites)
+                            currentOnAccessibilitySelect(RailEntry.Favorites)
+                            true
+                        },
+                    )
+                }
+                if (resolvedA11yEntry != RailEntry.Launcher && RailEntry.Launcher in entries) {
+                    add(
+                        CustomAccessibilityAction(jumpLauncherLabel) {
+                            triggerHaptic(RailEntry.Launcher)
+                            currentOnAccessibilitySelect(RailEntry.Launcher)
+                            true
+                        },
+                    )
+                }
+            }
+            if (actions.isNotEmpty()) {
+                customActions = actions
+            }
+        }
+    }
+
     Box(
         modifier = modifier
             .fillMaxHeight()
             .width(hitWidth)
             .then(exclusionModifier)
+            .then(semanticsModifier)
             .onSizeChanged { containerHeightPx = it.height }
             .pointerInput(entries, leftHandMode) {
                 if (entries.isEmpty()) return@pointerInput
@@ -444,14 +627,16 @@ fun NiagaraWaveRail(
 
                 Text(
                     text = label,
-                    fontSize = 13.sp,
-                    lineHeight = 14.sp,
+                    fontSize = letterFontSizeSp,
+                    lineHeight = letterLineHeightSp,
+                    maxLines = 1,
+                    softWrap = false,
                     fontWeight = FontWeight.SemiBold,
                     color = HomeTextColor,
                     textAlign = TextAlign.Center,
                     style = railTextStyle,
                     modifier = Modifier
-                        .width(22.dp)
+                        .width(metrics.letterWidthDp.dp)
                         .graphicsLayer {
                             val progress = waveProgressState.value
                             val currentRailAlpha = railAlphaState.value
@@ -485,7 +670,7 @@ fun NiagaraWaveRail(
         val currentActiveEntry = activeEntry
         Box(
             modifier = Modifier
-                .size(44.dp)
+                .size(metrics.bubbleOuterSizeDp.dp)
                 .graphicsLayer {
                     val progress = waveProgressState.value
                     val entry = currentActiveEntry
@@ -515,7 +700,7 @@ fun NiagaraWaveRail(
             if (currentActiveEntry != null) {
                 Box(
                     modifier = Modifier
-                        .size(42.dp)
+                        .size(metrics.bubbleInnerSizeDp.dp)
                         .background(Color(0xCC1C1C1E), CircleShape)
                         .border(1.dp, HomeTextColor.copy(alpha = 0.28f), CircleShape),
                     contentAlignment = Alignment.Center,
@@ -524,7 +709,9 @@ fun NiagaraWaveRail(
                         RailEntry.Favorites -> {
                             Text(
                                 text = "☆",
-                                fontSize = 19.sp,
+                                fontSize = bubbleFontSizeSp,
+                                maxLines = 1,
+                                softWrap = false,
                                 color = HomeTextColor,
                             )
                         }
@@ -533,13 +720,15 @@ fun NiagaraWaveRail(
                                 painter = painterResource(R.drawable.ic_settings),
                                 contentDescription = null,
                                 tint = HomeTextColor,
-                                modifier = Modifier.size(20.dp),
+                                modifier = Modifier.size(metrics.bubbleIconSizeDp.dp),
                             )
                         }
                         is RailEntry.Letter -> {
                             Text(
                                 text = currentActiveEntry.char.toString(),
-                                fontSize = 19.sp,
+                                fontSize = bubbleFontSizeSp,
+                                maxLines = 1,
+                                softWrap = false,
                                 fontWeight = FontWeight.SemiBold,
                                 color = HomeTextColor,
                             )

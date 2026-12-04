@@ -1,6 +1,9 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class NiagaraWaveMathTest {
@@ -209,5 +212,78 @@ class NiagaraWaveMathTest {
         assertEquals(50f, computeRestingRailTop(-20, minTopPx = 50f, maxTopPx = 450f), 0.001f)
         assertEquals(450f, computeRestingRailTop(140, minTopPx = 50f, maxTopPx = 450f), 0.001f)
         assertEquals(100f, computeRestingRailTop(50, minTopPx = 100f, maxTopPx = 80f), 0.001f)
+    }
+
+    @Test
+    fun `computeRailMetrics preserves baseline layout at standard font scale`() {
+        val rightHand = computeRailMetrics(
+            entryCount = 20,
+            screenHeightDp = 800f,
+            systemFontScale = 1.0f,
+            leftHandMode = false,
+        )
+        assertEquals(380f, rightHand.railHeightDp, 0.001f)
+        assertEquals(13f, rightHand.letterFontSizeDp, 0.001f)
+        assertEquals(14f, rightHand.letterLineHeightDp, 0.001f)
+        assertEquals(44f, rightHand.hitWidthDp, 0.001f)
+        assertEquals(44f, rightHand.bubbleOuterSizeDp, 0.001f)
+        assertEquals(42f, rightHand.bubbleInnerSizeDp, 0.001f)
+        assertEquals(19f, rightHand.bubbleFontSizeDp, 0.001f)
+
+        val leftHand = computeRailMetrics(
+            entryCount = 20,
+            screenHeightDp = 800f,
+            systemFontScale = 1.0f,
+            leftHandMode = true,
+        )
+        assertEquals(36f, leftHand.hitWidthDp, 0.001f)
+    }
+
+    @Test
+    fun `computeRailMetrics prevents clipping under extreme system font scaling`() {
+        val tallScreen = computeRailMetrics(
+            entryCount = 28,
+            screenHeightDp = 800f,
+            systemFontScale = 2.0f,
+            leftHandMode = false,
+        )
+        assertEquals(800f * 0.74f, tallScreen.railHeightDp, 0.001f)
+        val tallSlotDp = tallScreen.railHeightDp / 28f
+        assertTrue(tallScreen.letterLineHeightDp <= tallSlotDp + 0.001f)
+        assertTrue(tallScreen.letterWidthDp + 12f <= tallScreen.hitWidthDp + 0.001f)
+        assertEquals(44f * 1.35f, tallScreen.bubbleOuterSizeDp, 0.001f)
+        assertEquals(19f * 1.35f, tallScreen.bubbleFontSizeDp, 0.001f)
+
+        val compactScreen = computeRailMetrics(
+            entryCount = 28,
+            screenHeightDp = 640f,
+            systemFontScale = 2.0f,
+            leftHandMode = true,
+        )
+        val compactSlotDp = compactScreen.railHeightDp / 28f
+        assertTrue(compactScreen.letterLineHeightDp <= compactSlotDp + 0.001f)
+        assertTrue(compactScreen.letterWidthDp + 12f <= compactScreen.hitWidthDp + 0.001f)
+    }
+
+    @Test
+    fun `accessibility rail index and progress helpers handle lookup, rounding, and bounds`() {
+        assertEquals(-1, resolveAccessibilityRailIndex(emptyList(), RailEntry.Favorites))
+        assertNull(resolveRailEntryForProgress(emptyList(), 0f))
+
+        val entries = listOf(
+            RailEntry.Favorites,
+            RailEntry.Letter('A'),
+            RailEntry.Letter('M'),
+            RailEntry.Launcher,
+        )
+        assertEquals(0, resolveAccessibilityRailIndex(entries, null))
+        assertEquals(0, resolveAccessibilityRailIndex(entries, RailEntry.Letter('Z')))
+        assertEquals(2, resolveAccessibilityRailIndex(entries, RailEntry.Letter('M')))
+        assertEquals(3, resolveAccessibilityRailIndex(entries, RailEntry.Launcher))
+
+        assertEquals(RailEntry.Favorites, resolveRailEntryForProgress(entries, -2f))
+        assertEquals(RailEntry.Letter('A'), resolveRailEntryForProgress(entries, 1.4f))
+        assertEquals(RailEntry.Letter('M'), resolveRailEntryForProgress(entries, 1.6f))
+        assertEquals(RailEntry.Launcher, resolveRailEntryForProgress(entries, 10f))
     }
 }

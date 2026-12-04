@@ -267,4 +267,21 @@ class HomeViewModelTest {
         viewModel.refreshAppsOnResume(12_345L)
         verify { appRepository.refreshAppsIfStale(12_345L) }
     }
+
+    @Test
+    fun `resolveAppByKey resolves personal, work-profile, and legacy keys with profile isolation`() {
+        val personalGmail = app("Gmail", "com.google.android.gm", serial = 0L)
+        val workGmail = app("Gmail", "com.google.android.gm", serial = 10L)
+        val workOnlyApp = app("Work Slack", "com.slack", serial = 10L)
+        appListFlow.value = listOf(personalGmail, workGmail, workOnlyApp)
+
+        assertEquals(personalGmail, viewModel.resolveAppByKey("com.google.android.gm|0"))
+        assertEquals(workGmail, viewModel.resolveAppByKey("com.google.android.gm|10"))
+        assertEquals(personalGmail, viewModel.resolveAppByKey("com.google.android.gm"))
+        assertEquals(workOnlyApp, viewModel.resolveAppByKey("com.slack|10"))
+
+        assertNull(viewModel.resolveAppByKey("com.slack|0"))
+        assertNull(viewModel.resolveAppByKey("com.slack"))
+        assertNull(viewModel.resolveAppByKey(""))
+    }
 }

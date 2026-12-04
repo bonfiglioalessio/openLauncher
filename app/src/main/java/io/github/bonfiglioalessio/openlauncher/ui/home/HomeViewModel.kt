@@ -317,6 +317,19 @@ class HomeViewModel internal constructor(
             }
     }
 
+    fun resolveAppByKey(appKey: String): AppInfo? {
+        if (appKey.isBlank()) return null
+        val apps = appRepository.appList.value
+        apps.firstOrNull { it.appKey == appKey }?.let { return it }
+        val parts = appKey.split('|', limit = 2)
+        val pkg = parts.firstOrNull().orEmpty()
+        val serialStr = parts.getOrNull(1).orEmpty()
+        if (pkg.isNotBlank() && (serialStr.isBlank() || serialStr == "0")) {
+            return apps.firstOrNull { it.packageName == pkg && it.userSerialNumber == 0L }
+        }
+        return null
+    }
+
     fun refreshAppsIfEmpty() {
         if (appRepository.appList.value.isEmpty()) {
             viewModelScope.launch(ioDispatcher) {

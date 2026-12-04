@@ -50,6 +50,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
@@ -348,7 +350,9 @@ fun AlphabetOverlay(
                                 style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
                                 color = HomeTextColorDim,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.padding(top = 18.dp, bottom = 6.dp),
+                                modifier = Modifier
+                                    .padding(top = 18.dp, bottom = 6.dp)
+                                    .semantics { heading() },
                             )
                         }
 
@@ -418,7 +422,9 @@ private fun LauncherFooterSection(
             text = stringResource(R.string.app_name),
             style = MaterialTheme.typography.titleMedium.copy(shadow = WallpaperTextShadow),
             color = HomeTextColorDim,
-            modifier = Modifier.padding(bottom = 12.dp),
+            modifier = Modifier
+                .padding(bottom = 12.dp)
+                .semantics { heading() },
         )
         FooterActionRow(
             iconRes = R.drawable.ic_history,
