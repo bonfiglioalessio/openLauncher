@@ -44,6 +44,7 @@ class HomeViewModelTest {
     private lateinit var favoritesFlow: MutableStateFlow<List<FavoriteApp>>
     private lateinit var historyFlow: MutableStateFlow<List<SearchHistoryEntry>>
     private lateinit var homePrefsFlow: MutableStateFlow<HomePrefs>
+    private lateinit var hiddenKeysFlow: MutableStateFlow<Set<String>>
 
     private lateinit var appRepository: AppRepository
     private lateinit var favoriteDao: FavoriteDao
@@ -86,6 +87,7 @@ class HomeViewModelTest {
         favoritesFlow = MutableStateFlow(emptyList())
         historyFlow = MutableStateFlow(emptyList())
         homePrefsFlow = MutableStateFlow(HomePrefs())
+        hiddenKeysFlow = MutableStateFlow(emptySet())
 
         appRepository = mockk(relaxed = true) {
             every { appList } returns appListFlow
@@ -103,6 +105,11 @@ class HomeViewModelTest {
         }
         prefsRepository = mockk(relaxed = true) {
             every { homePrefs } returns homePrefsFlow
+            every { hiddenAppKeys } returns hiddenKeysFlow
+            coEvery { setAppHidden(any(), any()) } answers {
+                val key = firstArg<String>()
+                hiddenKeysFlow.value = if (secondArg<Boolean>()) hiddenKeysFlow.value + key else hiddenKeysFlow.value - key
+            }
         }
         val mediaPlaybackMonitor = mockk<MediaPlaybackMonitor>(relaxed = true) {
             every { playbackState } returns MutableStateFlow<MediaPlaybackState?>(null)
@@ -372,5 +379,45 @@ class HomeViewModelTest {
         viewModel.startScrubbing(RailEntry.Private)
         viewModel.endScrubbing()
         assertEquals(HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true), viewModel.uiMode.value)
+    }
+
+    @Test
+    fun `hidden apps leave the drawer and suggestions, surface only on full-name search, favorites keep them`() = runTest {
+        val spotify = app("Spotify", "com.spotify", serial = 0L)
+        val gmail = app("Gmail", "com.gmail", serial = 0L)
+        appListFlow.value = listOf(gmail, spotify)
+        favoritesFlow.value = listOf(FavoriteApp(0, "com.spotify", null, "Spotify", userHandleString = "0"))
+
+        viewModel.setAppHidden(spotify, hidden = true)
+
+        assertEquals(setOf("com.spotify|0"), viewModel.hiddenAppKeys.value)
+        assertEquals(null, viewModel.appIndex.value.appsBySection['S'])
+        assertEquals(listOf("com.spotify"), viewModel.resolvedFavorites.value.map { it.packageName })
+        historyFlow.value = listOf(
+            SearchHistoryEntry("com.spotify|0", "com.spotify", null, "0", searchCount = 9, lastSearchedAt = 9000L),
+            SearchHistoryEntry("com.gmail|0", "com.gmail", null, "0", searchCount = 1, lastSearchedAt = 100L),
+        )
+        assertEquals(listOf("com.gmail"), viewModel.searchSuggestions.first { it.isNotEmpty() }.map { it.app.packageName })
+        // "i" matches both Gmail and Spotify by substring; only Gmail may surface.
+        viewModel.updateSearchQuery("i")
+        assertEquals(listOf(gmail), viewModel.filteredApps.first { it.isNotEmpty() })
+        viewModel.updateSearchQuery("spot")
+        assertTrue(viewModel.filteredApps.first { it.isEmpty() }.isEmpty())
+        viewModel.updateSearchQuery(" Spotify ")
+        assertEquals(listOf(spotify), viewModel.filteredApps.first { it.isNotEmpty() })
+        viewModel.updateSearchQuery("i")
+
+        viewModel.setAppHidden(spotify, hidden = false)
+        assertEquals(listOf(spotify), viewModel.appIndex.value.appsBySection['S'])
+        assertEquals(listOf(gmail, spotify), viewModel.filteredApps.first { it.size == 2 })
+    }
+
+    @Test
+    fun `private space apps cannot be hidden since hidden keys are persisted`() = runTest {
+        val privateBank = app("Bank", "com.bank", serial = 11L, isPrivate = true)
+
+        viewModel.setAppHidden(privateBank, hidden = true)
+
+        coVerify(exactly = 0) { prefsRepository.setAppHidden(any(), any()) }
     }
 }

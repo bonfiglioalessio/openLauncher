@@ -44,6 +44,8 @@ fun AppActionModal(
     onAppInfo: () -> Unit,
     onUninstall: () -> Unit,
     onDismiss: () -> Unit,
+    isHidden: Boolean = false,
+    onToggleHidden: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -87,15 +89,23 @@ fun AppActionModal(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                    } else if (app.isWorkProfile) {
+                    } else if (app.isWorkProfile || isHidden) {
+                        val subtitle = buildList {
+                            if (app.isWorkProfile) {
+                                add(
+                                    stringResource(
+                                        if (app.isProfilePaused) {
+                                            R.string.work_paused_label
+                                        } else {
+                                            R.string.work_section_title
+                                        }
+                                    )
+                                )
+                            }
+                            if (isHidden) add(stringResource(R.string.hidden_app_label))
+                        }.joinToString(" · ")
                         Text(
-                            text = stringResource(
-                                if (app.isProfilePaused) {
-                                    R.string.work_paused_label
-                                } else {
-                                    R.string.work_section_title
-                                }
-                            ),
+                            text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.62f),
                             maxLines = 1,
@@ -134,6 +144,20 @@ fun AppActionModal(
                     ),
                     onClick = {
                         onToggleFavorite()
+                        onDismiss()
+                    },
+                )
+            }
+
+            // Private Space apps have their own lockable section and are never persisted.
+            if (!app.isPrivateSpace && onToggleHidden != null) {
+                ModalActionRow(
+                    iconRes = if (isHidden) R.drawable.ic_visibility else R.drawable.ic_visibility_off,
+                    label = stringResource(
+                        if (isHidden) R.string.show_in_drawer else R.string.hide_from_drawer
+                    ),
+                    onClick = {
+                        onToggleHidden()
                         onDismiss()
                     },
                 )

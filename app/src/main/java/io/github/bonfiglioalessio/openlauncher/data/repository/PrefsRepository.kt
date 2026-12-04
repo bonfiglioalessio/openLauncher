@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
@@ -73,7 +74,14 @@ class PrefsRepository internal constructor(
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
+        /** `AppInfo.appKey`s (`package|userSerial`) the user hid from the drawer. */
+        val HIDDEN_APP_KEYS = stringSetPreferencesKey("hidden_app_keys")
     }
+
+    /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
+    val hiddenAppKeys: Flow<Set<String>> = dataStore.data
+        .map { it[HIDDEN_APP_KEYS] ?: emptySet() }
+        .distinctUntilChanged()
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
         ((prefs[TEXT_SIZE_SCALE] ?: 100).coerceIn(85, 130)) / 100f
@@ -209,6 +217,19 @@ class PrefsRepository internal constructor(
                 prefs.remove(key)
             } else {
                 prefs[key] = value
+            }
+        }
+    }
+
+    suspend fun setAppHidden(appKey: String, hidden: Boolean) {
+        if (appKey.isBlank()) return
+        dataStore.edit { prefs ->
+            val current = prefs[HIDDEN_APP_KEYS] ?: emptySet()
+            val updated = if (hidden) current + appKey else current - appKey
+            if (updated.isEmpty()) {
+                prefs.remove(HIDDEN_APP_KEYS)
+            } else {
+                prefs[HIDDEN_APP_KEYS] = updated
             }
         }
     }

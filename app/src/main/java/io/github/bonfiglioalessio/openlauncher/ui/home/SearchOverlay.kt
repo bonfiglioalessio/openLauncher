@@ -85,6 +85,7 @@ fun SearchOverlay(
     modifier: Modifier = Modifier,
     webSearchEngineLabel: String = WebSearchEngine.DUCKDUCKGO.label,
     onWebSearch: (String) -> Unit = {},
+    hiddenAppKeys: Set<String> = emptySet(),
 ) {
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -94,6 +95,7 @@ fun SearchOverlay(
     val workLabel = stringResource(R.string.work_section_title)
     val workPausedLabel = stringResource(R.string.work_paused_label)
     val privateLabel = stringResource(R.string.private_section_title)
+    val hiddenLabel = stringResource(R.string.hidden_app_label)
     val dismissThresholdPx = with(density) { 48.dp.toPx() }
     val listSwipeTracker = remember(dismissThresholdPx) { SwipeThresholdTracker(dismissThresholdPx) }
     val listNestedScroll = remember(listSwipeTracker) {
@@ -289,12 +291,15 @@ fun SearchOverlay(
                     ) { app ->
                         AppRow(
                             app = app,
-                            subtitle = when {
-                                app.isPrivateSpace -> privateLabel
-                                app.isWorkProfile && app.isProfilePaused -> workPausedLabel
-                                app.isWorkProfile -> workLabel
-                                else -> null
-                            },
+                            subtitle = listOfNotNull(
+                                when {
+                                    app.isPrivateSpace -> privateLabel
+                                    app.isWorkProfile && app.isProfilePaused -> workPausedLabel
+                                    app.isWorkProfile -> workLabel
+                                    else -> null
+                                },
+                                hiddenLabel.takeIf { app.appKey in hiddenAppKeys },
+                            ).joinToString(" · ").ifEmpty { null },
                             dimmed = app.isProfilePaused,
                             onClick = {
                                 keyboardController?.hide()

@@ -43,14 +43,19 @@ data class AppIndex(
  * Work Profile apps are isolated into a dedicated Work section at the bottom of the drawer,
  * followed by the Private Space section (header only while locked, omitted entirely when the
  * system hides the Private Space entry point while locked). Private Space apps never appear in
- * the A–Z sections or in recent installs.
+ * the A–Z sections or in recent installs. Apps whose [AppInfo.appKey] is in [hiddenAppKeys] are
+ * left out of every drawer row and of recent installs (search filters them separately); Private Space
+ * apps cannot be hidden since that preference is persisted.
  */
 fun buildAppIndex(
     apps: List<AppInfo>,
     privateSpace: PrivateSpaceState = PrivateSpaceState.Absent,
+    hiddenAppKeys: Set<String> = emptySet(),
     maxRecent: Int = 15,
 ): AppIndex {
-    val activeApps = apps.filterNot { it.isProfilePaused }
+    val activeApps = apps.filterNot {
+        it.isProfilePaused || (!it.isPrivateSpace && it.appKey in hiddenAppKeys)
+    }
     val showPrivateSection = privateSpace.showsSection
     if (activeApps.isEmpty() && !showPrivateSection) return AppIndex()
 

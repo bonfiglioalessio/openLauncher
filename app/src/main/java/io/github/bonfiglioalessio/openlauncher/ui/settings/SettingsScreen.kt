@@ -49,6 +49,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -61,7 +62,9 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
+import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -101,9 +104,19 @@ fun SettingsScreen(
     val homePrefs by prefsRepository.homePrefs.collectAsState(initial = HomePrefs())
     val favorites by favoriteDao.getAllFavorites().collectAsState(initial = emptyList())
     val appList by appRepository.appList.collectAsState()
+    val hiddenAppKeys by prefsRepository.hiddenAppKeys.collectAsState(initial = emptySet())
+    // Only keys that still resolve to an installed app (uninstalled ones stay dormant in prefs).
+    val hiddenApps = remember(appList, hiddenAppKeys) {
+        if (hiddenAppKeys.isEmpty()) {
+            emptyList()
+        } else {
+            appList.filter { !it.isPrivateSpace && it.appKey in hiddenAppKeys }.sorted()
+        }
+    }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var showEditFavorites by remember { mutableStateOf(false) }
+    var showHiddenApps by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockStyleDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
@@ -273,6 +286,22 @@ fun SettingsScreen(
                     favorites.size,
                 ),
                 onClick = { showEditFavorites = true },
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_drawer))
+            SettingsAction(
+                title = stringResource(R.string.settings_hidden_apps),
+                subtitle = if (hiddenApps.isEmpty()) {
+                    stringResource(R.string.settings_hidden_apps_none)
+                } else {
+                    pluralStringResource(
+                        R.plurals.settings_hidden_apps_count,
+                        hiddenApps.size,
+                        hiddenApps.size,
+                    )
+                },
+                onClick = { showHiddenApps = true },
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
@@ -574,6 +603,47 @@ fun SettingsScreen(
                     onDismiss = { showEditFavorites = false },
                     modifier = Modifier.fillMaxWidth(),
                 )
+            }
+        }
+    }
+
+    if (showHiddenApps) {
+        NiagaraBottomSheet(onDismiss = { showHiddenApps = false }) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 22.dp, vertical = 6.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    Text(
+                        text = stringResource(R.string.settings_hidden_apps),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = stringResource(R.string.settings_hidden_apps_desc),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.62f),
+                    )
+                    Spacer(modifier = Modifier.height(10.dp))
+                    if (hiddenApps.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.settings_hidden_apps_none),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White.copy(alpha = 0.62f),
+                            modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                        )
+                    }
+                    hiddenApps.forEach { app ->
+                        HiddenAppRow(
+                            app = app,
+                            onShow = { scope.launch { prefsRepository.setAppHidden(app.appKey, false) } },
+                        )
+                    }
+                }
             }
         }
     }
@@ -916,6 +986,46 @@ private fun PickerOptionRow(
             text = if (selected) "✓" else "",
             style = MaterialTheme.typography.bodyLarge,
             color = Color.White,
+        )
+    }
+}
+
+@Composable
+private fun HiddenAppRow(
+    app: AppInfo,
+    onShow: () -> Unit,
+) {
+    val showLabel = stringResource(R.string.show_in_drawer)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = showLabel, onClick = onShow)
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        AppIcon(app = app, size = 32.dp)
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+            Text(
+                text = app.appLabel,
+                style = MaterialTheme.typography.bodyLarge,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (app.isWorkProfile) {
+                Text(
+                    text = stringResource(R.string.work_section_title),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.62f),
+                )
+            }
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_visibility),
+            contentDescription = null,
+            tint = Color.White.copy(alpha = 0.8f),
+            modifier = Modifier.size(22.dp),
         )
     }
 }

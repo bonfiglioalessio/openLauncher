@@ -59,7 +59,7 @@ class HomeViewModel internal constructor(
     private val appRepository: AppRepository,
     private val favoriteDao: FavoriteDao,
     private val searchHistoryDao: SearchHistoryDao,
-    prefsRepository: PrefsRepository,
+    private val prefsRepository: PrefsRepository,
     private val mediaPlaybackMonitor: MediaPlaybackMonitor,
     private val ioDispatcher: CoroutineDispatcher,
     defaultDispatcher: CoroutineDispatcher,
@@ -88,10 +88,18 @@ class HomeViewModel internal constructor(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
+    /**
+     * App keys hidden by the user (Private Space apps are never included): out of the drawer and
+     * search suggestions, and searchable only by their exact full name.
+     */
+    val hiddenAppKeys: StateFlow<Set<String>> = prefsRepository.hiddenAppKeys
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
     val appIndex: StateFlow<AppIndex> = combine(
         appRepository.appList,
         appRepository.privateSpaceState,
-    ) { apps, privateSpace -> buildAppIndex(apps, privateSpace) }
+        hiddenAppKeys,
+    ) { apps, privateSpace, hidden -> buildAppIndex(apps, privateSpace, hidden) }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppIndex())
 
@@ -132,13 +140,14 @@ class HomeViewModel internal constructor(
     val searchSuggestions: StateFlow<List<SearchSuggestion>> = combine(
         searchHistoryDao.observeAll(),
         appRepository.appList,
-    ) { history, apps ->
+        hiddenAppKeys,
+    ) { history, apps, hidden ->
         if (history.isEmpty() || apps.isEmpty()) return@combine emptyList()
         val appsByKey = apps.associateBy { it.appKey }
         val resolved = history.mapNotNull { entry ->
             val key = "${entry.packageName}|${entry.userHandleString.ifBlank { "0" }}"
             val app = appsByKey[key] ?: return@mapNotNull null
-            if (app.isPrivateSpace) return@mapNotNull null
+            if (app.isPrivateSpace || app.appKey in hidden) return@mapNotNull null
             entry to app
         }
         if (resolved.isEmpty()) return@combine emptyList()
@@ -167,11 +176,14 @@ class HomeViewModel internal constructor(
     val filteredApps: StateFlow<List<AppInfo>> = combine(
         _searchQuery,
         appRepository.appList,
-    ) { query, apps ->
+        hiddenAppKeys,
+    ) { query, apps, hidden ->
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return@combine emptyList()
         val normalized = normalizeAppLabel(trimmed)
         apps.mapNotNull { app ->
+            // Hidden apps only surface on an exact full-name match ("chrome", not "chr").
+            if (app.appKey in hidden && app.normalizedLabel != normalized) return@mapNotNull null
             val score = scoreAppSearchMatch(
                 appLabel = app.appLabel,
                 normalizedLabel = app.normalizedLabel,
@@ -310,6 +322,14 @@ class HomeViewModel internal constructor(
                 current + newEntry
             }
             favoriteDao.replaceAll(updated)
+        }
+    }
+
+    fun setAppHidden(app: AppInfo, hidden: Boolean) {
+        // Private Space apps are never persisted to disk (and have their own lockable section).
+        if (app.isPrivateSpace) return
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setAppHidden(app.appKey, hidden)
         }
     }
 

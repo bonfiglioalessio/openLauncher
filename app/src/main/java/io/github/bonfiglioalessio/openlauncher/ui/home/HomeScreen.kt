@@ -129,6 +129,7 @@ fun HomeScreen(
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val resolvedFavorites by viewModel.resolvedFavorites.collectAsStateWithLifecycle()
     val favoriteKeys by viewModel.favoriteKeys.collectAsStateWithLifecycle()
+    val hiddenAppKeys by viewModel.hiddenAppKeys.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
     val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
@@ -688,6 +689,7 @@ fun HomeScreen(
                 query = searchQuery,
                 suggestions = searchSuggestions,
                 filteredApps = filteredApps,
+                hiddenAppKeys = hiddenAppKeys,
                 onQueryChange = { viewModel.updateSearchQuery(it) },
                 onAppClick = { launchApp(it, true) },
                 onAppLongClick = { modalApp = it },
@@ -707,6 +709,13 @@ fun HomeScreen(
                 app = activeModalApp,
                 isFavorite = activeModalApp.appKey in favoriteKeys,
                 onToggleFavorite = { viewModel.toggleFavorite(activeModalApp) },
+                isHidden = activeModalApp.appKey in hiddenAppKeys,
+                onToggleHidden = {
+                    viewModel.setAppHidden(
+                        app = activeModalApp,
+                        hidden = activeModalApp.appKey !in hiddenAppKeys,
+                    )
+                },
                 onAppInfo = {
                     context.openAppInfo(
                         packageName = activeModalApp.packageName,

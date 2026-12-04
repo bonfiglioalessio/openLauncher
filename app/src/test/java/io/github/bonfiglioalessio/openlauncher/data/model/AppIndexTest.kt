@@ -226,4 +226,41 @@ class AppIndexTest {
         assertNull(absent.privateHeaderRowIndex)
         assertTrue(RailEntry.Private !in absent.railEntries)
     }
+
+    @Test
+    fun `hidden apps are left out of A-Z, Work and recent installs but private apps cannot be hidden`() {
+        val spotify = app("Spotify", installTime = 900L)
+        val signal = app("Signal")
+        val slack = app("Slack", pkg = "com.slack", isWork = true)
+        val bank = app("Bank", pkg = "com.bank", isPrivate = true)
+        val apps = listOf(spotify, signal, slack, bank).sorted()
+
+        val index = buildAppIndex(
+            apps = apps,
+            privateSpace = PrivateSpaceState(isPresent = true, isLocked = false),
+            hiddenAppKeys = setOf(spotify.appKey, slack.appKey, bank.appKey),
+        )
+
+        assertEquals(listOf("Signal"), index.appsBySection['S']?.map { it.appLabel })
+        assertTrue(index.workApps.isEmpty())
+        assertNull(index.workHeaderRowIndex)
+        assertTrue(RailEntry.Work !in index.railEntries)
+        assertEquals(listOf(bank), index.privateApps)
+        assertTrue(index.recentInstalls.none { it.appKey == spotify.appKey })
+        assertTrue(
+            index.flatRows.none { row ->
+                (row as? AlphabetListRow.App)?.app == spotify ||
+                    (row as? AlphabetListRow.WorkApp)?.app == slack
+            }
+        )
+    }
+
+    @Test
+    fun `hiding every app of a letter removes that letter from the rail`() {
+        val zoom = app("Zoom")
+        val index = buildAppIndex(listOf(app("Airbnb"), zoom), hiddenAppKeys = setOf(zoom.appKey))
+
+        assertEquals(listOf('A'), index.sections)
+        assertTrue(RailEntry.Letter('Z') !in index.railEntries)
+    }
 }

@@ -154,4 +154,22 @@ class PrefsRepositoryTest {
             assertEquals(BottomBarMode.GEMINI.id, loaded.bottomBarMode)
             assertTrue(loaded.showGeminiBar)
         }
+
+    @Test
+    fun `setAppHidden adds and removes app keys per profile`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            assertTrue(repo.hiddenAppKeys.first().isEmpty())
+
+            repo.setAppHidden("com.spotify|0", true)
+            repo.setAppHidden("com.spotify|10", true)
+            repo.setAppHidden("", true)
+            assertEquals(setOf("com.spotify|0", "com.spotify|10"), repo.hiddenAppKeys.first())
+
+            repo.setAppHidden("com.spotify|0", false)
+            assertEquals(setOf("com.spotify|10"), repo.hiddenAppKeys.first())
+
+            repo.setAppHidden("com.spotify|10", false)
+            assertTrue(repo.hiddenAppKeys.first().isEmpty())
+        }
 }
