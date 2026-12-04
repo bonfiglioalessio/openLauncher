@@ -1,0 +1,216 @@
+name: Update F-Droid Repo
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy-fdroid-repo:
+    name: Build & Deploy F-Droid Repository
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install fdroidserver, segno, and Android build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y apksigner aapt
+          if [ -n "${ANDROID_HOME:-}" ] && [ -d "${ANDROID_HOME}/build-tools" ]; then
+            LATEST_BT=$(ls -1 "${ANDROID_HOME}/build-tools" | sort -V | tail -n 1)
+            if [ -n "$LATEST_BT" ]; then
+              echo "${ANDROID_HOME}/build-tools/${LATEST_BT}" >> "$GITHUB_PATH"
+            fi
+          fi
+          python3 -m venv /tmp/fdroid-venv
+          /tmp/fdroid-venv/bin/pip install --upgrade pip
+          /tmp/fdroid-venv/bin/pip install fdroidserver segno
+
+      - name: Download APKs from GitHub Releases
+        id: releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/fdroid-work/repo
+          TAGS=$(gh release list --exclude-drafts --exclude-pre-releases --limit 5 --json tagName --jq '.[].tagName')
+          LATEST_TAG=""
+          for TAG in $TAGS; do
+            if [ -z "$LATEST_TAG" ]; then
+              LATEST_TAG="$TAG"
+            fi
+            gh release download "$TAG" --pattern '*.apk' --dir /tmp/fdroid-work/repo --clobber
+          done
+          if [ -z "$LATEST_TAG" ]; then
+            echo "No published GitHub Releases found." >&2
+            exit 1
+          fi
+          ls -lh /tmp/fdroid-work/repo
+          echo "latest_version=${LATEST_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Stage F-Droid metadata
+        run: |
+          mkdir -p /tmp/fdroid-work/metadata
+          cp fdroid/metadata/io.github.bonfiglioalessio.openlauncher.yml /tmp/fdroid-work/metadata/
+          PKG="io.github.bonfiglioalessio.openlauncher"
+          for LOCALE_DIR in fastlane/metadata/android/*; do
+            [ -d "$LOCALE_DIR" ] || continue
+            LOCALE=$(basename "$LOCALE_DIR")
+            DEST="/tmp/fdroid-work/metadata/${PKG}/${LOCALE}"
+            mkdir -p "$DEST"
+            for TXT in title.txt short_description.txt full_description.txt; do
+              if [ -f "${LOCALE_DIR}/${TXT}" ]; then
+                cp "${LOCALE_DIR}/${TXT}" "${DEST}/${TXT}"
+              fi
+            done
+            if [ -d "${LOCALE_DIR}/changelogs" ]; then
+              cp -R "${LOCALE_DIR}/changelogs" "${DEST}/changelogs"
+            fi
+            if [ -f "${LOCALE_DIR}/images/icon.png" ]; then
+              cp "${LOCALE_DIR}/images/icon.png" "${DEST}/icon.png"
+            fi
+            if [ -f "${LOCALE_DIR}/images/featureGraphic.png" ]; then
+              cp "${LOCALE_DIR}/images/featureGraphic.png" "${DEST}/featureGraphic.png"
+            fi
+            if [ -d "${LOCALE_DIR}/images/phoneScreenshots" ]; then
+              cp -R "${LOCALE_DIR}/images/phoneScreenshots" "${DEST}/phoneScreenshots"
+            fi
+          done
+          cp fastlane/metadata/android/en-US/images/icon.png /tmp/fdroid-work/repo/icon.png
+
+      - name: Configure F-Droid signing & config.yml
+        id: signing
+        env:
+          FDROID_KEYSTORE_BASE64: ${{ secrets.FDROID_KEYSTORE_BASE64 }}
+          FDROID_KEYSTORE_PASSWORD: ${{ secrets.FDROID_KEYSTORE_PASSWORD }}
+          FDROID_KEY_ALIAS: ${{ secrets.FDROID_KEY_ALIAS }}
+          FDROID_KEY_PASSWORD: ${{ secrets.FDROID_KEY_PASSWORD }}
+        run: |
+          umask 077
+          echo "$FDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/fdroid-keystore.p12
+          chmod 600 /tmp/fdroid-keystore.p12
+
+          FINGERPRINT=$(keytool -exportcert -rfc \
+            -keystore /tmp/fdroid-keystore.p12 -storetype PKCS12 \
+            -alias "$FDROID_KEY_ALIAS" -storepass "$FDROID_KEYSTORE_PASSWORD" \
+            | openssl x509 -noout -fingerprint -sha256 | sed 's/.*=//;s/://g' | tr '[:lower:]' '[:upper:]')
+          echo "fingerprint=${FINGERPRINT}" >> "$GITHUB_OUTPUT"
+
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          cfg = {
+              "repo_url": "https://bonfiglioalessio.github.io/openLauncher/fdroid/repo",
+              "repo_name": "OpenLauncher F-Droid Repo",
+              "repo_icon": "icon.png",
+              "repo_description": "Official F-Droid repository for OpenLauncher.",
+              "archive_older": 0,
+              "keystore": "/tmp/fdroid-keystore.p12",
+              "keystorepass": os.environ["FDROID_KEYSTORE_PASSWORD"],
+              "keypass": os.environ["FDROID_KEY_PASSWORD"],
+              "repo_keyalias": os.environ["FDROID_KEY_ALIAS"],
+          }
+          sdk_path = os.environ.get("ANDROID_HOME")
+          if sdk_path:
+              cfg["sdk_path"] = sdk_path
+
+          lines = [f"{k}: {json.dumps(v)}" for k, v in cfg.items()]
+          config_path = Path("/tmp/fdroid-work/config.yml")
+          config_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+          os.chmod(config_path, 0o600)
+          PY
+
+      - name: Generate F-Droid repository index
+        run: |
+          cd /tmp/fdroid-work
+          /tmp/fdroid-venv/bin/fdroid update --use-date-from-apk --pretty
+
+      - name: Verify generated F-Droid index
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          repo_dir = Path("/tmp/fdroid-work/repo")
+          index_path = repo_dir / "index-v2.json"
+          entry_path = repo_dir / "entry.jar"
+
+          assert index_path.is_file(), "index-v2.json missing"
+          assert entry_path.is_file(), "entry.jar missing"
+
+          data = json.loads(index_path.read_text(encoding="utf-8"))
+          pkg = data["packages"]["io.github.bonfiglioalessio.openlauncher"]
+          assert pkg.get("versions"), "versions empty"
+
+          meta = pkg["metadata"]
+          for locale in ("en-US", "it-IT"):
+              assert meta.get("summary", {}).get(locale), f"missing summary for {locale}"
+              assert meta.get("description", {}).get(locale), f"missing description for {locale}"
+
+          assert meta.get("icon", {}).get("en-US"), "missing en-US icon"
+          assert meta.get("featureGraphic", {}).get("en-US"), "missing en-US featureGraphic"
+          assert meta.get("screenshots", {}).get("phone", {}).get("en-US"), "missing en-US phone screenshots"
+
+          print(f"Verified index-v2.json with {len(pkg['versions'])} version(s).")
+          PY
+
+      - name: Assemble GitHub Pages static site
+        run: |
+          mkdir -p /tmp/public/fdroid
+          cp -R /tmp/fdroid-work/repo /tmp/public/fdroid/repo
+          cp fastlane/metadata/android/en-US/images/icon.png /tmp/public/icon.png
+          /tmp/fdroid-venv/bin/python fdroid/generate_landing_page.py \
+            --repo-url "https://bonfiglioalessio.github.io/openLauncher/fdroid/repo" \
+            --fingerprint "${{ steps.signing.outputs.fingerprint }}" \
+            --obtainium-url "https://apps.obtainium.imranr.dev/redirect?r=obtainium://app/%7B%22id%22%3A%22io.github.bonfiglioalessio.openlauncher%22%2C%22url%22%3A%22https%3A%2F%2Fgithub.com%2Fbonfiglioalessio%2FopenLauncher%22%2C%22author%22%3A%22bonfiglioalessio%22%2C%22name%22%3A%22OpenLauncher%22%7D" \
+            --latest-version "${{ steps.releases.outputs.latest_version }}" \
+            --output-dir /tmp/public
+          touch /tmp/public/.nojekyll
+
+      - name: Verify no secrets or keystore files in Pages artifact
+        run: |
+          if find /tmp/public \( -name '*.p12' -o -name '*.jks' -o -name 'config.yml' \) | grep -q .; then
+            echo "ERROR: Sensitive file found in /tmp/public!" >&2
+            exit 1
+          fi
+
+      - name: Clean up temporary keystore and config
+        if: always()
+        run: rm -rf /tmp/fdroid-keystore.p12 /tmp/fdroid-work/config.yml
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: /tmp/public
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

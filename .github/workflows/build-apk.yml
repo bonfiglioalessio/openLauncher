@@ -8,6 +8,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: build-apk-${{ github.ref }}
@@ -89,3 +91,9 @@ jobs:
         with:
           files: dist/*
           generate_release_notes: true
+
+  update-fdroid-repo:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    uses: ./.github/workflows/fdroid-repo.yml
+    secrets: inherit
