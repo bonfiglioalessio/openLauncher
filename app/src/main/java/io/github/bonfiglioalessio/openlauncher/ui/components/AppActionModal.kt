@@ -79,7 +79,15 @@ fun AppActionModal(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
-                    if (app.isWorkProfile) {
+                    if (app.isPrivateSpace) {
+                        Text(
+                            text = stringResource(R.string.private_section_title),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = Color.White.copy(alpha = 0.62f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    } else if (app.isWorkProfile) {
                         Text(
                             text = stringResource(
                                 if (app.isProfilePaused) {
@@ -117,16 +125,19 @@ fun AppActionModal(
                 )
             }
 
-            ModalActionRow(
-                iconRes = if (isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline,
-                label = stringResource(
-                    if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
-                ),
-                onClick = {
-                    onToggleFavorite()
-                    onDismiss()
-                },
-            )
+            // Private Space apps are never persisted, so they cannot be pinned to favorites.
+            if (!app.isPrivateSpace) {
+                ModalActionRow(
+                    iconRes = if (isFavorite) R.drawable.ic_star_filled else R.drawable.ic_star_outline,
+                    label = stringResource(
+                        if (isFavorite) R.string.remove_from_favorites else R.string.add_to_favorites
+                    ),
+                    onClick = {
+                        onToggleFavorite()
+                        onDismiss()
+                    },
+                )
+            }
 
             ModalActionRow(
                 iconRes = R.drawable.ic_info,

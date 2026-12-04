@@ -131,6 +131,8 @@ data class AppInfo(
     val isSystemApp: Boolean = false,
     val isWorkProfile: Boolean = false,
     val isProfilePaused: Boolean = false,
+    /** Belongs to the Android 15+ Private Space: never persisted (favorites, search history, recents). */
+    val isPrivateSpace: Boolean = false,
 ) : Comparable<AppInfo> {
     val appKey: String get() = "$packageName|$userSerialNumber"
 

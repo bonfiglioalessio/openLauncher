@@ -7,6 +7,7 @@ import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
+import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchHistoryEntry
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
@@ -56,6 +57,7 @@ class HomeViewModelTest {
         serial: Long = if (pkg.contains("work")) 10L else 0L,
         isWork: Boolean = false,
         isPaused: Boolean = false,
+        isPrivate: Boolean = false,
     ) = AppInfo(
         appLabel = label,
         packageName = pkg,
@@ -64,6 +66,7 @@ class HomeViewModelTest {
         userSerialNumber = serial,
         isWorkProfile = isWork,
         isProfilePaused = isPaused,
+        isPrivateSpace = isPrivate,
     )
 
     @Before
@@ -86,6 +89,7 @@ class HomeViewModelTest {
 
         appRepository = mockk(relaxed = true) {
             every { appList } returns appListFlow
+            every { privateSpaceState } returns MutableStateFlow(PrivateSpaceState.Absent)
         }
         favoriteDao = mockk(relaxed = true) {
             every { getAllFavorites() } returns favoritesFlow
@@ -328,5 +332,45 @@ class HomeViewModelTest {
 
         appListFlow.value = listOf(personalSpotify, pausedWorkSlack.copy(isProfilePaused = false))
         assertEquals(listOf("com.spotify", "com.slack"), viewModel.resolvedFavorites.value.map { it.packageName })
+    }
+
+    @Test
+    fun `private space apps are never persisted to favorites or search history`() = runTest {
+        val privateBank = app("Bank", "com.bank", serial = 11L, isPrivate = true)
+
+        viewModel.toggleFavorite(privateBank)
+        viewModel.recordSearchLaunch(privateBank)
+
+        coVerify(exactly = 0) { favoriteDao.replaceAll(any()) }
+        coVerify(exactly = 0) { searchHistoryDao.recordLaunch(any(), any(), any(), any(), any()) }
+    }
+
+    @Test
+    fun `resolvedFavorites and searchSuggestions drop private space apps but search still finds them`() = runTest {
+        val personalSpotify = app("Spotify", "com.spotify", serial = 0L)
+        val privateBank = app("Bank", "com.bank", serial = 11L, isPrivate = true)
+        appListFlow.value = listOf(privateBank, personalSpotify)
+        favoritesFlow.value = listOf(
+            FavoriteApp(0, "com.bank", null, "Bank", userHandleString = "11"),
+            FavoriteApp(1, "com.spotify", null, "Spotify", userHandleString = "0"),
+        )
+        historyFlow.value = listOf(
+            SearchHistoryEntry("com.bank|11", "com.bank", null, "11", searchCount = 50, lastSearchedAt = 9000L),
+            SearchHistoryEntry("com.spotify|0", "com.spotify", null, "0", searchCount = 1, lastSearchedAt = 100L),
+        )
+
+        assertEquals(listOf("com.spotify"), viewModel.resolvedFavorites.value.map { it.packageName })
+        val suggestions = viewModel.searchSuggestions.first { it.isNotEmpty() }
+        assertEquals(listOf("com.spotify"), suggestions.map { it.app.packageName })
+
+        viewModel.updateSearchQuery("bank")
+        assertEquals(listOf(privateBank), viewModel.filteredApps.first { it.isNotEmpty() })
+    }
+
+    @Test
+    fun `releasing scrub on Private rail entry browses to private section`() {
+        viewModel.startScrubbing(RailEntry.Private)
+        viewModel.endScrubbing()
+        assertEquals(HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true), viewModel.uiMode.value)
     }
 }

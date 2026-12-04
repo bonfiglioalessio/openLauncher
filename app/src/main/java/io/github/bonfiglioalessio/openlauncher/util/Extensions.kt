@@ -3,8 +3,11 @@ package io.github.bonfiglioalessio.openlauncher.util
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.IntentSender
 import android.content.pm.LauncherApps
+import android.app.ActivityOptions
 import android.net.Uri
+import android.os.Build
 import android.os.Process
 import android.os.UserHandle
 import android.provider.Settings
@@ -113,6 +116,36 @@ fun Context.openDefaultLauncherSettings() {
         startActivity(intent)
     } catch (e: Exception) {
         showToast(getString(R.string.toast_cannot_open_launcher_settings))
+    }
+}
+
+/**
+ * Starts a system-provided [IntentSender] (e.g. `LauncherApps.getPrivateSpaceSettingsIntent()`)
+ * from the foreground launcher, opting in to the sender's activity-start privileges on API 34+.
+ */
+fun Context.startSystemIntentSender(sender: IntentSender?): Boolean {
+    if (sender == null) return false
+    return try {
+        val options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.BAKLAVA) {
+            ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOW_IF_VISIBLE
+                )
+                .toBundle()
+        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            @Suppress("DEPRECATION")
+            ActivityOptions.makeBasic()
+                .setPendingIntentBackgroundActivityStartMode(
+                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED
+                )
+                .toBundle()
+        } else {
+            null
+        }
+        startIntentSender(sender, null, 0, 0, 0, options)
+        true
+    } catch (_: Exception) {
+        false
     }
 }
 

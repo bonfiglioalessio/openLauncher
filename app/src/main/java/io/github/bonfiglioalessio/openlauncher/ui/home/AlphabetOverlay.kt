@@ -8,9 +8,12 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -20,6 +23,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -37,6 +41,7 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -50,8 +55,11 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
@@ -83,6 +91,7 @@ internal fun resolveDisplayedScrubEntry(
     val targetRowIndex = when (activeEntry) {
         is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
         RailEntry.Work -> appIndex.workHeaderRowIndex
+        RailEntry.Private -> appIndex.privateHeaderRowIndex
         RailEntry.Launcher -> appIndex.launcherFooterRowIndex
         RailEntry.Favorites -> null
     }
@@ -95,6 +104,9 @@ internal fun resolveDisplayedScrubEntry(
         is AlphabetListRow.App -> RailEntry.Letter(row.app.sectionChar)
         AlphabetListRow.WorkHeader,
         is AlphabetListRow.WorkApp -> RailEntry.Work
+        is AlphabetListRow.PrivateHeader,
+        is AlphabetListRow.PrivateApp,
+        AlphabetListRow.PrivateLockAction -> RailEntry.Private
         AlphabetListRow.LauncherFooter -> RailEntry.Launcher
         null -> activeEntry
     }
@@ -132,6 +144,8 @@ fun AlphabetOverlay(
     modifier: Modifier = Modifier,
     isActive: Boolean = true,
     onOpenSearch: () -> Unit = {},
+    onSetPrivateSpaceLocked: (Boolean) -> Unit = {},
+    onOpenPrivateSpaceSettings: (() -> Unit)? = null,
 ) {
     val density = LocalDensity.current
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
@@ -151,12 +165,14 @@ fun AlphabetOverlay(
             is HomeUiMode.AlphabetScrubbing -> when (val e = mode.entry) {
                 is RailEntry.Letter -> appIndex.sectionRowIndices[e.char] ?: 0
                 RailEntry.Work -> appIndex.workHeaderRowIndex ?: 0
+                RailEntry.Private -> appIndex.privateHeaderRowIndex ?: 0
                 RailEntry.Launcher -> appIndex.launcherFooterRowIndex
                 RailEntry.Favorites -> 0
             }
             is HomeUiMode.AlphabetBrowse -> when {
                 mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
                 mode.scrollToWorkSection -> appIndex.workHeaderRowIndex ?: 0
+                mode.scrollToPrivateSection -> appIndex.privateHeaderRowIndex ?: 0
                 mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
                 else -> 0
             }
@@ -196,6 +212,7 @@ fun AlphabetOverlay(
             val targetIndex = when (activeEntry) {
                 is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
                 RailEntry.Work -> appIndex.workHeaderRowIndex
+                RailEntry.Private -> appIndex.privateHeaderRowIndex
                 RailEntry.Launcher -> appIndex.launcherFooterRowIndex
                 RailEntry.Favorites -> null
             }
@@ -232,6 +249,7 @@ fun AlphabetOverlay(
             val targetIndex = when {
                 mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
                 mode.scrollToWorkSection -> appIndex.workHeaderRowIndex
+                mode.scrollToPrivateSection -> appIndex.privateHeaderRowIndex
                 mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
                 else -> null
             }
@@ -240,6 +258,21 @@ fun AlphabetOverlay(
             ) {
                 listState.requestScrollToItem(targetIndex)
             }
+        }
+    }
+
+    // After the system confirms an unlock, bring the freshly revealed Private section into view.
+    val privateHeaderIndex = appIndex.privateHeaderRowIndex
+    val isPrivateLocked =
+        (privateHeaderIndex?.let { appIndex.flatRows.getOrNull(it) } as? AlphabetListRow.PrivateHeader)?.isLocked
+    var previousPrivateLocked by remember { mutableStateOf(isPrivateLocked) }
+    LaunchedEffect(isPrivateLocked) {
+        val wasLocked = previousPrivateLocked
+        previousPrivateLocked = isPrivateLocked
+        if (wasLocked == true && isPrivateLocked == false && isActive && !isScrubbing &&
+            privateHeaderIndex != null
+        ) {
+            listState.animateScrollToItem(privateHeaderIndex)
         }
     }
 
@@ -304,6 +337,9 @@ fun AlphabetOverlay(
                         is AlphabetListRow.App -> "app_${row.app.appKey}"
                         AlphabetListRow.WorkHeader -> "work_header"
                         is AlphabetListRow.WorkApp -> "work_app_${row.app.appKey}"
+                        is AlphabetListRow.PrivateHeader -> "private_header"
+                        is AlphabetListRow.PrivateApp -> "private_app_${row.app.appKey}"
+                        AlphabetListRow.PrivateLockAction -> "private_lock_action"
                         AlphabetListRow.LauncherFooter -> "launcher_footer"
                     }
                 },
@@ -311,51 +347,65 @@ fun AlphabetOverlay(
                     when (row) {
                         is AlphabetListRow.Header -> 0
                         is AlphabetListRow.App,
-                        is AlphabetListRow.WorkApp -> 1
+                        is AlphabetListRow.WorkApp,
+                        is AlphabetListRow.PrivateApp -> 1
                         AlphabetListRow.LauncherFooter -> 2
                         AlphabetListRow.WorkHeader -> 3
+                        is AlphabetListRow.PrivateHeader -> 4
+                        AlphabetListRow.PrivateLockAction -> 5
                     }
                 },
             ) { rowIndex, row ->
+                val isPrivateRow = row is AlphabetListRow.PrivateHeader ||
+                    row is AlphabetListRow.PrivateApp ||
+                    row is AlphabetListRow.PrivateLockAction
+
+                // Read inside graphicsLayer blocks only, so scrolling never recomposes rows.
+                fun rowBaseAlpha(): Float {
+                    val isRowActive = when (val entry = displayedScrubEntryState.value) {
+                        is RailEntry.Letter -> when (row) {
+                            is AlphabetListRow.Header -> row.char == entry.char
+                            is AlphabetListRow.App -> row.app.sectionChar == entry.char
+                            AlphabetListRow.WorkHeader,
+                            is AlphabetListRow.WorkApp,
+                            is AlphabetListRow.PrivateHeader,
+                            is AlphabetListRow.PrivateApp,
+                            AlphabetListRow.PrivateLockAction,
+                            AlphabetListRow.LauncherFooter -> false
+                        }
+                        RailEntry.Work -> row is AlphabetListRow.WorkHeader || row is AlphabetListRow.WorkApp
+                        RailEntry.Private -> isPrivateRow
+                        RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter
+                        RailEntry.Favorites -> false
+                        null -> true
+                    }
+                    return if (isRowActive) 1f else otherSectionsAlphaState.value
+                }
+
+                fun rowEdgeAlpha(baseAlpha: Float): Float {
+                    if (isScrubbing || baseAlpha <= 0f) return 1f
+                    val layoutInfo = listState.layoutInfo
+                    val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == rowIndex }
+                    val viewportH = layoutInfo.viewportSize.height.toFloat()
+                    if (itemInfo == null || viewportH <= 0f) return 1f
+                    val centerY = layoutInfo.beforeContentPadding + itemInfo.offset + itemInfo.size * 0.5f
+                    return computeRowEdgeAlpha(
+                        centerY = centerY,
+                        viewportHeight = viewportH,
+                        topClearPx = topClearPx,
+                        topFadeEndPx = topFadeEndPx,
+                        bottomClearPx = bottomClearPx,
+                        bottomFadeHeightPx = bottomFadeHeightPx,
+                    )
+                }
+
                 Box(
-                    modifier = Modifier.graphicsLayer {
-                        val entry = displayedScrubEntryState.value
-                        val isRowActive = when (entry) {
-                            is RailEntry.Letter -> when (row) {
-                                is AlphabetListRow.Header -> row.char == entry.char
-                                is AlphabetListRow.App -> row.app.sectionChar == entry.char
-                                AlphabetListRow.WorkHeader,
-                                is AlphabetListRow.WorkApp,
-                                AlphabetListRow.LauncherFooter -> false
-                            }
-                            RailEntry.Work -> row is AlphabetListRow.WorkHeader || row is AlphabetListRow.WorkApp
-                            RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter
-                            RailEntry.Favorites -> false
-                            null -> true
-                        }
-                        val baseAlpha = if (isRowActive) 1f else otherSectionsAlphaState.value
-                        val edgeAlpha = if (isScrubbing || baseAlpha <= 0f) {
-                            1f
-                        } else {
-                            val layoutInfo = listState.layoutInfo
-                            val itemInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == rowIndex }
-                            val viewportH = layoutInfo.viewportSize.height.toFloat()
-                            if (itemInfo != null && viewportH > 0f) {
-                                val centerY = layoutInfo.beforeContentPadding + itemInfo.offset + itemInfo.size * 0.5f
-                                computeRowEdgeAlpha(
-                                    centerY = centerY,
-                                    viewportHeight = viewportH,
-                                    topClearPx = topClearPx,
-                                    topFadeEndPx = topFadeEndPx,
-                                    bottomClearPx = bottomClearPx,
-                                    bottomFadeHeightPx = bottomFadeHeightPx,
-                                )
-                            } else {
-                                1f
-                            }
-                        }
-                        alpha = baseAlpha * edgeAlpha
-                    },
+                    modifier = Modifier
+                        .then(if (isPrivateRow) Modifier.animateItem() else Modifier)
+                        .graphicsLayer {
+                            val baseAlpha = rowBaseAlpha()
+                            alpha = baseAlpha * rowEdgeAlpha(baseAlpha)
+                        },
                 ) {
                     when (row) {
                         is AlphabetListRow.Header -> {
@@ -371,11 +421,12 @@ fun AlphabetOverlay(
                         }
 
                         is AlphabetListRow.App,
-                        is AlphabetListRow.WorkApp -> {
-                            val appItem = if (row is AlphabetListRow.WorkApp) {
-                                row.app
-                            } else {
-                                (row as AlphabetListRow.App).app
+                        is AlphabetListRow.WorkApp,
+                        is AlphabetListRow.PrivateApp -> {
+                            val appItem = when (row) {
+                                is AlphabetListRow.WorkApp -> row.app
+                                is AlphabetListRow.PrivateApp -> row.app
+                                else -> (row as AlphabetListRow.App).app
                             }
                             AppRow(
                                 app = appItem,
@@ -387,26 +438,27 @@ fun AlphabetOverlay(
                         }
 
                         AlphabetListRow.WorkHeader -> {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier
-                                    .padding(top = 24.dp, bottom = 8.dp)
-                                    .semantics { heading() },
-                            ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_work),
-                                    contentDescription = null,
-                                    tint = HomeTextColorDim,
-                                    modifier = Modifier.size(20.dp),
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Text(
-                                    text = stringResource(R.string.work_section_title),
-                                    style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
-                                    color = HomeTextColorDim,
-                                    fontWeight = FontWeight.Medium,
-                                )
-                            }
+                            ProfileSectionHeader(
+                                iconRes = R.drawable.ic_work,
+                                title = stringResource(R.string.work_section_title),
+                            )
+                        }
+
+                        is AlphabetListRow.PrivateHeader -> {
+                            PrivateSpaceHeader(
+                                isLocked = row.isLocked,
+                                onSetLocked = onSetPrivateSpaceLocked,
+                                onOpenSettings = onOpenPrivateSpaceSettings,
+                            )
+                        }
+
+                        AlphabetListRow.PrivateLockAction -> {
+                            FooterActionRow(
+                                iconRes = R.drawable.ic_lock,
+                                label = stringResource(R.string.private_lock_short),
+                                onClick = { onSetPrivateSpaceLocked(true) },
+                                onClickLabel = stringResource(R.string.private_lock),
+                            )
                         }
 
                         AlphabetListRow.LauncherFooter -> {
@@ -482,16 +534,27 @@ private fun LauncherFooterSection(
     }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun FooterActionRow(
     iconRes: Int,
     label: String,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    onClickLabel: String? = null,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     Row(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .combinedClickable(
+                onClickLabel = onClickLabel,
+                onLongClickLabel = onLongClickLabel,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -502,10 +565,113 @@ private fun FooterActionRow(
             modifier = Modifier.size(26.dp),
         )
         Spacer(modifier = Modifier.width(18.dp))
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                color = HomeTextColor,
+            )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                    color = HomeTextColorDim,
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Section header shared by the Work and Private sections so both read as plain wallpaper
+ * typography (icon + title, like the A–Z letter headers).
+ */
+@Composable
+private fun ProfileSectionHeader(
+    iconRes: Int,
+    title: String,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 40.dp)
+            .padding(top = 24.dp, bottom = 8.dp),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = HomeTextColorDim,
+            modifier = Modifier.size(20.dp),
+        )
+        Spacer(modifier = Modifier.width(10.dp))
         Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
-            color = HomeTextColor,
+            text = title,
+            style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
+            color = HomeTextColorDim,
+            fontWeight = FontWeight.Medium,
+            modifier = Modifier
+                .weight(1f)
+                .semantics { heading() },
         )
     }
+}
+
+/**
+ * Private Space header in the drawer's own vocabulary (outline icon + text, no filled surfaces).
+ * Unlocked: the same typographic header as Work; the "Lock" action is a footer-style row closing
+ * the section. Locked: a single footer-style row ("Private" / "Tap to unlock") that triggers the
+ * system unlock challenge. Long-press (or the accessibility action) opens Private Space settings.
+ */
+@Composable
+private fun PrivateSpaceHeader(
+    isLocked: Boolean,
+    onSetLocked: (Boolean) -> Unit,
+    onOpenSettings: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+) {
+    val title = stringResource(R.string.private_section_title)
+    val stateLabel = stringResource(
+        if (isLocked) R.string.private_locked_state else R.string.private_unlocked_state
+    )
+    val settingsLabel = stringResource(R.string.private_settings)
+    val headerSemantics = Modifier.semantics {
+        heading()
+        stateDescription = stateLabel
+        if (onOpenSettings != null) {
+            customActions = listOf(
+                CustomAccessibilityAction(settingsLabel) {
+                    onOpenSettings()
+                    true
+                },
+            )
+        }
+    }
+
+    if (isLocked) {
+        FooterActionRow(
+            iconRes = R.drawable.ic_lock,
+            label = title,
+            subtitle = stringResource(R.string.private_tap_to_unlock),
+            onClick = { onSetLocked(false) },
+            onClickLabel = stringResource(R.string.private_unlock),
+            onLongClick = onOpenSettings,
+            onLongClickLabel = settingsLabel.takeIf { onOpenSettings != null },
+            modifier = modifier
+                .padding(top = 12.dp)
+                .then(headerSemantics),
+        )
+        return
+    }
+
+    ProfileSectionHeader(
+        iconRes = R.drawable.ic_lock_open,
+        title = title,
+        modifier = modifier
+            .pointerInput(onOpenSettings) {
+                if (onOpenSettings != null) detectTapGestures(onLongPress = { onOpenSettings() })
+            }
+            .then(headerSemantics),
+    )
 }

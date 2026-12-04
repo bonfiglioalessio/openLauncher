@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.data.repository
 
 import android.os.UserManager
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -8,21 +9,33 @@ import org.junit.Test
 class WorkProfileDetectionTest {
 
     @Test
-    fun `resolveIsWorkProfile rejects primary user regardless of userType`() {
-        assertFalse(resolveIsWorkProfile(isPrimaryProfile = true, userType = null))
-        assertFalse(resolveIsWorkProfile(isPrimaryProfile = true, userType = UserManager.USER_TYPE_PROFILE_MANAGED))
+    fun `resolveProfileKind maps primary user to personal regardless of userType`() {
+        assertEquals(ProfileKind.PERSONAL, resolveProfileKind(isPrimaryProfile = true, userType = null))
+        assertEquals(
+            ProfileKind.PERSONAL,
+            resolveProfileKind(isPrimaryProfile = true, userType = UserManager.USER_TYPE_PROFILE_MANAGED),
+        )
     }
 
     @Test
-    fun `resolveIsWorkProfile accepts managed profile and pre-API35 secondary fallback`() {
-        assertTrue(resolveIsWorkProfile(isPrimaryProfile = false, userType = null))
-        assertTrue(resolveIsWorkProfile(isPrimaryProfile = false, userType = UserManager.USER_TYPE_PROFILE_MANAGED))
+    fun `resolveProfileKind accepts managed profile and pre-API35 secondary fallback as work`() {
+        assertEquals(ProfileKind.WORK, resolveProfileKind(isPrimaryProfile = false, userType = null))
+        assertEquals(
+            ProfileKind.WORK,
+            resolveProfileKind(isPrimaryProfile = false, userType = UserManager.USER_TYPE_PROFILE_MANAGED),
+        )
     }
 
     @Test
-    fun `resolveIsWorkProfile excludes Private Space and Clone profiles`() {
-        assertFalse(resolveIsWorkProfile(isPrimaryProfile = false, userType = UserManager.USER_TYPE_PROFILE_PRIVATE))
-        assertFalse(resolveIsWorkProfile(isPrimaryProfile = false, userType = UserManager.USER_TYPE_PROFILE_CLONE))
+    fun `resolveProfileKind separates Private Space and Clone profiles from work`() {
+        assertEquals(
+            ProfileKind.PRIVATE,
+            resolveProfileKind(isPrimaryProfile = false, userType = UserManager.USER_TYPE_PROFILE_PRIVATE),
+        )
+        assertEquals(
+            ProfileKind.OTHER,
+            resolveProfileKind(isPrimaryProfile = false, userType = UserManager.USER_TYPE_PROFILE_CLONE),
+        )
     }
 
     @Test

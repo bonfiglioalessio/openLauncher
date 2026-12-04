@@ -107,6 +107,7 @@ import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
 import io.github.bonfiglioalessio.openlauncher.util.openSearch
 import io.github.bonfiglioalessio.openlauncher.util.showToast
+import io.github.bonfiglioalessio.openlauncher.util.startSystemIntentSender
 import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -257,6 +258,7 @@ fun HomeScreen(
                 when (it) {
                     is AlphabetListRow.App -> it.app
                     is AlphabetListRow.WorkApp -> it.app
+                    is AlphabetListRow.PrivateApp -> it.app
                     else -> null
                 }
             }
@@ -607,6 +609,10 @@ fun HomeScreen(
                 },
                 onReturnHome = { viewModel.returnHome() },
                 onOpenSearch = { viewModel.openSearch() },
+                onSetPrivateSpaceLocked = { locked -> viewModel.setPrivateSpaceLocked(locked) },
+                onOpenPrivateSpaceSettings = {
+                    context.startSystemIntentSender(viewModel.privateSpaceSettingsIntent())
+                },
             )
         }
 
@@ -622,8 +628,11 @@ fun HomeScreen(
                 is HomeUiMode.AlphabetBrowse -> when {
                     mode.scrollToLauncherFooter -> RailEntry.Launcher
                     mode.scrollToWorkSection && appIndex.workHeaderRowIndex != null -> RailEntry.Work
+                    mode.scrollToPrivateSection && appIndex.privateHeaderRowIndex != null -> RailEntry.Private
                     mode.targetSection != null -> RailEntry.Letter(mode.targetSection)
-                    else -> appIndex.railEntries.firstOrNull { it is RailEntry.Letter || it is RailEntry.Work }
+                    else -> appIndex.railEntries.firstOrNull {
+                        it is RailEntry.Letter || it is RailEntry.Work || it is RailEntry.Private
+                    }
                         ?: RailEntry.Favorites
                 }
                 else -> null

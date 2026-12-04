@@ -860,7 +860,8 @@ fun SettingsScreen(
                 SwipeActionPickerSheet(
                     title = sheetTitle,
                     selectedAction = currentSelection,
-                    apps = appList,
+                    // Private Space apps are never persisted (gesture bindings live in prefs).
+                    apps = appList.filterNot { it.isPrivateSpace },
                     onSelect = { chosen ->
                         scope.launch {
                             when (activeSwipeDirection) {

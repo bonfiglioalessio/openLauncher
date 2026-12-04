@@ -6,6 +6,7 @@ sealed interface RailEntry {
     data object Favorites : RailEntry
     data class Letter(val char: Char) : RailEntry
     data object Work : RailEntry
+    data object Private : RailEntry
     data object Launcher : RailEntry
 }
 
@@ -14,6 +15,10 @@ sealed interface AlphabetListRow {
     data class App(val app: AppInfo) : AlphabetListRow
     data object WorkHeader : AlphabetListRow
     data class WorkApp(val app: AppInfo) : AlphabetListRow
+    data class PrivateHeader(val isLocked: Boolean) : AlphabetListRow
+    data class PrivateApp(val app: AppInfo) : AlphabetListRow
+    /** "Lock" action closing the unlocked Private section. */
+    data object PrivateLockAction : AlphabetListRow
     data object LauncherFooter : AlphabetListRow
 }
 
@@ -24,6 +29,8 @@ data class AppIndex(
     val appsBySection: Map<Char, List<AppInfo>> = emptyMap(),
     val workApps: List<AppInfo> = emptyList(),
     val workHeaderRowIndex: Int? = null,
+    val privateApps: List<AppInfo> = emptyList(),
+    val privateHeaderRowIndex: Int? = null,
     val flatRows: List<AlphabetListRow> = listOf(AlphabetListRow.LauncherFooter),
     val sectionRowIndices: Map<Char, Int> = emptyMap(),
     val launcherFooterRowIndex: Int = 0,
@@ -33,13 +40,22 @@ data class AppIndex(
 /**
  * Pre-computes all lookup tables and flat LazyColumn rows off the main thread so
  * alphabetical scrubbing and browsing require zero per-frame allocations or sorting.
- * Work Profile apps are isolated into a dedicated Work section at the bottom of the drawer.
+ * Work Profile apps are isolated into a dedicated Work section at the bottom of the drawer,
+ * followed by the Private Space section (header only while locked, omitted entirely when the
+ * system hides the Private Space entry point while locked). Private Space apps never appear in
+ * the A–Z sections or in recent installs.
  */
-fun buildAppIndex(apps: List<AppInfo>, maxRecent: Int = 15): AppIndex {
+fun buildAppIndex(
+    apps: List<AppInfo>,
+    privateSpace: PrivateSpaceState = PrivateSpaceState.Absent,
+    maxRecent: Int = 15,
+): AppIndex {
     val activeApps = apps.filterNot { it.isProfilePaused }
-    if (activeApps.isEmpty()) return AppIndex()
+    val showPrivateSection = privateSpace.showsSection
+    if (activeApps.isEmpty() && !showPrivateSection) return AppIndex()
 
-    val (workRaw, personalApps) = activeApps.partition { it.isWorkProfile }
+    val (privateRaw, nonPrivateApps) = activeApps.partition { it.isPrivateSpace }
+    val (workRaw, personalApps) = nonPrivateApps.partition { it.isWorkProfile }
     val grouped = personalApps.groupBy { it.sectionChar }
     val orderedSections = grouped.keys.sortedWith(
         compareBy<Char> { if (it == '#') 0 else 1 }.thenBy { it }
@@ -47,9 +63,21 @@ fun buildAppIndex(apps: List<AppInfo>, maxRecent: Int = 15): AppIndex {
 
     val sortedWorkApps = if (workRaw.isNotEmpty()) workRaw.sorted() else emptyList()
     val workRowCount = if (sortedWorkApps.isNotEmpty()) sortedWorkApps.size + 1 else 0
+    val sortedPrivateApps = if (showPrivateSection && !privateSpace.isLocked && privateRaw.isNotEmpty()) {
+        privateRaw.sorted()
+    } else {
+        emptyList()
+    }
+    val privateRowCount = when {
+        !showPrivateSection -> 0
+        privateSpace.isLocked -> 1
+        else -> sortedPrivateApps.size + 2
+    }
 
     val appsBySection = LinkedHashMap<Char, List<AppInfo>>(orderedSections.size)
-    val flatRows = ArrayList<AlphabetListRow>(personalApps.size + orderedSections.size + workRowCount + 1)
+    val flatRows = ArrayList<AlphabetListRow>(
+        personalApps.size + orderedSections.size + workRowCount + privateRowCount + 1,
+    )
     val sectionRowIndices = LinkedHashMap<Char, Int>(orderedSections.size)
 
     for (section in orderedSections) {
@@ -73,11 +101,25 @@ fun buildAppIndex(apps: List<AppInfo>, maxRecent: Int = 15): AppIndex {
         null
     }
 
+    val privateHeaderRowIndex = if (showPrivateSection) {
+        val index = flatRows.size
+        flatRows.add(AlphabetListRow.PrivateHeader(isLocked = privateSpace.isLocked))
+        for (app in sortedPrivateApps) {
+            flatRows.add(AlphabetListRow.PrivateApp(app))
+        }
+        if (!privateSpace.isLocked) {
+            flatRows.add(AlphabetListRow.PrivateLockAction)
+        }
+        index
+    } else {
+        null
+    }
+
     val launcherFooterIndex = flatRows.size
     flatRows.add(AlphabetListRow.LauncherFooter)
 
     val railEntries = ArrayList<RailEntry>(
-        orderedSections.size + (if (sortedWorkApps.isNotEmpty()) 3 else 2)
+        orderedSections.size + 4
     ).apply {
         add(RailEntry.Favorites)
         for (section in orderedSections) {
@@ -86,11 +128,14 @@ fun buildAppIndex(apps: List<AppInfo>, maxRecent: Int = 15): AppIndex {
         if (sortedWorkApps.isNotEmpty()) {
             add(RailEntry.Work)
         }
+        if (showPrivateSection) {
+            add(RailEntry.Private)
+        }
         add(RailEntry.Launcher)
     }
 
-    val userApps = activeApps.filter { !it.isSystemApp }
-    val recentSource = userApps.ifEmpty { activeApps }
+    val userApps = nonPrivateApps.filter { !it.isSystemApp }
+    val recentSource = userApps.ifEmpty { nonPrivateApps }
     val recentInstalls = recentSource
         .sortedByDescending { it.firstInstallTime }
         .take(maxRecent)
@@ -101,6 +146,8 @@ fun buildAppIndex(apps: List<AppInfo>, maxRecent: Int = 15): AppIndex {
         appsBySection = appsBySection,
         workApps = sortedWorkApps,
         workHeaderRowIndex = workHeaderRowIndex,
+        privateApps = sortedPrivateApps,
+        privateHeaderRowIndex = privateHeaderRowIndex,
         flatRows = flatRows,
         sectionRowIndices = sectionRowIndices,
         launcherFooterRowIndex = launcherFooterIndex,

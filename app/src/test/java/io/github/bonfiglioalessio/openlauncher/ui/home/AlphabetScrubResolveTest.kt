@@ -2,6 +2,7 @@ package io.github.bonfiglioalessio.openlauncher.ui.home
 
 import android.os.Process
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
 import org.junit.Assert.assertEquals
@@ -156,5 +157,31 @@ class AlphabetScrubResolveTest {
                 firstVisibleItemIndex = workHeaderIdx + 1,
             ),
         )
+    }
+
+    @Test
+    fun `resolveDisplayedScrubEntry maps Private Space rows to Private rail entry`() {
+        val privateBank = app("Bank").copy(userSerialNumber = 11L, isPrivateSpace = true)
+        val index = buildAppIndex(
+            listOf(app("Alpha"), privateBank).sorted(),
+            PrivateSpaceState(isPresent = true, isLocked = false),
+        )
+        val privateHeaderIdx = index.privateHeaderRowIndex!!
+
+        val resolvedHeader = resolveDisplayedScrubEntry(
+            activeEntry = RailEntry.Private,
+            appIndex = index,
+            visibleRows = listOf(VisibleRowInfo(index = privateHeaderIdx, offset = 0)),
+            firstVisibleItemIndex = privateHeaderIdx,
+        )
+        val resolvedApp = resolveDisplayedScrubEntry(
+            activeEntry = RailEntry.Letter('A'),
+            appIndex = index,
+            visibleRows = listOf(VisibleRowInfo(index = privateHeaderIdx + 1, offset = 0)),
+            firstVisibleItemIndex = privateHeaderIdx + 1,
+        )
+
+        assertEquals(RailEntry.Private, resolvedHeader)
+        assertEquals(RailEntry.Private, resolvedApp)
     }
 }

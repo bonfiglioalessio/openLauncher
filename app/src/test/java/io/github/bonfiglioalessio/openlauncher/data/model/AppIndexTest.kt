@@ -20,7 +20,8 @@ class AppIndexTest {
         isSystem: Boolean = false,
         isWork: Boolean = false,
         isPaused: Boolean = false,
-        serial: Long = if (isWork) 10L else 0L,
+        isPrivate: Boolean = false,
+        serial: Long = if (isWork) 10L else if (isPrivate) 11L else 0L,
     ) = AppInfo(
         appLabel = label,
         packageName = pkg,
@@ -31,6 +32,7 @@ class AppIndexTest {
         isSystemApp = isSystem,
         isWorkProfile = isWork,
         isProfilePaused = isPaused,
+        isPrivateSpace = isPrivate,
     )
 
     @Test
@@ -174,5 +176,54 @@ class AppIndexTest {
         assertTrue(RailEntry.Work !in index.railEntries)
         assertTrue(index.flatRows.none { it is AlphabetListRow.WorkHeader || it is AlphabetListRow.WorkApp })
         assertEquals(listOf(personalApp), index.recentInstalls)
+    }
+
+    @Test
+    fun `unlocked Private Space gets its own section after Work and before the footer`() {
+        val apps = listOf(
+            app("Maps"),
+            app("Slack", isWork = true),
+            app("Bank", installTime = 999L, isPrivate = true),
+            app("Authenticator", isPrivate = true),
+        ).sorted()
+
+        val index = buildAppIndex(apps, PrivateSpaceState(isPresent = true, isLocked = false))
+
+        assertEquals(listOf('M'), index.sections)
+        assertEquals(
+            listOf(RailEntry.Favorites, RailEntry.Letter('M'), RailEntry.Work, RailEntry.Private, RailEntry.Launcher),
+            index.railEntries,
+        )
+        assertEquals(listOf("Authenticator", "Bank"), index.privateApps.map { it.appLabel })
+        val privateHeaderIdx = index.privateHeaderRowIndex!!
+        assertTrue(privateHeaderIdx > index.workHeaderRowIndex!!)
+        assertEquals(AlphabetListRow.PrivateHeader(isLocked = false), index.flatRows[privateHeaderIdx])
+        assertEquals(AlphabetListRow.PrivateLockAction, index.flatRows[privateHeaderIdx + 3])
+        assertEquals(index.launcherFooterRowIndex, privateHeaderIdx + 4)
+        assertTrue(index.recentInstalls.none { it.isPrivateSpace })
+    }
+
+    @Test
+    fun `locked Private Space shows only a locked header unless its entry point is hidden`() {
+        val apps = listOf(app("Maps"))
+
+        val locked = buildAppIndex(apps, PrivateSpaceState(isPresent = true, isLocked = true))
+        assertEquals(AlphabetListRow.PrivateHeader(isLocked = true), locked.flatRows[locked.privateHeaderRowIndex!!])
+        assertEquals(locked.privateHeaderRowIndex!! + 1, locked.launcherFooterRowIndex)
+        assertTrue(RailEntry.Private in locked.railEntries)
+        assertTrue(locked.privateApps.isEmpty())
+        assertTrue(locked.flatRows.none { it == AlphabetListRow.PrivateLockAction })
+
+        val hidden = buildAppIndex(
+            apps,
+            PrivateSpaceState(isPresent = true, isLocked = true, isEntryHiddenWhenLocked = true),
+        )
+        assertNull(hidden.privateHeaderRowIndex)
+        assertTrue(RailEntry.Private !in hidden.railEntries)
+        assertTrue(hidden.flatRows.none { it is AlphabetListRow.PrivateHeader })
+
+        val absent = buildAppIndex(apps)
+        assertNull(absent.privateHeaderRowIndex)
+        assertTrue(RailEntry.Private !in absent.railEntries)
     }
 }

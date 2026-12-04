@@ -4,9 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.IntentSender
 import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
+import android.content.pm.LauncherUserInfo
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -18,6 +20,7 @@ import androidx.core.content.ContextCompat
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
@@ -32,20 +35,25 @@ import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
 
+internal enum class ProfileKind { PERSONAL, WORK, PRIVATE, OTHER }
+
+private const val USER_TYPE_PROFILE_MANAGED = "android.os.usertype.profile.MANAGED"
+private const val USER_TYPE_PROFILE_PRIVATE = "android.os.usertype.profile.PRIVATE"
+
 /**
- * Determines whether a [UserHandle] belongs to an Android Work Profile (managed profile).
- * On Android 15+ (API 35+), uses `LauncherUserInfo.userType` so Private Space and Clone profiles
- * stay distinct from Work Profiles; on API 26–34 any secondary profile is treated as Work.
+ * Classifies a [UserHandle]'s profile. On Android 15+ (API 35+), uses `LauncherUserInfo.userType`
+ * so Private Space and Clone profiles stay distinct from Work Profiles; on API 26–34 (no userType)
+ * any secondary profile is treated as Work.
  */
-internal fun resolveIsWorkProfile(
+internal fun resolveProfileKind(
     isPrimaryProfile: Boolean,
     userType: String?,
-): Boolean {
-    if (isPrimaryProfile) return false
+): ProfileKind {
+    if (isPrimaryProfile) return ProfileKind.PERSONAL
     return when (userType) {
-        null -> true
-        "android.os.usertype.profile.MANAGED" -> true
-        else -> false
+        null, USER_TYPE_PROFILE_MANAGED -> ProfileKind.WORK
+        USER_TYPE_PROFILE_PRIVATE -> ProfileKind.PRIVATE
+        else -> ProfileKind.OTHER
     }
 }
 
@@ -83,26 +91,54 @@ class AppRepository @Inject constructor(
     private val _appList = MutableStateFlow<List<AppInfo>>(emptyList())
     val appList: StateFlow<List<AppInfo>> = _appList.asStateFlow()
 
+    private val _privateSpaceState = MutableStateFlow(PrivateSpaceState.Absent)
+    val privateSpaceState: StateFlow<PrivateSpaceState> = _privateSpaceState.asStateFlow()
+
+    @Volatile
+    private var privateProfile: UserHandle? = null
+
     private fun isProfileQuiet(profile: UserHandle): Boolean {
         if (profile == Process.myUserHandle()) return false
         return runCatching { userManager.isQuietModeEnabled(profile) }.getOrDefault(false)
     }
 
-    private fun isWorkProfile(profile: UserHandle): Boolean {
-        if (profile == Process.myUserHandle()) return false
+    private fun profileKind(profile: UserHandle): ProfileKind {
+        if (profile == Process.myUserHandle()) return ProfileKind.PERSONAL
         val userType = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
             runCatching { launcherApps.getLauncherUserInfo(profile)?.userType }.getOrNull()
         } else {
             null
         }
-        return resolveIsWorkProfile(isPrimaryProfile = false, userType = userType)
+        return resolveProfileKind(isPrimaryProfile = false, userType = userType)
+    }
+
+    /** Honors the system "Hide private space when it's locked" toggle (API 36+). */
+    private fun isPrivateEntryHidden(profile: UserHandle): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.BAKLAVA) return false
+        return runCatching {
+            launcherApps.getLauncherUserInfo(profile)
+                ?.userConfig
+                ?.getBoolean(LauncherUserInfo.PRIVATE_SPACE_ENTRYPOINT_HIDDEN, false)
+        }.getOrNull() ?: false
+    }
+
+    /**
+     * On API 35+ `LauncherApps.getProfiles()` is the only enumeration guaranteed to include
+     * hidden profiles (Private Space) for the default launcher holding `ACCESS_HIDDEN_PROFILES`.
+     */
+    private fun currentProfiles(): List<UserHandle> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            val profiles = runCatching { launcherApps.profiles }.getOrNull()
+            if (!profiles.isNullOrEmpty()) return profiles
+        }
+        return userManager.userProfiles
     }
 
     private fun toAppInfo(
         activity: LauncherActivityInfo,
         profile: UserHandle,
         serial: Long,
-        workProfile: Boolean,
+        kind: ProfileKind,
         profilePaused: Boolean,
     ): AppInfo {
         val label = activity.label.toString()
@@ -115,8 +151,9 @@ class AppRepository @Inject constructor(
             userSerialNumber = serial,
             firstInstallTime = activity.firstInstallTime,
             isSystemApp = isSystem,
-            isWorkProfile = workProfile,
+            isWorkProfile = kind == ProfileKind.WORK,
             isProfilePaused = profilePaused,
+            isPrivateSpace = kind == ProfileKind.PRIVATE,
         )
     }
 
@@ -141,15 +178,17 @@ class AppRepository @Inject constructor(
         val serial = serialForUser(profile)
         if (serial < 0L) return
         val isPrimary = profile == Process.myUserHandle()
-        val workProfile = isWorkProfile(profile)
+        val kind = profileKind(profile)
+        val workProfile = kind == ProfileKind.WORK
         val isQuiet = isProfileQuiet(profile)
         if (!shouldIncludeProfile(isPrimary, workProfile, isQuiet)) {
+            AppIconCache.evict(packageName, serial)
             removePackageFromMemory(packageName, serial)
             return
         }
         val profilePaused = workProfile && isQuiet
         val newEntries = launcherApps.getActivityList(packageName, profile)
-            .map { toAppInfo(it, profile, serial, workProfile, profilePaused) }
+            .map { toAppInfo(it, profile, serial, kind, profilePaused) }
             .distinctBy { it.appKey }
 
         if (newEntries.isEmpty() && !removeIfEmpty) return
@@ -199,7 +238,7 @@ class AppRepository @Inject constructor(
         override fun onPackagesUnavailable(packageNames: Array<out String>?, user: UserHandle?, replacing: Boolean) {
             val profile = user ?: Process.myUserHandle()
             val serial = serialForUser(profile)
-            if (isWorkProfile(profile) && isProfileQuiet(profile)) {
+            if (profileKind(profile) == ProfileKind.WORK && isProfileQuiet(profile)) {
                 val pkgSet = packageNames?.toSet().orEmpty()
                 if (pkgSet.isNotEmpty() && serial >= 0L) {
                     synchronized(listLock) {
@@ -271,24 +310,60 @@ class AppRepository @Inject constructor(
 
     fun refreshApps() {
         val apps = mutableListOf<AppInfo>()
-        for (profile in userManager.userProfiles) {
+        var foundPrivateProfile: UserHandle? = null
+        var privateState = PrivateSpaceState.Absent
+        for (profile in currentProfiles()) {
             val isPrimary = profile == Process.myUserHandle()
-            val workProfile = isWorkProfile(profile)
+            val kind = profileKind(profile)
+            val workProfile = kind == ProfileKind.WORK
             val isQuiet = isProfileQuiet(profile)
+            if (kind == ProfileKind.PRIVATE && foundPrivateProfile == null) {
+                foundPrivateProfile = profile
+                privateState = PrivateSpaceState(
+                    isPresent = true,
+                    isLocked = isQuiet,
+                    isEntryHiddenWhenLocked = isPrivateEntryHidden(profile),
+                )
+            }
             if (!shouldIncludeProfile(isPrimary, workProfile, isQuiet)) continue
             val serial = serialForUser(profile)
             if (serial < 0L) continue
             val profilePaused = workProfile && isQuiet
             val activities = launcherApps.getActivityList(null, profile)
             for (activity in activities) {
-                apps.add(toAppInfo(activity, profile, serial, workProfile, profilePaused))
+                apps.add(toAppInfo(activity, profile, serial, kind, profilePaused))
             }
         }
         val sorted = apps.distinctBy { it.appKey }.sorted()
+        val removedPrivateApps: List<AppInfo>
         synchronized(listLock) {
+            val newKeys = sorted.mapTo(HashSet(sorted.size)) { it.appKey }
+            removedPrivateApps = _appList.value.filter { it.isPrivateSpace && it.appKey !in newKeys }
             _appList.value = sorted
+            privateProfile = foundPrivateProfile
+            _privateSpaceState.value = privateState
             lastRefreshElapsedMs = SystemClock.elapsedRealtime()
         }
+        // Drop decoded icons of a Private Space that just got locked.
+        for (app in removedPrivateApps) {
+            AppIconCache.evict(app.packageName, app.userSerialNumber)
+        }
+    }
+
+    /**
+     * Locks or unlocks the Private Space via quiet mode. Unlocking lets the system show its own
+     * biometric/PIN challenge; the resulting profile broadcasts trigger [refreshApps].
+     */
+    fun setPrivateSpaceLocked(locked: Boolean): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return false
+        val profile = privateProfile ?: return false
+        return runCatching { userManager.requestQuietModeEnabled(locked, profile) }.getOrDefault(false)
+    }
+
+    /** System Private Space settings entry point (API 35+). */
+    fun privateSpaceSettingsIntent(): IntentSender? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return null
+        return runCatching { launcherApps.privateSpaceSettingsIntent }.getOrNull()
     }
 
     fun refreshAppsIfStale(minIntervalMs: Long = 15_000L): Boolean {

@@ -105,6 +105,8 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
    - Key apps and favorites with `"$packageName|$userSerialNumber"`.
    - In `FavoriteDao` / `SearchHistoryDao`, match legacy `userHandleString = ''` ONLY when querying `'0'` (`(:userHandleString = '0' AND userHandleString = '')`).
    - Open App Info via `LauncherApps.startAppDetailsActivity` and uninstall via `Intent.EXTRA_USER` (`Extensions.kt`).
+   - Classify profiles with `resolveProfileKind` (`AppRepository.kt`): Work and Private Space get dedicated drawer sections (letters → Work → Private → footer), never mixed into A–Z.
+   - Private Space apps (`AppInfo.isPrivateSpace`) are **never persisted**: no favorites, `search_history`, recent installs or gesture bindings. While locked they are not loaded at all and their icons are evicted; honor `PRIVATE_SPACE_ENTRYPOINT_HIDDEN` (API 36+) by hiding the section entirely. Requires `ACCESS_HIDDEN_PROFILES` and enumerating profiles via `LauncherApps.getProfiles()`.
 9. **Database (Room v6)**: `favorite_apps` has no foreign keys; `search_history` tracks `searchCount` and `lastSearchedAt`. Any schema change requires an explicit `Migration` + Robolectric migration test (pattern: `Migration5To6Test`).
 10. **Security & Permissions**:
     - `MediaNotificationListener` and `NotificationPreviewStore` must store **zero** notifications on disk (no Room/DataStore/file persistence, no `Bitmap`/`PendingIntent` retention) — ephemeral single-line summaries in RAM only.

@@ -66,22 +66,14 @@ object AppIconCache {
     private fun loadFromIconPack(
         packageName: String,
         activityClassName: String?,
-        userHandle: UserHandle,
-        userSerialNumber: Long,
         sizePx: Int,
         densityDpi: Int,
-        packageManager: PackageManager?,
     ): ImageBitmap? {
         val pack = activeIconPack ?: return null
         val rawDrawable = pack.resolveDrawable(packageName, activityClassName, densityDpi) ?: return null
-        val badgedDrawable = if (userSerialNumber != 0L && packageManager != null) {
-            runCatching { packageManager.getUserBadgedIcon(rawDrawable, userHandle) }
-                .getOrDefault(rawDrawable)
-        } else {
-            rawDrawable
-        }
+        // Profile badges are overlaid by AppIcon so every icon pack gets the same monochrome badge.
         return runCatching {
-            badgedDrawable.toBitmap(width = sizePx, height = sizePx).asImageBitmap()
+            rawDrawable.toBitmap(width = sizePx, height = sizePx).asImageBitmap()
         }.getOrNull()
     }
 
@@ -118,25 +110,19 @@ object AppIconCache {
                         }
                     },
                     sizePx = sizePx,
-                    userHandle = userHandle,
-                    userSerialNumber = userSerialNumber,
-                    packageManager = packageManager,
                 )
             } else {
                 loadFromIconPack(
                     packageName = packageName,
                     activityClassName = activityClassName,
-                    userHandle = userHandle,
-                    userSerialNumber = userSerialNumber,
                     sizePx = sizePx,
                     densityDpi = densityDpi,
-                    packageManager = packageManager,
                 ) ?: try {
                     val activities = launcherApps.getActivityList(packageName, userHandle)
                     val target = activities.firstOrNull {
                         activityClassName == null || it.componentName.className == activityClassName
                     } ?: activities.firstOrNull() ?: return@withContext null
-                    target.getBadgedIcon(densityDpi)
+                    (if (activeIconPack != null) target.getIcon(densityDpi) else target.getBadgedIcon(densityDpi))
                         .toBitmap(width = sizePx, height = sizePx)
                         .asImageBitmap()
                 } catch (_: Exception) {
@@ -184,9 +170,6 @@ object AppIconCache {
                             appLabel = app.appLabel,
                             fallbackDrawableProvider = { null },
                             sizePx = sizePx,
-                            userHandle = userHandle,
-                            userSerialNumber = app.userSerialNumber,
-                            packageManager = packageManager,
                         )
                         if (rendered != null && packGeneration == startGen) {
                             cache.put(cacheKey, rendered)
@@ -198,11 +181,8 @@ object AppIconCache {
                     val themed = loadFromIconPack(
                         packageName = app.packageName,
                         activityClassName = app.activityClassName,
-                        userHandle = userHandle,
-                        userSerialNumber = app.userSerialNumber,
                         sizePx = sizePx,
                         densityDpi = densityDpi,
-                        packageManager = packageManager,
                     )
                     if (themed != null) {
                         if (packGeneration == startGen) cache.put(cacheKey, themed)
@@ -237,12 +217,9 @@ object AppIconCache {
                             appLabel = app.appLabel,
                             fallbackDrawableProvider = { target.getIcon(densityDpi) },
                             sizePx = sizePx,
-                            userHandle = userHandle,
-                            userSerialNumber = app.userSerialNumber,
-                            packageManager = packageManager,
                         )
                     } else {
-                        target.getBadgedIcon(densityDpi)
+                        (if (activeIconPack != null) target.getIcon(densityDpi) else target.getBadgedIcon(densityDpi))
                             .toBitmap(width = sizePx, height = sizePx)
                             .asImageBitmap()
                     }

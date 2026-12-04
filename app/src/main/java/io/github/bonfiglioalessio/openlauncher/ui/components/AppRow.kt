@@ -23,6 +23,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import io.github.bonfiglioalessio.openlauncher.R
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
@@ -115,7 +119,47 @@ fun AppIcon(
                 contentDescription = null,
                 modifier = Modifier.size(size),
             )
+            // Icon packs drop the system profile badge, so overlay a monochrome one instead.
+            val badgeRes = when {
+                iconPackKey == null -> null
+                app.isPrivateSpace -> R.drawable.ic_lock
+                app.isWorkProfile -> R.drawable.ic_work
+                else -> null
+            }
+            if (badgeRes != null) {
+                ProfileBadge(
+                    iconRes = badgeRes,
+                    iconSize = size,
+                    modifier = Modifier.align(Alignment.BottomEnd),
+                )
+            }
         }
+    }
+}
+
+/** Small white-on-black profile badge (lock / briefcase) sized relative to the app icon. */
+@Composable
+private fun ProfileBadge(
+    iconRes: Int,
+    iconSize: Dp,
+    modifier: Modifier = Modifier,
+) {
+    val badgeSize = iconSize * 0.46f
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .offset(x = iconSize * 0.08f, y = iconSize * 0.08f)
+            .size(badgeSize)
+            .clip(CircleShape)
+            .background(Color.Black)
+            .border(width = 1.dp, color = Color.White.copy(alpha = 0.85f), shape = CircleShape),
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = Color.White,
+            modifier = Modifier.size(badgeSize * 0.56f),
+        )
     }
 }
 

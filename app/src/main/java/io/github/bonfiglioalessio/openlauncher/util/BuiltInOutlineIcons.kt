@@ -901,33 +901,19 @@ private fun composeOutlineWithShadow(outlineAlphas: IntArray, sizePx: Int): Bitm
     return bmp
 }
 
-@Suppress("DEPRECATION")
+/**
+ * Renders the built-in outline icon. Work/Private profile badges are not baked in: the system
+ * badge gets mis-scaled on these synthetic bitmaps, so `AppIcon` overlays a monochrome badge.
+ */
 fun renderBuiltInOutlineIcon(
     packageName: String,
     appLabel: String?,
     fallbackDrawableProvider: () -> Drawable?,
     sizePx: Int,
-    userHandle: UserHandle,
-    userSerialNumber: Long,
-    packageManager: PackageManager?,
 ): ImageBitmap? {
     val baseBitmap = resolveOutlineGlyph(packageName, appLabel)
         ?.let { glyph -> renderOutlineGlyphBitmap(glyph, sizePx) }
         ?: fallbackDrawableProvider()?.let { drawable -> synthesizeOutlineBitmap(drawable, sizePx) }
         ?: return null
-
-    if (userSerialNumber == 0L || packageManager == null) {
-        return baseBitmap.asImageBitmap()
-    }
-
-    return runCatching {
-        val badged = packageManager.getUserBadgedIcon(BitmapDrawable(null, baseBitmap), userHandle)
-        val out = createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(out)
-        badged.setBounds(0, 0, sizePx, sizePx)
-        badged.draw(canvas)
-        out.asImageBitmap()
-    }.getOrElse {
-        baseBitmap.asImageBitmap()
-    }
+    return baseBitmap.asImageBitmap()
 }

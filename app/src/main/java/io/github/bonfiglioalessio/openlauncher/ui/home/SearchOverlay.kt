@@ -93,6 +93,7 @@ fun SearchOverlay(
     val density = LocalDensity.current
     val workLabel = stringResource(R.string.work_section_title)
     val workPausedLabel = stringResource(R.string.work_paused_label)
+    val privateLabel = stringResource(R.string.private_section_title)
     val dismissThresholdPx = with(density) { 48.dp.toPx() }
     val listSwipeTracker = remember(dismissThresholdPx) { SwipeThresholdTracker(dismissThresholdPx) }
     val listNestedScroll = remember(listSwipeTracker) {
@@ -289,6 +290,7 @@ fun SearchOverlay(
                         AppRow(
                             app = app,
                             subtitle = when {
+                                app.isPrivateSpace -> privateLabel
                                 app.isWorkProfile && app.isProfilePaused -> workPausedLabel
                                 app.isWorkProfile -> workLabel
                                 else -> null

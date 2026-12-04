@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
 import android.content.Context
+import android.content.IntentSender
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -40,6 +41,7 @@ sealed interface HomeUiMode {
     data class AlphabetBrowse(
         val targetSection: Char? = null,
         val scrollToWorkSection: Boolean = false,
+        val scrollToPrivateSection: Boolean = false,
         val scrollToLauncherFooter: Boolean = false,
     ) : HomeUiMode
     data object RecentInstalls : HomeUiMode
@@ -86,8 +88,10 @@ class HomeViewModel internal constructor(
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
-    val appIndex: StateFlow<AppIndex> = appRepository.appList
-        .map { apps -> buildAppIndex(apps) }
+    val appIndex: StateFlow<AppIndex> = combine(
+        appRepository.appList,
+        appRepository.privateSpaceState,
+    ) { apps, privateSpace -> buildAppIndex(apps, privateSpace) }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppIndex())
 
@@ -108,7 +112,7 @@ class HomeViewModel internal constructor(
                 } else {
                     null
                 }
-        }.filterNot { it.isProfilePaused }
+        }.filterNot { it.isProfilePaused || it.isPrivateSpace }
             .distinctBy { it.appKey }
     }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -134,6 +138,7 @@ class HomeViewModel internal constructor(
         val resolved = history.mapNotNull { entry ->
             val key = "${entry.packageName}|${entry.userHandleString.ifBlank { "0" }}"
             val app = appsByKey[key] ?: return@mapNotNull null
+            if (app.isPrivateSpace) return@mapNotNull null
             entry to app
         }
         if (resolved.isEmpty()) return@combine emptyList()
@@ -226,6 +231,7 @@ class HomeViewModel internal constructor(
             RailEntry.Favorites -> HomeUiMode.Home
             is RailEntry.Letter -> HomeUiMode.AlphabetBrowse(targetSection = entry.char)
             RailEntry.Work -> HomeUiMode.AlphabetBrowse(scrollToWorkSection = true)
+            RailEntry.Private -> HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true)
             RailEntry.Launcher -> HomeUiMode.AlphabetBrowse(scrollToLauncherFooter = true)
         }
     }
@@ -235,9 +241,18 @@ class HomeViewModel internal constructor(
             RailEntry.Favorites -> HomeUiMode.Home
             is RailEntry.Letter -> HomeUiMode.AlphabetBrowse(targetSection = entry.char)
             RailEntry.Work -> HomeUiMode.AlphabetBrowse(scrollToWorkSection = true)
+            RailEntry.Private -> HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true)
             RailEntry.Launcher -> HomeUiMode.AlphabetBrowse(scrollToLauncherFooter = true)
         }
     }
+
+    fun setPrivateSpaceLocked(locked: Boolean) {
+        viewModelScope.launch(ioDispatcher) {
+            appRepository.setPrivateSpaceLocked(locked)
+        }
+    }
+
+    fun privateSpaceSettingsIntent(): IntentSender? = appRepository.privateSpaceSettingsIntent()
 
     fun openRecentInstalls() {
         _uiMode.value = HomeUiMode.RecentInstalls
@@ -274,6 +289,8 @@ class HomeViewModel internal constructor(
     }
 
     fun toggleFavorite(app: AppInfo) {
+        // Private Space apps are never persisted to disk.
+        if (app.isPrivateSpace) return
         viewModelScope.launch(ioDispatcher) {
             val current = favoriteDao.getAllFavoritesOnce()
             val targetKey = app.appKey
@@ -303,6 +320,8 @@ class HomeViewModel internal constructor(
     }
 
     fun recordSearchLaunch(app: AppInfo) {
+        // Private Space apps are never persisted to disk.
+        if (app.isPrivateSpace) return
         viewModelScope.launch(ioDispatcher) {
             searchHistoryDao.recordLaunch(
                 appKey = app.appKey,

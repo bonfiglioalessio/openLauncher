@@ -314,7 +314,8 @@ fun NiagaraWaveRail(
     val hitWidth = metrics.hitWidthDp.dp
 
     fun triggerHaptic(entry: RailEntry) {
-        val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Work || entry == RailEntry.Launcher
+        val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Work ||
+            entry == RailEntry.Private || entry == RailEntry.Launcher
         val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             if (isBoundary) {
                 HapticFeedbackConstants.SEGMENT_TICK
@@ -392,6 +393,7 @@ fun NiagaraWaveRail(
     val prevSectionLabel = stringResource(R.string.rail_a11y_prev_section)
     val jumpFavoritesLabel = stringResource(R.string.rail_a11y_jump_favorites)
     val jumpWorkLabel = stringResource(R.string.rail_a11y_jump_work)
+    val jumpPrivateLabel = stringResource(R.string.rail_a11y_jump_private)
     val jumpLauncherLabel = stringResource(R.string.rail_a11y_jump_launcher)
 
     val a11yIndex = resolveAccessibilityRailIndex(entries, currentEntry)
@@ -399,6 +401,7 @@ fun NiagaraWaveRail(
     val a11yStateDesc = when (resolvedA11yEntry) {
         RailEntry.Favorites -> stringResource(R.string.rail_a11y_favorites)
         RailEntry.Work -> stringResource(R.string.rail_a11y_work)
+        RailEntry.Private -> stringResource(R.string.rail_a11y_private)
         RailEntry.Launcher -> stringResource(R.string.rail_a11y_launcher)
         is RailEntry.Letter -> stringResource(R.string.rail_a11y_section, resolvedA11yEntry.char.toString())
         null -> ""
@@ -427,7 +430,9 @@ fun NiagaraWaveRail(
             }
             onClick(label = if (isOnHome) openAppsLabel else returnHomeLabel) {
                 val target = if (isOnHome) {
-                    entries.firstOrNull { it is RailEntry.Letter || it is RailEntry.Work } ?: entries.lastOrNull()
+                    entries.firstOrNull {
+                        it is RailEntry.Letter || it is RailEntry.Work || it is RailEntry.Private
+                    } ?: entries.lastOrNull()
                 } else {
                     RailEntry.Favorites
                 } ?: return@onClick false
@@ -470,6 +475,15 @@ fun NiagaraWaveRail(
                         CustomAccessibilityAction(jumpWorkLabel) {
                             triggerHaptic(RailEntry.Work)
                             currentOnAccessibilitySelect(RailEntry.Work)
+                            true
+                        },
+                    )
+                }
+                if (resolvedA11yEntry != RailEntry.Private && RailEntry.Private in entries) {
+                    add(
+                        CustomAccessibilityAction(jumpPrivateLabel) {
+                            triggerHaptic(RailEntry.Private)
+                            currentOnAccessibilitySelect(RailEntry.Private)
                             true
                         },
                     )
@@ -657,7 +671,7 @@ fun NiagaraWaveRail(
                     alpha = currentRailAlpha * (if (progress > 0.01f) wave.alpha else currentRestingAlpha)
                 }
 
-                if (entry == RailEntry.Work) {
+                if (entry == RailEntry.Work || entry == RailEntry.Private) {
                     Box(
                         modifier = Modifier
                             .width(metrics.letterWidthDp.dp)
@@ -666,7 +680,9 @@ fun NiagaraWaveRail(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            painter = painterResource(R.drawable.ic_work),
+                            painter = painterResource(
+                                if (entry == RailEntry.Private) R.drawable.ic_lock else R.drawable.ic_work
+                            ),
                             contentDescription = null,
                             tint = HomeTextColor,
                             modifier = Modifier.size((metrics.letterFontSizeDp * 0.95f).dp),
@@ -677,7 +693,8 @@ fun NiagaraWaveRail(
                         RailEntry.Favorites -> "☆"
                         is RailEntry.Letter -> entry.char.toString()
                         RailEntry.Launcher -> "°"
-                        RailEntry.Work -> ""
+                        RailEntry.Work,
+                        RailEntry.Private -> ""
                     }
 
                     Text(
@@ -749,6 +766,14 @@ fun NiagaraWaveRail(
                         RailEntry.Work -> {
                             Icon(
                                 painter = painterResource(R.drawable.ic_work),
+                                contentDescription = null,
+                                tint = HomeTextColor,
+                                modifier = Modifier.size(metrics.bubbleIconSizeDp.dp),
+                            )
+                        }
+                        RailEntry.Private -> {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_lock),
                                 contentDescription = null,
                                 tint = HomeTextColor,
                                 modifier = Modifier.size(metrics.bubbleIconSizeDp.dp),

@@ -10,11 +10,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 - **Work Profile Isolation**: Dedicated **Work** / **Lavoro** section at the bottom of the A–Z drawer with a monochrome briefcase entry on the wave alphabet rail (auto-shown only while the Work Profile is active), live profile availability updates, and dimmed (`Work · Paused` / `Lavoro · In pausa`) results in fuzzy search when the profile is paused.
+- **Private Space Isolation (Android 15+)**: OpenLauncher now sees the Private Space and isolates it in a dedicated **Private** / **Privato** section below Work (same typographic header style as Work, no filled surfaces), with a lock entry on the wave alphabet rail, a footer-style **Lock** row closing the section, tap-to-unlock (system biometric/PIN challenge) that scrolls straight to the revealed apps, and long-press for Private Space settings. While locked it collapses into a single "Private · Tap to unlock" row (or nothing, if "Hide private space when it's locked" is enabled); Private Space apps are searchable only while unlocked and are never stored in favorites, search history, recent installs or gesture bindings.
 - **Configurable Home Horizontal Swipes**: Swipe left and right on Home can now be bound independently to **All apps**, any installed app (profile-isolated), or **Off** in `Settings → Gestures`.
 - **Alphabet Rail Vertical Position**: Adjustable `0%–100%` resting height slider (`Settings → Appearance`) with smooth spring return-to-rest on Home for easier one-handed reach.
 - **Self-Hosted F-Droid Repository & Obtainium Support**: Automated F-Droid repository on GitHub Pages with one-tap `fdroidrepos://` setup and QR code, plus direct Obtainium tracking.
 
 ### Improved
+- **Profile Badges with Icon Packs**: Work and Private Space apps now show a crisp monochrome briefcase / lock badge on icon-pack and built-in Outline icons, replacing the system badge that was rendered mis-scaled in the top-left corner.
 - **Alphabet Rail Accessibility & Font Scaling**: Full TalkBack slider/custom-action semantics on `NiagaraWaveRail` and dynamic rail sizing that prevents clipping under large system font scales.
 - **README Download Section**: Pixel-aligned local SVG badges for Obtainium, F-Droid, and GitHub Releases with collapsible manual F-Droid details.
 
