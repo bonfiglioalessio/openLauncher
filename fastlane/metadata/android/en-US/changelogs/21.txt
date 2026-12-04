@@ -1,0 +1,6 @@
+• Private Space (Android 15+): own lockable section, never saved to favorites or history
+• Hide apps from the drawer; find them by typing their full name
+• Work Profile: dedicated Work section; paused apps dimmed in search
+• Configurable Home swipe left/right
+• Adjustable alphabet rail height, TalkBack and large-font fixes
+• Self-hosted F-Droid repository and Obtainium support

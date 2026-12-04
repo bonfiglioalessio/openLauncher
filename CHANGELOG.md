@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+---
+
+## [1.1.0] - 2026-12-04
+
 ### Added
 - **Work Profile Isolation**: Dedicated **Work** / **Lavoro** section at the bottom of the A–Z drawer with a monochrome briefcase entry on the wave alphabet rail (auto-shown only while the Work Profile is active), live profile availability updates, and dimmed (`Work · Paused` / `Lavoro · In pausa`) results in fuzzy search when the profile is paused.
 - **Private Space Isolation (Android 15+)**: OpenLauncher now sees the Private Space and isolates it in a dedicated **Private** / **Privato** section below Work (same typographic header style as Work, no filled surfaces), with a lock entry on the wave alphabet rail, a footer-style **Lock** row closing the section, tap-to-unlock (system biometric/PIN challenge) that scrolls straight to the revealed apps, and long-press for Private Space settings. While locked it collapses into a single "Private · Tap to unlock" row (or nothing, if "Hide private space when it's locked" is enabled); Private Space apps are searchable only while unlocked and are never stored in favorites, search history, recent installs or gesture bindings.
@@ -93,6 +97,7 @@ Initial public **OpenLauncher** release (forked and extensively redesigned from 
 - Standalone application ID `io.github.bonfiglioalessio.openlauncher` (`OpenLauncherApp`, Room DB v6 `OpenLauncherDatabase`, DataStore `openlauncher_prefs`).
 - ~1.8 MB R8-minified release APK, zero `Drawable`/`Bitmap` retention in `AppInfo`/`AppRepository`, 3 MB byte-bounded `AppIconCache` with single-IPC pre-warming, zero full-screen offscreen FBOs, and 70 JVM unit tests across 18 suites.
 
+[1.1.0]: https://github.com/bonfiglioalessio/openLauncher/compare/v1.0.2...v1.1.0
 [1.0.2]: https://github.com/bonfiglioalessio/openLauncher/compare/v1.0.1...v1.0.2
 [1.0.1]: https://github.com/bonfiglioalessio/openLauncher/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/bonfiglioalessio/openLauncher/releases/tag/v1.0.0

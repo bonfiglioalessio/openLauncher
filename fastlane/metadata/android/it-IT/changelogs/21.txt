@@ -1,0 +1,6 @@
+• Spazio privato (Android 15+): sezione dedicata con blocco, mai salvata in preferiti o cronologia
+• Nascondi app dal drawer; ritrovale digitando il nome completo
+• Profilo di lavoro: sezione Lavoro dedicata; app in pausa attenuate nella ricerca
+• Swipe sinistra/destra in Home configurabili
+• Altezza barra alfabeto regolabile, supporto TalkBack e caratteri grandi
+• Repository F-Droid self-hosted e supporto Obtainium
