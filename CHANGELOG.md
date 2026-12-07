@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+---
+
+## [1.2.0] - 2026-12-07
+
 ### Added
 - **Home Glance Widgets (UP NEXT & To-Do)**: Monochrome translucent `UP NEXT` banner and compact `TO-DO` list above favorites, merging read-only Google Calendar events (optional `READ_CALENDAR`) with local Room v7 tasks (`todo_tasks`), plus quick-add `- <task>` support in Search.
 - **Daily Timeline Overlay**: Month/week calendar with day indicators and a 3-column vertical timeline spine with `NOW` divider, countdowns, and a unified Event / To-Do editor featuring Material 3 date/time pickers and Google Calendar insert handoff.

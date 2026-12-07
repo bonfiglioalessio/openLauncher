@@ -1,0 +1,5 @@
+• Home UP NEXT & To-Do glance widgets (optional read-only Google Calendar + local tasks)
+• Daily Timeline overlay with month/week calendar, NOW marker, and Event / To-Do editor
+• In-RAM Notification Hub with swipe-to-dismiss and per-app mute (zero disk storage)
+• Customizable Quick Chips bar above the media player / bottom bar (off by default)
+• Quick-add tasks from Search with "- <task>"

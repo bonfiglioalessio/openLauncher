@@ -1,0 +1,5 @@
+• Widget Home UP NEXT e To-Do (Google Calendar in sola lettura opzionale + attività locali)
+• Timeline giornaliera con calendario mese/settimana, linea NOW ed editor Evento / To-Do
+• Hub notifiche in RAM con swipe per rimuovere e silenziamento per app (zero dati su disco)
+• Barra Quick Chips personalizzabile sopra media player / barra inferiore (disattivata di default)
+• Aggiunta rapida attività dalla ricerca con "- <attività>"
