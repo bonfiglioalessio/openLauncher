@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
     <!-- Android 15+: lets the default launcher see and unlock the Private Space profile. -->
     <uses-permission android:name="android.permission.ACCESS_HIDDEN_PROFILES" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
 
     <application
         android:name=".OpenLauncherApp"

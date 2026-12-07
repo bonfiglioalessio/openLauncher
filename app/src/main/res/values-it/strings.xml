@@ -163,4 +163,106 @@
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Open-source (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+
+    <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
+    <string name="glance_now_badge">ORA</string>
+    <string name="glance_up_next_badge">PROSSIMO</string>
+    <string name="glance_all_day">Tutto il giorno</string>
+    <string name="glance_todo_title">TO-DO</string>
+    <string name="glance_clear_done">Pulisci (%1$d)</string>
+    <string name="glance_mark_done_cd">Segna completato</string>
+    <string name="glance_add_todo_cd">Aggiungi to-do</string>
+
+    <string name="chip_all_apps">Tutte le app</string>
+    <string name="chip_timeline">Timeline</string>
+    <string name="chip_hub">Hub</string>
+    <string name="chip_hub_count">Hub · %1$d</string>
+    <string name="chip_add_todo">+ To-Do</string>
+    <string name="chip_torch">Torcia</string>
+    <string name="chip_torch_on">Torcia ON</string>
+    <string name="chip_search">Cerca</string>
+    <string name="chip_settings">Impostazioni</string>
+    <string name="chip_customize_cd">Personalizza chip</string>
+
+    <string name="todo_editor_new_title">Nuovo To-Do</string>
+    <string name="todo_editor_edit_title">Modifica To-Do</string>
+    <string name="todo_editor_new_event_title">Nuovo Evento</string>
+    <string name="todo_editor_kind_event">Evento</string>
+    <string name="todo_editor_kind_todo">To-Do</string>
+    <string name="todo_editor_hint">es. Riunione alle 14:00 oppure domani</string>
+    <string name="todo_editor_event_hint">Titolo evento</string>
+    <string name="todo_schedule_none">Senza orario</string>
+    <string name="todo_schedule_no_date">Senza data</string>
+    <string name="todo_schedule_today">Oggi</string>
+    <string name="todo_schedule_tomorrow">Domani</string>
+    <string name="todo_schedule_pick_date">Scegli data</string>
+    <string name="todo_schedule_pick_time">Scegli ora</string>
+    <string name="todo_schedule_date_label">Data</string>
+    <string name="todo_schedule_time_label">Ora</string>
+    <string name="todo_schedule_duration_label">Durata</string>
+    <string name="todo_schedule_detected">Rilevato: %1$s</string>
+    <string name="todo_add_to_google_calendar">Aggiungi a Google Calendar</string>
+    <string name="todo_open_calendar_save">Crea in Calendar</string>
+    <string name="action_delete">Elimina</string>
+    <string name="search_add_todo">Aggiungi To-Do: \"%1$s\"</string>
+    <string name="search_add_todo_no_time">To-Do senza orario</string>
+
+    <string name="timeline_title">Timeline</string>
+    <string name="timeline_week_short">SETT</string>
+    <string name="timeline_month_short">MESE</string>
+    <string name="timeline_today">Oggi</string>
+    <string name="timeline_empty_day">Nessun impegno per questo giorno</string>
+    <string name="timeline_calendar_banner_title">Mostra eventi di Google Calendar</string>
+    <string name="timeline_calendar_banner_short">Collega Google Calendar</string>
+    <string name="timeline_calendar_banner_desc">Accesso opzionale in sola lettura per vedere gli appuntamenti insieme ai To-Do</string>
+    <string name="timeline_calendar_grant">Consenti</string>
+    <string name="timeline_now_line">ORA</string>
+    <string name="timeline_prev_period_cd">Precedente</string>
+    <string name="timeline_next_period_cd">Successivo</string>
+
+    <string name="hub_title">Notification Hub</string>
+    <string name="hub_clear_all">Svuota tutto</string>
+    <string name="hub_empty_title">Nessuna notifica</string>
+    <string name="hub_empty_desc">Le notifiche appaiono qui solo in RAM e non vengono mai salvate su disco</string>
+    <string name="hub_permission_title">Abilita accesso notifiche</string>
+    <string name="hub_permission_desc">Concedi l\'accesso alle notifiche per visualizzarle ed eliminarle dall\'Hub</string>
+    <string name="hub_open_settings">Apri impostazioni</string>
+    <string name="hub_muted_apps">Silenziate nell\'Hub (tocca per riattivare)</string>
+    <string name="hub_mute_toast">%1$s silenziata nell\'Hub</string>
+    <string name="hub_time_now">ora</string>
+    <string name="hub_time_mins">%1$dm fa</string>
+    <string name="hub_time_hours">%1$dh fa</string>
+    <string name="hub_time_days">%1$dg fa</string>
+
+    <string name="edit_chips_title">Chip rapidi</string>
+    <string name="edit_chips_disabled_hint">Attiva la barra chip rapidi qui sopra per scegliere e riordinare azioni o app.</string>
+    <string name="action_done">Fine</string>
+    <string name="edit_chips_active">Attivi in Home</string>
+    <string name="edit_chips_empty">Nessun chip selezionato. Aggiungi azioni o app qui sotto.</string>
+    <string name="edit_chips_add_actions">Aggiungi azione</string>
+    <string name="edit_chips_add_apps">Aggiungi app</string>
+    <string name="edit_chips_search_apps">Filtra app…</string>
+
+    <string name="settings_section_home_widgets">Widget e Barra Rapida</string>
+    <string name="settings_show_home_widgets">Mostra widget ORA e To-Do</string>
+    <string name="settings_show_home_widgets_desc">Banner prossimo impegno e lista compatta dei To-Do sopra i preferiti</string>
+    <string name="settings_show_quick_chips">Mostra barra chip rapidi</string>
+    <string name="settings_show_quick_chips_desc">Scorciatoie scorrevoli per azioni e app sopra la barra inferiore</string>
+    <string name="settings_customize_chips">Personalizza chip rapidi</string>
+    <string name="settings_quick_chips_title">Chip rapidi</string>
+    <plurals name="settings_quick_chips_count">
+        <item quantity="one">%1$d chip configurato</item>
+        <item quantity="other">%1$d chip configurati</item>
+    </plurals>
+    <plurals name="settings_quick_chips_on_summary">
+        <item quantity="one">Attivi · %1$d chip</item>
+        <item quantity="other">Attivi · %1$d chip</item>
+    </plurals>
+    <string name="settings_calendar_access">Accesso Google Calendar</string>
+    <string name="settings_calendar_granted">Collegato (sola lettura)</string>
+    <string name="settings_calendar_not_granted">Tocca per mostrare gli eventi di Google Calendar in ORA e Timeline</string>
+    <string name="settings_enable_notif_access_hub_desc">Necessario per Spotify, badge e Notification Hub</string>
+
+    <string name="toast_no_calendar_app">Nessuna app calendario trovata</string>
+    <string name="toast_no_torch">Torcia non disponibile</string>
 </resources>

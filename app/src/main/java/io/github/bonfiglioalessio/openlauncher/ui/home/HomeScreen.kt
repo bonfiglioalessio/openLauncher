@@ -1,8 +1,10 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
 import android.app.Activity
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.LauncherApps
 import android.provider.AlarmClock
 import android.provider.CalendarContract
@@ -39,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -73,20 +76,28 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.calendar.UpcomingGlanceItem
+import io.github.bonfiglioalessio.openlauncher.data.calendar.pickUpcomingGlanceItem
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.GeminiBar
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeGlanceSection
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeSearchBar
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
+import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
+import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
@@ -99,15 +110,18 @@ import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
-import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
+import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
+import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
 import io.github.bonfiglioalessio.openlauncher.util.openSearch
+import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.startSystemIntentSender
+import io.github.bonfiglioalessio.openlauncher.util.toggleTorch
 import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -136,9 +150,22 @@ fun HomeScreen(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
     val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
+    val allApps by viewModel.allApps.collectAsStateWithLifecycle()
+    val todoTasks by viewModel.todoTasks.collectAsStateWithLifecycle()
+    val calendarEvents by viewModel.calendarEvents.collectAsStateWithLifecycle()
+    val hasCalendarPermission by viewModel.hasCalendarPermission.collectAsStateWithLifecycle()
+    val hubNotifications by viewModel.hubNotifications.collectAsStateWithLifecycle()
+    val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
 
     var modalApp by remember { mutableStateOf<AppInfo?>(null) }
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
+    var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var isTorchOn by remember { mutableStateOf(false) }
+    var showTodoEditor by remember { mutableStateOf(false) }
+    var editingTodoTask by remember { mutableStateOf<TodoTask?>(null) }
+    var todoInitialDayMillis by remember { mutableStateOf<Long?>(null) }
+    var todoEditorInitialKind by remember { mutableStateOf(EditorEntryKind.TODO) }
+    var showEditQuickChips by remember { mutableStateOf(false) }
 
     LaunchedEffect(homePrefs.iconPackPackage) {
         val requested = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
@@ -160,14 +187,60 @@ fun HomeScreen(
         NotificationPreviewStore.setEnabled(homePrefs.showNotificationPreviews)
     }
 
-    DisposableEffect(lifecycleOwner) {
+    val needsHubSync = (homePrefs.showQuickChips && homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }) ||
+        uiMode is HomeUiMode.NotificationHub
+    LaunchedEffect(needsHubSync) {
+        NotificationPreviewStore.setHubEnabled(needsHubSync)
+    }
+
+    DisposableEffect(context, lifecycleOwner) {
+        val timeReceiver = object : BroadcastReceiver() {
+            override fun onReceive(ctx: Context?, intent: Intent?) {
+                nowMillis = System.currentTimeMillis()
+            }
+        }
+        val timeFilter = IntentFilter().apply {
+            addAction(Intent.ACTION_TIME_TICK)
+            addAction(Intent.ACTION_TIME_CHANGED)
+            addAction(Intent.ACTION_TIMEZONE_CHANGED)
+        }
+        var receiverRegistered = false
+        fun startSignals() {
+            if (!receiverRegistered) {
+                context.registerReceiver(timeReceiver, timeFilter)
+                receiverRegistered = true
+            }
+            nowMillis = System.currentTimeMillis()
+            viewModel.startCalendarObserver()
+        }
+        fun stopSignals() {
+            if (receiverRegistered) {
+                runCatching { context.unregisterReceiver(timeReceiver) }
+                receiverRegistered = false
+            }
+            viewModel.stopCalendarObserver()
+        }
+
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            startSignals()
+        }
         NotificationPreviewStore.setHomeActive(
             lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         )
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_START -> NotificationPreviewStore.setHomeActive(true)
-                Lifecycle.Event.ON_STOP -> NotificationPreviewStore.setHomeActive(false)
+                Lifecycle.Event.ON_START -> {
+                    NotificationPreviewStore.setHomeActive(true)
+                    startSignals()
+                }
+                Lifecycle.Event.ON_RESUME -> {
+                    nowMillis = System.currentTimeMillis()
+                    viewModel.refreshCalendar()
+                }
+                Lifecycle.Event.ON_STOP -> {
+                    NotificationPreviewStore.setHomeActive(false)
+                    stopSignals()
+                }
                 else -> Unit
             }
         }
@@ -175,11 +248,15 @@ fun HomeScreen(
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             NotificationPreviewStore.setHomeActive(false)
+            stopSignals()
         }
     }
 
     // Manage immersive status & navigation bars cleanly without touching settings screens
-    val showSystemStatusBar = uiMode is HomeUiMode.Search || uiMode is HomeUiMode.RecentInstalls
+    val showSystemStatusBar = uiMode is HomeUiMode.Search ||
+        uiMode is HomeUiMode.RecentInstalls ||
+        uiMode is HomeUiMode.Timeline ||
+        uiMode is HomeUiMode.NotificationHub
     DisposableEffect(showSystemStatusBar, homePrefs.hideStatusBar, homePrefs.hideNavBar) {
         val window = (context as? Activity)?.window
         if (window != null) {
@@ -205,6 +282,8 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         MainActivity.homePressed.collect {
             modalApp = null
+            showTodoEditor = false
+            showEditQuickChips = false
             keyboardController?.hide()
             viewModel.returnHome()
         }
@@ -457,26 +536,42 @@ fun HomeScreen(
         ) {
             val showBottomBar = bottomBarMode != BottomBarMode.NONE
             val showMedia = homePrefs.showMediaWidget && mediaState != null
+            val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
             var lastMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
             if (mediaState != null) {
                 lastMediaState = mediaState
             }
-            val bottomListPadding = when {
-                showMedia && showBottomBar -> 184.dp
-                showMedia -> 112.dp
-                showBottomBar -> 96.dp
-                else -> 32.dp
+            val bottomListPadding = 32.dp +
+                (if (showMedia) 84.dp else 0.dp) +
+                (if (showChipsBar) 48.dp else 0.dp) +
+                (if (showBottomBar) 68.dp else 0.dp)
+
+            val upcomingItem = remember(homePrefs.showHomeWidgets, todoTasks, calendarEvents, nowMillis) {
+                if (homePrefs.showHomeWidgets) pickUpcomingGlanceItem(todoTasks, calendarEvents, nowMillis)
+                else null
             }
+            val hasUpcomingCard = upcomingItem != null
+            val hasTodoCard = homePrefs.showHomeWidgets && if (upcomingItem is UpcomingGlanceItem.Task) {
+                todoTasks.any { it.id != upcomingItem.task.id }
+            } else {
+                todoTasks.isNotEmpty()
+            }
+            val hasGlanceContent = hasUpcomingCard || hasTodoCard
+            val topSpacerFraction = when {
+                hasUpcomingCard && hasTodoCard -> 0.16f
+                hasUpcomingCard || hasTodoCard -> 0.19f
+                else -> 0.24f
+            }
+
+            val startPad = if (homePrefs.showAlphabetOnHome && homePrefs.leftHandMode) 40.dp else 24.dp
+            val endPad = if (homePrefs.showAlphabetOnHome && !homePrefs.leftHandMode) 40.dp else 24.dp
 
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(
-                        start = if (homePrefs.leftHandMode) 44.dp else 28.dp,
-                        end = if (homePrefs.leftHandMode) 28.dp else 44.dp,
-                    ),
+                    .padding(start = startPad, end = endPad),
             ) {
-                Spacer(modifier = Modifier.fillMaxHeight(0.24f))
+                Spacer(modifier = Modifier.fillMaxHeight(topSpacerFraction))
 
                 ClockBatteryHeader(
                     onClockClick = {
@@ -488,20 +583,47 @@ fun HomeScreen(
                         }
                     },
                     onDateClick = {
-                        runCatching {
-                            val builder = CalendarContract.CONTENT_URI.buildUpon().appendPath("time")
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, builder.build())
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
-                        }
+                        viewModel.openTimeline()
                     },
                     clockFontPreset = homePrefs.clockFontPreset,
                     clockFontCustomName = homePrefs.clockFontCustomName,
                     clockStyle = homePrefs.clockStyle,
                 )
 
-                Spacer(modifier = Modifier.height(24.dp))
+                if (hasGlanceContent) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HomeGlanceSection(
+                        upcomingItem = upcomingItem,
+                        todoTasks = todoTasks,
+                        nowMillis = nowMillis,
+                        onOpenTimeline = { viewModel.openTimeline() },
+                        onOpenCalendarEvent = { item ->
+                            context.openCalendarEvent(
+                                eventId = item.event.eventId,
+                                startMillis = item.event.startMillis,
+                                endMillis = item.event.endMillis,
+                            )
+                        },
+                        onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
+                        onToggleTask = { task -> viewModel.toggleTodoTask(task) },
+                        onEditTask = { task ->
+                            editingTodoTask = task
+                            todoInitialDayMillis = null
+                            todoEditorInitialKind = EditorEntryKind.TODO
+                            showTodoEditor = true
+                        },
+                        onAddTask = {
+                            editingTodoTask = null
+                            todoInitialDayMillis = null
+                            todoEditorInitialKind = EditorEntryKind.TODO
+                            showTodoEditor = true
+                        },
+                        onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                } else {
+                    Spacer(modifier = Modifier.height(24.dp))
+                }
 
                 if (favorites.isEmpty()) {
                     Text(
@@ -539,19 +661,57 @@ fun HomeScreen(
                 }
             }
 
-            if (homePrefs.showMediaWidget || showBottomBar) {
+            if (homePrefs.showMediaWidget || showChipsBar || showBottomBar) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                        .padding(vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
+                    if (showChipsBar) {
+                        QuickChipsRow(
+                            chips = resolvedQuickChips,
+                            hubNotificationCount = hubNotifications.size,
+                            isTorchOn = isTorchOn,
+                            contentPadding = PaddingValues(horizontal = 24.dp),
+                            onActionClick = { action ->
+                                when (action) {
+                                    QuickChipAction.ALL_APPS -> viewModel.openAlphabetList()
+                                    QuickChipAction.TIMELINE -> viewModel.openTimeline()
+                                    QuickChipAction.HUB -> viewModel.openNotificationHub()
+                                    QuickChipAction.ADD_TODO -> {
+                                        editingTodoTask = null
+                                        todoInitialDayMillis = null
+                                        todoEditorInitialKind = EditorEntryKind.TODO
+                                        showTodoEditor = true
+                                    }
+                                    QuickChipAction.TORCH -> {
+                                        val next = context.toggleTorch(!isTorchOn)
+                                        if (next != null) {
+                                            isTorchOn = next
+                                        } else {
+                                            context.showToast(context.getString(R.string.toast_no_torch))
+                                        }
+                                    }
+                                    QuickChipAction.SEARCH -> viewModel.openSearch()
+                                    QuickChipAction.SETTINGS -> {
+                                        viewModel.returnHome()
+                                        onNavigateToSettings()
+                                    }
+                                }
+                            },
+                            onAppClick = { app -> launchApp(app, false) },
+                            onCustomizeChips = { showEditQuickChips = true },
+                        )
+                    }
+
                     AnimatedVisibility(
                         visible = showMedia,
                         enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 3 },
                         exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 3 },
+                        modifier = Modifier.padding(horizontal = 24.dp),
                     ) {
                         val activeMedia = mediaState ?: lastMediaState
                         if (activeMedia != null) {
@@ -569,11 +729,13 @@ fun HomeScreen(
                         BottomBarMode.SEARCH -> HomeSearchBar(
                             onSearchClick = { viewModel.openSearch() },
                             onVoiceClick = { context.openGeminiVoice() },
+                            modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.GEMINI -> GeminiBar(
                             onAskClick = { context.openGeminiText() },
                             onVoiceClick = { context.openGeminiVoice() },
                             onLiveClick = { context.openGeminiApp() },
+                            modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.NONE -> Unit
                     }
@@ -618,7 +780,11 @@ fun HomeScreen(
         }
 
         // 3. GPU-Driven Wave Alphabet Rail (optionally visible on Home, always touchable on edge)
-        if (uiMode !is HomeUiMode.Search && uiMode !is HomeUiMode.RecentInstalls) {
+        if (uiMode !is HomeUiMode.Search &&
+            uiMode !is HomeUiMode.RecentInstalls &&
+            uiMode !is HomeUiMode.Timeline &&
+            uiMode !is HomeUiMode.NotificationHub
+        ) {
             val isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing
             val isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse
             val activeEntry = (uiMode as? HomeUiMode.AlphabetScrubbing)?.entry
@@ -699,6 +865,91 @@ fun HomeScreen(
                     context.openSearch(q, webSearchEngine)
                     viewModel.closeSearch()
                 },
+                onQuickAddTodo = { rawTodo ->
+                    viewModel.addTodoTask(rawTodo)
+                    viewModel.closeSearch()
+                },
+            )
+        }
+
+        // 5b. Timeline Overlay
+        AnimatedVisibility(
+            visible = uiMode is HomeUiMode.Timeline,
+            enter = fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
+                scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.96f),
+        ) {
+            TimelineOverlay(
+                todoTasks = todoTasks,
+                calendarEvents = calendarEvents,
+                hasCalendarPermission = hasCalendarPermission,
+                nowMillis = nowMillis,
+                onCalendarPermissionGranted = {
+                    viewModel.startCalendarObserver()
+                    viewModel.refreshCalendar()
+                },
+                onEnsureWindow = { start, end -> viewModel.ensureCalendarWindow(start, end) },
+                onAddTask = { dayMillis ->
+                    editingTodoTask = null
+                    todoInitialDayMillis = dayMillis
+                    todoEditorInitialKind = EditorEntryKind.EVENT
+                    showTodoEditor = true
+                },
+                onToggleTask = { task -> viewModel.toggleTodoTask(task) },
+                onEditTask = { task ->
+                    editingTodoTask = task
+                    todoInitialDayMillis = null
+                    todoEditorInitialKind = EditorEntryKind.TODO
+                    showTodoEditor = true
+                },
+                onOpenCalendarEvent = { event ->
+                    context.openCalendarEvent(
+                        eventId = event.eventId,
+                        startMillis = event.startMillis,
+                        endMillis = event.endMillis,
+                    )
+                },
+                onClose = { viewModel.returnHome() },
+            )
+        }
+
+        // 5c. Notification Hub Overlay
+        AnimatedVisibility(
+            visible = uiMode is HomeUiMode.NotificationHub,
+            enter = fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
+                scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.96f),
+        ) {
+            NotificationHubOverlay(
+                notifications = hubNotifications,
+                mutedPackages = homePrefs.mutedHubPackages,
+                allApps = allApps,
+                onOpenNotificationApp = { item ->
+                    val resolvedApp = viewModel.resolveAppByKey(item.appKey)
+                    if (resolvedApp != null) {
+                        launchApp(resolvedApp, false)
+                    } else {
+                        val fallbackIntent = context.packageManager
+                            .getLaunchIntentForPackage(item.packageName)
+                            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        if (fallbackIntent != null) {
+                            runCatching { context.startActivity(fallbackIntent) }
+                            viewModel.returnHome()
+                        } else {
+                            context.showToast(context.getString(R.string.app_not_found))
+                        }
+                    }
+                },
+                onDismissNotification = { key -> viewModel.dismissHubNotification(key) },
+                onClearAll = { viewModel.dismissAllHubNotifications() },
+                onMutePackage = { pkg, appLabel ->
+                    viewModel.setHubPackageMuted(pkg, muted = true)
+                    context.showToast(context.getString(R.string.hub_mute_toast, appLabel))
+                },
+                onUnmutePackage = { pkg -> viewModel.setHubPackageMuted(pkg, muted = false) },
+                onClose = { viewModel.returnHome() },
             )
         }
 
@@ -731,6 +982,56 @@ fun HomeScreen(
                 },
                 onDismiss = { modalApp = null },
             )
+        }
+
+        // 7. Event / To-Do Editor Bottom Sheet
+        if (showTodoEditor) {
+            NiagaraBottomSheet(onDismiss = { showTodoEditor = false }) {
+                TodoEditorSheet(
+                    existingTask = editingTodoTask,
+                    initialDayMillis = todoInitialDayMillis,
+                    initialKind = todoEditorInitialKind,
+                    onSaveNew = { rawText, overrideSchedule, overrideScheduledAt, overrideAllDay ->
+                        viewModel.addTodoTask(
+                            rawInput = rawText,
+                            overrideSchedule = overrideSchedule,
+                            overrideScheduledAt = overrideScheduledAt,
+                            overrideAllDay = overrideAllDay,
+                        )
+                    },
+                    onUpdateExisting = { updated -> viewModel.updateTodoTask(updated) },
+                    onDeleteExisting = { id -> viewModel.deleteTodoTask(id) },
+                    onOpenGoogleCalendarInsert = { startMillis, endMillis, allDay, title ->
+                        context.insertCalendarEvent(
+                            startMillis = startMillis,
+                            endMillis = endMillis,
+                            allDay = allDay,
+                            title = title,
+                        )
+                    },
+                    onDismiss = { showTodoEditor = false },
+                )
+            }
+        }
+
+        // 8. Customize Quick Chips Bottom Sheet
+        if (showEditQuickChips) {
+            NiagaraBottomSheet(
+                onDismiss = { showEditQuickChips = false },
+                sheetGesturesEnabled = false,
+            ) {
+                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                    EditQuickChipsSheet(
+                        currentChips = homePrefs.quickChips,
+                        allApps = allApps,
+                        onSave = { updated ->
+                            viewModel.saveQuickChips(updated)
+                            showEditQuickChips = false
+                        },
+                        onDismiss = { showEditQuickChips = false },
+                    )
+                }
+            }
         }
         }
     }

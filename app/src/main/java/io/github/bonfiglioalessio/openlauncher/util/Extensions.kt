@@ -1,15 +1,19 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
+import android.app.ActivityOptions
 import android.content.ComponentName
+import android.content.ContentUris
 import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.LauncherApps
-import android.app.ActivityOptions
+import android.hardware.camera2.CameraCharacteristics
+import android.hardware.camera2.CameraManager
 import android.net.Uri
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
+import android.provider.CalendarContract
 import android.provider.Settings
 import android.widget.Toast
 import io.github.bonfiglioalessio.openlauncher.R
@@ -199,4 +203,60 @@ fun Context.openGeminiApp() {
     if (tryStartActivity(bardLaunch)) return
 
     openGeminiText()
+}
+
+fun Context.openCalendarEvent(
+    eventId: Long,
+    startMillis: Long,
+    endMillis: Long,
+) {
+    val uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)
+    val intent = Intent(Intent.ACTION_VIEW, uri).apply {
+        putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startMillis)
+        putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endMillis)
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    if (!tryStartActivity(intent)) {
+        val fallbackUri = CalendarContract.CONTENT_URI.buildUpon().appendPath("time").build()
+        val fallback = Intent(Intent.ACTION_VIEW, fallbackUri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        tryStartActivity(fallback)
+    }
+}
+
+fun Context.insertCalendarEvent(
+    startMillis: Long,
+    endMillis: Long = startMillis + 3_600_000L,
+    allDay: Boolean = false,
+    title: String? = null,
+) {
+    val intent = Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI).apply {
+        putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, startMillis)
+        putExtra(CalendarContract.EXTRA_EVENT_END_TIME, endMillis)
+        if (allDay) {
+            putExtra(CalendarContract.EXTRA_EVENT_ALL_DAY, true)
+        }
+        if (!title.isNullOrBlank()) {
+            putExtra(CalendarContract.Events.TITLE, title.trim())
+        }
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    if (!tryStartActivity(intent)) {
+        showToast(getString(R.string.toast_no_calendar_app))
+    }
+}
+
+fun Context.toggleTorch(enable: Boolean): Boolean? {
+    return runCatching {
+        val camManager = getSystemService(Context.CAMERA_SERVICE) as? CameraManager ?: return null
+        val cameraId = camManager.cameraIdList.firstOrNull { id ->
+            val chars = camManager.getCameraCharacteristics(id)
+            val hasFlash = chars.get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+            val lensFacing = chars.get(CameraCharacteristics.LENS_FACING)
+            hasFlash && lensFacing == CameraCharacteristics.LENS_FACING_BACK
+        } ?: camManager.cameraIdList.firstOrNull { id ->
+            camManager.getCameraCharacteristics(id).get(CameraCharacteristics.FLASH_INFO_AVAILABLE) == true
+        } ?: return null
+        camManager.setTorchMode(cameraId, enable)
+        enable
+    }.getOrNull()
 }

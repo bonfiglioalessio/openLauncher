@@ -13,6 +13,19 @@ data class AppNotificationPreview(
     val count: Int,
 )
 
+@Immutable
+data class HubNotificationItem(
+    val key: String,
+    val packageName: String,
+    val userSerialNumber: Long,
+    val appLabel: String,
+    val title: String,
+    val text: String,
+    val postTime: Long,
+) {
+    val appKey: String get() = "$packageName|$userSerialNumber"
+}
+
 data class RawNotificationInfo(
     val packageName: String,
     val userSerialNumber: Long,
@@ -21,6 +34,8 @@ data class RawNotificationInfo(
     val flags: Int,
     val category: String?,
     val postTime: Long,
+    val key: String = "",
+    val appLabel: String = "",
 )
 
 private val WHITESPACE_REGEX = Regex("\\s+")
@@ -95,16 +110,52 @@ fun formatNotificationBadge(count: Int): String? = when {
     else -> count.toString()
 }
 
+fun buildHubNotifications(
+    notifications: List<RawNotificationInfo>,
+    selfPackageName: String,
+): List<HubNotificationItem> {
+    if (notifications.isEmpty()) return emptyList()
+    val items = ArrayList<HubNotificationItem>(notifications.size)
+    for (item in notifications) {
+        if (isIgnoredNotification(item, selfPackageName)) continue
+        val cleanTitle = item.title.orEmpty().collapseSingleLine()
+        val cleanText = item.text.orEmpty().collapseSingleLine()
+        if (cleanTitle.isEmpty() && cleanText.isEmpty()) continue
+        val resolvedKey = item.key.ifBlank { "${item.packageName}|${item.userSerialNumber}|${item.postTime}" }
+        val resolvedLabel = item.appLabel.trim().ifEmpty { item.packageName }
+        items.add(
+            HubNotificationItem(
+                key = resolvedKey,
+                packageName = item.packageName,
+                userSerialNumber = item.userSerialNumber,
+                appLabel = resolvedLabel,
+                title = cleanTitle,
+                text = cleanText,
+                postTime = item.postTime,
+            )
+        )
+    }
+    items.sortByDescending { it.postTime }
+    return items
+}
+
 /**
- * Ephemeral in-memory holder for active notification previews under Home favorites.
- * Stores zero data to disk and holds zero Bitmaps or PendingIntents.
+ * Ephemeral in-memory holder for active notification previews under Home favorites
+ * and the in-RAM Notification Hub. Stores zero data to disk and holds zero Bitmaps or PendingIntents.
  */
 object NotificationPreviewStore {
     private val _previews = MutableStateFlow<Map<String, AppNotificationPreview>>(emptyMap())
     val previews: StateFlow<Map<String, AppNotificationPreview>> = _previews.asStateFlow()
 
+    private val _hubItems = MutableStateFlow<List<HubNotificationItem>>(emptyList())
+    val hubItems: StateFlow<List<HubNotificationItem>> = _hubItems.asStateFlow()
+
     @Volatile
     var isEnabled: Boolean = false
+        private set
+
+    @Volatile
+    var isHubEnabled: Boolean = false
         private set
 
     @Volatile
@@ -112,10 +163,13 @@ object NotificationPreviewStore {
         private set
 
     val shouldSyncLive: Boolean
-        get() = isEnabled && isHomeActive
+        get() = (isEnabled || isHubEnabled) && isHomeActive
 
     @Volatile
     private var refreshHook: (() -> Unit)? = null
+
+    @Volatile
+    private var dismissHook: ((String) -> Unit)? = null
 
     fun setEnabled(enabled: Boolean) {
         isEnabled = enabled
@@ -126,9 +180,18 @@ object NotificationPreviewStore {
         }
     }
 
+    fun setHubEnabled(enabled: Boolean) {
+        isHubEnabled = enabled
+        if (!enabled) {
+            _hubItems.value = emptyList()
+        } else if (isHomeActive) {
+            refreshHook?.invoke()
+        }
+    }
+
     fun setHomeActive(active: Boolean) {
         isHomeActive = active
-        if (active && isEnabled) {
+        if (active && (isEnabled || isHubEnabled)) {
             refreshHook?.invoke()
         }
     }
@@ -137,13 +200,38 @@ object NotificationPreviewStore {
         refreshHook = hook
     }
 
+    fun registerDismissHook(hook: ((String) -> Unit)?) {
+        dismissHook = hook
+    }
+
     fun update(previews: Map<String, AppNotificationPreview>) {
         if (isEnabled) {
             _previews.value = previews
         }
     }
 
+    fun updateHub(items: List<HubNotificationItem>) {
+        if (isHubEnabled) {
+            _hubItems.value = items
+        }
+    }
+
+    fun dismissNotification(key: String) {
+        if (key.isBlank()) return
+        _hubItems.value = _hubItems.value.filterNot { it.key == key }
+        dismissHook?.invoke(key)
+    }
+
+    fun dismissAll(keys: List<String>) {
+        if (keys.isEmpty()) return
+        val keySet = keys.toSet()
+        _hubItems.value = _hubItems.value.filterNot { it.key in keySet }
+        val hook = dismissHook ?: return
+        keys.forEach { hook(it) }
+    }
+
     fun clear() {
         _previews.value = emptyMap()
+        _hubItems.value = emptyList()
     }
 }

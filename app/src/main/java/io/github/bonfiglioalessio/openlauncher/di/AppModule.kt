@@ -5,8 +5,9 @@ import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
-import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.db.OpenLauncherDatabase
+import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
+import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
 import dagger.Module
 import dagger.Provides
 import dagger.hilt.InstallIn
@@ -76,6 +77,23 @@ val MIGRATION_5_6 = object : Migration(5, 6) {
     }
 }
 
+val MIGRATION_6_7 = object : Migration(6, 7) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS todo_tasks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                text TEXT NOT NULL,
+                isDone INTEGER NOT NULL,
+                scheduledAt INTEGER,
+                allDay INTEGER NOT NULL,
+                createdAt INTEGER NOT NULL
+            )
+            """.trimIndent()
+        )
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
@@ -88,7 +106,7 @@ object AppModule {
             OpenLauncherDatabase::class.java,
             "openlauncher.db"
         )
-            .addMigrations(MIGRATION_5_6)
+            .addMigrations(MIGRATION_5_6, MIGRATION_6_7)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
@@ -98,4 +116,7 @@ object AppModule {
 
     @Provides
     fun provideSearchHistoryDao(database: OpenLauncherDatabase): SearchHistoryDao = database.searchHistoryDao()
+
+    @Provides
+    fun provideTodoTaskDao(database: OpenLauncherDatabase): TodoTaskDao = database.todoTaskDao()
 }

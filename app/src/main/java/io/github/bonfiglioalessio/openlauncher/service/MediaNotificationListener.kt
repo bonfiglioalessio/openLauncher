@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.service
 
+import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -12,17 +13,20 @@ import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.notification.RawNotificationInfo
+import io.github.bonfiglioalessio.openlauncher.data.notification.buildHubNotifications
 import io.github.bonfiglioalessio.openlauncher.data.notification.buildNotificationPreviews
+import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Minimal NotificationListenerService required by MediaSessionManager and ephemeral
- * Home notification count badges. Reads zero message content, stores zero data to disk,
+ * Minimal NotificationListenerService required by MediaSessionManager, ephemeral Home
+ * notification count badges, and the in-RAM Notification Hub. Stores zero data to disk,
  * and holds zero Bitmaps/PendingIntents.
  */
 class MediaNotificationListener : NotificationListenerService() {
 
     private val mainHandler = Handler(Looper.getMainLooper())
     private val syncRunnable = Runnable { syncActiveNotifications() }
+    private val appLabelCache = ConcurrentHashMap<String, String>()
 
     private fun scheduleSync(immediate: Boolean = false) {
         mainHandler.removeCallbacks(syncRunnable)
@@ -37,6 +41,9 @@ class MediaNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         NotificationPreviewStore.registerRefreshHook { scheduleSync(immediate = true) }
+        NotificationPreviewStore.registerDismissHook { key ->
+            runCatching { cancelNotification(key) }
+        }
         if (NotificationPreviewStore.shouldSyncLive) {
             scheduleSync(immediate = true)
         }
@@ -57,17 +64,32 @@ class MediaNotificationListener : NotificationListenerService() {
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         mainHandler.removeCallbacks(syncRunnable)
+        appLabelCache.clear()
         NotificationPreviewStore.registerRefreshHook(null)
+        NotificationPreviewStore.registerDismissHook(null)
         NotificationPreviewStore.clear()
     }
 
     override fun onDestroy() {
         mainHandler.removeCallbacks(syncRunnable)
+        appLabelCache.clear()
         super.onDestroy()
     }
 
+    private fun resolveAppLabel(pkg: String): String {
+        appLabelCache[pkg]?.let { return it }
+        val resolved = runCatching {
+            val ai = packageManager.getApplicationInfo(pkg, 0)
+            packageManager.getApplicationLabel(ai).toString()
+        }.getOrElse { pkg }
+        appLabelCache[pkg] = resolved
+        return resolved
+    }
+
     private fun syncActiveNotifications() {
-        if (!NotificationPreviewStore.isEnabled) {
+        val badgesEnabled = NotificationPreviewStore.isEnabled
+        val hubEnabled = NotificationPreviewStore.isHubEnabled
+        if (!badgesEnabled && !hubEnabled) {
             NotificationPreviewStore.clear()
             return
         }
@@ -79,17 +101,32 @@ class MediaNotificationListener : NotificationListenerService() {
         val rawList = active.map { sbn ->
             val notif = sbn.notification
             val serial = userManager?.getSerialNumberForUser(sbn.user)?.takeIf { it >= 0L } ?: 0L
+            val extras = if (hubEnabled) notif.extras else null
+            val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
+            val text = (extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)
+                ?: extras?.getCharSequence(Notification.EXTRA_TEXT))?.toString()
             RawNotificationInfo(
                 packageName = sbn.packageName,
                 userSerialNumber = serial,
-                title = null,
-                text = null,
+                title = title,
+                text = text,
                 flags = notif.flags,
                 category = notif.category,
                 postTime = sbn.postTime,
+                key = sbn.key.orEmpty(),
+                appLabel = if (hubEnabled) resolveAppLabel(sbn.packageName) else "",
             )
         }
-        NotificationPreviewStore.update(buildNotificationPreviews(rawList, packageName))
+        if (badgesEnabled) {
+            NotificationPreviewStore.update(buildNotificationPreviews(rawList, packageName))
+        } else {
+            NotificationPreviewStore.update(emptyMap())
+        }
+        if (hubEnabled) {
+            NotificationPreviewStore.updateHub(buildHubNotifications(rawList, packageName))
+        } else {
+            NotificationPreviewStore.updateHub(emptyList())
+        }
     }
 
     companion object {

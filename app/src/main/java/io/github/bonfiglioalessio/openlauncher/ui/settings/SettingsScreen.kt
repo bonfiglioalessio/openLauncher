@@ -1,11 +1,14 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
+import android.Manifest
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,12 +66,15 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
+import io.github.bonfiglioalessio.openlauncher.ui.home.EditQuickChipsSheet
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -116,6 +122,7 @@ fun SettingsScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var showEditFavorites by remember { mutableStateOf(false) }
+    var showEditQuickChips by remember { mutableStateOf(false) }
     var showHiddenApps by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockStyleDialog by remember { mutableStateOf(false) }
@@ -135,8 +142,19 @@ fun SettingsScreen(
     var isNotifAccessEnabled by remember {
         mutableStateOf(MediaNotificationListener.isEnabled(context))
     }
+    var isCalendarGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
     var isAccessibilityEnabled by remember {
         mutableStateOf(ScreenLockAccessibilityService.isEnabled(context))
+    }
+    val calendarPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        isCalendarGranted = granted
     }
     val installedIconPacks = remember(showIconPackDialog, homePrefs.iconPackPackage) {
         IconPackManager.queryInstalledIconPacks(context.packageManager)
@@ -228,6 +246,10 @@ fun SettingsScreen(
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 isNotifAccessEnabled = MediaNotificationListener.isEnabled(context)
+                isCalendarGranted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.READ_CALENDAR,
+                ) == PackageManager.PERMISSION_GRANTED
                 isAccessibilityEnabled = ScreenLockAccessibilityService.isEnabled(context)
             }
         }
@@ -390,13 +412,48 @@ fun SettingsScreen(
                 subtitle = selectedWebSearchEngine.label,
                 onClick = { showSearchEngineDialog = true },
             )
-            if ((homePrefs.showMediaWidget || homePrefs.showNotificationPreviews) && !isNotifAccessEnabled) {
+            val hasHubChip = homePrefs.showQuickChips &&
+                homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }
+            if ((homePrefs.showMediaWidget || homePrefs.showNotificationPreviews || hasHubChip) && !isNotifAccessEnabled) {
                 SettingsAction(
                     title = stringResource(R.string.settings_enable_notif_access),
-                    subtitle = stringResource(R.string.settings_enable_notif_access_desc),
+                    subtitle = stringResource(R.string.settings_enable_notif_access_hub_desc),
                     onClick = { MediaNotificationListener.openSettings(context) },
                 )
             }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_home_widgets))
+            SettingsToggle(
+                title = stringResource(R.string.settings_show_home_widgets),
+                subtitle = stringResource(R.string.settings_show_home_widgets_desc),
+                checked = homePrefs.showHomeWidgets,
+                onCheckedChange = { scope.launch { prefsRepository.setShowHomeWidgets(it) } },
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_quick_chips_title),
+                subtitle = if (!homePrefs.showQuickChips) {
+                    stringResource(R.string.settings_off)
+                } else {
+                    pluralStringResource(
+                        R.plurals.settings_quick_chips_on_summary,
+                        homePrefs.quickChips.size,
+                        homePrefs.quickChips.size,
+                    )
+                },
+                onClick = { showEditQuickChips = true },
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_calendar_access),
+                subtitle = stringResource(
+                    if (isCalendarGranted) R.string.settings_calendar_granted else R.string.settings_calendar_not_granted
+                ),
+                onClick = {
+                    if (!isCalendarGranted) {
+                        calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR)
+                    }
+                },
+            )
             SettingsAction(
                 title = stringResource(R.string.settings_icon_pack),
                 subtitle = selectedPackLabel,
@@ -601,6 +658,35 @@ fun SettingsScreen(
                         showEditFavorites = false
                     },
                     onDismiss = { showEditFavorites = false },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    if (showEditQuickChips) {
+        NiagaraBottomSheet(
+            onDismiss = { showEditQuickChips = false },
+            sheetGesturesEnabled = false,
+        ) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                EditQuickChipsSheet(
+                    currentChips = homePrefs.quickChips,
+                    allApps = appList,
+                    showQuickChips = homePrefs.showQuickChips,
+                    onToggleShowQuickChips = { enabled ->
+                        scope.launch { prefsRepository.setShowQuickChips(enabled) }
+                    },
+                    onSave = { updated ->
+                        val privateKeys = appList.asSequence()
+                            .filter { it.isPrivateSpace }
+                            .map { it.appKey }
+                            .toSet()
+                        val sanitized = updated.filterNot { it is QuickChip.App && it.appKey in privateKeys }
+                        scope.launch { prefsRepository.setQuickChips(sanitized) }
+                        showEditQuickChips = false
+                    },
+                    onDismiss = { showEditQuickChips = false },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

@@ -1,0 +1,201 @@
+package io.github.bonfiglioalessio.openlauncher.ui.components
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.ui.home.ResolvedQuickChip
+import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
+import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+
+private val ChipFill = Color(0xCC16161A)
+private val ChipFillUnread = Color(0xE0222228)
+private val ChipBorder = Color.White.copy(alpha = 0.14f)
+private val ChipBorderHighlight = Color.White.copy(alpha = 0.55f)
+private val ChipOnWhiteInk = Color(0xFF141416)
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun QuickChipsRow(
+    chips: List<ResolvedQuickChip>,
+    hubNotificationCount: Int,
+    isTorchOn: Boolean,
+    onActionClick: (QuickChipAction) -> Unit,
+    onAppClick: (AppInfo) -> Unit,
+    onCustomizeChips: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp),
+) {
+    if (chips.isEmpty()) return
+
+    val haptic = LocalHapticFeedback.current
+    val chipShape = RoundedCornerShape(16.dp)
+    val listState = rememberLazyListState()
+    val flingBehavior = rememberSnapFlingBehavior(
+        lazyListState = listState,
+        snapPosition = SnapPosition.Start,
+    )
+
+    LazyRow(
+        state = listState,
+        flingBehavior = flingBehavior,
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = contentPadding,
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        items(
+            items = chips,
+            key = { it.chip.storageKey },
+        ) { item ->
+            when (item) {
+                is ResolvedQuickChip.Action -> {
+                    val action = item.chip.action
+                    val torchActive = action == QuickChipAction.TORCH && isTorchOn
+                    val hubUnread = action == QuickChipAction.HUB && hubNotificationCount > 0
+                    val isHighlighted = torchActive || hubUnread
+                    val label = when (action) {
+                        QuickChipAction.ALL_APPS -> stringResource(R.string.chip_all_apps)
+                        QuickChipAction.TIMELINE -> stringResource(R.string.chip_timeline)
+                        QuickChipAction.HUB -> if (hubNotificationCount > 0) {
+                            stringResource(R.string.chip_hub_count, hubNotificationCount)
+                        } else {
+                            stringResource(R.string.chip_hub)
+                        }
+                        QuickChipAction.ADD_TODO -> stringResource(R.string.chip_add_todo)
+                        QuickChipAction.TORCH -> stringResource(
+                            if (isTorchOn) R.string.chip_torch_on else R.string.chip_torch
+                        )
+                        QuickChipAction.SEARCH -> stringResource(R.string.chip_search)
+                        QuickChipAction.SETTINGS -> stringResource(R.string.chip_settings)
+                    }
+                    val iconRes = when (action) {
+                        QuickChipAction.ALL_APPS -> R.drawable.ic_apps
+                        QuickChipAction.TIMELINE -> R.drawable.ic_calendar
+                        QuickChipAction.HUB -> R.drawable.ic_notifications
+                        QuickChipAction.ADD_TODO -> null
+                        QuickChipAction.TORCH -> R.drawable.ic_flashlight
+                        QuickChipAction.SEARCH -> R.drawable.ic_search
+                        QuickChipAction.SETTINGS -> R.drawable.ic_settings
+                    }
+
+                    Row(
+                        modifier = Modifier
+                            .clip(chipShape)
+                            .background(
+                                when {
+                                    torchActive -> Color.White
+                                    hubUnread -> ChipFillUnread
+                                    else -> ChipFill
+                                }
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = when {
+                                    torchActive -> Color.White
+                                    hubUnread -> ChipBorderHighlight
+                                    else -> ChipBorder
+                                },
+                                shape = chipShape,
+                            )
+                            .combinedClickable(
+                                onClick = { onActionClick(action) },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onCustomizeChips()
+                                },
+                            )
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (iconRes != null) {
+                            Icon(
+                                painter = painterResource(iconRes),
+                                contentDescription = null,
+                                tint = when {
+                                    torchActive -> ChipOnWhiteInk
+                                    hubUnread -> HomeTextColor
+                                    else -> HomeTextColorDim
+                                },
+                                modifier = Modifier.size(14.dp),
+                            )
+                            Spacer(modifier = Modifier.width(5.dp))
+                        }
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (isHighlighted) FontWeight.SemiBold else FontWeight.Medium,
+                            color = when {
+                                torchActive -> ChipOnWhiteInk
+                                hubUnread -> HomeTextColor
+                                else -> HomeTextColorDim
+                            },
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+
+                is ResolvedQuickChip.App -> {
+                    Row(
+                        modifier = Modifier
+                            .clip(chipShape)
+                            .background(ChipFill)
+                            .border(1.dp, ChipBorder, chipShape)
+                            .combinedClickable(
+                                onClick = { onAppClick(item.app) },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    onCustomizeChips()
+                                },
+                            )
+                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        AppIcon(app = item.app, size = 16.dp)
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Text(
+                            text = item.app.appLabel,
+                            style = MaterialTheme.typography.labelLarge,
+                            color = HomeTextColor.copy(alpha = 0.90f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

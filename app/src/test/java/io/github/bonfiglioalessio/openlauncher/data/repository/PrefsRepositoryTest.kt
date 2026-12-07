@@ -2,6 +2,9 @@ package io.github.bonfiglioalessio.openlauncher.data.repository
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
@@ -63,6 +66,10 @@ class PrefsRepositoryTest {
             assertEquals(WebSearchEngine.DUCKDUCKGO.id, prefs.webSearchEngine)
             assertNull(prefs.swipeRightAction)
             assertNull(prefs.swipeLeftAction)
+            assertTrue(prefs.showHomeWidgets)
+            assertFalse(prefs.showQuickChips)
+            assertEquals(DEFAULT_QUICK_CHIPS, prefs.quickChips)
+            assertTrue(prefs.mutedHubPackages.isEmpty())
         }
 
     @Test
@@ -171,5 +178,29 @@ class PrefsRepositoryTest {
 
             repo.setAppHidden("com.spotify|10", false)
             assertTrue(repo.hiddenAppKeys.first().isEmpty())
+        }
+
+    @Test
+    fun `widgets, quick chips, and muted hub packages persist cleanly`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setShowHomeWidgets(false)
+            repo.setShowQuickChips(true)
+            val customChips = listOf(
+                QuickChip.Action(QuickChipAction.TIMELINE),
+                QuickChip.App("com.whatsapp|0"),
+            )
+            repo.setQuickChips(customChips)
+            repo.setHubPackageMuted("com.noisy", true)
+
+            val loaded = repo.homePrefs.first()
+            assertFalse(loaded.showHomeWidgets)
+            assertTrue(loaded.showQuickChips)
+            assertEquals(customChips, loaded.quickChips)
+            assertEquals(setOf("com.noisy"), loaded.mutedHubPackages)
+
+            repo.setHubPackageMuted("com.noisy", false)
+            assertTrue(repo.homePrefs.first().mutedHubPackages.isEmpty())
         }
 }

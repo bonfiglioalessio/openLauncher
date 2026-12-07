@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.tween
@@ -54,6 +55,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
@@ -68,9 +70,11 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
+import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -85,13 +89,21 @@ fun SearchOverlay(
     modifier: Modifier = Modifier,
     webSearchEngineLabel: String = WebSearchEngine.DUCKDUCKGO.label,
     onWebSearch: (String) -> Unit = {},
+    onQuickAddTodo: (String) -> Unit = {},
     hiddenAppKeys: Set<String> = emptySet(),
 ) {
+    val context = LocalContext.current
+    val use24h = remember(context) { DateFormat.is24HourFormat(context) }
+    val isItalian = Locale.getDefault().language == "it"
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val isImeVisible = WindowInsets.isImeVisible
     val listState = rememberLazyListState()
     val density = LocalDensity.current
+    val todoPayload = remember(query) {
+        val trimmedStart = query.trimStart()
+        if (trimmedStart.startsWith("- ")) trimmedStart.drop(2).trim() else ""
+    }
     val workLabel = stringResource(R.string.work_section_title)
     val workPausedLabel = stringResource(R.string.work_paused_label)
     val privateLabel = stringResource(R.string.private_section_title)
@@ -199,18 +211,23 @@ fun SearchOverlay(
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(
                                 onSearch = {
-                                    val trimmed = query.trim()
-                                    val target = if (trimmed.isEmpty()) {
-                                        suggestions.firstOrNull()?.app
+                                    if (todoPayload.isNotEmpty()) {
+                                        keyboardController?.hide()
+                                        onQuickAddTodo(todoPayload)
                                     } else {
-                                        filteredApps.firstOrNull()
-                                    }
-                                    if (target != null) {
-                                        keyboardController?.hide()
-                                        onAppClick(target)
-                                    } else if (trimmed.isNotEmpty()) {
-                                        keyboardController?.hide()
-                                        onWebSearch(trimmed)
+                                        val trimmed = query.trim()
+                                        val target = if (trimmed.isEmpty()) {
+                                            suggestions.firstOrNull()?.app
+                                        } else {
+                                            filteredApps.firstOrNull()
+                                        }
+                                        if (target != null) {
+                                            keyboardController?.hide()
+                                            onAppClick(target)
+                                        } else if (trimmed.isNotEmpty()) {
+                                            keyboardController?.hide()
+                                            onWebSearch(trimmed)
+                                        }
                                     }
                                 },
                             ),
@@ -282,6 +299,57 @@ fun SearchOverlay(
                                 onSwipeAction = { onAppLongClick(suggestion.app) },
                                 modifier = Modifier.padding(horizontal = 6.dp),
                             )
+                        }
+                    }
+                } else if (todoPayload.isNotEmpty()) {
+                    item(key = "quick_add_todo_action") {
+                        val parsed = remember(todoPayload) { ScheduleParser.parse(todoPayload) }
+                        val sub = parsed.scheduledAtMillis?.let { sched ->
+                            ScheduleParser.formatShortBadge(
+                                timeMillis = sched,
+                                allDay = parsed.allDay,
+                                use24h = use24h,
+                                isItalian = isItalian,
+                            )
+                        } ?: stringResource(R.string.search_add_todo_no_time)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    keyboardController?.hide()
+                                    onQuickAddTodo(todoPayload)
+                                }
+                                .padding(horizontal = 6.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Box(
+                                modifier = Modifier.size(32.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_checklist),
+                                    contentDescription = null,
+                                    tint = HomeTextColor,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(18.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.search_add_todo, parsed.cleanText),
+                                    style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                                    color = HomeTextColor,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = sub,
+                                    style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                                    color = HomeTextColorDim,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 } else {

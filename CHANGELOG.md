@@ -8,6 +8,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Home Glance Widgets (UP NEXT & To-Do)**: Monochrome translucent `UP NEXT` banner and compact `TO-DO` list above favorites, merging read-only Google Calendar events (optional `READ_CALENDAR`) with local Room v7 tasks (`todo_tasks`), plus quick-add `- <task>` support in Search.
+- **Daily Timeline Overlay**: Month/week calendar with day indicators and a 3-column vertical timeline spine with `NOW` divider, countdowns, and a unified Event / To-Do editor featuring Material 3 date/time pickers and Google Calendar insert handoff.
+- **In-RAM Notification Hub**: Privacy-first monochrome notification center with swipe-to-dismiss and per-app mute, kept strictly in RAM with zero disk persistence.
+- **Customizable Quick Chips Bar**: Off by default; scrollable action and app shortcut strip docked above the media player / bottom bar, configured from a single unified `Settings → Widgets & Quick Bar → Quick chips` entry (Private Space apps excluded).
+- **Updated GitHub & Fastlane Screenshots**: Regenerated `home.png`, `settings.png`, and added `timeline.png` with original sample tasks/events alongside a balanced 3×2 screenshot gallery in `README.md`.
+
 ---
 
 ## [1.1.0] - 2026-12-04

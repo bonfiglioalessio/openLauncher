@@ -1,15 +1,21 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
 import android.os.Process
+import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
+import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
+import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchHistoryEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
@@ -49,6 +55,8 @@ class HomeViewModelTest {
     private lateinit var appRepository: AppRepository
     private lateinit var favoriteDao: FavoriteDao
     private lateinit var searchHistoryDao: SearchHistoryDao
+    private lateinit var todoTaskDao: TodoTaskDao
+    private lateinit var calendarRepository: CalendarRepository
     private lateinit var prefsRepository: PrefsRepository
     private lateinit var viewModel: HomeViewModel
 
@@ -103,6 +111,13 @@ class HomeViewModelTest {
         searchHistoryDao = mockk(relaxed = true) {
             every { observeAll() } returns historyFlow
         }
+        todoTaskDao = mockk(relaxed = true) {
+            every { observeAll() } returns MutableStateFlow(emptyList<TodoTask>())
+        }
+        calendarRepository = mockk(relaxed = true) {
+            every { events } returns MutableStateFlow(emptyList<CalendarEvent>())
+            every { hasPermission } returns MutableStateFlow(false)
+        }
         prefsRepository = mockk(relaxed = true) {
             every { homePrefs } returns homePrefsFlow
             every { hiddenAppKeys } returns hiddenKeysFlow
@@ -119,6 +134,8 @@ class HomeViewModelTest {
             appRepository = appRepository,
             favoriteDao = favoriteDao,
             searchHistoryDao = searchHistoryDao,
+            todoTaskDao = todoTaskDao,
+            calendarRepository = calendarRepository,
             prefsRepository = prefsRepository,
             mediaPlaybackMonitor = mediaPlaybackMonitor,
             ioDispatcher = mainDispatcherRule.testDispatcher,
@@ -419,5 +436,53 @@ class HomeViewModelTest {
         viewModel.setAppHidden(privateBank, hidden = true)
 
         coVerify(exactly = 0) { prefsRepository.setAppHidden(any(), any()) }
+    }
+
+    @Test
+    fun `openTimeline and openNotificationHub transition uiMode and returnHome resets`() {
+        viewModel.openTimeline()
+        assertEquals(HomeUiMode.Timeline, viewModel.uiMode.value)
+        viewModel.returnHome()
+        assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+
+        viewModel.openNotificationHub()
+        assertEquals(HomeUiMode.NotificationHub, viewModel.uiMode.value)
+        viewModel.returnHome()
+        assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+    }
+
+    @Test
+    fun `saveQuickChips strips private space apps before persisting`() = runTest {
+        val privateBank = app("Bank", "com.bank", serial = 11L, isPrivate = true)
+        val spotify = app("Spotify", "com.spotify", serial = 0L)
+        appListFlow.value = listOf(privateBank, spotify)
+
+        viewModel.saveQuickChips(
+            listOf(
+                QuickChip.Action(QuickChipAction.ALL_APPS),
+                QuickChip.App(privateBank.appKey),
+                QuickChip.App(spotify.appKey),
+            )
+        )
+
+        coVerify {
+            prefsRepository.setQuickChips(
+                listOf(
+                    QuickChip.Action(QuickChipAction.ALL_APPS),
+                    QuickChip.App(spotify.appKey),
+                )
+            )
+        }
+    }
+
+    @Test
+    fun `addTodoTask parses schedule and inserts into todoTaskDao`() = runTest {
+        viewModel.addTodoTask("Submit audit report at 21:00")
+
+        coVerify {
+            todoTaskDao.insert(
+                match { it.text == "Submit audit report" && it.scheduledAt != null && !it.allDay }
+            )
+        }
     }
 }

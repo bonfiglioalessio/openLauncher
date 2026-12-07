@@ -10,6 +10,10 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.parseQuickChips
+import io.github.bonfiglioalessio.openlauncher.data.model.serializeQuickChips
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
@@ -43,6 +47,10 @@ data class HomePrefs(
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
     val swipeRightAction: String? = null,
     val swipeLeftAction: String? = null,
+    val showHomeWidgets: Boolean = true,
+    val showQuickChips: Boolean = false,
+    val quickChips: List<QuickChip> = DEFAULT_QUICK_CHIPS,
+    val mutedHubPackages: Set<String> = emptySet(),
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "openlauncher_prefs")
@@ -76,6 +84,10 @@ class PrefsRepository internal constructor(
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
         /** `AppInfo.appKey`s (`package|userSerial`) the user hid from the drawer. */
         val HIDDEN_APP_KEYS = stringSetPreferencesKey("hidden_app_keys")
+        val SHOW_HOME_WIDGETS = booleanPreferencesKey("show_home_widgets")
+        val SHOW_QUICK_CHIPS = booleanPreferencesKey("show_quick_chips")
+        val QUICK_CHIPS_RAW = stringPreferencesKey("quick_chips_raw")
+        val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
@@ -110,6 +122,10 @@ class PrefsRepository internal constructor(
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
             swipeRightAction = HomeSwipeAction.fromStorageValue(p[SWIPE_RIGHT_ACTION]).toStorageValue(),
             swipeLeftAction = HomeSwipeAction.fromStorageValue(p[SWIPE_LEFT_ACTION]).toStorageValue(),
+            showHomeWidgets = p[SHOW_HOME_WIDGETS] ?: true,
+            showQuickChips = p[SHOW_QUICK_CHIPS] ?: false,
+            quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
+            mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
         )
     }.distinctUntilChanged()
 
@@ -230,6 +246,31 @@ class PrefsRepository internal constructor(
                 prefs.remove(HIDDEN_APP_KEYS)
             } else {
                 prefs[HIDDEN_APP_KEYS] = updated
+            }
+        }
+    }
+
+    suspend fun setShowHomeWidgets(show: Boolean) {
+        dataStore.edit { it[SHOW_HOME_WIDGETS] = show }
+    }
+
+    suspend fun setShowQuickChips(show: Boolean) {
+        dataStore.edit { it[SHOW_QUICK_CHIPS] = show }
+    }
+
+    suspend fun setQuickChips(chips: List<QuickChip>) {
+        dataStore.edit { it[QUICK_CHIPS_RAW] = serializeQuickChips(chips) }
+    }
+
+    suspend fun setHubPackageMuted(packageName: String, muted: Boolean) {
+        if (packageName.isBlank()) return
+        dataStore.edit { prefs ->
+            val current = prefs[MUTED_HUB_PACKAGES] ?: emptySet()
+            val updated = if (muted) current + packageName else current - packageName
+            if (updated.isEmpty()) {
+                prefs.remove(MUTED_HUB_PACKAGES)
+            } else {
+                prefs[MUTED_HUB_PACKAGES] = updated
             }
         }
     }

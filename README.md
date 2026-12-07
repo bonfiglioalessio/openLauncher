@@ -48,11 +48,14 @@ https://bonfiglioalessio.github.io/openLauncher/fdroid/repo?fingerprint=6A0D9E82
 
 <table>
   <tr>
-    <td align="center"><img src="docs/screenshots/home.png" width="160" alt="Home screen" /><br /><sub><b>Home</b></sub></td>
-    <td align="center"><img src="docs/screenshots/drawer.png" width="160" alt="A–Z drawer and alphabet rail" /><br /><sub><b>A–Z Drawer</b></sub></td>
-    <td align="center"><img src="docs/screenshots/profiles.png" width="160" alt="Work and Private Space sections in the drawer" /><br /><sub><b>Work &amp; Private</b></sub></td>
-    <td align="center"><img src="docs/screenshots/search.png" width="160" alt="Ranked fuzzy search" /><br /><sub><b>Fuzzy Search</b></sub></td>
-    <td align="center"><img src="docs/screenshots/settings.png" width="160" alt="Settings" /><br /><sub><b>Settings</b></sub></td>
+    <td align="center"><img src="docs/screenshots/home.png" width="180" alt="Home screen" /><br /><sub><b>Home</b></sub></td>
+    <td align="center"><img src="docs/screenshots/timeline.png" width="180" alt="Daily timeline & calendar view" /><br /><sub><b>Timeline</b></sub></td>
+    <td align="center"><img src="docs/screenshots/drawer.png" width="180" alt="A–Z drawer and alphabet rail" /><br /><sub><b>A–Z Drawer</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/profiles.png" width="180" alt="Work and Private Space sections in the drawer" /><br /><sub><b>Work &amp; Private</b></sub></td>
+    <td align="center"><img src="docs/screenshots/search.png" width="180" alt="Ranked fuzzy search" /><br /><sub><b>Fuzzy Search</b></sub></td>
+    <td align="center"><img src="docs/screenshots/settings.png" width="180" alt="Settings" /><br /><sub><b>Settings</b></sub></td>
   </tr>
 </table>
 

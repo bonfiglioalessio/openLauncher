@@ -163,4 +163,106 @@
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Open-source (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+
+    <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
+    <string name="glance_now_badge">NOW</string>
+    <string name="glance_up_next_badge">UP NEXT</string>
+    <string name="glance_all_day">All day</string>
+    <string name="glance_todo_title">TO-DO</string>
+    <string name="glance_clear_done">Clear done (%1$d)</string>
+    <string name="glance_mark_done_cd">Mark done</string>
+    <string name="glance_add_todo_cd">Add to-do</string>
+
+    <string name="chip_all_apps">All Apps</string>
+    <string name="chip_timeline">Timeline</string>
+    <string name="chip_hub">Hub</string>
+    <string name="chip_hub_count">Hub · %1$d</string>
+    <string name="chip_add_todo">+ To-Do</string>
+    <string name="chip_torch">Torch</string>
+    <string name="chip_torch_on">Torch On</string>
+    <string name="chip_search">Search</string>
+    <string name="chip_settings">Settings</string>
+    <string name="chip_customize_cd">Customize chips</string>
+
+    <string name="todo_editor_new_title">New To-Do</string>
+    <string name="todo_editor_edit_title">Edit To-Do</string>
+    <string name="todo_editor_new_event_title">New Event</string>
+    <string name="todo_editor_kind_event">Event</string>
+    <string name="todo_editor_kind_todo">To-Do</string>
+    <string name="todo_editor_hint">e.g. Meet Mr.Wick at 14:00 or tomorrow</string>
+    <string name="todo_editor_event_hint">Event title</string>
+    <string name="todo_schedule_none">No time</string>
+    <string name="todo_schedule_no_date">No date</string>
+    <string name="todo_schedule_today">Today</string>
+    <string name="todo_schedule_tomorrow">Tomorrow</string>
+    <string name="todo_schedule_pick_date">Pick date</string>
+    <string name="todo_schedule_pick_time">Pick time</string>
+    <string name="todo_schedule_date_label">Date</string>
+    <string name="todo_schedule_time_label">Time</string>
+    <string name="todo_schedule_duration_label">Duration</string>
+    <string name="todo_schedule_detected">Detected: %1$s</string>
+    <string name="todo_add_to_google_calendar">Add to Google Calendar</string>
+    <string name="todo_open_calendar_save">Create in Calendar</string>
+    <string name="action_delete">Delete</string>
+    <string name="search_add_todo">Add To-Do: \"%1$s\"</string>
+    <string name="search_add_todo_no_time">Unscheduled To-Do</string>
+
+    <string name="timeline_title">Timeline</string>
+    <string name="timeline_week_short">WK</string>
+    <string name="timeline_month_short">MO</string>
+    <string name="timeline_today">Today</string>
+    <string name="timeline_empty_day">Nothing scheduled for this day</string>
+    <string name="timeline_calendar_banner_title">Show Google Calendar events</string>
+    <string name="timeline_calendar_banner_short">Connect Google Calendar</string>
+    <string name="timeline_calendar_banner_desc">Optional read-only access to see your appointments alongside To-Dos</string>
+    <string name="timeline_calendar_grant">Allow</string>
+    <string name="timeline_now_line">NOW</string>
+    <string name="timeline_prev_period_cd">Previous</string>
+    <string name="timeline_next_period_cd">Next</string>
+
+    <string name="hub_title">Notification Hub</string>
+    <string name="hub_clear_all">Clear all</string>
+    <string name="hub_empty_title">All caught up</string>
+    <string name="hub_empty_desc">Incoming notifications appear here in RAM only and are never saved to disk</string>
+    <string name="hub_permission_title">Enable notification access</string>
+    <string name="hub_permission_desc">Grant Notification Access so the Hub can display and dismiss active notifications</string>
+    <string name="hub_open_settings">Open settings</string>
+    <string name="hub_muted_apps">Muted in Hub (tap to unmute)</string>
+    <string name="hub_mute_toast">Muted %1$s in Hub</string>
+    <string name="hub_time_now">now</string>
+    <string name="hub_time_mins">%1$dm ago</string>
+    <string name="hub_time_hours">%1$dh ago</string>
+    <string name="hub_time_days">%1$dd ago</string>
+
+    <string name="edit_chips_title">Quick chips</string>
+    <string name="edit_chips_disabled_hint">Turn on the quick chips bar above to choose and reorder actions or apps.</string>
+    <string name="action_done">Done</string>
+    <string name="edit_chips_active">Active on Home</string>
+    <string name="edit_chips_empty">No chips selected. Add actions or apps below.</string>
+    <string name="edit_chips_add_actions">Add action</string>
+    <string name="edit_chips_add_apps">Add app</string>
+    <string name="edit_chips_search_apps">Filter apps…</string>
+
+    <string name="settings_section_home_widgets">Widgets &amp; Quick Bar</string>
+    <string name="settings_show_home_widgets">Show NOW &amp; To-Do widgets</string>
+    <string name="settings_show_home_widgets_desc">Upcoming calendar or to-do banner and compact task list above favorites</string>
+    <string name="settings_show_quick_chips">Show quick chips bar</string>
+    <string name="settings_show_quick_chips_desc">Scrollable actions and app shortcuts above the bottom bar</string>
+    <string name="settings_customize_chips">Customize quick chips</string>
+    <string name="settings_quick_chips_title">Quick chips</string>
+    <plurals name="settings_quick_chips_count">
+        <item quantity="one">%1$d chip configured</item>
+        <item quantity="other">%1$d chips configured</item>
+    </plurals>
+    <plurals name="settings_quick_chips_on_summary">
+        <item quantity="one">On · %1$d chip</item>
+        <item quantity="other">On · %1$d chips</item>
+    </plurals>
+    <string name="settings_calendar_access">Google Calendar access</string>
+    <string name="settings_calendar_granted">Connected (read-only)</string>
+    <string name="settings_calendar_not_granted">Tap to show Google Calendar events in NOW &amp; Timeline</string>
+    <string name="settings_enable_notif_access_hub_desc">Required to read Spotify, badges, and Notification Hub</string>
+
+    <string name="toast_no_calendar_app">No calendar app found</string>
+    <string name="toast_no_torch">Flashlight unavailable</string>
 </resources>

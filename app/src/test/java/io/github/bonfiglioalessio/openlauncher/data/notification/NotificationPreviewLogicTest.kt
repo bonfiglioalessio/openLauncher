@@ -150,4 +150,90 @@ class NotificationPreviewLogicTest {
         assertEquals("99+", formatNotificationBadge(100))
         assertEquals("99+", formatNotificationBadge(250))
     }
+
+    @Test
+    fun `buildHubNotifications filters ignored or blank entries and sorts newest first`() {
+        val raw = listOf(
+            RawNotificationInfo(
+                packageName = "io.github.bonfiglioalessio.openlauncher",
+                userSerialNumber = 0L,
+                title = "Self",
+                text = "Body",
+                flags = 0,
+                category = null,
+                postTime = 999L,
+                key = "k0",
+                appLabel = "OpenLauncher",
+            ),
+            RawNotificationInfo(
+                packageName = "com.blank",
+                userSerialNumber = 0L,
+                title = "   ",
+                text = "",
+                flags = 0,
+                category = null,
+                postTime = 950L,
+                key = "k_blank",
+                appLabel = "Blank",
+            ),
+            RawNotificationInfo(
+                packageName = "com.whatsapp",
+                userSerialNumber = 0L,
+                title = "Mario",
+                text = "Ciao!",
+                flags = 0,
+                category = Notification.CATEGORY_MESSAGE,
+                postTime = 200L,
+                key = "k1",
+                appLabel = "WhatsApp",
+            ),
+            RawNotificationInfo(
+                packageName = "com.gmail",
+                userSerialNumber = 10L,
+                title = "Audit",
+                text = "Due at 21:00",
+                flags = 0,
+                category = Notification.CATEGORY_EMAIL,
+                postTime = 500L,
+                key = "k2",
+                appLabel = "Gmail",
+            ),
+        )
+
+        val hub = buildHubNotifications(raw, "io.github.bonfiglioalessio.openlauncher")
+        assertEquals(2, hub.size)
+        assertEquals("k2", hub[0].key)
+        assertEquals("Gmail", hub[0].appLabel)
+        assertEquals("k1", hub[1].key)
+    }
+
+    @Test
+    fun `NotificationPreviewStore dismissNotification removes item in RAM and invokes hook`() {
+        val dismissed = mutableListOf<String>()
+        try {
+            NotificationPreviewStore.setHomeActive(true)
+            NotificationPreviewStore.setHubEnabled(true)
+            NotificationPreviewStore.registerDismissHook { dismissed.add(it) }
+
+            val item = HubNotificationItem(
+                key = "k1",
+                packageName = "com.whatsapp",
+                userSerialNumber = 0L,
+                appLabel = "WhatsApp",
+                title = "Mario",
+                text = "Hey",
+                postTime = 100L,
+            )
+            NotificationPreviewStore.updateHub(listOf(item))
+            assertEquals(1, NotificationPreviewStore.hubItems.value.size)
+
+            NotificationPreviewStore.dismissNotification("k1")
+            assertTrue(NotificationPreviewStore.hubItems.value.isEmpty())
+            assertEquals(listOf("k1"), dismissed)
+        } finally {
+            NotificationPreviewStore.registerDismissHook(null)
+            NotificationPreviewStore.setHubEnabled(false)
+            NotificationPreviewStore.setHomeActive(false)
+        }
+    }
 }

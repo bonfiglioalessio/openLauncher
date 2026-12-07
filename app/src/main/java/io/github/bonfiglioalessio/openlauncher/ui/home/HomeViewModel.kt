@@ -5,22 +5,29 @@ import android.content.IntentSender
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
+import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
+import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.scoreAppSearchMatch
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
+import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -46,6 +53,19 @@ sealed interface HomeUiMode {
     ) : HomeUiMode
     data object RecentInstalls : HomeUiMode
     data object Search : HomeUiMode
+    data object Timeline : HomeUiMode
+    data object NotificationHub : HomeUiMode
+}
+
+@Immutable
+sealed interface ResolvedQuickChip {
+    val chip: QuickChip
+
+    @Immutable
+    data class Action(override val chip: QuickChip.Action) : ResolvedQuickChip
+
+    @Immutable
+    data class App(override val chip: QuickChip.App, val app: AppInfo) : ResolvedQuickChip
 }
 
 @Immutable
@@ -59,6 +79,8 @@ class HomeViewModel internal constructor(
     private val appRepository: AppRepository,
     private val favoriteDao: FavoriteDao,
     private val searchHistoryDao: SearchHistoryDao,
+    private val todoTaskDao: TodoTaskDao,
+    private val calendarRepository: CalendarRepository,
     private val prefsRepository: PrefsRepository,
     private val mediaPlaybackMonitor: MediaPlaybackMonitor,
     private val ioDispatcher: CoroutineDispatcher,
@@ -70,12 +92,16 @@ class HomeViewModel internal constructor(
         appRepository: AppRepository,
         favoriteDao: FavoriteDao,
         searchHistoryDao: SearchHistoryDao,
+        todoTaskDao: TodoTaskDao,
+        calendarRepository: CalendarRepository,
         prefsRepository: PrefsRepository,
         mediaPlaybackMonitor: MediaPlaybackMonitor,
     ) : this(
         appRepository = appRepository,
         favoriteDao = favoriteDao,
         searchHistoryDao = searchHistoryDao,
+        todoTaskDao = todoTaskDao,
+        calendarRepository = calendarRepository,
         prefsRepository = prefsRepository,
         mediaPlaybackMonitor = mediaPlaybackMonitor,
         ioDispatcher = Dispatchers.IO,
@@ -132,10 +158,44 @@ class HomeViewModel internal constructor(
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomePrefs())
 
+    val allApps: StateFlow<List<AppInfo>> = appRepository.appList
+
     val mediaState: StateFlow<MediaPlaybackState?> = mediaPlaybackMonitor.playbackState
 
     val notificationPreviews: StateFlow<Map<String, AppNotificationPreview>> =
         NotificationPreviewStore.previews
+
+    val todoTasks: StateFlow<List<TodoTask>> = todoTaskDao.observeAll()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val calendarEvents: StateFlow<List<CalendarEvent>> = calendarRepository.events
+
+    val hasCalendarPermission: StateFlow<Boolean> = calendarRepository.hasPermission
+
+    val hubNotifications: StateFlow<List<HubNotificationItem>> = combine(
+        NotificationPreviewStore.hubItems,
+        homePrefs,
+    ) { items, prefs ->
+        if (prefs.mutedHubPackages.isEmpty()) items
+        else items.filterNot { it.packageName in prefs.mutedHubPackages }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val resolvedQuickChips: StateFlow<List<ResolvedQuickChip>> = combine(
+        homePrefs,
+        appRepository.appList,
+    ) { prefs, apps ->
+        val appsByKey = if (apps.isEmpty()) emptyMap() else apps.associateBy { it.appKey }
+        prefs.quickChips.mapNotNull { chip ->
+            when (chip) {
+                is QuickChip.Action -> ResolvedQuickChip.Action(chip)
+                is QuickChip.App -> {
+                    val app = appsByKey[chip.appKey] ?: return@mapNotNull null
+                    if (app.isPrivateSpace || app.isProfilePaused) null
+                    else ResolvedQuickChip.App(chip = chip, app = app)
+                }
+            }
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val searchSuggestions: StateFlow<List<SearchSuggestion>> = combine(
         searchHistoryDao.observeAll(),
@@ -286,6 +346,14 @@ class HomeViewModel internal constructor(
         _uiMode.value = HomeUiMode.Search
     }
 
+    fun openTimeline() {
+        _uiMode.value = HomeUiMode.Timeline
+    }
+
+    fun openNotificationHub() {
+        _uiMode.value = HomeUiMode.NotificationHub
+    }
+
     fun updateSearchQuery(query: String) {
         _searchQuery.value = query
     }
@@ -388,6 +456,108 @@ class HomeViewModel internal constructor(
     fun refreshAppsOnResume(minIntervalMs: Long = 15_000L) {
         viewModelScope.launch(ioDispatcher) {
             appRepository.refreshAppsIfStale(minIntervalMs)
+        }
+    }
+
+    fun addTodoTask(
+        rawInput: String,
+        overrideSchedule: Boolean = false,
+        overrideScheduledAt: Long? = null,
+        overrideAllDay: Boolean = false,
+    ) {
+        val trimmed = rawInput.trim()
+        if (trimmed.isEmpty()) return
+        val task = if (overrideSchedule) {
+            TodoTask(
+                text = trimmed,
+                scheduledAt = overrideScheduledAt,
+                allDay = overrideAllDay,
+            )
+        } else {
+            val parsed = ScheduleParser.parse(trimmed)
+            val clean = parsed.cleanText.trim()
+            if (clean.isEmpty()) return
+            TodoTask(
+                text = clean,
+                scheduledAt = parsed.scheduledAtMillis,
+                allDay = parsed.allDay,
+            )
+        }
+        viewModelScope.launch(ioDispatcher) {
+            todoTaskDao.insert(task)
+        }
+    }
+
+    fun updateTodoTask(task: TodoTask) {
+        if (task.text.isBlank()) return
+        viewModelScope.launch(ioDispatcher) {
+            todoTaskDao.update(task.copy(text = task.text.trim()))
+        }
+    }
+
+    fun toggleTodoTask(task: TodoTask) {
+        viewModelScope.launch(ioDispatcher) {
+            todoTaskDao.setDone(task.id, !task.isDone)
+        }
+    }
+
+    fun deleteTodoTask(id: Long) {
+        viewModelScope.launch(ioDispatcher) {
+            todoTaskDao.deleteById(id)
+        }
+    }
+
+    fun clearDoneTodoTasks() {
+        viewModelScope.launch(ioDispatcher) {
+            todoTaskDao.deleteAllDone()
+        }
+    }
+
+    fun refreshCalendar() {
+        viewModelScope.launch(ioDispatcher) {
+            calendarRepository.refresh()
+        }
+    }
+
+    fun startCalendarObserver() {
+        calendarRepository.startObserving()
+    }
+
+    fun stopCalendarObserver() {
+        calendarRepository.stopObserving()
+    }
+
+    fun ensureCalendarWindow(startMillis: Long, endMillis: Long) {
+        viewModelScope.launch(ioDispatcher) {
+            calendarRepository.ensureWindowCovers(startMillis, endMillis)
+        }
+    }
+
+    fun dismissHubNotification(key: String) {
+        NotificationPreviewStore.dismissNotification(key)
+    }
+
+    fun dismissAllHubNotifications() {
+        NotificationPreviewStore.dismissAll(hubNotifications.value.map { it.key })
+    }
+
+    fun setHubPackageMuted(packageName: String, muted: Boolean) {
+        if (packageName.isBlank()) return
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setHubPackageMuted(packageName, muted)
+        }
+    }
+
+    fun saveQuickChips(chips: List<QuickChip>) {
+        // Private Space apps must never be persisted to quick chips.
+        val privateKeys = appRepository.appList.value
+            .asSequence()
+            .filter { it.isPrivateSpace }
+            .map { it.appKey }
+            .toSet()
+        val sanitized = chips.filterNot { it is QuickChip.App && it.appKey in privateKeys }
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setQuickChips(sanitized)
         }
     }
 
