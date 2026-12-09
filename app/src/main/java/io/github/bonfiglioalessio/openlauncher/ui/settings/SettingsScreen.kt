@@ -747,6 +747,10 @@ fun SettingsScreen(
                 EditWidgetsSheet(
                     activeWidgets = homePrefs.homeWidgets,
                     carouselHeight = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight),
+                    monochromeTheme = homePrefs.widgetMonochromeTheme,
+                    onMonochromeThemeChange = { enabled ->
+                        scope.launch { prefsRepository.setWidgetMonochromeTheme(enabled) }
+                    },
                     hostManager = widgetHostManager,
                     allApps = appList,
                     providers = widgetProviders,

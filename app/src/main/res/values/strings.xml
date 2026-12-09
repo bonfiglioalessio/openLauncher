@@ -284,6 +284,8 @@
     <string name="edit_widgets_empty">Pin Android widgets into a clean carousel under the clock.</string>
     <string name="edit_widgets_add">Add widget</string>
     <string name="edit_widgets_tip_long_press">Long-press any widget on Home to customize</string>
+    <string name="edit_widgets_monochrome_theme">Monochrome theme</string>
+    <string name="edit_widgets_monochrome_theme_desc">Adapts Material You widgets to OpenLauncher\'s dark monochrome palette</string>
     <string name="edit_widgets_search_hint">Filter widgets…</string>
     <string name="edit_widgets_loading">Loading widgets…</string>
     <string name="edit_widgets_no_matches">No matching widgets</string>

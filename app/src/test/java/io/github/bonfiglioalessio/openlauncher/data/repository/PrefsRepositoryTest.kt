@@ -241,4 +241,17 @@ class PrefsRepositoryTest {
             assertEquals(1, loaded.homeWidgets.first().appWidgetId)
             assertEquals(MAX_HOME_WIDGETS, loaded.homeWidgets.last().appWidgetId)
         }
+
+    @Test
+    fun `widgetMonochromeTheme defaults true and persists toggles`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            assertTrue(repo.homePrefs.first().widgetMonochromeTheme)
+
+            repo.setWidgetMonochromeTheme(false)
+            assertFalse(repo.homePrefs.first().widgetMonochromeTheme)
+
+            repo.setWidgetMonochromeTheme(true)
+            assertTrue(repo.homePrefs.first().widgetMonochromeTheme)
+        }
 }

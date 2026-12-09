@@ -667,6 +667,7 @@ fun HomeScreen(
                         widgets = resolvedHomeWidgets,
                         hostManager = hostManager,
                         carouselHeight = carouselHeight,
+                        monochromeTheme = homePrefs.widgetMonochromeTheme,
                         onOpenWidgetManager = { showEditWidgets = true },
                         onBoundsChanged = { carouselBounds = it },
                         dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
@@ -1130,6 +1131,8 @@ fun HomeScreen(
                     EditWidgetsSheet(
                         activeWidgets = homePrefs.homeWidgets,
                         carouselHeight = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight),
+                        monochromeTheme = homePrefs.widgetMonochromeTheme,
+                        onMonochromeThemeChange = { viewModel.setWidgetMonochromeTheme(it) },
                         hostManager = hostMgr,
                         allApps = allApps,
                         providers = widgetProviders,

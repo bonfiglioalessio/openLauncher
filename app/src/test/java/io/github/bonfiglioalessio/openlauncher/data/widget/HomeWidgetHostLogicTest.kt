@@ -238,4 +238,30 @@ class HomeWidgetHostLogicTest {
         assertEquals(true, groups[1].isWorkProfile)
         assertEquals(listOf("Work schedule"), groups[1].widgets.map { it.widgetLabel })
     }
+
+    @Test
+    fun `buildOpenLauncherWidgetColorResources builds neutral palette gated by SDK`() {
+        val preS = buildOpenLauncherWidgetColorResources(Build.VERSION_CODES.R)
+        assertEquals(0, preS.size())
+
+        val api31 = buildOpenLauncherWidgetColorResources(Build.VERSION_CODES.S)
+        assertEquals(65, api31.size())
+        assertEquals(0xFFFFFFFF.toInt(), api31.get(android.R.color.system_accent1_0))
+        assertEquals(0xFF000000.toInt(), api31.get(android.R.color.system_neutral1_1000))
+
+        val api34 = buildOpenLauncherWidgetColorResources(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+        assertTrue(api34.size() > api31.size())
+        assertEquals(0xFF141416.toInt(), api34.get(android.R.color.system_surface_dark))
+        assertEquals(0xFFE8E8EC.toInt(), api34.get(android.R.color.system_primary_fixed))
+        assertEquals(0xFF121214.toInt(), api34.get(android.R.color.system_on_primary_fixed))
+    }
+
+    @Test
+    fun `shouldApplyHostViewTheme deduplicates repeated theme state and triggers on toggle`() {
+        val manager = HomeWidgetHostManager(RuntimeEnvironment.getApplication())
+        assertTrue(manager.shouldApplyHostViewTheme(33, monochrome = true))
+        assertFalse(manager.shouldApplyHostViewTheme(33, monochrome = true))
+        assertTrue(manager.shouldApplyHostViewTheme(33, monochrome = false))
+        assertFalse(manager.shouldApplyHostViewTheme(33, monochrome = false))
+    }
 }

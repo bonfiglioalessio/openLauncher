@@ -20,6 +20,7 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.SizeF
+import android.util.SparseIntArray
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
@@ -149,6 +150,196 @@ internal fun filterWidgetProviders(
 
 internal fun canStartAddWidget(hasPendingOp: Boolean, currentWidgetCount: Int): Boolean =
     !hasPendingOp && currentWidgetCount < MAX_HOME_WIDGETS
+
+internal fun buildOpenLauncherWidgetColorResources(
+    sdkInt: Int = Build.VERSION.SDK_INT,
+): SparseIntArray {
+    val colors = SparseIntArray()
+    if (sdkInt < Build.VERSION_CODES.S) return colors
+
+    val neutralStops = intArrayOf(
+        0xFFFFFFFF.toInt(),
+        0xFFFBFBFB.toInt(),
+        0xFFF3F3F4.toInt(),
+        0xFFE5E5E7.toInt(),
+        0xFFC9C9CD.toInt(),
+        0xFFAEAEB4.toInt(),
+        0xFF8E8E95.toInt(),
+        0xFF717178.toInt(),
+        0xFF56565C.toInt(),
+        0xFF3E3E43.toInt(),
+        0xFF28282C.toInt(),
+        0xFF17171A.toInt(),
+        0xFF000000.toInt(),
+    )
+    val tonalFamilies = arrayOf(
+        intArrayOf(
+            android.R.color.system_neutral1_0,
+            android.R.color.system_neutral1_10,
+            android.R.color.system_neutral1_50,
+            android.R.color.system_neutral1_100,
+            android.R.color.system_neutral1_200,
+            android.R.color.system_neutral1_300,
+            android.R.color.system_neutral1_400,
+            android.R.color.system_neutral1_500,
+            android.R.color.system_neutral1_600,
+            android.R.color.system_neutral1_700,
+            android.R.color.system_neutral1_800,
+            android.R.color.system_neutral1_900,
+            android.R.color.system_neutral1_1000,
+        ),
+        intArrayOf(
+            android.R.color.system_neutral2_0,
+            android.R.color.system_neutral2_10,
+            android.R.color.system_neutral2_50,
+            android.R.color.system_neutral2_100,
+            android.R.color.system_neutral2_200,
+            android.R.color.system_neutral2_300,
+            android.R.color.system_neutral2_400,
+            android.R.color.system_neutral2_500,
+            android.R.color.system_neutral2_600,
+            android.R.color.system_neutral2_700,
+            android.R.color.system_neutral2_800,
+            android.R.color.system_neutral2_900,
+            android.R.color.system_neutral2_1000,
+        ),
+        intArrayOf(
+            android.R.color.system_accent1_0,
+            android.R.color.system_accent1_10,
+            android.R.color.system_accent1_50,
+            android.R.color.system_accent1_100,
+            android.R.color.system_accent1_200,
+            android.R.color.system_accent1_300,
+            android.R.color.system_accent1_400,
+            android.R.color.system_accent1_500,
+            android.R.color.system_accent1_600,
+            android.R.color.system_accent1_700,
+            android.R.color.system_accent1_800,
+            android.R.color.system_accent1_900,
+            android.R.color.system_accent1_1000,
+        ),
+        intArrayOf(
+            android.R.color.system_accent2_0,
+            android.R.color.system_accent2_10,
+            android.R.color.system_accent2_50,
+            android.R.color.system_accent2_100,
+            android.R.color.system_accent2_200,
+            android.R.color.system_accent2_300,
+            android.R.color.system_accent2_400,
+            android.R.color.system_accent2_500,
+            android.R.color.system_accent2_600,
+            android.R.color.system_accent2_700,
+            android.R.color.system_accent2_800,
+            android.R.color.system_accent2_900,
+            android.R.color.system_accent2_1000,
+        ),
+        intArrayOf(
+            android.R.color.system_accent3_0,
+            android.R.color.system_accent3_10,
+            android.R.color.system_accent3_50,
+            android.R.color.system_accent3_100,
+            android.R.color.system_accent3_200,
+            android.R.color.system_accent3_300,
+            android.R.color.system_accent3_400,
+            android.R.color.system_accent3_500,
+            android.R.color.system_accent3_600,
+            android.R.color.system_accent3_700,
+            android.R.color.system_accent3_800,
+            android.R.color.system_accent3_900,
+            android.R.color.system_accent3_1000,
+        ),
+    )
+    for (family in tonalFamilies) {
+        for (i in family.indices) {
+            colors.put(family[i], neutralStops[i])
+        }
+    }
+
+    if (sdkInt < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return colors
+
+    val semanticOverrides = arrayOf(
+        // Dark surfaces & typography
+        android.R.color.system_background_dark to 0xFF121214.toInt(),
+        android.R.color.system_on_background_dark to 0xFFF4F4F5.toInt(),
+        android.R.color.system_surface_dark to 0xFF141416.toInt(),
+        android.R.color.system_surface_dim_dark to 0xFF101012.toInt(),
+        android.R.color.system_surface_bright_dark to 0xFF2E2E33.toInt(),
+        android.R.color.system_surface_container_lowest_dark to 0xFF0D0D0F.toInt(),
+        android.R.color.system_surface_container_low_dark to 0xFF161619.toInt(),
+        android.R.color.system_surface_container_dark to 0xFF1B1B1E.toInt(),
+        android.R.color.system_surface_container_high_dark to 0xFF232327.toInt(),
+        android.R.color.system_surface_container_highest_dark to 0xFF2C2C31.toInt(),
+        android.R.color.system_surface_variant_dark to 0xFF27272B.toInt(),
+        android.R.color.system_on_surface_dark to 0xFFF4F4F5.toInt(),
+        android.R.color.system_on_surface_variant_dark to 0xFFA8A8B0.toInt(),
+        android.R.color.system_outline_dark to 0xFF6E6E77.toInt(),
+        android.R.color.system_outline_variant_dark to 0xFF2E2E34.toInt(),
+        // Dark accents & controls
+        android.R.color.system_primary_dark to 0xFFE8E8EC.toInt(),
+        android.R.color.system_on_primary_dark to 0xFF121214.toInt(),
+        android.R.color.system_primary_container_dark to 0xFF2E2E34.toInt(),
+        android.R.color.system_on_primary_container_dark to 0xFFF4F4F5.toInt(),
+        android.R.color.system_secondary_dark to 0xFFD4D4D8.toInt(),
+        android.R.color.system_on_secondary_dark to 0xFF161619.toInt(),
+        android.R.color.system_secondary_container_dark to 0xFF27272C.toInt(),
+        android.R.color.system_on_secondary_container_dark to 0xFFE8E8EC.toInt(),
+        android.R.color.system_tertiary_dark to 0xFFC4C4CC.toInt(),
+        android.R.color.system_on_tertiary_dark to 0xFF161619.toInt(),
+        android.R.color.system_tertiary_container_dark to 0xFF26262B.toInt(),
+        android.R.color.system_on_tertiary_container_dark to 0xFFE4E4E8.toInt(),
+        android.R.color.system_control_activated_dark to 0xFFE8E8EC.toInt(),
+        android.R.color.system_control_normal_dark to 0xFFA8A8B0.toInt(),
+        android.R.color.system_control_highlight_dark to 0x33FFFFFF,
+        // Fixed accents (FABs & highlights)
+        android.R.color.system_primary_fixed to 0xFFE8E8EC.toInt(),
+        android.R.color.system_primary_fixed_dim to 0xFFD0D0D6.toInt(),
+        android.R.color.system_on_primary_fixed to 0xFF121214.toInt(),
+        android.R.color.system_on_primary_fixed_variant to 0xFF2C2C32.toInt(),
+        android.R.color.system_secondary_fixed to 0xFFE0E0E5.toInt(),
+        android.R.color.system_secondary_fixed_dim to 0xFFC6C6CE.toInt(),
+        android.R.color.system_on_secondary_fixed to 0xFF141417.toInt(),
+        android.R.color.system_on_secondary_fixed_variant to 0xFF323238.toInt(),
+        android.R.color.system_tertiary_fixed to 0xFFE0E0E5.toInt(),
+        android.R.color.system_tertiary_fixed_dim to 0xFFC6C6CE.toInt(),
+        android.R.color.system_on_tertiary_fixed to 0xFF141417.toInt(),
+        android.R.color.system_on_tertiary_fixed_variant to 0xFF323238.toInt(),
+        // Light fallbacks for widgets that pin light mode
+        android.R.color.system_background_light to 0xFFFAFAFA.toInt(),
+        android.R.color.system_on_background_light to 0xFF18181B.toInt(),
+        android.R.color.system_surface_light to 0xFFFAFAFA.toInt(),
+        android.R.color.system_surface_dim_light to 0xFFEAEAEF.toInt(),
+        android.R.color.system_surface_bright_light to 0xFFFFFFFF.toInt(),
+        android.R.color.system_surface_container_lowest_light to 0xFFFFFFFF.toInt(),
+        android.R.color.system_surface_container_low_light to 0xFFF4F4F5.toInt(),
+        android.R.color.system_surface_container_light to 0xFFEAEAEF.toInt(),
+        android.R.color.system_surface_container_high_light to 0xFFE4E4EA.toInt(),
+        android.R.color.system_surface_container_highest_light to 0xFFE0E0E6.toInt(),
+        android.R.color.system_surface_variant_light to 0xFFE4E4EA.toInt(),
+        android.R.color.system_on_surface_light to 0xFF18181B.toInt(),
+        android.R.color.system_on_surface_variant_light to 0xFF52525B.toInt(),
+        android.R.color.system_outline_light to 0xFF71717A.toInt(),
+        android.R.color.system_outline_variant_light to 0xFFD4D4D8.toInt(),
+        android.R.color.system_primary_light to 0xFF27272A.toInt(),
+        android.R.color.system_on_primary_light to 0xFFFFFFFF.toInt(),
+        android.R.color.system_primary_container_light to 0xFFE4E4E7.toInt(),
+        android.R.color.system_on_primary_container_light to 0xFF18181B.toInt(),
+        android.R.color.system_secondary_light to 0xFF3F3F46.toInt(),
+        android.R.color.system_on_secondary_light to 0xFFFFFFFF.toInt(),
+        android.R.color.system_secondary_container_light to 0xFFEAEAEF.toInt(),
+        android.R.color.system_on_secondary_container_light to 0xFF18181B.toInt(),
+        android.R.color.system_tertiary_light to 0xFF52525B.toInt(),
+        android.R.color.system_on_tertiary_light to 0xFFFFFFFF.toInt(),
+        android.R.color.system_tertiary_container_light to 0xFFE4E4EA.toInt(),
+        android.R.color.system_on_tertiary_container_light to 0xFF18181B.toInt(),
+        android.R.color.system_control_activated_light to 0xFF27272A.toInt(),
+        android.R.color.system_control_normal_light to 0xFF52525B.toInt(),
+        android.R.color.system_control_highlight_light to 0x1F000000,
+    )
+    for ((resId, color) in semanticOverrides) {
+        colors.put(resId, color)
+    }
+    return colors
+}
 
 internal fun groupWidgetProvidersByApp(
     providers: List<WidgetProviderItem>,
@@ -289,7 +480,11 @@ open class HomeWidgetHostManager @Inject constructor(
     }
     private val viewCache = ConcurrentHashMap<Int, AppWidgetHostView>()
     private val lastAppliedSizes = ConcurrentHashMap<Int, Pair<Int, Int>>()
+    private val appliedMonochromeThemes = ConcurrentHashMap<Int, Boolean>()
     private val persistingWidgetIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
+    private val monochromeColorResources: SparseIntArray by lazy {
+        buildOpenLauncherWidgetColorResources()
+    }
 
     @Volatile
     private var isListening = false
@@ -342,6 +537,7 @@ open class HomeWidgetHostManager @Inject constructor(
     open fun deleteAppWidgetId(appWidgetId: Int) {
         viewCache.remove(appWidgetId)
         lastAppliedSizes.remove(appWidgetId)
+        appliedMonochromeThemes.remove(appWidgetId)
         persistingWidgetIds.remove(appWidgetId)
         runCatching { host.deleteAppWidgetId(appWidgetId) }
     }
@@ -394,6 +590,7 @@ open class HomeWidgetHostManager @Inject constructor(
             cached
         } else {
             clearAppliedSize(appWidgetId)
+            appliedMonochromeThemes.remove(appWidgetId)
             host.createView(context.applicationContext, appWidgetId, info).also { created ->
                 created.setAppWidget(appWidgetId, info)
                 created.setPadding(0, 0, 0, 0)
@@ -418,6 +615,23 @@ open class HomeWidgetHostManager @Inject constructor(
 
     open fun clearAppliedSize(appWidgetId: Int) {
         lastAppliedSizes.remove(appWidgetId)
+    }
+
+    open fun shouldApplyHostViewTheme(appWidgetId: Int, monochrome: Boolean): Boolean {
+        val previous = appliedMonochromeThemes.put(appWidgetId, monochrome)
+        return previous != monochrome
+    }
+
+    open fun applyHostViewTheme(view: AppWidgetHostView, monochrome: Boolean) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (!shouldApplyHostViewTheme(view.appWidgetId, monochrome)) return
+        runCatching {
+            if (monochrome) {
+                view.setColorResources(monochromeColorResources)
+            } else {
+                view.resetColorResources()
+            }
+        }
     }
 
     open fun updateHostViewSize(view: AppWidgetHostView, widthDp: Int, heightDp: Int) {

@@ -59,6 +59,7 @@ data class HomePrefs(
     val showFavoriteLabels: Boolean = true,
     val homeWidgets: List<StoredHomeWidget> = emptyList(),
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
+    val widgetMonochromeTheme: Boolean = true,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "openlauncher_prefs")
@@ -99,6 +100,7 @@ class PrefsRepository internal constructor(
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val HOME_WIDGETS_RAW = stringPreferencesKey("home_widgets_raw")
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
+        val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
@@ -140,6 +142,7 @@ class PrefsRepository internal constructor(
             showFavoriteLabels = p[SHOW_FAVORITE_LABELS] ?: true,
             homeWidgets = parseStoredHomeWidgets(p[HOME_WIDGETS_RAW]),
             widgetCarouselHeight = WidgetCarouselHeight.fromId(p[WIDGET_CAROUSEL_HEIGHT]).id,
+            widgetMonochromeTheme = p[WIDGET_MONOCHROME_THEME] ?: true,
         )
     }.distinctUntilChanged()
 
@@ -330,5 +333,9 @@ class PrefsRepository internal constructor(
 
     suspend fun setWidgetCarouselHeight(heightId: String) {
         dataStore.edit { it[WIDGET_CAROUSEL_HEIGHT] = WidgetCarouselHeight.fromId(heightId).id }
+    }
+
+    suspend fun setWidgetMonochromeTheme(enabled: Boolean) {
+        dataStore.edit { it[WIDGET_MONOCHROME_THEME] = enabled }
     }
 }

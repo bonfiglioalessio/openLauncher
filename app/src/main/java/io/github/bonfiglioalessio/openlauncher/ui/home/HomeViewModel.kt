@@ -642,6 +642,12 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun setWidgetMonochromeTheme(enabled: Boolean) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setWidgetMonochromeTheme(enabled)
+        }
+    }
+
     suspend fun loadWidgetProviders(): List<WidgetProviderItem> {
         val host = widgetHostManager ?: return emptyList()
         return host.loadInstalledProviders(

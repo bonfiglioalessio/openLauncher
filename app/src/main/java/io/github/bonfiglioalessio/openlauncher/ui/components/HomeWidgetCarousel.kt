@@ -68,6 +68,7 @@ fun HomeWidgetCarousel(
     onOpenWidgetManager: () -> Unit,
     onBoundsChanged: (Rect) -> Unit,
     modifier: Modifier = Modifier,
+    monochromeTheme: Boolean = true,
     dotsContentDescription: String? = null,
 ) {
     val slots = remember(hasGlanceContent, widgets) {
@@ -162,6 +163,7 @@ fun HomeWidgetCarousel(
                                         (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = {
                                             latestOpenWidgetManager()
                                         }
+                                        hostManager.applyHostViewTheme(hostView, monochromeTheme)
                                         if (widthDp > 0) {
                                             hostManager.updateHostViewSize(
                                                 view = hostView,
@@ -175,6 +177,7 @@ fun HomeWidgetCarousel(
                                     (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = {
                                         latestOpenWidgetManager()
                                     }
+                                    hostManager.applyHostViewTheme(hostView, monochromeTheme)
                                     if (widthDp > 0) {
                                         hostManager.updateHostViewSize(
                                             view = hostView,
