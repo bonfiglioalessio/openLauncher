@@ -1,0 +1,39 @@
+# Reference metadata for official F-Droid (`gitlab.com/fdroid/fdroiddata`)
+# Copy to `metadata/io.github.bonfiglioalessio.openlauncher.yml` when opening the MR.
+#
+# Note on v1.2.0 vs future tags:
+# - v1.2.0 still had the debug-signing fallback and embedded AGP vcsInfo, so its build
+#   entry needs the `prebuild` sed below (and Reproducible Builds require a release tag
+#   that includes `vcsInfo.include = false` + unsigned default).
+# - Starting from the next tagged release after `chore/fdroid-official-prep` is merged,
+#   you can drop `prebuild` completely and keep `Binaries:` for Reproducible Builds.
+
+Categories:
+  - System
+License: GPL-3.0-only
+AuthorName: Alessio Bonfiglio
+WebSite: https://github.com/bonfiglioalessio/openLauncher
+SourceCode: https://github.com/bonfiglioalessio/openLauncher
+IssueTracker: https://github.com/bonfiglioalessio/openLauncher/issues
+Changelog: https://github.com/bonfiglioalessio/openLauncher/blob/main/CHANGELOG.md
+
+AutoName: OpenLauncher
+
+RepoType: git
+Repo: https://github.com/bonfiglioalessio/openLauncher.git
+Binaries: https://github.com/bonfiglioalessio/openLauncher/releases/download/v%v/OpenLauncher-v%v.apk
+
+Builds:
+  - versionName: 1.2.0
+    versionCode: 22
+    commit: v1.2.0
+    subdir: app
+    gradle:
+      - yes
+    prebuild:
+      - sed -i -e 's/signingConfigs.getByName("debug")/null/' build.gradle.kts
+
+AutoUpdateMode: Version v%v
+UpdateCheckMode: Tags
+CurrentVersion: 1.2.0
+CurrentVersionCode: 22

@@ -24,8 +24,13 @@ build:
 
 # Build R8-minified & resource-shrunk release APK
 build-release:
-    {{ gradlew }} assembleRelease
+    {{ gradlew }} assembleRelease -PdebugSignRelease=true
     @echo "Release APK: app/build/outputs/apk/release/app-release.apk"
+
+# Build unsigned R8-minified release APK (matches official F-Droid buildserver)
+build-release-unsigned:
+    {{ gradlew }} assembleRelease
+    @echo "Unsigned release APK: app/build/outputs/apk/release/app-release-unsigned.apk"
 
 # Install release APK on connected device (use `adb -s <serial> install -r` if multiple devices are attached)
 deploy-release: build-release

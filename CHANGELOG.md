@@ -8,6 +8,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- **Official F-Droid & Reproducible Build Prep**: Plain `:app:assembleRelease` without `key.properties` now outputs `app-release-unsigned.apk` (pass `-PdebugSignRelease=true` for local debug-signed release builds) and disables `vcsInfo` metadata (`META-INF/version-control-info.textproto`) in release APKs; added official `fdroiddata` recipe template.
+
 ---
 
 ## [1.2.0] - 2026-12-07

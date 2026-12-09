@@ -39,6 +39,7 @@ jobs:
         uses: gradle/actions/setup-gradle@v6
 
       - name: Configure release signing (if secrets are present)
+        id: signing
         env:
           KEYSTORE_B64: ${{ secrets.SIGNING_KEYSTORE_BASE64 }}
           KEYSTORE_PASS: ${{ secrets.SIGNING_KEYSTORE_PASSWORD }}
@@ -52,13 +53,15 @@ jobs:
               "storePassword=$KEYSTORE_PASS" \
               "keyAlias=$KEY_ALIAS" \
               "keyPassword=$KEY_PASS" > key.properties
+            echo "gradle_args=" >> "$GITHUB_OUTPUT"
             echo "Configured release keystore signing"
           else
+            echo "gradle_args=-PdebugSignRelease=true" >> "$GITHUB_OUTPUT"
             echo "No release signing secrets set; using default debug keystore fallback"
           fi
 
       - name: Run unit tests & build release APK
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease ${{ steps.signing.outputs.gradle_args }}
 
       - name: Package versioned APK & SHA-256 checksum
         run: |

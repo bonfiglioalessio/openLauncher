@@ -14,6 +14,9 @@ val keystoreProperties = Properties().apply {
         load(FileInputStream(keystorePropertiesFile))
     }
 }
+val useDebugSigningForRelease = providers.gradleProperty("debugSignRelease")
+    .map { it.toBoolean() }
+    .getOrElse(false)
 
 android {
     namespace = "io.github.bonfiglioalessio.openlauncher"
@@ -51,11 +54,12 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
+            signingConfig = when {
+                keystorePropertiesFile.exists() -> signingConfigs.getByName("release")
+                useDebugSigningForRelease -> signingConfigs.getByName("debug")
+                else -> null
             }
+            vcsInfo.include = false
             ndk {
                 debugSymbolLevel = "FULL"
             }
