@@ -235,10 +235,10 @@ fun SettingsScreen(
         showLanguageDialog = false
         if (tag != appLanguageTag) {
             AppLocale.select(context, tag)
-            // `Activity.recreate()` falla en MIUI: `handleRelaunchActivityLocally`
-            // lanza ClassCastException en onResume, la ventana queda sin foco y
-            // el sistema reintenta el relanzamiento hasta provocar un ANR. Un
-            // arranque explícito aplica el idioma sin pasar por esa ruta.
+            // `Activity.recreate()` fails on MIUI: `handleRelaunchActivityLocally`
+            // throws a ClassCastException in onResume, the window is left without
+            // focus and the system retries the relaunch until it reports an ANR.
+            // An explicit start applies the language without that code path.
             (context as? Activity)?.let { activity ->
                 activity.startActivity(
                     Intent(activity, MainActivity::class.java).apply {

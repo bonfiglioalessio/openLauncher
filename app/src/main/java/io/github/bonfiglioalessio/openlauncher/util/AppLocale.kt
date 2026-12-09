@@ -7,11 +7,8 @@ import io.github.bonfiglioalessio.openlauncher.R
 import java.util.Locale
 
 /**
- * Locale de la app distinta de la del sistema.
- *
- * Se guarda en SharedPreferences (no en DataStore) porque [wrap] debe leerla de
- * forma síncrona en attachBaseContext, antes de inflar recursos. El valor
- * "system" significa seguir el idioma del dispositivo.
+ * Stored in SharedPreferences (not DataStore) because [wrap] must read the
+ * language synchronously in attachBaseContext, before inflating resources.
  */
 object AppLocale {
     const val SYSTEM = "system"
@@ -30,10 +27,9 @@ object AppLocale {
             ?: SYSTEM
 
     /**
-     * Idiomas con traducción propia. `AssetManager.getLocales()` incluye
-     * también los idiomas de las dependencias (AndroidX, Material), así que se
-     * comprueba si el vocabulario del parser está realmente traducido. Crear un
-     * `values-<tag>` nuevo basta para que aparezca en Ajustes.
+     * `AssetManager.getLocales()` also returns locales bundled by dependencies
+     * (AndroidX, Material), so only languages with translated parser vocabulary
+     * are listed.
      */
     fun availableTags(context: Context): List<String> {
         cachedTags?.let { return it }
@@ -68,7 +64,6 @@ object AppLocale {
             .toList()
     }
 
-    /** Nombre del idioma en su propio idioma: English, Italiano, Español, Deutsch. */
     fun languageName(tag: String): String {
         val locale = Locale.forLanguageTag(tag)
         val name = locale.getDisplayLanguage(locale).ifBlank { tag }
@@ -84,11 +79,7 @@ object AppLocale {
         applyDefault(normalized)
     }
 
-    /**
-     * Devuelve un Context con la configuración del idioma elegido. Sin idioma
-     * propio restaura el locale del sistema, que puede haber quedado pisado por
-     * [applyDefault] en una selección anterior.
-     */
+    /** Restores the system locale, undoing a previous [applyDefault] call. */
     fun wrap(base: Context): Context {
         val tag = selectedTag(base)
         if (tag == SYSTEM) {

@@ -8,11 +8,6 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleVocabulary
 
-/**
- * Etiquetas de [ScheduleLabels] desde los recursos de la app. Centralizarlas
- * evita cadenas mágicas en el parser y permite añadir idiomas solo con
- * `values-<idioma>/strings.xml`.
- */
 @Composable
 fun rememberScheduleLabels(): ScheduleLabels = ScheduleLabels(
     today = stringResource(R.string.schedule_badge_today),
@@ -23,11 +18,6 @@ fun rememberScheduleLabels(): ScheduleLabels = ScheduleLabels(
     inFormat = stringResource(R.string.schedule_in),
 )
 
-/**
- * Vocabulario del parser de fechas desde los recursos. El idioma efectivo es
- * el de la configuración (el elegido en Ajustes), así que un nuevo
- * `values-<idioma>` funciona sin tocar el código.
- */
 @Composable
 fun rememberScheduleVocabulary(): ScheduleVocabulary {
     val resources = LocalContext.current.resources
