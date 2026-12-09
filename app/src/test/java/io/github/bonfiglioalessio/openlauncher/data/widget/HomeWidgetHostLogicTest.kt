@@ -6,6 +6,7 @@ import android.os.Build
 import android.os.Process
 import android.view.View
 import android.widget.FrameLayout
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
@@ -132,5 +133,54 @@ class HomeWidgetHostLogicTest {
         secondParent.addView(child)
         assertSame(secondParent, child.parent)
         assertEquals(0, firstParent.childCount)
+    }
+
+    @Test
+    fun `persisting widget ids protect in-flight ids from orphan cleanup`() {
+        val manager = HomeWidgetHostManager(RuntimeEnvironment.getApplication())
+        assertFalse(manager.hasPersistingOps())
+        assertTrue(manager.isProtectedFromOrphanCleanup(77) == false)
+
+        manager.markPersisting(77)
+        assertTrue(manager.hasPersistingOps())
+        assertTrue(manager.isProtectedFromOrphanCleanup(77))
+
+        manager.clearPersisting(77)
+        assertFalse(manager.hasPersistingOps())
+        assertFalse(manager.isProtectedFromOrphanCleanup(77))
+    }
+
+    @Test
+    fun `releaseHostView detaches from AndroidViewHolder while preserving cached view`() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = HomeWidgetHostManager(context)
+        val info = AppWidgetProviderInfo().apply {
+            provider = ComponentName("com.clock", "com.clock.ClockWidget")
+        }
+        val parent = FrameLayout(context)
+        val view = manager.getOrCreateHostView(55, info)
+        parent.addView(view)
+        assertSame(parent, view.parent)
+
+        manager.releaseHostView(view)
+        assertEquals(null, view.parent)
+        assertSame(view, manager.getOrCreateHostView(55, info))
+    }
+
+    @Test
+    fun `shouldApplyHostViewSize only triggers update when dimensions change`() {
+        val manager = HomeWidgetHostManager(RuntimeEnvironment.getApplication())
+        assertTrue(manager.shouldApplyHostViewSize(12, 320, 152))
+        assertFalse(manager.shouldApplyHostViewSize(12, 320, 152))
+        assertTrue(manager.shouldApplyHostViewSize(12, 320, 200))
+        manager.clearAppliedSize(12)
+        assertTrue(manager.shouldApplyHostViewSize(12, 320, 200))
+    }
+
+    @Test
+    fun `canStartAddWidget enforces pendingOp exclusivity and MAX_HOME_WIDGETS cap`() {
+        assertFalse(canStartAddWidget(hasPendingOp = true, currentWidgetCount = 0))
+        assertFalse(canStartAddWidget(hasPendingOp = false, currentWidgetCount = MAX_HOME_WIDGETS))
+        assertTrue(canStartAddWidget(hasPendingOp = false, currentWidgetCount = MAX_HOME_WIDGETS - 1))
     }
 }

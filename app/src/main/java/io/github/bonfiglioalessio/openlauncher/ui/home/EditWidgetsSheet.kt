@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,8 +21,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -82,7 +85,7 @@ fun EditWidgetsSheet(
 ) {
     val context = LocalContext.current
     val pm = context.packageManager
-    val editList = remember(activeWidgets) { activeWidgets.toMutableStateList() }
+    val editList = remember { activeWidgets.toMutableStateList() }
     var didReorder by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
 
@@ -112,6 +115,12 @@ fun EditWidgetsSheet(
             }
         },
     )
+    LaunchedEffect(activeWidgets, dragDropState.draggingItemIndex) {
+        if (dragDropState.draggingItemIndex == null && !didReorder && editList.toList() != activeWidgets) {
+            editList.clear()
+            editList.addAll(activeWidgets)
+        }
+    }
     LaunchedEffect(dragDropState.draggingItemIndex) {
         if (dragDropState.draggingItemIndex == null && didReorder) {
             didReorder = false
@@ -119,7 +128,12 @@ fun EditWidgetsSheet(
         }
     }
 
-    Column(modifier = modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,

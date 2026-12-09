@@ -163,6 +163,9 @@ fun HomeWidgetCarousel(
                                         )
                                     }
                                 },
+                                onRelease = { hostView ->
+                                    hostManager.releaseHostView(hostView)
+                                },
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }

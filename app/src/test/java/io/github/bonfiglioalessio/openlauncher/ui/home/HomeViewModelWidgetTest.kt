@@ -29,7 +29,9 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -84,6 +86,7 @@ class HomeViewModelWidgetTest {
         }
         widgetHostManager = mockk(relaxed = true) {
             every { pendingOp } returns null
+            every { hasPersistingOps() } returns false
             every { getAppWidgetInfo(any()) } returns null
             every { isReconfigurable(any()) } returns false
         }
@@ -192,5 +195,53 @@ class HomeViewModelWidgetTest {
 
             coVerify { prefsRepository.setHomeWidgets(listOf(w2, w1)) }
             coVerify { prefsRepository.setWidgetCarouselHeight(WidgetCarouselHeight.LARGE.id) }
+        }
+
+    @Test
+    fun `reconcileHomeWidgets awaits DataStore emission instead of pruning against empty initial state`() =
+        runTest {
+            val delayedPrefs = MutableSharedFlow<HomePrefs>(replay = 1)
+            val localPrefsRepo = mockk<PrefsRepository>(relaxed = true) {
+                every { homePrefs } returns delayedPrefs
+                every { hiddenAppKeys } returns MutableStateFlow(emptySet())
+            }
+            val valid = StoredHomeWidget(61, "com.clock", 0L)
+            every { widgetHostManager.getAppWidgetInfo(61) } returns providerInfo("com.clock")
+
+            val coldVm = HomeViewModel(
+                appRepository = appRepository,
+                favoriteDao = mockk(relaxed = true) { every { getAllFavorites() } returns MutableStateFlow(emptyList()) },
+                searchHistoryDao = mockk(relaxed = true) { every { observeAll() } returns MutableStateFlow(emptyList()) },
+                todoTaskDao = mockk(relaxed = true) { every { observeAll() } returns MutableStateFlow(emptyList()) },
+                calendarRepository = mockk(relaxed = true) {
+                    every { events } returns MutableStateFlow(emptyList())
+                    every { hasPermission } returns MutableStateFlow(false)
+                },
+                prefsRepository = localPrefsRepo,
+                mediaPlaybackMonitor = mockk(relaxed = true) {
+                    every { playbackState } returns MutableStateFlow(null)
+                },
+                ioDispatcher = mainDispatcherRule.testDispatcher,
+                defaultDispatcher = mainDispatcherRule.testDispatcher,
+                widgetHostManager = widgetHostManager,
+            )
+
+            // Emit real DataStore prefs after reconcileHomeWidgets starts (simulating cold-start race)
+            coldVm.reconcileHomeWidgets()
+            delayedPrefs.emit(HomePrefs(homeWidgets = listOf(valid)))
+
+            verify(exactly = 0) { widgetHostManager.deleteAppWidgetId(61) }
+            verify(exactly = 1) { widgetHostManager.deleteOrphanedHostIds(setOf(61)) }
+        }
+
+    @Test
+    fun `reconcileHomeWidgets skips orphan pruning while widget persistence is in flight`() =
+        runTest {
+            every { widgetHostManager.hasPersistingOps() } returns true
+            homePrefsFlow.value = HomePrefs(homeWidgets = emptyList())
+
+            viewModel.reconcileHomeWidgets()
+
+            verify(exactly = 0) { widgetHostManager.deleteOrphanedHostIds(any()) }
         }
 }

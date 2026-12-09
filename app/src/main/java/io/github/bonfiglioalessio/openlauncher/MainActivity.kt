@@ -28,14 +28,17 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.PendingWidgetOp
 import io.github.bonfiglioalessio.openlauncher.data.widget.REQUEST_CONFIGURE_WIDGET
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
+import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 interface WidgetActionController {
@@ -58,10 +61,13 @@ class MainActivity : ComponentActivity() {
         val homePressed = _homePressed.asSharedFlow()
     }
 
+    @Volatile
+    private var currentWidgetCount: Int = 0
+
     private val bindWidgetLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
-        val pending = widgetHostManager.consumePendingOp() as? PendingWidgetOp.AddBind ?: return@registerForActivityResult
+        val pending = widgetHostManager.pendingOp as? PendingWidgetOp.AddBind ?: return@registerForActivityResult
         if (result.resultCode == RESULT_OK) {
             val boundId = result.data
                 ?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, pending.appWidgetId)
@@ -71,13 +77,22 @@ class MainActivity : ComponentActivity() {
                 pkg = pending.info.provider.packageName,
                 userSerial = pending.userSerialNumber,
             )
+            if (widgetHostManager.pendingOp is PendingWidgetOp.AddBind) {
+                widgetHostManager.consumePendingOp()
+            }
         } else {
+            widgetHostManager.consumePendingOp()
             widgetHostManager.deleteAppWidgetId(pending.appWidgetId)
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        lifecycleScope.launch {
+            prefsRepository.homePrefs.collect { prefs ->
+                currentWidgetCount = prefs.homeWidgets.size
+            }
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
@@ -147,7 +162,7 @@ class MainActivity : ComponentActivity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != REQUEST_CONFIGURE_WIDGET) return
-        val pending = widgetHostManager.consumePendingOp() ?: return
+        val pending = widgetHostManager.pendingOp ?: return
         when (pending) {
             is PendingWidgetOp.AddConfigure -> {
                 if (resultCode == RESULT_OK) {
@@ -156,16 +171,24 @@ class MainActivity : ComponentActivity() {
                         pkg = pending.info.provider.packageName,
                         userSerial = pending.userSerialNumber,
                     )
+                    widgetHostManager.consumePendingOp()
                 } else {
+                    widgetHostManager.consumePendingOp()
                     widgetHostManager.deleteAppWidgetId(pending.appWidgetId)
                 }
             }
-            is PendingWidgetOp.Reconfigure -> Unit
-            is PendingWidgetOp.AddBind -> widgetHostManager.deleteAppWidgetId(pending.appWidgetId)
+            is PendingWidgetOp.Reconfigure -> {
+                widgetHostManager.consumePendingOp()
+            }
+            is PendingWidgetOp.AddBind -> {
+                widgetHostManager.consumePendingOp()
+                widgetHostManager.deleteAppWidgetId(pending.appWidgetId)
+            }
         }
     }
 
     private fun startAddWidgetFlow(item: WidgetProviderItem) {
+        if (!canStartAddWidget(widgetHostManager.pendingOp != null, currentWidgetCount)) return
         val id = widgetHostManager.allocateAppWidgetId()
         val info = item.providerInfo
         if (widgetHostManager.bindAppWidgetIdIfAllowed(id, info)) {
@@ -182,7 +205,12 @@ class MainActivity : ComponentActivity() {
                     userSerialNumber = item.userSerialNumber,
                 )
             )
-            bindWidgetLauncher.launch(widgetHostManager.createBindIntent(id, info))
+            runCatching {
+                bindWidgetLauncher.launch(widgetHostManager.createBindIntent(id, info))
+            }.onFailure {
+                widgetHostManager.consumePendingOp()
+                widgetHostManager.deleteAppWidgetId(id)
+            }
         }
     }
 
@@ -193,6 +221,7 @@ class MainActivity : ComponentActivity() {
     ) {
         val boundInfo = widgetHostManager.getAppWidgetInfo(appWidgetId)
         if (boundInfo == null) {
+            widgetHostManager.consumePendingOp()
             widgetHostManager.deleteAppWidgetId(appWidgetId)
             return
         }
@@ -215,6 +244,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startReconfigureWidgetFlow(appWidgetId: Int) {
+        if (widgetHostManager.pendingOp != null) return
         val info = widgetHostManager.getAppWidgetInfo(appWidgetId) ?: return
         if (!widgetHostManager.isReconfigurable(info)) return
         widgetHostManager.setPendingOp(PendingWidgetOp.Reconfigure(appWidgetId))
@@ -229,14 +259,21 @@ class MainActivity : ComponentActivity() {
         pkg: String,
         userSerial: Long,
     ) {
+        widgetHostManager.markPersisting(appWidgetId)
         lifecycleScope.launch(Dispatchers.IO) {
-            prefsRepository.addHomeWidget(
-                StoredHomeWidget(
-                    appWidgetId = appWidgetId,
-                    packageName = pkg,
-                    userSerialNumber = userSerial,
+            try {
+                prefsRepository.addHomeWidget(
+                    StoredHomeWidget(
+                        appWidgetId = appWidgetId,
+                        packageName = pkg,
+                        userSerialNumber = userSerial,
+                    )
                 )
-            )
+            } finally {
+                withContext(NonCancellable) {
+                    widgetHostManager.clearPersisting(appWidgetId)
+                }
+            }
         }
     }
 

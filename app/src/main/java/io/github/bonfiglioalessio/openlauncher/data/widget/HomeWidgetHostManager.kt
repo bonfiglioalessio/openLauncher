@@ -27,6 +27,7 @@ import android.view.ViewGroup
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.repository.ProfileKind
 import io.github.bonfiglioalessio.openlauncher.data.repository.resolveProfileKind
@@ -136,6 +137,9 @@ internal fun filterWidgetProviders(
     }
 }
 
+internal fun canStartAddWidget(hasPendingOp: Boolean, currentWidgetCount: Int): Boolean =
+    !hasPendingOp && currentWidgetCount < MAX_HOME_WIDGETS
+
 internal fun detachFromParent(view: View) {
     (view.parent as? ViewGroup)?.removeView(view)
 }
@@ -216,6 +220,8 @@ open class HomeWidgetHostManager @Inject constructor(
         context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
     }
     private val viewCache = ConcurrentHashMap<Int, AppWidgetHostView>()
+    private val lastAppliedSizes = ConcurrentHashMap<Int, Pair<Int, Int>>()
+    private val persistingWidgetIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
 
     @Volatile
     private var isListening = false
@@ -233,6 +239,19 @@ open class HomeWidgetHostManager @Inject constructor(
         pendingOp = null
         return current
     }
+
+    open fun markPersisting(appWidgetId: Int) {
+        persistingWidgetIds.add(appWidgetId)
+    }
+
+    open fun clearPersisting(appWidgetId: Int) {
+        persistingWidgetIds.remove(appWidgetId)
+    }
+
+    open fun hasPersistingOps(): Boolean = persistingWidgetIds.isNotEmpty()
+
+    open fun isProtectedFromOrphanCleanup(appWidgetId: Int): Boolean =
+        pendingOp?.appWidgetId == appWidgetId || appWidgetId in persistingWidgetIds
 
     open fun startListening() {
         if (isListening) return
@@ -254,6 +273,8 @@ open class HomeWidgetHostManager @Inject constructor(
 
     open fun deleteAppWidgetId(appWidgetId: Int) {
         viewCache.remove(appWidgetId)
+        lastAppliedSizes.remove(appWidgetId)
+        persistingWidgetIds.remove(appWidgetId)
         runCatching { host.deleteAppWidgetId(appWidgetId) }
     }
 
@@ -304,6 +325,7 @@ open class HomeWidgetHostManager @Inject constructor(
         val view = if (cached != null && cached.appWidgetInfo?.provider == info.provider) {
             cached
         } else {
+            clearAppliedSize(appWidgetId)
             host.createView(context.applicationContext, appWidgetId, info).also { created ->
                 created.setAppWidget(appWidgetId, info)
                 viewCache[appWidgetId] = created
@@ -313,8 +335,23 @@ open class HomeWidgetHostManager @Inject constructor(
         return view
     }
 
+    open fun releaseHostView(view: AppWidgetHostView) {
+        detachFromParent(view)
+    }
+
+    open fun shouldApplyHostViewSize(appWidgetId: Int, widthDp: Int, heightDp: Int): Boolean {
+        if (widthDp <= 0 || heightDp <= 0) return false
+        val target = widthDp to heightDp
+        val previous = lastAppliedSizes.put(appWidgetId, target)
+        return previous != target
+    }
+
+    open fun clearAppliedSize(appWidgetId: Int) {
+        lastAppliedSizes.remove(appWidgetId)
+    }
+
     open fun updateHostViewSize(view: AppWidgetHostView, widthDp: Int, heightDp: Int) {
-        if (widthDp <= 0 || heightDp <= 0) return
+        if (!shouldApplyHostViewSize(view.appWidgetId, widthDp, heightDp)) return
         val w = widthDp.toFloat()
         val h = heightDp.toFloat()
         runCatching {
@@ -328,10 +365,9 @@ open class HomeWidgetHostManager @Inject constructor(
     }
 
     open fun deleteOrphanedHostIds(validStoredIds: Set<Int>) {
-        val pendingId = pendingOp?.appWidgetId
         val hostIds = runCatching { host.appWidgetIds }.getOrNull() ?: return
         for (id in hostIds) {
-            if (id !in validStoredIds && id != pendingId) {
+            if (id !in validStoredIds && !isProtectedFromOrphanCleanup(id)) {
                 deleteAppWidgetId(id)
             }
         }

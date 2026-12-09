@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -602,10 +603,11 @@ class HomeViewModel internal constructor(
 
     fun reconcileHomeWidgets() {
         val host = widgetHostManager ?: return
-        if (host.pendingOp != null) return
+        if (host.pendingOp != null || host.hasPersistingOps()) return
         viewModelScope.launch(ioDispatcher) {
-            if (host.pendingOp != null) return@launch
-            val current = homePrefs.value.homeWidgets
+            if (host.pendingOp != null || host.hasPersistingOps()) return@launch
+            val current = prefsRepository.homePrefs.first().homeWidgets
+            if (host.pendingOp != null || host.hasPersistingOps()) return@launch
             val result = reconcileStoredWidgets(
                 stored = current,
                 pausedProfileSerials = appRepository.pausedProfileSerials(),
