@@ -58,6 +58,7 @@ private fun isIgnoredNotification(info: RawNotificationInfo, selfPackageName: St
 fun buildNotificationPreviews(
     notifications: List<RawNotificationInfo>,
     selfPackageName: String,
+    emptyMessage: (Int) -> String,
 ): Map<String, AppNotificationPreview> {
     if (notifications.isEmpty()) return emptyMap()
 
@@ -85,7 +86,7 @@ fun buildNotificationPreviews(
         }
 
         val summary = if (rawContent.isEmpty()) {
-            if (count > 1) "$count notifiche" else "Nuova notifica"
+            emptyMessage(count)
         } else {
             val clipped = if (rawContent.length > MAX_SUMMARY_CHARS) {
                 rawContent.take(MAX_SUMMARY_CHARS - 1).trimEnd() + "…"

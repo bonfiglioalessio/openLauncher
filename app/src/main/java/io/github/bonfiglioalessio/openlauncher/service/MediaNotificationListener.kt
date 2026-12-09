@@ -14,6 +14,7 @@ import android.service.notification.StatusBarNotification
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.notification.RawNotificationInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.buildHubNotifications
+import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.notification.buildNotificationPreviews
 import java.util.concurrent.ConcurrentHashMap
 
@@ -118,7 +119,15 @@ class MediaNotificationListener : NotificationListenerService() {
             )
         }
         if (badgesEnabled) {
-            NotificationPreviewStore.update(buildNotificationPreviews(rawList, packageName))
+            NotificationPreviewStore.update(
+                buildNotificationPreviews(
+                    notifications = rawList,
+                    selfPackageName = packageName,
+                    emptyMessage = { count ->
+                        resources.getQuantityString(R.plurals.notification_preview_count, count, count)
+                    },
+                ),
+            )
         } else {
             NotificationPreviewStore.update(emptyMap())
         }

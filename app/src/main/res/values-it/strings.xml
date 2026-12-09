@@ -93,6 +93,10 @@
     <string name="settings_media_widget_desc">Mostra Spotify e i controlli media quando in riproduzione</string>
     <string name="settings_notif_badges">Badge notifiche sui preferiti</string>
     <string name="settings_notif_badges_desc">Mostra solo il numero di notifiche (es. 1) senza testo per privacy</string>
+    <plurals name="notification_preview_count">
+        <item quantity="one">%1$d notifica</item>
+        <item quantity="other">%1$d notifiche</item>
+    </plurals>
     <string name="settings_bottom_bar">Barra inferiore in Home</string>
     <string name="bottom_bar_off">Disattivata</string>
     <string name="bottom_bar_search">Barra di ricerca</string>
