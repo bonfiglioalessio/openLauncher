@@ -74,7 +74,8 @@ import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
-import java.util.Locale
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleVocabulary
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -94,7 +95,8 @@ fun SearchOverlay(
 ) {
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val isItalian = Locale.getDefault().language == "it"
+    val scheduleLabels = rememberScheduleLabels()
+    val scheduleVocabulary = rememberScheduleVocabulary()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val isImeVisible = WindowInsets.isImeVisible
@@ -303,13 +305,15 @@ fun SearchOverlay(
                     }
                 } else if (todoPayload.isNotEmpty()) {
                     item(key = "quick_add_todo_action") {
-                        val parsed = remember(todoPayload) { ScheduleParser.parse(todoPayload) }
+                        val parsed = remember(todoPayload, scheduleVocabulary) {
+                            ScheduleParser.parse(todoPayload, vocabulary = scheduleVocabulary)
+                        }
                         val sub = parsed.scheduledAtMillis?.let { sched ->
                             ScheduleParser.formatShortBadge(
                                 timeMillis = sched,
                                 allDay = parsed.allDay,
                                 use24h = use24h,
-                                isItalian = isItalian,
+                                labels = scheduleLabels,
                             )
                         } ?: stringResource(R.string.search_add_todo_no_time)
                         Row(

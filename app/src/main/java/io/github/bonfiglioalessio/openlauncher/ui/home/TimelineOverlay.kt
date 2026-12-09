@@ -68,9 +68,11 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.TimelineDayItem
 import io.github.bonfiglioalessio.openlauncher.data.calendar.buildDayTimelineItems
 import io.github.bonfiglioalessio.openlauncher.data.calendar.computeMarkedDaysInMonth
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -103,7 +105,7 @@ fun TimelineOverlay(
     val haptic = LocalHapticFeedback.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
     val locale = Locale.getDefault()
-    val isItalian = locale.language == "it"
+    val scheduleLabels = rememberScheduleLabels()
     val todayStartMillis = remember(nowMillis) { ScheduleParser.startOfDayMillis(nowMillis) }
 
     var isMonthMode by remember { mutableStateOf(true) }
@@ -548,7 +550,7 @@ fun TimelineOverlay(
                                         isHighlighted = isNextUpcoming,
                                         isViewingToday = isViewingToday,
                                         nowMillis = nowMillis,
-                                        isItalian = isItalian,
+                                        labels = scheduleLabels,
                                         locale = locale,
                                         onClick = { onOpenCalendarEvent(item.event) },
                                     )
@@ -578,7 +580,7 @@ fun TimelineOverlay(
                                         isHighlighted = isNextUpcoming,
                                         isViewingToday = isViewingToday,
                                         nowMillis = nowMillis,
-                                        isItalian = isItalian,
+                                        labels = scheduleLabels,
                                         onToggle = { onToggleTask(item.task) },
                                         onEdit = { onEditTask(item.task) },
                                     )
@@ -894,7 +896,7 @@ private fun TimelineEventCard(
     isHighlighted: Boolean,
     isViewingToday: Boolean,
     nowMillis: Long,
-    isItalian: Boolean,
+    labels: ScheduleLabels,
     locale: Locale,
     onClick: () -> Unit,
 ) {
@@ -907,7 +909,7 @@ private fun TimelineEventCard(
         "${ScheduleParser.formatTimeOnly(event.startMillis, use24h, locale)} – ${ScheduleParser.formatTimeOnly(event.endMillis, use24h, locale)}"
     }
     val countdown = if (isViewingToday && !event.allDay && event.startMillis >= nowMillis - 15 * 60_000L) {
-        ScheduleParser.formatCountdown(event.startMillis, nowMillis, isItalian)
+        ScheduleParser.formatCountdown(event.startMillis, nowMillis, labels)
     } else {
         null
     }
@@ -965,7 +967,7 @@ private fun TimelineTaskCard(
     isHighlighted: Boolean,
     isViewingToday: Boolean,
     nowMillis: Long,
-    isItalian: Boolean,
+    labels: ScheduleLabels,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
 ) {
@@ -976,7 +978,7 @@ private fun TimelineTaskCard(
         isViewingToday && !task.isDone && !task.allDay &&
         task.scheduledAt != null && task.scheduledAt >= nowMillis - 15 * 60_000L
     ) {
-        ScheduleParser.formatCountdown(task.scheduledAt, nowMillis, isItalian)
+        ScheduleParser.formatCountdown(task.scheduledAt, nowMillis, labels)
     } else {
         null
     }

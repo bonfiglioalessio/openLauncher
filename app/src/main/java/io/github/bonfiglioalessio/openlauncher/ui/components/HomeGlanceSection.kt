@@ -45,8 +45,8 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.UpcomingGlanceItem
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
-import java.util.Locale
 
 private val GlanceCardBackground = Color(0xCC16161A)
 private val GlanceCardBorder = Color.White.copy(alpha = 0.14f)
@@ -79,7 +79,7 @@ fun HomeGlanceSection(
 
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val isItalian = Locale.getDefault().language == "it"
+    val scheduleLabels = rememberScheduleLabels()
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -90,7 +90,7 @@ fun HomeGlanceSection(
                 item = upcomingItem,
                 nowMillis = nowMillis,
                 use24h = use24h,
-                isItalian = isItalian,
+                labels = scheduleLabels,
                 onCardClick = {
                     when (upcomingItem) {
                         is UpcomingGlanceItem.Event -> onOpenCalendarEvent(upcomingItem)
@@ -116,7 +116,7 @@ fun HomeGlanceSection(
                 tasks = visibleTodoTasks,
                 nowMillis = nowMillis,
                 use24h = use24h,
-                isItalian = isItalian,
+                labels = scheduleLabels,
                 inCarousel = inCarousel,
                 onToggleTask = onToggleTask,
                 onEditTask = onEditTask,
@@ -133,7 +133,7 @@ private fun UpcomingGlanceCard(
     item: UpcomingGlanceItem,
     nowMillis: Long,
     use24h: Boolean,
-    isItalian: Boolean,
+    labels: ScheduleLabels,
     onCardClick: () -> Unit,
     onCardLongClick: (() -> Unit)?,
     onActionClick: () -> Unit,
@@ -153,12 +153,12 @@ private fun UpcomingGlanceCard(
         allDay = false,
         use24h = use24h,
         nowMillis = nowMillis,
-        isItalian = isItalian,
+        labels = labels,
     )
     val countdown = ScheduleParser.formatCountdown(
         targetMillis = item.startMillis,
         nowMillis = nowMillis,
-        isItalian = isItalian,
+        labels = labels,
     )
 
     Column(
@@ -269,7 +269,7 @@ private fun TodoGlanceCard(
     tasks: List<TodoTask>,
     nowMillis: Long,
     use24h: Boolean,
-    isItalian: Boolean,
+    labels: ScheduleLabels,
     inCarousel: Boolean,
     onToggleTask: (TodoTask) -> Unit,
     onEditTask: (TodoTask) -> Unit,
@@ -407,7 +407,7 @@ private fun TodoGlanceCard(
                                 allDay = task.allDay,
                                 use24h = use24h,
                                 nowMillis = nowMillis,
-                                isItalian = isItalian,
+                                labels = labels,
                             ),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (task.isDone) {

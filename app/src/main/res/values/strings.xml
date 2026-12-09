@@ -129,6 +129,109 @@
     <string name="settings_default_launcher">Set as default launcher</string>
     <string name="settings_default_launcher_desc">Choose OpenLauncher as your system Home screen</string>
 
+    <!--
+        Vocabulario del parser de fechas. El código no contiene palabras de
+        ningún idioma: traducir estas listas basta para que el buscador y las
+        tareas reconozcan fechas en un idioma nuevo.
+    -->
+    <string-array name="schedule_relative_prefixes">
+        <item>in</item>
+    </string-array>
+    <string-array name="schedule_hour_units">
+        <item>h</item>
+        <item>hr</item>
+        <item>hrs</item>
+        <item>hour</item>
+        <item>hours</item>
+    </string-array>
+    <string-array name="schedule_minute_units">
+        <item>m</item>
+        <item>min</item>
+        <item>mins</item>
+        <item>minute</item>
+        <item>minutes</item>
+    </string-array>
+    <string-array name="schedule_unit_connectors">
+        <item>and</item>
+    </string-array>
+    <string-array name="schedule_period_am">
+        <item>morning</item>
+    </string-array>
+    <string-array name="schedule_period_afternoon">
+        <item>afternoon</item>
+    </string-array>
+    <string-array name="schedule_period_pm">
+        <item>tonight</item>
+        <item>evening</item>
+        <item>night</item>
+    </string-array>
+    <string-array name="schedule_period_prefixes">
+        <item>in the</item>
+        <item>this</item>
+        <item>at</item>
+        <item>on</item>
+    </string-array>
+    <string-array name="schedule_day_after_tomorrow">
+        <item>day after tomorrow</item>
+    </string-array>
+    <string-array name="schedule_day_tomorrow">
+        <item>tomorrow</item>
+        <item>tmrw</item>
+        <item>tmr</item>
+    </string-array>
+    <string-array name="schedule_day_today">
+        <item>today</item>
+        <item>tonight</item>
+    </string-array>
+    <string-array name="schedule_date_prefixes">
+        <item>on</item>
+        <item>by</item>
+        <item>for</item>
+    </string-array>
+    <string-array name="schedule_date_connectors">
+        <item>of</item>
+    </string-array>
+    <string-array name="schedule_week_next">
+        <item>next</item>
+    </string-array>
+    <string-array name="schedule_week_this">
+        <item>this</item>
+    </string-array>
+    <string-array name="schedule_time_prefixes">
+        <item>at</item>
+        <item>by</item>
+        <item>before</item>
+        <item>around</item>
+        <item>from</item>
+        <item>till</item>
+        <item>until</item>
+        <item>after</item>
+    </string-array>
+    <string-array name="schedule_am_markers">
+        <item>am</item>
+        <item>a.m.</item>
+        <item>a. m.</item>
+    </string-array>
+    <string-array name="schedule_pm_markers">
+        <item>pm</item>
+        <item>p.m.</item>
+        <item>p. m.</item>
+    </string-array>
+    <string-array name="schedule_noon_words">
+        <item>noon</item>
+        <item>midday</item>
+    </string-array>
+    <string-array name="schedule_midnight_words">
+        <item>midnight</item>
+    </string-array>
+
+    <string name="schedule_badge_today">Today</string>
+    <string name="schedule_badge_tomorrow">Tmrw</string>
+    <string name="schedule_badge_yesterday">Yest</string>
+    <string name="schedule_now">NOW</string>
+    <string name="schedule_ago">%1$s ago</string>
+    <string name="schedule_in">in %1$s</string>
+
     <string name="clock_style_classic">Classic</string>
     <string name="clock_style_classic_desc">Large and clean with a soft colon</string>
     <string name="clock_style_minimal">Minimal light</string>
