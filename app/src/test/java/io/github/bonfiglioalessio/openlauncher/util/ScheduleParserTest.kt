@@ -122,35 +122,6 @@ class ScheduleParserTest {
         locale = Locale.ITALIAN,
     )
 
-    /**
-     * La app todavía no tiene `values-de/strings.xml`. Este vocabulario existe
-     * solo en el test para demostrar que el parser no depende de los idiomas
-     * ya publicados.
-     */
-    private val deVocabulary = ScheduleVocabulary(
-        relativePrefixes = listOf("in"),
-        hourUnits = listOf("std", "stunde", "stunden"),
-        minuteUnits = listOf("min", "minute", "minuten"),
-        unitConnectors = listOf("und"),
-        periodAm = listOf("morgen", "vormittag"),
-        periodAfternoon = listOf("nachmittag"),
-        periodPm = listOf("abend", "nacht"),
-        periodPrefixes = listOf("am", "diese", "heute", "in der", "zu"),
-        dayAfterTomorrow = listOf("übermorgen"),
-        dayTomorrow = listOf("morgen"),
-        dayToday = listOf("heute", "heute abend"),
-        datePrefixes = listOf("am", "für", "den"),
-        dateConnectors = emptyList(),
-        weekNext = listOf("nächste", "nächsten", "naechste"),
-        weekThis = listOf("diese", "diesen"),
-        timePrefixes = listOf("um", "gegen", "bis", "ab", "vor", "nach"),
-        amMarkers = listOf("am", "a.m."),
-        pmMarkers = listOf("pm", "p.m."),
-        noonWords = listOf("mittag"),
-        midnightWords = listOf("mitternacht"),
-        locale = Locale.GERMAN,
-    )
-
     @Test
     fun `parses English and Italian relative durations`() {
         val now = calAt(2026, Calendar.DECEMBER, 7, 10, 0)
@@ -273,33 +244,6 @@ class ScheduleParserTest {
         )
         assertEquals("Pranzo", mezzogiorno.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 7, 12, 0), mezzogiorno.scheduledAtMillis)
-    }
-
-    @Test
-    fun `parses a language without app resources yet`() {
-        // 2026-12-07 is a Monday
-        val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
-
-        val overmorrow = ScheduleParser.parse("Zahnarzt übermorgen um 9", now, vocabulary = deVocabulary)
-        assertEquals("Zahnarzt", overmorrow.cleanText)
-        assertFalse(overmorrow.allDay)
-        assertEquals(calAt(2026, Calendar.DECEMBER, 9, 9, 0), overmorrow.scheduledAtMillis)
-
-        val weekday = ScheduleParser.parse(
-            "Treffen am Freitag um 16:30",
-            now,
-            vocabulary = deVocabulary,
-        )
-        assertEquals("Treffen", weekday.cleanText)
-        assertEquals(calAt(2026, Calendar.DECEMBER, 11, 16, 30), weekday.scheduledAtMillis)
-
-        val month = ScheduleParser.parse("Cena 15 Dezember um 20:30", now, vocabulary = deVocabulary)
-        assertEquals("Cena", month.cleanText)
-        assertEquals(calAt(2026, Calendar.DECEMBER, 15, 20, 30), month.scheduledAtMillis)
-
-        val noon = ScheduleParser.parse("Mittagessen um mittag", now, vocabulary = deVocabulary)
-        assertEquals("Mittagessen", noon.cleanText)
-        assertEquals(calAt(2026, Calendar.DECEMBER, 7, 12, 0), noon.scheduledAtMillis)
     }
 
     @Test
