@@ -59,7 +59,11 @@ class NotificationPreviewLogicTest {
             ),
         )
 
-        val previews = buildNotificationPreviews(raw, "io.github.bonfiglioalessio.openlauncher")
+        val previews = buildNotificationPreviews(
+            raw,
+            "io.github.bonfiglioalessio.openlauncher",
+            emptyMessage = { count -> if (count > 1) "$count notifications" else "New notification" },
+        )
 
         assertNull(previews["io.github.bonfiglioalessio.openlauncher|0"])
         assertNull(previews["com.spotify.music|0"])
@@ -92,9 +96,13 @@ class NotificationPreviewLogicTest {
             ),
         )
 
-        val previews = buildNotificationPreviews(raw, "io.github.bonfiglioalessio.openlauncher")
+        val previews = buildNotificationPreviews(
+            raw,
+            "io.github.bonfiglioalessio.openlauncher",
+            emptyMessage = { count -> if (count > 1) "$count notifications" else "New notification" },
+        )
 
-        assertEquals("Nuova notifica", previews.getValue("com.slack|0").summary)
+        assertEquals("New notification", previews.getValue("com.slack|0").summary)
         val work = previews.getValue("com.slack|10")
         assertEquals(1, work.count)
         assertEquals(80, work.summary.length)
