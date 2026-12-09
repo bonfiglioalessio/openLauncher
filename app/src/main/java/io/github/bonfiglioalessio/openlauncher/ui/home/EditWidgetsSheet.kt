@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -7,8 +9,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -18,14 +23,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -51,6 +57,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -60,9 +67,12 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
+import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderAppGroup
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.data.widget.filterWidgetProviders
+import io.github.bonfiglioalessio.openlauncher.data.widget.groupWidgetProvidersByApp
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
+import io.github.bonfiglioalessio.openlauncher.ui.components.DragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
 
@@ -83,11 +93,14 @@ fun EditWidgetsSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val pm = context.packageManager
     val editList = remember { activeWidgets.toMutableStateList() }
     var didReorder by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
+    var showingPicker by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = showingPicker) {
+        showingPicker = false
+    }
 
     val appsByPkgSerial = remember(allApps) {
         allApps.associateBy { "${it.packageName}|${it.userSerialNumber}" }
@@ -102,6 +115,9 @@ fun EditWidgetsSheet(
             query = searchQuery,
             privateProfileSerials = privateProfileSerials,
         )
+    }
+    val groupedProviders = remember(filteredProviders) {
+        groupWidgetProvidersByApp(filteredProviders)
     }
     val canAddMore = activeWidgets.size < MAX_HOME_WIDGETS
 
@@ -128,10 +144,72 @@ fun EditWidgetsSheet(
         }
     }
 
+    AnimatedContent(
+        targetState = showingPicker,
+        label = "widgetSheetView",
+        modifier = modifier,
+    ) { isPicker ->
+        if (!isPicker) {
+            WidgetManagerContent(
+                editList = editList,
+                activeListState = activeListState,
+                dragDropState = dragDropState,
+                carouselHeight = carouselHeight,
+                hostManager = hostManager,
+                appsByPkgSerial = appsByPkgSerial,
+                appsByPkg = appsByPkg,
+                canAddMore = canAddMore,
+                onHeightChange = onHeightChange,
+                onReconfigure = onReconfigure,
+                onRemove = onRemove,
+                onOpenPicker = { showingPicker = true },
+                onDismiss = onDismiss,
+            )
+        } else {
+            WidgetPickerContent(
+                groupedProviders = groupedProviders,
+                totalMatchedCount = filteredProviders.size,
+                hasAnyProviders = providers.isNotEmpty(),
+                isLoadingProviders = isLoadingProviders,
+                searchQuery = searchQuery,
+                onSearchQueryChange = { searchQuery = it },
+                canAddMore = canAddMore,
+                hostManager = hostManager,
+                appsByPkgSerial = appsByPkgSerial,
+                appsByPkg = appsByPkg,
+                onBack = { showingPicker = false },
+                onSelectWidget = { providerItem ->
+                    onAddWidget(providerItem)
+                    showingPicker = false
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun WidgetManagerContent(
+    editList: List<StoredHomeWidget>,
+    activeListState: LazyListState,
+    dragDropState: DragDropListState,
+    carouselHeight: WidgetCarouselHeight,
+    hostManager: HomeWidgetHostManager,
+    appsByPkgSerial: Map<String, AppInfo>,
+    appsByPkg: Map<String, AppInfo>,
+    canAddMore: Boolean,
+    onHeightChange: (WidgetCarouselHeight) -> Unit,
+    onReconfigure: (Int) -> Unit,
+    onRemove: (Int) -> Unit,
+    onOpenPicker: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val pm = context.packageManager
+
     Column(
-        modifier = modifier
+        modifier = Modifier
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState())
-            .imePadding()
             .padding(horizontal = 20.dp, vertical = 6.dp),
     ) {
         Row(
@@ -139,92 +217,89 @@ fun EditWidgetsSheet(
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = stringResource(R.string.edit_widgets_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = Color.White,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.edit_widgets_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                if (editList.isNotEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .background(Color.White.copy(alpha = 0.12f))
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                    ) {
+                        Text(
+                            text = "${editList.size}/$MAX_HOME_WIDGETS",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White.copy(alpha = 0.85f),
+                        )
+                    }
+                }
+            }
             TextButton(onClick = onDismiss) {
                 Text(
-                    text = stringResource(R.string.action_done),
+                    text = stringResource(R.string.action_save),
                     color = Color.White,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
         }
 
-        HorizontalDivider(
-            color = Color.White.copy(alpha = 0.10f),
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
-
-        Text(
-            text = stringResource(R.string.edit_widgets_height),
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.65f),
-        )
-        Spacer(modifier = Modifier.height(8.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            WidgetCarouselHeight.entries.forEach { preset ->
-                val selected = preset == carouselHeight
-                val label = stringResource(widgetHeightLabelRes(preset))
-                val shape = RoundedCornerShape(12.dp)
-                Box(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clip(shape)
-                        .background(
-                            if (selected) Color.White.copy(alpha = 0.22f)
-                            else Color.White.copy(alpha = 0.07f),
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (selected) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
-                            shape = shape,
-                        )
-                        .clickable { onHeightChange(preset) }
-                        .padding(vertical = 8.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = Color.White,
-                    )
-                }
-            }
-        }
-
-        HorizontalDivider(
-            color = Color.White.copy(alpha = 0.10f),
-            modifier = Modifier.padding(vertical = 10.dp),
-        )
-
-        Text(
-            text = stringResource(R.string.edit_widgets_active),
-            style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.65f),
-        )
-        Spacer(modifier = Modifier.height(6.dp))
+        Spacer(modifier = Modifier.height(10.dp))
 
         if (editList.isEmpty()) {
-            Text(
-                text = stringResource(R.string.edit_widgets_empty),
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.58f),
-                modifier = Modifier.padding(vertical = 8.dp),
-            )
+            val emptyShape = RoundedCornerShape(20.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(emptyShape)
+                    .background(Color.White.copy(alpha = 0.05f))
+                    .border(1.dp, Color.White.copy(alpha = 0.10f), emptyShape)
+                    .padding(20.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.10f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_apps),
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.88f),
+                        modifier = Modifier.size(22.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.edit_widgets_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White.copy(alpha = 0.72f),
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+                AddWidgetCtaButton(
+                    enabled = true,
+                    label = stringResource(R.string.edit_widgets_add),
+                    onClick = onOpenPicker,
+                )
+            }
         } else {
             LazyColumn(
                 state = activeListState,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 180.dp),
+                    .heightIn(max = 260.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 itemsIndexed(
                     items = editList,
@@ -244,13 +319,21 @@ fun EditWidgetsSheet(
                     }
                     val appLabel = appInfo?.appLabel ?: widget.packageName
                     val reconfigurable = info != null && hostManager.isReconfigurable(info)
+                    val cardShape = RoundedCornerShape(16.dp)
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .zIndex(if (isDragging) 1f else 0f)
                             .offset { dragDropState.offsetForItem(index) }
-                            .padding(vertical = 5.dp),
+                            .clip(cardShape)
+                            .background(Color.White.copy(alpha = if (isDragging) 0.14f else 0.07f))
+                            .border(
+                                width = 1.dp,
+                                color = Color.White.copy(alpha = if (isDragging) 0.28f else 0.10f),
+                                shape = cardShape,
+                            )
+                            .padding(horizontal = 10.dp, vertical = 8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Icon(
@@ -264,13 +347,14 @@ fun EditWidgetsSheet(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         if (appInfo != null) {
-                            AppIcon(app = appInfo, size = 24.dp)
+                            AppIcon(app = appInfo, size = 26.dp)
                             Spacer(modifier = Modifier.width(10.dp))
                         }
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = widgetLabel,
                                 style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
                                 color = Color.White,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
@@ -282,7 +366,7 @@ fun EditWidgetsSheet(
                                     appLabel
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.55f),
+                                color = Color.White.copy(alpha = 0.58f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -314,93 +398,268 @@ fun EditWidgetsSheet(
                     }
                 }
             }
-        }
 
-        HorizontalDivider(
-            color = Color.White.copy(alpha = 0.10f),
-            modifier = Modifier.padding(vertical = 10.dp),
-        )
+            Spacer(modifier = Modifier.height(16.dp))
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
             Text(
-                text = stringResource(R.string.edit_widgets_add),
+                text = stringResource(R.string.edit_widgets_height),
                 style = MaterialTheme.typography.labelLarge,
                 color = Color.White.copy(alpha = 0.65f),
             )
-            if (!canAddMore) {
-                Text(
-                    text = stringResource(R.string.edit_widgets_max_reached, MAX_HOME_WIDGETS),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.58f),
-                )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                WidgetCarouselHeight.entries.forEach { preset ->
+                    val selected = preset == carouselHeight
+                    val label = stringResource(widgetHeightLabelRes(preset))
+                    val shape = RoundedCornerShape(12.dp)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(shape)
+                            .background(
+                                if (selected) Color.White.copy(alpha = 0.22f)
+                                else Color.White.copy(alpha = 0.07f),
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (selected) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                                shape = shape,
+                            )
+                            .clickable { onHeightChange(preset) }
+                            .padding(vertical = 9.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = label,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = Color.White,
+                        )
+                    }
+                }
             }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
 
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.08f))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
-                .padding(horizontal = 12.dp, vertical = 9.dp),
-        ) {
-            if (searchQuery.isEmpty()) {
-                Text(
-                    text = stringResource(R.string.edit_widgets_search_hint),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.45f),
-                )
-            }
-            BasicTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                cursorBrush = SolidColor(Color.White),
+            Spacer(modifier = Modifier.height(16.dp))
+
+            AddWidgetCtaButton(
+                enabled = canAddMore,
+                label = if (canAddMore) {
+                    stringResource(R.string.edit_widgets_add)
+                } else {
+                    stringResource(R.string.edit_widgets_max_reached, MAX_HOME_WIDGETS)
+                },
+                onClick = onOpenPicker,
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+            Text(
+                text = stringResource(R.string.edit_widgets_tip_long_press),
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.White.copy(alpha = 0.48f),
+                textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
+}
 
-        Spacer(modifier = Modifier.height(8.dp))
+@Composable
+private fun AddWidgetCtaButton(
+    enabled: Boolean,
+    label: String,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(
+                if (enabled) Color.White else Color.White.copy(alpha = 0.10f),
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(vertical = 12.dp, horizontal = 16.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (enabled) {
+            Icon(
+                painter = painterResource(R.drawable.ic_add),
+                contentDescription = null,
+                tint = Color.Black,
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+        }
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = if (enabled) Color.Black else Color.White.copy(alpha = 0.45f),
+        )
+    }
+}
 
-        when {
-            isLoadingProviders && providers.isEmpty() -> {
-                Text(
-                    text = stringResource(R.string.edit_widgets_loading),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.58f),
-                    modifier = Modifier.padding(vertical = 12.dp),
+@Composable
+private fun WidgetPickerContent(
+    groupedProviders: List<WidgetProviderAppGroup>,
+    totalMatchedCount: Int,
+    hasAnyProviders: Boolean,
+    isLoadingProviders: Boolean,
+    searchQuery: String,
+    onSearchQueryChange: (String) -> Unit,
+    canAddMore: Boolean,
+    hostManager: HomeWidgetHostManager,
+    appsByPkgSerial: Map<String, AppInfo>,
+    appsByPkg: Map<String, AppInfo>,
+    onBack: () -> Unit,
+    onSelectWidget: (WidgetProviderItem) -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .fillMaxHeight(0.84f)
+            .imePadding()
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier.size(36.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_arrow_back),
+                    contentDescription = stringResource(R.string.action_back),
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp),
                 )
             }
-            filteredProviders.isEmpty() -> {
+            Spacer(modifier = Modifier.width(4.dp))
+            Text(
+                text = stringResource(R.string.edit_widgets_add),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = Color.White,
+                modifier = Modifier.weight(1f),
+            )
+            if (totalMatchedCount > 0) {
                 Text(
-                    text = stringResource(R.string.edit_widgets_no_matches),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.58f),
-                    modifier = Modifier.padding(vertical = 12.dp),
+                    text = totalMatchedCount.toString(),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = Color.White.copy(alpha = 0.50f),
                 )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        val searchShape = RoundedCornerShape(14.dp)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(searchShape)
+                .background(Color.White.copy(alpha = 0.08f))
+                .border(1.dp, Color.White.copy(alpha = 0.12f), searchShape)
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_search),
+                contentDescription = null,
+                tint = Color.White.copy(alpha = 0.55f),
+                modifier = Modifier.size(18.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(modifier = Modifier.weight(1f)) {
+                if (searchQuery.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.edit_widgets_search_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.45f),
+                    )
+                }
+                BasicTextField(
+                    value = searchQuery,
+                    onValueChange = onSearchQueryChange,
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                    cursorBrush = SolidColor(Color.White),
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+            if (searchQuery.isNotEmpty()) {
+                Spacer(modifier = Modifier.width(4.dp))
+                IconButton(
+                    onClick = { onSearchQueryChange("") },
+                    modifier = Modifier.size(24.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_close),
+                        contentDescription = stringResource(R.string.action_remove),
+                        tint = Color.White.copy(alpha = 0.65f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        when {
+            isLoadingProviders && !hasAnyProviders -> {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.edit_widgets_loading),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.58f),
+                    )
+                }
+            }
+            groupedProviders.isEmpty() -> {
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(R.string.edit_widgets_no_matches),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.58f),
+                    )
+                }
             }
             else -> {
                 LazyColumn(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 240.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    contentPadding = PaddingValues(bottom = 12.dp),
                 ) {
                     items(
-                        items = filteredProviders,
-                        key = { "${it.provider.flattenToShortString()}|${it.userSerialNumber}" },
-                    ) { providerItem ->
-                        WidgetProviderRow(
-                            item = providerItem,
+                        items = groupedProviders,
+                        key = { "${it.packageName}|${it.userSerialNumber}|${it.isWorkProfile}" },
+                    ) { group ->
+                        val groupApp = appsByPkgSerial["${group.packageName}|${group.userSerialNumber}"]
+                            ?: appsByPkg[group.packageName]
+                        WidgetGroupSection(
+                            group = group,
+                            groupApp = groupApp,
                             hostManager = hostManager,
-                            enabled = canAddMore,
-                            onClick = { if (canAddMore) onAddWidget(providerItem) },
+                            canAddMore = canAddMore,
+                            onSelectWidget = onSelectWidget,
                         )
                     }
                 }
@@ -410,15 +669,84 @@ fun EditWidgetsSheet(
 }
 
 @Composable
-private fun WidgetProviderRow(
+private fun WidgetGroupSection(
+    group: WidgetProviderAppGroup,
+    groupApp: AppInfo?,
+    hostManager: HomeWidgetHostManager,
+    canAddMore: Boolean,
+    onSelectWidget: (WidgetProviderItem) -> Unit,
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (groupApp != null) {
+                AppIcon(app = groupApp, size = 22.dp)
+                Spacer(modifier = Modifier.width(8.dp))
+            }
+            Text(
+                text = group.appLabel,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White.copy(alpha = 0.92f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (group.isWorkProfile) {
+                Spacer(modifier = Modifier.width(8.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .background(Color.White.copy(alpha = 0.12f))
+                        .padding(horizontal = 7.dp, vertical = 2.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.edit_widgets_work_badge),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.80f),
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Box(
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = group.widgets.size.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.55f),
+                )
+            }
+        }
+
+        group.widgets.forEach { providerItem ->
+            WidgetProviderPreviewCard(
+                item = providerItem,
+                hostManager = hostManager,
+                enabled = canAddMore,
+                onClick = { if (canAddMore) onSelectWidget(providerItem) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun WidgetProviderPreviewCard(
     item: WidgetProviderItem,
     hostManager: HomeWidgetHostManager,
     enabled: Boolean,
     onClick: () -> Unit,
 ) {
     val density = LocalDensity.current
-    val maxPreviewW = with(density) { 56.dp.roundToPx() }
-    val maxPreviewH = with(density) { 42.dp.roundToPx() }
+    val maxPreviewW = with(density) { 260.dp.roundToPx() }
+    val maxPreviewH = with(density) { 104.dp.roundToPx() }
     var previewBitmap by remember(item.provider, item.userSerialNumber) {
         mutableStateOf<ImageBitmap?>(null)
     }
@@ -426,20 +754,69 @@ private fun WidgetProviderRow(
         previewBitmap = hostManager.loadPreviewBitmap(item.providerInfo, maxPreviewW, maxPreviewH)
     }
 
-    Row(
+    val cardShape = RoundedCornerShape(18.dp)
+    Column(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.45f)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(cardShape)
+            .background(Color.White.copy(alpha = 0.06f))
+            .border(1.dp, Color.White.copy(alpha = 0.10f), cardShape)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(vertical = 7.dp, horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .padding(12.dp),
     ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = item.widgetLabel,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .background(Color.White.copy(alpha = 0.08f))
+                    .padding(horizontal = 7.dp, vertical = 2.dp),
+            ) {
+                Text(
+                    text = "${item.spanX}×${item.spanY}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = Color.White.copy(alpha = 0.72f),
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(Color.White.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_add),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        val previewShape = RoundedCornerShape(12.dp)
         Box(
             modifier = Modifier
-                .size(width = 56.dp, height = 42.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(Color.White.copy(alpha = 0.06f)),
+                .fillMaxWidth()
+                .height(108.dp)
+                .clip(previewShape)
+                .background(Color.Black.copy(alpha = 0.25f)),
             contentAlignment = Alignment.Center,
         ) {
             val bmp = previewBitmap
@@ -449,47 +826,27 @@ private fun WidgetProviderRow(
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
-                        .size(width = 50.dp, height = 36.dp)
-                        .clip(RoundedCornerShape(8.dp)),
+                        .fillMaxSize()
+                        .padding(8.dp),
                 )
             }
         }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
+
+        val desc = item.description
+        if (!desc.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(8.dp))
             Text(
-                text = item.widgetLabel,
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            val subtitle = buildString {
-                append(item.appLabel)
-                append(" · ")
-                append("${item.spanX}×${item.spanY}")
-                if (item.isWorkProfile) {
-                    append(" · ")
-                    append(stringResource(R.string.edit_widgets_work_badge))
-                }
-            }
-            Text(
-                text = subtitle,
+                text = desc,
                 style = MaterialTheme.typography.labelSmall,
                 color = Color.White.copy(alpha = 0.58f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
         }
-        Icon(
-            painter = painterResource(R.drawable.ic_add),
-            contentDescription = null,
-            tint = Color.White.copy(alpha = 0.72f),
-            modifier = Modifier.size(18.dp),
-        )
     }
 }
 
-internal fun widgetHeightLabelRes(height: WidgetCarouselHeight): Int = when (height) {
+fun widgetHeightLabelRes(preset: WidgetCarouselHeight): Int = when (preset) {
     WidgetCarouselHeight.COMPACT -> R.string.widget_height_compact
     WidgetCarouselHeight.MEDIUM -> R.string.widget_height_medium
     WidgetCarouselHeight.LARGE -> R.string.widget_height_large

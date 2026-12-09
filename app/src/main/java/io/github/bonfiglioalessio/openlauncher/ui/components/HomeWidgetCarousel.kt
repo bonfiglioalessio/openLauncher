@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -13,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
@@ -27,12 +29,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -47,8 +51,10 @@ import io.github.bonfiglioalessio.openlauncher.data.model.CarouselSlot
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.buildCarouselSlots
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
+import io.github.bonfiglioalessio.openlauncher.data.widget.OpenLauncherAppWidgetHostView
 import io.github.bonfiglioalessio.openlauncher.ui.home.ResolvedHomeWidget
 import kotlinx.coroutines.launch
+import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -87,6 +93,7 @@ fun HomeWidgetCarousel(
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
+    val latestOpenWidgetManager by rememberUpdatedState(onOpenWidgetManager)
 
     LaunchedEffect(slots.size) {
         if (slots.isNotEmpty() && pagerState.currentPage >= slots.size) {
@@ -101,7 +108,7 @@ fun HomeWidgetCarousel(
     ) {
         HorizontalPager(
             state = pagerState,
-            pageSpacing = 12.dp,
+            pageSpacing = 16.dp,
             beyondViewportPageCount = 1,
             key = { index ->
                 when (val slot = slots[index]) {
@@ -113,12 +120,19 @@ fun HomeWidgetCarousel(
                 .fillMaxWidth()
                 .height(carouselHeight.heightDp.dp),
         ) { pageIndex ->
+            val pageMotionModifier = Modifier.graphicsLayer {
+                val pageOffset = pagerState.getOffsetDistanceInPages(pageIndex).absoluteValue.coerceIn(0f, 1f)
+                val scale = 1f - (0.04f * pageOffset)
+                scaleX = scale
+                scaleY = scale
+                alpha = 1f - (0.18f * pageOffset)
+            }
             when (val slot = slots[pageIndex]) {
                 CarouselSlot.Glance -> {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(18.dp))
+                            .then(pageMotionModifier)
                             .verticalScroll(rememberScrollState()),
                     ) {
                         glanceContent()
@@ -131,7 +145,7 @@ fun HomeWidgetCarousel(
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
-                                .clip(RoundedCornerShape(18.dp))
+                                .then(pageMotionModifier)
                                 .onSizeChanged { size ->
                                     val wDp = with(density) { size.width.toDp().value.roundToInt() }
                                     if (wDp > 0 && wDp != widthDp) {
@@ -145,6 +159,9 @@ fun HomeWidgetCarousel(
                                         appWidgetId = resolved.stored.appWidgetId,
                                         info = resolved.info,
                                     ).also { hostView ->
+                                        (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = {
+                                            latestOpenWidgetManager()
+                                        }
                                         if (widthDp > 0) {
                                             hostManager.updateHostViewSize(
                                                 view = hostView,
@@ -155,6 +172,9 @@ fun HomeWidgetCarousel(
                                     }
                                 },
                                 update = { hostView ->
+                                    (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = {
+                                        latestOpenWidgetManager()
+                                    }
                                     if (widthDp > 0) {
                                         hostManager.updateHostViewSize(
                                             view = hostView,
@@ -175,7 +195,7 @@ fun HomeWidgetCarousel(
         }
 
         if (slots.size > 1) {
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(10.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -202,17 +222,23 @@ fun HomeWidgetCarousel(
                         },
                     )
                     .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
+                horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 repeat(slots.size) { index ->
                     val isCurrent = index == pagerState.currentPage
+                    val pillWidth by animateDpAsState(
+                        targetValue = if (isCurrent) 18.dp else 5.dp,
+                        animationSpec = tween(220),
+                        label = "widgetPillWidth",
+                    )
                     Box(
                         modifier = Modifier
-                            .size(if (isCurrent) 6.dp else 5.dp)
+                            .width(pillWidth)
+                            .height(4.dp)
                             .clip(CircleShape)
                             .background(
-                                Color.White.copy(alpha = if (isCurrent) 0.92f else 0.30f),
+                                Color.White.copy(alpha = if (isCurrent) 0.90f else 0.28f),
                             ),
                     )
                 }

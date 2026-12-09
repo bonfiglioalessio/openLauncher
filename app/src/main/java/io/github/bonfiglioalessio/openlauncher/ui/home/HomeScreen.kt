@@ -593,9 +593,9 @@ fun HomeScreen(
             val hasCarouselWidgets = resolvedHomeWidgets.isNotEmpty() && hostManager != null
             val topSpacerFraction = when {
                 hasCarouselWidgets -> when (carouselHeight) {
-                    WidgetCarouselHeight.COMPACT -> 0.19f
-                    WidgetCarouselHeight.MEDIUM -> 0.16f
-                    WidgetCarouselHeight.LARGE -> 0.12f
+                    WidgetCarouselHeight.COMPACT -> 0.17f
+                    WidgetCarouselHeight.MEDIUM -> 0.13f
+                    WidgetCarouselHeight.LARGE -> 0.09f
                 }
                 hasUpcomingCard && hasTodoCard -> 0.16f
                 hasUpcomingCard || hasTodoCard -> 0.19f

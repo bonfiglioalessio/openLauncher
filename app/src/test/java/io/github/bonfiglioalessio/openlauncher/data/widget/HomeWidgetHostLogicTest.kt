@@ -9,6 +9,7 @@ import android.widget.FrameLayout
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -182,5 +183,59 @@ class HomeWidgetHostLogicTest {
         assertFalse(canStartAddWidget(hasPendingOp = true, currentWidgetCount = 0))
         assertFalse(canStartAddWidget(hasPendingOp = false, currentWidgetCount = MAX_HOME_WIDGETS))
         assertTrue(canStartAddWidget(hasPendingOp = false, currentWidgetCount = MAX_HOME_WIDGETS - 1))
+    }
+
+    @Test
+    fun `getOrCreateHostView zeroes padding and releaseHostView clears longPress callback`() {
+        val context = RuntimeEnvironment.getApplication()
+        val manager = HomeWidgetHostManager(context)
+        val info = AppWidgetProviderInfo().apply {
+            provider = ComponentName("com.clock", "com.clock.ClockWidget")
+        }
+
+        val view = manager.getOrCreateHostView(91, info) as OpenLauncherAppWidgetHostView
+        assertEquals(0, view.paddingLeft)
+        assertEquals(0, view.paddingTop)
+        assertEquals(0, view.paddingRight)
+        assertEquals(0, view.paddingBottom)
+
+        view.onLongPressWidget = {}
+        manager.releaseHostView(view)
+        assertNull(view.onLongPressWidget)
+    }
+
+    @Test
+    fun `groupWidgetProvidersByApp groups by package and isolates Work Profile`() {
+        val personal = Process.myUserHandle()
+        val calMonth = WidgetProviderItem(
+            provider = ComponentName("com.cal", "com.cal.Month"),
+            profile = personal,
+            userSerialNumber = 0L,
+            isWorkProfile = false,
+            appLabel = "Calendar",
+            widgetLabel = "Month view",
+            minWidthDp = 250,
+            minHeightDp = 250,
+            spanX = 4,
+            spanY = 4,
+            description = null,
+            providerInfo = AppWidgetProviderInfo(),
+        )
+        val calSchedule = calMonth.copy(
+            provider = ComponentName("com.cal", "com.cal.Schedule"),
+            widgetLabel = "Schedule",
+        )
+        val calWork = calMonth.copy(
+            userSerialNumber = 10L,
+            isWorkProfile = true,
+            widgetLabel = "Work schedule",
+        )
+
+        val groups = groupWidgetProvidersByApp(listOf(calMonth, calSchedule, calWork))
+        assertEquals(2, groups.size)
+        assertEquals(false, groups[0].isWorkProfile)
+        assertEquals(listOf("Month view", "Schedule"), groups[0].widgets.map { it.widgetLabel })
+        assertEquals(true, groups[1].isWorkProfile)
+        assertEquals(listOf("Work schedule"), groups[1].widgets.map { it.widgetLabel })
     }
 }

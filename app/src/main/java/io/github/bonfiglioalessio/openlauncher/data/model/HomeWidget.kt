@@ -5,9 +5,9 @@ import androidx.compose.runtime.Immutable
 const val MAX_HOME_WIDGETS = 8
 
 enum class WidgetCarouselHeight(val id: String, val heightDp: Int) {
-    COMPACT("compact", 112),
-    MEDIUM("medium", 152),
-    LARGE("large", 200);
+    COMPACT("compact", 128),
+    MEDIUM("medium", 184),
+    LARGE("large", 252);
 
     companion object {
         fun fromId(id: String?): WidgetCarouselHeight =

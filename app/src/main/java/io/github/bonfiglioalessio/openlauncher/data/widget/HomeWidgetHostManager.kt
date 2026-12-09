@@ -20,6 +20,7 @@ import android.os.Process
 import android.os.UserHandle
 import android.os.UserManager
 import android.util.SizeF
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
@@ -59,6 +60,15 @@ data class WidgetProviderItem(
     val spanY: Int,
     val description: String?,
     val providerInfo: AppWidgetProviderInfo,
+)
+
+@Immutable
+data class WidgetProviderAppGroup(
+    val appLabel: String,
+    val packageName: String,
+    val userSerialNumber: Long,
+    val isWorkProfile: Boolean,
+    val widgets: List<WidgetProviderItem>,
 )
 
 sealed interface PendingWidgetOp {
@@ -140,6 +150,26 @@ internal fun filterWidgetProviders(
 internal fun canStartAddWidget(hasPendingOp: Boolean, currentWidgetCount: Int): Boolean =
     !hasPendingOp && currentWidgetCount < MAX_HOME_WIDGETS
 
+internal fun groupWidgetProvidersByApp(
+    providers: List<WidgetProviderItem>,
+): List<WidgetProviderAppGroup> {
+    if (providers.isEmpty()) return emptyList()
+    val grouped = LinkedHashMap<Triple<String, Long, Boolean>, MutableList<WidgetProviderItem>>()
+    for (item in providers) {
+        val key = Triple(item.provider.packageName, item.userSerialNumber, item.isWorkProfile)
+        grouped.getOrPut(key) { ArrayList() }.add(item)
+    }
+    return grouped.entries.map { (key, widgets) ->
+        WidgetProviderAppGroup(
+            appLabel = widgets.first().appLabel,
+            packageName = key.first,
+            userSerialNumber = key.second,
+            isWorkProfile = key.third,
+            widgets = widgets,
+        )
+    }
+}
+
 internal fun detachFromParent(view: View) {
     (view.parent as? ViewGroup)?.removeView(view)
 }
@@ -156,10 +186,21 @@ private fun hasScrollableVerticalChild(view: View): Boolean {
 
 class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    private val longPressTimeoutMs = ViewConfiguration.getLongPressTimeout().toLong()
     private var downX = 0f
     private var downY = 0f
     private var hasScrollableChild = false
     private var gestureDecided = false
+    private var longPressTriggered = false
+
+    @Volatile
+    var onLongPressWidget: (() -> Unit)? = null
+
+    private val longPressRunnable = Runnable {
+        longPressTriggered = true
+        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        onLongPressWidget?.invoke()
+    }
 
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
@@ -168,13 +209,20 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
                 downY = ev.y
                 hasScrollableChild = hasScrollableVerticalChild(this)
                 gestureDecided = false
+                longPressTriggered = false
+                removeCallbacks(longPressRunnable)
+                if (onLongPressWidget != null) {
+                    postDelayed(longPressRunnable, longPressTimeoutMs)
+                }
                 parent?.requestDisallowInterceptTouchEvent(false)
             }
             MotionEvent.ACTION_MOVE -> {
-                if (!gestureDecided) {
-                    val dx = ev.x - downX
-                    val dy = ev.y - downY
-                    if (maxOf(abs(dx), abs(dy)) >= touchSlop) {
+                if (longPressTriggered) return true
+                val dx = ev.x - downX
+                val dy = ev.y - downY
+                if (maxOf(abs(dx), abs(dy)) >= touchSlop) {
+                    removeCallbacks(longPressRunnable)
+                    if (!gestureDecided) {
                         gestureDecided = true
                         if (shouldDisallowParentIntercept(dx, dy, touchSlop, hasScrollableChild)) {
                             parent?.requestDisallowInterceptTouchEvent(true)
@@ -184,11 +232,31 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
             }
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPressRunnable)
+                val consumed = longPressTriggered
+                longPressTriggered = false
                 gestureDecided = false
                 parent?.requestDisallowInterceptTouchEvent(false)
+                if (consumed) return true
             }
         }
-        return super.onInterceptTouchEvent(ev)
+        return if (longPressTriggered) true else super.onInterceptTouchEvent(ev)
+    }
+
+    override fun onTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
+            removeCallbacks(longPressRunnable)
+            val consumed = longPressTriggered
+            longPressTriggered = false
+            if (consumed) return true
+        }
+        return if (longPressTriggered) true else super.onTouchEvent(ev)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(longPressRunnable)
+        longPressTriggered = false
+        super.onDetachedFromWindow()
     }
 }
 
@@ -328,6 +396,7 @@ open class HomeWidgetHostManager @Inject constructor(
             clearAppliedSize(appWidgetId)
             host.createView(context.applicationContext, appWidgetId, info).also { created ->
                 created.setAppWidget(appWidgetId, info)
+                created.setPadding(0, 0, 0, 0)
                 viewCache[appWidgetId] = created
             }
         }
@@ -336,6 +405,7 @@ open class HomeWidgetHostManager @Inject constructor(
     }
 
     open fun releaseHostView(view: AppWidgetHostView) {
+        (view as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = null
         detachFromParent(view)
     }
 

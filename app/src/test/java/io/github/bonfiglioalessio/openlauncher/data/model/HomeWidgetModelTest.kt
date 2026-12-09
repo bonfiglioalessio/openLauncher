@@ -62,9 +62,9 @@ class HomeWidgetModelTest {
         assertEquals(WidgetCarouselHeight.LARGE, WidgetCarouselHeight.fromId("large"))
         assertEquals(WidgetCarouselHeight.MEDIUM, WidgetCarouselHeight.fromId(null))
         assertEquals(WidgetCarouselHeight.MEDIUM, WidgetCarouselHeight.fromId("unknown"))
-        assertEquals(112, WidgetCarouselHeight.COMPACT.heightDp)
-        assertEquals(152, WidgetCarouselHeight.MEDIUM.heightDp)
-        assertEquals(200, WidgetCarouselHeight.LARGE.heightDp)
+        assertEquals(128, WidgetCarouselHeight.COMPACT.heightDp)
+        assertEquals(184, WidgetCarouselHeight.MEDIUM.heightDp)
+        assertEquals(252, WidgetCarouselHeight.LARGE.heightDp)
     }
 
     @Test

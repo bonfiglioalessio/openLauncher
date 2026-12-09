@@ -281,8 +281,9 @@
     <string name="widget_height_medium">Medio</string>
     <string name="widget_height_large">Ampio</string>
     <string name="edit_widgets_active">Fissati nel carosello</string>
-    <string name="edit_widgets_empty">Nessun widget Android fissato. Scegline uno qui sotto per attivare il carosello stile Niagara sotto l\'orologio.</string>
+    <string name="edit_widgets_empty">Fissa widget Android in un carosello pulito sotto l\'orologio.</string>
     <string name="edit_widgets_add">Aggiungi widget</string>
+    <string name="edit_widgets_tip_long_press">Tieni premuto su un widget in Home per personalizzare</string>
     <string name="edit_widgets_search_hint">Filtra widget…</string>
     <string name="edit_widgets_loading">Caricamento widget…</string>
     <string name="edit_widgets_no_matches">Nessun widget trovato</string>
