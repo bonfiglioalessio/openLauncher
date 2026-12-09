@@ -9,11 +9,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Spanish Localization & In-App Language Picker**: Complete Spanish (`values-es`) translation and a Settings language picker that lists every `values-*` folder by autonym, wraps the app context with the saved locale, and needs no Kotlin change to add a language.
+- **Resource-Driven Schedule Parser**: Relative words, periods, weekdays, months, prepositions and badges now come from `schedule_*` string resources through `ScheduleVocabulary` and `ScheduleLabels`, so a new translation makes dates parse in that language. Tests cover English, Italian, Spanish and a German vocabulary without app resources.
 - **Home Folders (Option A Interleaved Layout)**: Group Home favorite apps into folders (`home_folders` & `folder_apps`, Room v8 with `MIGRATION_7_8`) interleaved freely alongside single favorite apps, rendered with 2×2 mini-icon previews (`FolderPreviewIcon`), aggregated notification badges, a vertical Niagara-style `FolderPopupSheet`, 2-view `EditFolderSheet` (drag reorder, search-filter multi-select picker, ungroup to Home, delete), `AddToFolderSheet` with inline creation, Work Profile pause isolation + Private Space exclusion, and buffered `EditFavoritesSheet` support (`+ Folder` and drag-app-onto-folder merge).
 - **Niagara-Style Home Widget Carousel**: Pin real Android AppWidgets in a horizontally swipeable carousel below the clock (merging `UP NEXT` / `TO-DO` Glance as Page 0 when active), featuring uniform height presets (`Compact` / `Medium` / `Large`), an optional OpenLauncher dark monochrome theme, a 2-step manager and app-grouped widget picker with large previews (`Settings → Widgets & Quick Bar → Widget carousel`, or long-press directly on any widget or the pill indicator), Work Profile pause isolation, Private Space exclusion, and gesture isolation.
 - **Hide Favorite App Labels**: Optional **Show app names** toggle under `Settings → Favorites` to display icon-only favorites on Home while preserving notification badges, gestures, and TalkBack labels (#1).
 
 ### Changed
+- **Localized Notification Previews**: Empty notification badge summaries now come from pluralized string resources instead of a hardcoded Italian message, so counts follow the selected language.
 - **Official F-Droid & Reproducible Build Prep**: Plain `:app:assembleRelease` without `key.properties` now outputs `app-release-unsigned.apk` (pass `-PdebugSignRelease=true` for local debug-signed release builds) and disables `vcsInfo` metadata (`META-INF/version-control-info.textproto`) in release APKs; added official `fdroiddata` recipe template.
 
 ---
