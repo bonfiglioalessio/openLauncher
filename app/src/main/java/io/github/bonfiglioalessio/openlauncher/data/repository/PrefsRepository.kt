@@ -11,9 +11,14 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.parseQuickChips
+import io.github.bonfiglioalessio.openlauncher.data.model.parseStoredHomeWidgets
 import io.github.bonfiglioalessio.openlauncher.data.model.serializeQuickChips
+import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWidgets
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
@@ -52,6 +57,8 @@ data class HomePrefs(
     val quickChips: List<QuickChip> = DEFAULT_QUICK_CHIPS,
     val mutedHubPackages: Set<String> = emptySet(),
     val showFavoriteLabels: Boolean = true,
+    val homeWidgets: List<StoredHomeWidget> = emptyList(),
+    val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "openlauncher_prefs")
@@ -90,6 +97,8 @@ class PrefsRepository internal constructor(
         val QUICK_CHIPS_RAW = stringPreferencesKey("quick_chips_raw")
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
+        val HOME_WIDGETS_RAW = stringPreferencesKey("home_widgets_raw")
+        val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
@@ -129,6 +138,8 @@ class PrefsRepository internal constructor(
             quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
             showFavoriteLabels = p[SHOW_FAVORITE_LABELS] ?: true,
+            homeWidgets = parseStoredHomeWidgets(p[HOME_WIDGETS_RAW]),
+            widgetCarouselHeight = WidgetCarouselHeight.fromId(p[WIDGET_CAROUSEL_HEIGHT]).id,
         )
     }.distinctUntilChanged()
 
@@ -280,5 +291,44 @@ class PrefsRepository internal constructor(
 
     suspend fun setShowFavoriteLabels(show: Boolean) {
         dataStore.edit { it[SHOW_FAVORITE_LABELS] = show }
+    }
+
+    suspend fun setHomeWidgets(widgets: List<StoredHomeWidget>) {
+        dataStore.edit { prefs ->
+            val serialized = serializeStoredHomeWidgets(widgets)
+            if (serialized.isEmpty()) {
+                prefs.remove(HOME_WIDGETS_RAW)
+            } else {
+                prefs[HOME_WIDGETS_RAW] = serialized
+            }
+        }
+    }
+
+    suspend fun addHomeWidget(widget: StoredHomeWidget) {
+        if (widget.appWidgetId <= 0 || widget.packageName.isBlank()) return
+        dataStore.edit { prefs ->
+            val current = parseStoredHomeWidgets(prefs[HOME_WIDGETS_RAW])
+            if (current.any { it.appWidgetId == widget.appWidgetId } || current.size >= MAX_HOME_WIDGETS) {
+                return@edit
+            }
+            prefs[HOME_WIDGETS_RAW] = serializeStoredHomeWidgets(current + widget)
+        }
+    }
+
+    suspend fun removeHomeWidget(appWidgetId: Int) {
+        dataStore.edit { prefs ->
+            val updated = parseStoredHomeWidgets(prefs[HOME_WIDGETS_RAW])
+                .filterNot { it.appWidgetId == appWidgetId }
+            val serialized = serializeStoredHomeWidgets(updated)
+            if (serialized.isEmpty()) {
+                prefs.remove(HOME_WIDGETS_RAW)
+            } else {
+                prefs[HOME_WIDGETS_RAW] = serialized
+            }
+        }
+    }
+
+    suspend fun setWidgetCarouselHeight(heightId: String) {
+        dataStore.edit { it[WIDGET_CAROUSEL_HEIGHT] = WidgetCarouselHeight.fromId(heightId).id }
     }
 }
