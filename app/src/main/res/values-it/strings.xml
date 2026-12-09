@@ -267,4 +267,27 @@
 
     <string name="toast_no_calendar_app">Nessuna app calendario trovata</string>
     <string name="toast_no_torch">Torcia non disponibile</string>
+
+    <!-- Carosello Widget Home -->
+    <string name="settings_widget_carousel">Carosello widget</string>
+    <string name="settings_widget_carousel_empty">Nessuno · Tocca per aggiungere widget Android</string>
+    <plurals name="settings_widget_carousel_summary">
+        <item quantity="one">%1$d widget · %2$s</item>
+        <item quantity="other">%1$d widget · %2$s</item>
+    </plurals>
+    <string name="edit_widgets_title">Widget in Home</string>
+    <string name="edit_widgets_height">Altezza carosello</string>
+    <string name="widget_height_compact">Compatto</string>
+    <string name="widget_height_medium">Medio</string>
+    <string name="widget_height_large">Ampio</string>
+    <string name="edit_widgets_active">Fissati nel carosello</string>
+    <string name="edit_widgets_empty">Nessun widget Android fissato. Scegline uno qui sotto per attivare il carosello stile Niagara sotto l\'orologio.</string>
+    <string name="edit_widgets_add">Aggiungi widget</string>
+    <string name="edit_widgets_search_hint">Filtra widget…</string>
+    <string name="edit_widgets_loading">Caricamento widget…</string>
+    <string name="edit_widgets_no_matches">Nessun widget trovato</string>
+    <string name="edit_widgets_max_reached">Limite massimo di %1$d widget raggiunto</string>
+    <string name="edit_widgets_reconfigure_cd">Configura widget</string>
+    <string name="edit_widgets_carousel_dots_cd">Pagine del carosello widget, tieni premuto per personalizzare</string>
+    <string name="edit_widgets_work_badge">Lavoro</string>
 </resources>

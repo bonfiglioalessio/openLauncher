@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
                                 prefsRepository = prefsRepository,
                                 favoriteDao = favoriteDao,
                                 appRepository = appRepository,
+                                widgetHostManager = widgetHostManager,
                                 onBack = { navController.popBackStack() },
                             )
                         }
