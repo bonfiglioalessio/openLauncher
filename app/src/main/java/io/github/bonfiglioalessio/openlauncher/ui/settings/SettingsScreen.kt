@@ -63,11 +63,13 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
+import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
@@ -106,6 +108,8 @@ import kotlin.math.roundToInt
 fun SettingsScreen(
     prefsRepository: PrefsRepository,
     favoriteDao: FavoriteDao,
+    folderDao: FolderDao,
+    homeFolderRepository: HomeFolderRepository,
     appRepository: AppRepository,
     widgetHostManager: HomeWidgetHostManager,
     onBack: () -> Unit,
@@ -118,6 +122,11 @@ fun SettingsScreen(
 
     val homePrefs by prefsRepository.homePrefs.collectAsState(initial = HomePrefs())
     val favorites by favoriteDao.getAllFavorites().collectAsState(initial = emptyList())
+    val folders by folderDao.observeAllFolders().collectAsState(initial = emptyList())
+    val folderAppsList by folderDao.observeAllFolderApps().collectAsState(initial = emptyList())
+    val folderAppsByFolderId = remember(folderAppsList) {
+        folderAppsList.groupBy { it.folderId }
+    }
     val appList by appRepository.appList.collectAsState()
     val hiddenAppKeys by prefsRepository.hiddenAppKeys.collectAsState(initial = emptySet())
     // Only keys that still resolve to an installed app (uninstalled ones stay dormant in prefs).
@@ -323,12 +332,13 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
             SectionHeader(stringResource(R.string.settings_section_favorites))
+            val homeItemsCount = favorites.size + folders.size
             SettingsAction(
                 title = stringResource(R.string.settings_manage_favorites),
                 subtitle = pluralStringResource(
                     R.plurals.settings_favorites_count,
-                    favorites.size,
-                    favorites.size,
+                    homeItemsCount,
+                    homeItemsCount,
                 ),
                 onClick = { showEditFavorites = true },
             )
@@ -683,6 +693,10 @@ fun SettingsScreen(
     }
 
     if (showEditFavorites) {
+        val folderFallbackName = stringResource(R.string.folder_default_name)
+        val privateKeys = remember(appList) {
+            appList.filter { it.isPrivateSpace }.mapTo(HashSet()) { it.appKey }
+        }
         NiagaraBottomSheet(
             onDismiss = { showEditFavorites = false },
             sheetGesturesEnabled = false,
@@ -690,15 +704,22 @@ fun SettingsScreen(
             CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
                 EditFavoritesSheet(
                     favorites = favorites,
+                    folders = folders,
+                    folderAppsByFolderId = folderAppsByFolderId,
+                    allApps = appList,
                     resolveApp = { fav ->
                         val serial = fav.userHandleString.toLongOrNull() ?: 0L
                         appList.firstOrNull {
                             it.packageName == fav.packageName && it.userSerialNumber == serial
                         } ?: appList.firstOrNull { it.packageName == fav.packageName }
                     },
-                    onSave = { reordered ->
+                    onSave = { draft ->
                         scope.launch(Dispatchers.IO) {
-                            favoriteDao.replaceAll(reordered)
+                            homeFolderRepository.saveHomeLayout(
+                                draft = draft,
+                                folderFallbackName = folderFallbackName,
+                                privateKeys = privateKeys,
+                            )
                         }
                         showEditFavorites = false
                     },
