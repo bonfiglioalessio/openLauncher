@@ -1,6 +1,5 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
-import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.Image
@@ -452,36 +451,34 @@ private fun WidgetManagerContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(14.dp))
-                        .clickable { onMonochromeThemeChange(!monochromeTheme) }
-                        .padding(vertical = 6.dp, horizontal = 2.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(
-                            text = stringResource(R.string.edit_widgets_monochrome_theme),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = Color.White,
-                        )
-                        Text(
-                            text = stringResource(R.string.edit_widgets_monochrome_theme_desc),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White.copy(alpha = 0.58f),
-                        )
-                    }
-                    Switch(
-                        checked = monochromeTheme,
-                        onCheckedChange = onMonochromeThemeChange,
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .clickable { onMonochromeThemeChange(!monochromeTheme) }
+                    .padding(vertical = 6.dp, horizontal = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                    Text(
+                        text = stringResource(R.string.edit_widgets_monochrome_theme),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = stringResource(R.string.edit_widgets_monochrome_theme_desc),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color.White.copy(alpha = 0.58f),
                     )
                 }
-                Spacer(modifier = Modifier.height(12.dp))
+                Switch(
+                    checked = monochromeTheme,
+                    onCheckedChange = onMonochromeThemeChange,
+                )
             }
+            Spacer(modifier = Modifier.height(12.dp))
 
             AddWidgetCtaButton(
                 enabled = canAddMore,

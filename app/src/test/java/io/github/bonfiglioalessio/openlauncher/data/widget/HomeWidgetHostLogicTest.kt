@@ -240,20 +240,41 @@ class HomeWidgetHostLogicTest {
     }
 
     @Test
-    fun `buildOpenLauncherWidgetColorResources builds neutral palette gated by SDK`() {
-        val preS = buildOpenLauncherWidgetColorResources(Build.VERSION_CODES.R)
-        assertEquals(0, preS.size())
+    fun `buildOpenLauncherMonochromeColorMatrix desaturates and deepens darks with intact alpha`() {
+        val values = buildOpenLauncherMonochromeColorMatrix().array
+        assertEquals(20, values.size)
+        // Alpha channel row [0, 0, 0, 1, 0] must remain untouched
+        assertEquals(0f, values[15], 0.001f)
+        assertEquals(0f, values[16], 0.001f)
+        assertEquals(0f, values[17], 0.001f)
+        assertEquals(1f, values[18], 0.001f)
+        assertEquals(0f, values[19], 0.001f)
+        // RGB channels share identical luminance weights (zero saturation) and negative shadow offset
+        assertEquals(values[0], values[5], 0.001f)
+        assertEquals(values[0], values[10], 0.001f)
+        assertTrue(values[4] < 0f)
+    }
 
-        val api31 = buildOpenLauncherWidgetColorResources(Build.VERSION_CODES.S)
-        assertEquals(65, api31.size())
-        assertEquals(0xFFFFFFFF.toInt(), api31.get(android.R.color.system_accent1_0))
-        assertEquals(0xFF000000.toInt(), api31.get(android.R.color.system_neutral1_1000))
+    @Test
+    fun `startListening and stopListening reference-count across overlapping activities`() {
+        val manager = HomeWidgetHostManager(RuntimeEnvironment.getApplication())
+        assertFalse(manager.isHostListening())
 
-        val api34 = buildOpenLauncherWidgetColorResources(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-        assertTrue(api34.size() > api31.size())
-        assertEquals(0xFF141416.toInt(), api34.get(android.R.color.system_surface_dark))
-        assertEquals(0xFFE8E8EC.toInt(), api34.get(android.R.color.system_primary_fixed))
-        assertEquals(0xFF121214.toInt(), api34.get(android.R.color.system_on_primary_fixed))
+        manager.startListening()
+        assertTrue(manager.isHostListening())
+
+        manager.startListening()
+        assertTrue(manager.isHostListening())
+
+        manager.stopListening()
+        assertTrue(manager.isHostListening())
+
+        manager.stopListening()
+        assertFalse(manager.isHostListening())
+
+        // Extra stop does not underflow
+        manager.stopListening()
+        assertFalse(manager.isHostListening())
     }
 
     @Test
