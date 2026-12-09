@@ -61,6 +61,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
+import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
@@ -231,9 +232,22 @@ fun SettingsScreen(
         AppLocale.languageName(appLanguageTag)
     }
     val applyLanguage: (String) -> Unit = { tag ->
-        AppLocale.select(context, tag)
         showLanguageDialog = false
-        (context as? Activity)?.recreate()
+        if (tag != appLanguageTag) {
+            AppLocale.select(context, tag)
+            // `Activity.recreate()` falla en MIUI: `handleRelaunchActivityLocally`
+            // lanza ClassCastException en onResume, la ventana queda sin foco y
+            // el sistema reintenta el relanzamiento hasta provocar un ANR. Un
+            // arranque explícito aplica el idioma sin pasar por esa ruta.
+            (context as? Activity)?.let { activity ->
+                activity.startActivity(
+                    Intent(activity, MainActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                        putExtra(MainActivity.EXTRA_OPEN_SETTINGS, true)
+                    },
+                )
+            }
+        }
     }
     val resolvedSwipeRight = remember(homePrefs.swipeRightAction, homePrefs.leftHandMode) {
         resolveHomeSwipeAction(

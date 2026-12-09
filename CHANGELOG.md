@@ -19,6 +19,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Localized Notification Previews**: Empty notification badge summaries now come from pluralized string resources instead of a hardcoded Italian message, so counts follow the selected language.
 - **Official F-Droid & Reproducible Build Prep**: Plain `:app:assembleRelease` without `key.properties` now outputs `app-release-unsigned.apk` (pass `-PdebugSignRelease=true` for local debug-signed release builds) and disables `vcsInfo` metadata (`META-INF/version-control-info.textproto`) in release APKs; added official `fdroiddata` recipe template.
 
+### Fixed
+- **Language Change Freeze on MIUI**: Picking a language now closes the sheet and restarts the launcher with an explicit intent instead of `recreate()`. MIUI's local relaunch throws `ClassCastException: BinderProxy cannot be cast to ClientTransaction` in `onResume`, leaves the window without focus and retries until the system shows "Application not responding".
+
 ---
 
 ## [1.2.0] - 2026-12-07
