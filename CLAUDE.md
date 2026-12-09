@@ -15,6 +15,7 @@ This file provides quick-reference instructions for Claude Code and other agents
 
   Do not use JDK 17 (too old) or JDK 26/27 (breaks 19 MockK unit tests at `ClassReader.java:200` and final-field reflection).
 - **AGP 9**: Do **not** apply `org.jetbrains.kotlin.android` and do **not** add `kotlinOptions {}` (`compileOptions` drives the Kotlin JVM target). Keep `org.jetbrains.kotlin.plugin.compose` applied. Keep `targetSdk` at `36` unless specifically testing Android 17 changes on-device.
+- **Localization**: Keep `values/`, `values-it/` and `values-es/` in sync, including the `schedule_*` arrays. Adding a language only needs a new `values-<tag>/strings.xml`: the picker comes from `AssetManager` locales and the parser vocabulary from resources. Never add language booleans or hardcoded word lists in Kotlin.
 
 ## Key Commands
 
