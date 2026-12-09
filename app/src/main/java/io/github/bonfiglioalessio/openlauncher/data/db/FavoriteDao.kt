@@ -20,6 +20,9 @@ interface FavoriteDao {
     suspend fun insertFavorite(favorite: FavoriteApp)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertOrReplace(favorite: FavoriteApp)
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(favorites: List<FavoriteApp>)
 
     @Query("DELETE FROM favorite_apps")
@@ -30,6 +33,9 @@ interface FavoriteDao {
 
     @Query("SELECT COUNT(*) FROM favorite_apps")
     suspend fun count(): Int
+
+    @Query("SELECT MAX(position) FROM favorite_apps")
+    suspend fun maxFavoritePosition(): Int?
 
     @Transaction
     suspend fun replaceAll(favorites: List<FavoriteApp>) {
