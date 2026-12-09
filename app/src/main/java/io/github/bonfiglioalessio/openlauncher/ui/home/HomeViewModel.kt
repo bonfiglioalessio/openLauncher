@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.IntentSender
 import androidx.compose.runtime.Immutable
@@ -17,9 +18,11 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
+import io.github.bonfiglioalessio.openlauncher.data.model.reconcileStoredWidgets
 import io.github.bonfiglioalessio.openlauncher.data.model.scoreAppSearchMatch
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
@@ -27,6 +30,8 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPre
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
+import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
@@ -74,6 +79,13 @@ data class SearchSuggestion(
     val isLastResult: Boolean,
 )
 
+@Immutable
+data class ResolvedHomeWidget(
+    val stored: StoredHomeWidget,
+    val info: AppWidgetProviderInfo,
+    val isReconfigurable: Boolean,
+)
+
 @HiltViewModel
 class HomeViewModel internal constructor(
     private val appRepository: AppRepository,
@@ -85,6 +97,7 @@ class HomeViewModel internal constructor(
     private val mediaPlaybackMonitor: MediaPlaybackMonitor,
     private val ioDispatcher: CoroutineDispatcher,
     defaultDispatcher: CoroutineDispatcher,
+    val widgetHostManager: HomeWidgetHostManager? = null,
 ) : ViewModel() {
 
     @Inject
@@ -96,6 +109,7 @@ class HomeViewModel internal constructor(
         calendarRepository: CalendarRepository,
         prefsRepository: PrefsRepository,
         mediaPlaybackMonitor: MediaPlaybackMonitor,
+        widgetHostManager: HomeWidgetHostManager,
     ) : this(
         appRepository = appRepository,
         favoriteDao = favoriteDao,
@@ -106,6 +120,7 @@ class HomeViewModel internal constructor(
         mediaPlaybackMonitor = mediaPlaybackMonitor,
         ioDispatcher = Dispatchers.IO,
         defaultDispatcher = Dispatchers.Default,
+        widgetHostManager = widgetHostManager,
     )
 
     private val _uiMode = MutableStateFlow<HomeUiMode>(HomeUiMode.Home)
@@ -157,6 +172,30 @@ class HomeViewModel internal constructor(
 
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomePrefs())
+
+    private val _widgetRefreshTick = MutableStateFlow(0)
+
+    val resolvedHomeWidgets: StateFlow<List<ResolvedHomeWidget>> = combine(
+        homePrefs,
+        appRepository.appList,
+        _widgetRefreshTick,
+    ) { prefs, _, _ ->
+        val host = widgetHostManager ?: return@combine emptyList()
+        if (prefs.homeWidgets.isEmpty()) return@combine emptyList()
+        val paused = appRepository.pausedProfileSerials()
+        val priv = appRepository.privateProfileSerials()
+        prefs.homeWidgets.mapNotNull { stored ->
+            if (stored.userSerialNumber in paused || stored.userSerialNumber in priv) {
+                return@mapNotNull null
+            }
+            val info = host.getAppWidgetInfo(stored.appWidgetId) ?: return@mapNotNull null
+            ResolvedHomeWidget(
+                stored = stored,
+                info = info,
+                isReconfigurable = host.isReconfigurable(info),
+            )
+        }
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val allApps: StateFlow<List<AppInfo>> = appRepository.appList
 
@@ -559,6 +598,54 @@ class HomeViewModel internal constructor(
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.setQuickChips(sanitized)
         }
+    }
+
+    fun reconcileHomeWidgets() {
+        val host = widgetHostManager ?: return
+        if (host.pendingOp != null) return
+        viewModelScope.launch(ioDispatcher) {
+            if (host.pendingOp != null) return@launch
+            val current = homePrefs.value.homeWidgets
+            val result = reconcileStoredWidgets(
+                stored = current,
+                pausedProfileSerials = appRepository.pausedProfileSerials(),
+                privateProfileSerials = appRepository.privateProfileSerials(),
+                isBound = { id -> host.getAppWidgetInfo(id) != null },
+            )
+            if (result.keptStored != current) {
+                prefsRepository.setHomeWidgets(result.keptStored)
+            }
+            result.prunedIds.forEach { host.deleteAppWidgetId(it) }
+            host.deleteOrphanedHostIds(result.keptStored.map { it.appWidgetId }.toSet())
+            _widgetRefreshTick.value += 1
+        }
+    }
+
+    fun reorderHomeWidgets(reordered: List<StoredHomeWidget>) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setHomeWidgets(reordered)
+        }
+    }
+
+    fun removeHomeWidget(appWidgetId: Int) {
+        widgetHostManager?.deleteAppWidgetId(appWidgetId)
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.removeHomeWidget(appWidgetId)
+        }
+    }
+
+    fun setWidgetCarouselHeight(heightId: String) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setWidgetCarouselHeight(heightId)
+        }
+    }
+
+    suspend fun loadWidgetProviders(): List<WidgetProviderItem> {
+        val host = widgetHostManager ?: return emptyList()
+        return host.loadInstalledProviders(
+            privateProfileSerials = appRepository.privateProfileSerials(),
+            pausedProfileSerials = appRepository.pausedProfileSerials(),
+        )
     }
 
     private fun normalizedFavoriteKey(favorite: FavoriteApp): String =
