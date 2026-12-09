@@ -41,6 +41,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -1186,31 +1187,33 @@ fun HomeScreen(
                 sheetGesturesEnabled = false,
             ) {
                 CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                    EditFolderSheet(
-                        isNewFolder = false,
-                        initialName = activeEditingFolder.name,
-                        initialApps = rawFolderApps,
-                        allApps = allApps,
-                        onSave = { name, apps ->
-                            viewModel.updateFolder(
-                                folderId = activeEditingFolder.id,
-                                name = name,
-                                apps = apps,
-                                fallbackName = folderFallbackName,
-                            )
-                            editingFolderId = null
-                        },
-                        onUngroup = {
-                            viewModel.ungroupFolder(activeEditingFolder.id)
-                            editingFolderId = null
-                        },
-                        onDelete = {
-                            viewModel.deleteFolder(activeEditingFolder.id)
-                            editingFolderId = null
-                        },
-                        onDismiss = { editingFolderId = null },
-                        modifier = Modifier.fillMaxWidth(),
-                    )
+                    key(activeEditingFolder.id) {
+                        EditFolderSheet(
+                            isNewFolder = false,
+                            initialName = activeEditingFolder.name,
+                            initialApps = rawFolderApps,
+                            allApps = allApps,
+                            onSave = { name, apps ->
+                                viewModel.updateFolder(
+                                    folderId = activeEditingFolder.id,
+                                    name = name,
+                                    apps = apps,
+                                    fallbackName = folderFallbackName,
+                                )
+                                editingFolderId = null
+                            },
+                            onUngroup = {
+                                viewModel.ungroupFolder(activeEditingFolder.id)
+                                editingFolderId = null
+                            },
+                            onDelete = {
+                                viewModel.deleteFolder(activeEditingFolder.id)
+                                editingFolderId = null
+                            },
+                            onDismiss = { editingFolderId = null },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
         }

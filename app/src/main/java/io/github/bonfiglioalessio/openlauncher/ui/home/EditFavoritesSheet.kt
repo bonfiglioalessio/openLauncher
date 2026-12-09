@@ -4,15 +4,14 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -69,7 +68,7 @@ fun EditFavoritesSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var draft by remember(favorites, folders, folderAppsByFolderId) {
+    var draft by remember {
         mutableStateOf(HomeEditDraft.fromStored(favorites, folders, folderAppsByFolderId))
     }
     var editingDraftFolderId by remember { mutableStateOf<Long?>(null) }
@@ -178,39 +177,66 @@ fun EditFavoritesSheet(
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .navigationBarsPadding()
-                        .padding(horizontal = 20.dp, vertical = 14.dp),
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
                             text = stringResource(R.string.edit_favorites_title),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
                         )
-                        TextButton(
-                            onClick = { creatingNewDraftFolder = true },
-                            contentPadding = PaddingValues(horizontal = 8.dp),
-                        ) {
-                            Text(text = stringResource(R.string.new_folder))
+                        Row {
+                            TextButton(onClick = onDismiss) {
+                                Text(
+                                    text = stringResource(R.string.action_cancel),
+                                    color = Color.White.copy(alpha = 0.72f),
+                                )
+                            }
+                            TextButton(onClick = { onSave(draft) }) {
+                                Text(
+                                    text = stringResource(R.string.action_save),
+                                    color = Color.White,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
                         }
-                        TextButton(
-                            onClick = onDismiss,
-                            contentPadding = PaddingValues(horizontal = 8.dp),
-                        ) {
-                            Text(text = stringResource(R.string.action_cancel))
-                        }
-                        TextButton(
-                            onClick = { onSave(draft) },
-                            contentPadding = PaddingValues(horizontal = 8.dp),
-                        ) {
-                            Text(text = stringResource(R.string.action_save))
-                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    val newFolderShape = RoundedCornerShape(14.dp)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(newFolderShape)
+                            .background(Color.White.copy(alpha = 0.08f))
+                            .border(1.dp, Color.White.copy(alpha = 0.14f), newFolderShape)
+                            .clickable { creatingNewDraftFolder = true }
+                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_folder),
+                            contentDescription = null,
+                            tint = Color.White.copy(alpha = 0.85f),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.new_folder),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = Color.White,
+                        )
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
@@ -219,7 +245,7 @@ fun EditFavoritesSheet(
                         Text(
                             text = stringResource(R.string.edit_favorites_empty),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = Color.White.copy(alpha = 0.58f),
                             modifier = Modifier.padding(vertical = 24.dp),
                         )
                     } else {
@@ -227,7 +253,7 @@ fun EditFavoritesSheet(
                             state = listState,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .heightIn(max = 380.dp),
+                                .heightIn(max = 360.dp),
                         ) {
                             itemsIndexed(
                                 items = draft.entries,
@@ -256,7 +282,7 @@ fun EditFavoritesSheet(
                                             Icon(
                                                 painter = painterResource(R.drawable.ic_drag_handle),
                                                 contentDescription = stringResource(R.string.action_reorder),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = Color.White.copy(alpha = 0.6f),
                                                 modifier = Modifier
                                                     .size(28.dp)
                                                     .padding(4.dp)
@@ -273,6 +299,7 @@ fun EditFavoritesSheet(
                                             Text(
                                                 text = app?.appLabel ?: entry.favorite.displayName,
                                                 style = MaterialTheme.typography.bodyLarge,
+                                                color = Color.White.copy(alpha = if (app != null) 1f else 0.68f),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f),
@@ -284,7 +311,7 @@ fun EditFavoritesSheet(
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_close),
                                                     contentDescription = stringResource(R.string.action_remove),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    tint = Color.White.copy(alpha = 0.6f),
                                                     modifier = Modifier.size(18.dp),
                                                 )
                                             }
@@ -325,7 +352,7 @@ fun EditFavoritesSheet(
                                             Icon(
                                                 painter = painterResource(R.drawable.ic_drag_handle),
                                                 contentDescription = stringResource(R.string.action_reorder),
-                                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                tint = Color.White.copy(alpha = 0.6f),
                                                 modifier = Modifier
                                                     .size(28.dp)
                                                     .padding(4.dp)
@@ -347,6 +374,7 @@ fun EditFavoritesSheet(
                                                     text = entry.name,
                                                     style = MaterialTheme.typography.bodyLarge,
                                                     fontWeight = FontWeight.Medium,
+                                                    color = Color.White,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -361,11 +389,9 @@ fun EditFavoritesSheet(
                                                         )
                                                     },
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = if (isDropTarget) {
-                                                        Color.White.copy(alpha = 0.92f)
-                                                    } else {
-                                                        MaterialTheme.colorScheme.onSurfaceVariant
-                                                    },
+                                                    color = Color.White.copy(
+                                                        alpha = if (isDropTarget) 0.92f else 0.58f
+                                                    ),
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -377,7 +403,7 @@ fun EditFavoritesSheet(
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_edit),
                                                     contentDescription = stringResource(R.string.folder_edit_cd),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    tint = Color.White.copy(alpha = 0.68f),
                                                     modifier = Modifier.size(18.dp),
                                                 )
                                             }
@@ -388,7 +414,7 @@ fun EditFavoritesSheet(
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_close),
                                                     contentDescription = stringResource(R.string.action_remove),
-                                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    tint = Color.White.copy(alpha = 0.6f),
                                                     modifier = Modifier.size(18.dp),
                                                 )
                                             }

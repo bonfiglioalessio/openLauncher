@@ -65,8 +65,7 @@ class DragDropListState(
         val dropTarget = hoveredDropTargetIndex
         if (index != null && dropTarget != null) {
             onDropOnTarget(index, dropTarget)
-        }
-        if (index != null) {
+        } else if (index != null) {
             previousIndexOfDraggedItem = index
             val startOffset = draggingItemOffset
             scope.launch {

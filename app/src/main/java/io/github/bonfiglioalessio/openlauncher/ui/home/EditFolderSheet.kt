@@ -42,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.toMutableStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
@@ -72,8 +73,8 @@ fun EditFolderSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var folderName by remember(initialName) { mutableStateOf(initialName.take(MAX_FOLDER_NAME_LENGTH)) }
-    val folderAppsList = remember(initialApps) { initialApps.toMutableStateList() }
+    var folderName by remember { mutableStateOf(initialName.take(MAX_FOLDER_NAME_LENGTH)) }
+    val folderAppsList = remember { initialApps.toMutableStateList() }
     var showingPicker by remember { mutableStateOf(false) }
 
     BackHandler(enabled = showingPicker) {
@@ -224,8 +225,15 @@ fun EditFolderSheet(
                                         .dragHandle(dragDropState, index),
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
+                                val hasWorkUser = resolved?.isWorkProfile == true ||
+                                    (item.userHandleString.isNotBlank() && item.userHandleString != "0")
+                                val isDimmed = resolved == null || resolved.isProfilePaused
                                 if (resolved != null) {
-                                    AppIcon(app = resolved, size = 28.dp)
+                                    Box(
+                                        modifier = if (resolved.isProfilePaused) Modifier.alpha(0.55f) else Modifier,
+                                    ) {
+                                        AppIcon(app = resolved, size = 28.dp)
+                                    }
                                     Spacer(modifier = Modifier.width(10.dp))
                                 } else {
                                     Box(
@@ -236,7 +244,9 @@ fun EditFolderSheet(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_work),
+                                            painter = painterResource(
+                                                if (hasWorkUser) R.drawable.ic_work else R.drawable.ic_folder
+                                            ),
                                             contentDescription = null,
                                             tint = Color.White.copy(alpha = 0.6f),
                                             modifier = Modifier.size(16.dp),
@@ -248,13 +258,21 @@ fun EditFolderSheet(
                                     Text(
                                         text = resolved?.appLabel ?: item.displayName,
                                         style = MaterialTheme.typography.bodyLarge,
-                                        color = Color.White.copy(alpha = if (resolved != null) 1f else 0.68f),
+                                        color = Color.White.copy(alpha = if (isDimmed) 0.68f else 1f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     val subtitle = when {
-                                        resolved == null -> stringResource(R.string.folder_app_paused_label)
-                                        resolved.isWorkProfile -> stringResource(R.string.work_section_title)
+                                        resolved?.isProfilePaused == true && resolved.isWorkProfile ->
+                                            stringResource(R.string.work_paused_label)
+                                        resolved?.isProfilePaused == true ->
+                                            stringResource(R.string.folder_app_paused_label)
+                                        resolved?.isWorkProfile == true ->
+                                            stringResource(R.string.work_section_title)
+                                        resolved == null && hasWorkUser ->
+                                            stringResource(R.string.work_paused_label)
+                                        resolved == null ->
+                                            stringResource(R.string.folder_app_paused_label)
                                         else -> null
                                     }
                                     if (subtitle != null) {
@@ -268,7 +286,7 @@ fun EditFolderSheet(
                                     }
                                 }
                                 IconButton(
-                                    onClick = { folderAppsList.removeAt(index) },
+                                    onClick = { folderAppsList.removeAll { it.appKey == item.appKey } },
                                     modifier = Modifier.size(32.dp),
                                 ) {
                                     Icon(

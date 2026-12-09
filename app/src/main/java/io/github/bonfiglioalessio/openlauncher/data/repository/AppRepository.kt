@@ -18,6 +18,7 @@ import android.os.UserHandle
 import android.os.UserManager
 import androidx.core.content.ContextCompat
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
+import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
@@ -72,6 +73,7 @@ internal fun shouldIncludeProfile(
 class AppRepository @Inject constructor(
     @ApplicationContext private val context: Context,
     private val favoriteDao: FavoriteDao,
+    private val folderDao: FolderDao,
     private val searchHistoryDao: SearchHistoryDao,
 ) {
     private val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
@@ -160,10 +162,16 @@ class AppRepository @Inject constructor(
     private fun removePackageData(packageName: String, serial: Long) {
         if (serial < 0L) return
         repositoryScope.launch {
-            val serialStr = serial.toString()
-            favoriteDao.deleteByPackageAndUser(packageName, serialStr)
-            searchHistoryDao.deleteByPackageAndUser(packageName, serialStr)
+            cleanupRemovedPackageData(packageName, serial)
         }
+    }
+
+    internal suspend fun cleanupRemovedPackageData(packageName: String, serial: Long) {
+        if (serial < 0L) return
+        val serialStr = serial.toString()
+        favoriteDao.deleteByPackageAndUser(packageName, serialStr)
+        folderDao.deleteAppsByPackageAndUser(packageName, serialStr)
+        searchHistoryDao.deleteByPackageAndUser(packageName, serialStr)
     }
 
     private fun removePackageFromMemory(packageName: String, serial: Long) {
