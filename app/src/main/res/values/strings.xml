@@ -38,8 +38,8 @@
     <string name="settings_section_favorites">Favorites</string>
     <string name="settings_manage_favorites">Manage and reorder favorites</string>
     <plurals name="settings_favorites_count">
-        <item quantity="one">%1$d app on Home</item>
-        <item quantity="other">%1$d apps on Home</item>
+        <item quantity="one">%1$d item on Home</item>
+        <item quantity="other">%1$d items on Home</item>
     </plurals>
     <string name="settings_show_favorite_labels">Show app names</string>
     <string name="settings_show_favorite_labels_desc">Display labels next to favorite icons on Home</string>
@@ -293,4 +293,26 @@
     <string name="edit_widgets_reconfigure_cd">Configure widget</string>
     <string name="edit_widgets_carousel_dots_cd">Widget carousel pages, long press to customize</string>
     <string name="edit_widgets_work_badge">Work</string>
+
+    <!-- Home Folders -->
+    <string name="folder_default_name">Folder</string>
+    <string name="new_folder">+ Folder</string>
+    <string name="create_folder_title">New folder</string>
+    <string name="edit_folder_title">Edit folder</string>
+    <string name="folder_name_hint">Folder name</string>
+    <string name="folder_select_apps">Select apps</string>
+    <string name="folder_add_apps">Add apps</string>
+    <string name="folder_empty_hint">No visible apps in this folder yet.</string>
+    <string name="folder_ungroup">Ungroup to Home</string>
+    <string name="folder_delete">Delete folder</string>
+    <string name="folder_drop_to_add">Drop to add</string>
+    <string name="add_to_folder">Add to folder</string>
+    <string name="remove_from_folder">Remove from folder</string>
+    <string name="folder_edit_cd">Edit folder</string>
+    <string name="folder_app_paused_label">Paused</string>
+    <string name="folder_search_apps_hint">Filter apps…</string>
+    <plurals name="folder_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
 </resources>

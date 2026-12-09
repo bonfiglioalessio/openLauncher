@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableFloatState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
@@ -52,6 +53,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -199,13 +201,7 @@ fun AppRow(
         )
     }
     val badgeLabel = formatNotificationBadge(notificationCount)
-    val density = LocalDensity.current
-    val view = LocalView.current
-    val touchSlop = LocalViewConfiguration.current.touchSlop
-    val triggerThresholdPx = with(density) { 48.dp.toPx() }
-    val maxNudgePx = with(density) { 24.dp.toPx() }
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
-    val currentOnSwipeAction by rememberUpdatedState(onSwipeAction)
     val iconOnly = !showLabel && subtitle.isNullOrBlank()
 
     Row(
@@ -223,65 +219,10 @@ fun AppRow(
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .then(
-                if (onSwipeAction != null) {
-                    Modifier.pointerInput(swipeDirection) {
-                        val dir = if (swipeDirection >= 0f) 1f else -1f
-                        awaitEachGesture {
-                            val down = awaitFirstDown(requireUnconsumed = false)
-                            var totalDx = 0f
-                            var totalDy = 0f
-                            var horizontalLocked = false
-                            var fired = false
-                            try {
-                                while (true) {
-                                    val event = awaitPointerEvent()
-                                    val change = event.changes.firstOrNull { it.id == down.id }
-                                        ?: event.changes.firstOrNull()
-                                        ?: break
-                                    if (!change.pressed) break
-                                    if (change.isConsumed) break
-
-                                    val delta = change.positionChange()
-                                    totalDx += delta.x
-                                    totalDy += delta.y
-
-                                    if (!horizontalLocked) {
-                                        val absX = abs(totalDx)
-                                        val absY = abs(totalDy)
-                                        if (maxOf(absX, absY) >= touchSlop) {
-                                            if (absY >= absX || totalDx * dir <= 0f) {
-                                                break
-                                            }
-                                            if (absX > absY * 1.4f) {
-                                                horizontalLocked = true
-                                            }
-                                        }
-                                    }
-
-                                    if (horizontalLocked) {
-                                        change.consume()
-                                        val directionalDx = (totalDx * dir).coerceAtLeast(0f)
-                                        swipeOffsetPx.floatValue = computeSwipeNudgePx(
-                                            directionalDx = directionalDx,
-                                            maxNudgePx = maxNudgePx,
-                                            swipeDirection = dir,
-                                        )
-                                        if (!fired && directionalDx >= triggerThresholdPx) {
-                                            fired = true
-                                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
-                                            currentOnSwipeAction?.invoke()
-                                        }
-                                    }
-                                }
-                            } finally {
-                                swipeOffsetPx.floatValue = 0f
-                            }
-                        }
-                    }
-                } else {
-                    Modifier
-                }
+            .horizontalSwipeNudge(
+                swipeOffsetPx = swipeOffsetPx,
+                onSwipeAction = onSwipeAction,
+                swipeDirection = swipeDirection,
             )
             .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -289,30 +230,13 @@ fun AppRow(
         Box(contentAlignment = Alignment.Center) {
             AppIcon(app = app, size = iconSize)
             if (badgeLabel != null) {
-                Box(
+                NotificationCountBadge(
+                    badgeLabel = badgeLabel,
+                    badgeStyle = badgeStyle,
                     modifier = Modifier
                         .align(Alignment.TopEnd)
-                        .offset(x = 5.dp, y = (-4).dp)
-                        .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
-                        .background(
-                            color = HomeTextColor,
-                            shape = CircleShape,
-                        )
-                        .border(
-                            width = 1.5.dp,
-                            color = Color(0xE60D0D10),
-                            shape = CircleShape,
-                        )
-                        .padding(horizontal = 4.dp, vertical = 1.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = badgeLabel,
-                        style = badgeStyle,
-                        color = Color(0xFF0D0D10),
-                        maxLines = 1,
-                    )
-                }
+                        .offset(x = 5.dp, y = (-4).dp),
+                )
             }
         }
 
@@ -340,5 +264,105 @@ fun AppRow(
                 }
             }
         }
+    }
+}
+
+@Composable
+internal fun Modifier.horizontalSwipeNudge(
+    swipeOffsetPx: MutableFloatState,
+    onSwipeAction: (() -> Unit)?,
+    swipeDirection: Float = 1f,
+): Modifier {
+    if (onSwipeAction == null) return this
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val triggerThresholdPx = with(density) { 48.dp.toPx() }
+    val maxNudgePx = with(density) { 24.dp.toPx() }
+    val currentOnSwipeAction by rememberUpdatedState(onSwipeAction)
+
+    return pointerInput(swipeDirection) {
+        val dir = if (swipeDirection >= 0f) 1f else -1f
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            var totalDx = 0f
+            var totalDy = 0f
+            var horizontalLocked = false
+            var fired = false
+            try {
+                while (true) {
+                    val event = awaitPointerEvent()
+                    val change = event.changes.firstOrNull { it.id == down.id }
+                        ?: event.changes.firstOrNull()
+                        ?: break
+                    if (!change.pressed) break
+                    if (change.isConsumed) break
+
+                    val delta = change.positionChange()
+                    totalDx += delta.x
+                    totalDy += delta.y
+
+                    if (!horizontalLocked) {
+                        val absX = abs(totalDx)
+                        val absY = abs(totalDy)
+                        if (maxOf(absX, absY) >= touchSlop) {
+                            if (absY >= absX || totalDx * dir <= 0f) {
+                                break
+                            }
+                            if (absX > absY * 1.4f) {
+                                horizontalLocked = true
+                            }
+                        }
+                    }
+
+                    if (horizontalLocked) {
+                        change.consume()
+                        val directionalDx = (totalDx * dir).coerceAtLeast(0f)
+                        swipeOffsetPx.floatValue = computeSwipeNudgePx(
+                            directionalDx = directionalDx,
+                            maxNudgePx = maxNudgePx,
+                            swipeDirection = dir,
+                        )
+                        if (!fired && directionalDx >= triggerThresholdPx) {
+                            fired = true
+                            view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+                            currentOnSwipeAction.invoke()
+                        }
+                    }
+                }
+            } finally {
+                swipeOffsetPx.floatValue = 0f
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NotificationCountBadge(
+    badgeLabel: String,
+    badgeStyle: TextStyle,
+    modifier: Modifier = Modifier,
+) {
+    Box(
+        modifier = modifier
+            .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)
+            .background(
+                color = HomeTextColor,
+                shape = CircleShape,
+            )
+            .border(
+                width = 1.5.dp,
+                color = Color(0xE60D0D10),
+                shape = CircleShape,
+            )
+            .padding(horizontal = 4.dp, vertical = 1.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = badgeLabel,
+            style = badgeStyle,
+            color = Color(0xFF0D0D10),
+            maxLines = 1,
+        )
     }
 }

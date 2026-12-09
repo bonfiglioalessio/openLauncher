@@ -38,8 +38,8 @@
     <string name="settings_section_favorites">Preferiti</string>
     <string name="settings_manage_favorites">Gestisci e riordina preferiti</string>
     <plurals name="settings_favorites_count">
-        <item quantity="one">%1$d app in Home</item>
-        <item quantity="other">%1$d app in Home</item>
+        <item quantity="one">%1$d elemento nella Home</item>
+        <item quantity="other">%1$d elementi nella Home</item>
     </plurals>
     <string name="settings_show_favorite_labels">Mostra nomi app</string>
     <string name="settings_show_favorite_labels_desc">Mostra le etichette accanto alle icone dei preferiti in Home</string>
@@ -293,4 +293,26 @@
     <string name="edit_widgets_reconfigure_cd">Configura widget</string>
     <string name="edit_widgets_carousel_dots_cd">Pagine del carosello widget, tieni premuto per personalizzare</string>
     <string name="edit_widgets_work_badge">Lavoro</string>
+
+    <!-- Cartelle Home -->
+    <string name="folder_default_name">Cartella</string>
+    <string name="new_folder">+ Cartella</string>
+    <string name="create_folder_title">Nuova cartella</string>
+    <string name="edit_folder_title">Modifica cartella</string>
+    <string name="folder_name_hint">Nome cartella</string>
+    <string name="folder_select_apps">Seleziona app</string>
+    <string name="folder_add_apps">Aggiungi app</string>
+    <string name="folder_empty_hint">Nessuna app visibile in questa cartella.</string>
+    <string name="folder_ungroup">Separa in Home</string>
+    <string name="folder_delete">Elimina cartella</string>
+    <string name="folder_drop_to_add">Rilascia per aggiungere</string>
+    <string name="add_to_folder">Aggiungi a cartella</string>
+    <string name="remove_from_folder">Rimuovi dalla cartella</string>
+    <string name="folder_edit_cd">Modifica cartella</string>
+    <string name="folder_app_paused_label">In pausa</string>
+    <string name="folder_search_apps_hint">Filtra app…</string>
+    <plurals name="folder_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d app</item>
+    </plurals>
 </resources>
