@@ -128,6 +128,9 @@
     <string name="toast_apps_refreshed">Refreshed %1$d apps</string>
     <string name="settings_default_launcher">Set as default launcher</string>
     <string name="settings_default_launcher_desc">Choose OpenLauncher as your system Home screen</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_system_desc">Follow the device language</string>
 
     <!--
         Vocabulario del parser de fechas. El código no contiene palabras de

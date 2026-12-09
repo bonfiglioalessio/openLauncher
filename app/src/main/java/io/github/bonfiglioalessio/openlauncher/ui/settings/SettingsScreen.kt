@@ -89,6 +89,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
@@ -102,6 +103,7 @@ import io.github.bonfiglioalessio.openlauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -150,6 +152,7 @@ fun SettingsScreen(
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
@@ -218,6 +221,19 @@ fun SettingsScreen(
     }
     val selectedWebSearchEngine = remember(homePrefs.webSearchEngine) {
         WebSearchEngine.fromId(homePrefs.webSearchEngine)
+    }
+    val appLanguageTag = remember { AppLocale.selectedTag(context) }
+    val languageSystemLabel = stringResource(R.string.settings_language_system)
+    val languageTags = remember(context) { AppLocale.availableTags(context) }
+    val selectedLanguageLabel = if (appLanguageTag == AppLocale.SYSTEM) {
+        languageSystemLabel
+    } else {
+        AppLocale.languageName(appLanguageTag)
+    }
+    val applyLanguage: (String) -> Unit = { tag ->
+        AppLocale.select(context, tag)
+        showLanguageDialog = false
+        (context as? Activity)?.recreate()
     }
     val resolvedSwipeRight = remember(homePrefs.swipeRightAction, homePrefs.leftHandMode) {
         resolveHomeSwipeAction(
@@ -635,6 +651,11 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_default_launcher),
                 subtitle = stringResource(R.string.settings_default_launcher_desc),
                 onClick = { context.openDefaultLauncherSettings() },
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_language),
+                subtitle = selectedLanguageLabel,
+                onClick = { showLanguageDialog = true },
             )
 
             val appVersion = remember(context) {
@@ -1135,6 +1156,38 @@ fun SettingsScreen(
                         editingSwipeDirection = null
                     },
                 )
+            }
+        }
+    }
+
+    if (showLanguageDialog) {
+        NiagaraBottomSheet(onDismiss = { showLanguageDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_language),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                PickerOptionRow(
+                    title = languageSystemLabel,
+                    subtitle = stringResource(R.string.settings_language_system_desc),
+                    selected = appLanguageTag == AppLocale.SYSTEM,
+                    onClick = { applyLanguage(AppLocale.SYSTEM) },
+                )
+                languageTags.forEach { tag ->
+                    PickerOptionRow(
+                        title = AppLocale.languageName(tag),
+                        selected = appLanguageTag == tag,
+                        onClick = { applyLanguage(tag) },
+                    )
+                }
             }
         }
     }
