@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Niagara-Style Home Widget Carousel**: Pin real Android AppWidgets in a horizontally swipeable carousel below the clock (merging `UP NEXT` / `TO-DO` Glance as Page 0 when active), featuring uniform height presets (`Compact` / `Medium` / `Large`), an optional OpenLauncher dark monochrome theme, a 2-step manager and app-grouped widget picker with large previews (`Settings → Widgets & Quick Bar → Widget carousel`, or long-press directly on any widget or the pill indicator), Work Profile pause isolation, Private Space exclusion, and gesture isolation.
 - **Hide Favorite App Labels**: Optional **Show app names** toggle under `Settings → Favorites` to display icon-only favorites on Home while preserving notification badges, gestures, and TalkBack labels (#1).
 
 ### Changed

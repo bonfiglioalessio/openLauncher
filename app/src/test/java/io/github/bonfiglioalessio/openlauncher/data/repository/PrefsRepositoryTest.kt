@@ -3,8 +3,11 @@ package io.github.bonfiglioalessio.openlauncher.data.repository
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
@@ -71,6 +74,8 @@ class PrefsRepositoryTest {
             assertEquals(DEFAULT_QUICK_CHIPS, prefs.quickChips)
             assertTrue(prefs.mutedHubPackages.isEmpty())
             assertTrue(prefs.showFavoriteLabels)
+            assertTrue(prefs.homeWidgets.isEmpty())
+            assertEquals(WidgetCarouselHeight.MEDIUM.id, prefs.widgetCarouselHeight)
         }
 
     @Test
@@ -205,5 +210,48 @@ class PrefsRepositoryTest {
 
             repo.setHubPackageMuted("com.noisy", false)
             assertTrue(repo.homePrefs.first().mutedHubPackages.isEmpty())
+        }
+
+    @Test
+    fun `home widgets and carousel height persist, deduplicate, and respect cap`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            val w1 = StoredHomeWidget(101, "com.weather", 0L)
+            val w2 = StoredHomeWidget(102, "com.calendar", 10L)
+            repo.addHomeWidget(w1)
+            repo.addHomeWidget(w1) // duplicate ignored
+            repo.addHomeWidget(w2)
+            repo.setWidgetCarouselHeight(WidgetCarouselHeight.LARGE.id)
+
+            var loaded = repo.homePrefs.first()
+            assertEquals(listOf(w1, w2), loaded.homeWidgets)
+            assertEquals(WidgetCarouselHeight.LARGE.id, loaded.widgetCarouselHeight)
+
+            repo.setWidgetCarouselHeight("bogus")
+            assertEquals(WidgetCarouselHeight.MEDIUM.id, repo.homePrefs.first().widgetCarouselHeight)
+
+            repo.removeHomeWidget(101)
+            assertEquals(listOf(w2), repo.homePrefs.first().homeWidgets)
+
+            val overflow = (1..(MAX_HOME_WIDGETS + 3)).map { StoredHomeWidget(it, "pkg.$it", 0L) }
+            repo.setHomeWidgets(overflow)
+            loaded = repo.homePrefs.first()
+            assertEquals(MAX_HOME_WIDGETS, loaded.homeWidgets.size)
+            assertEquals(1, loaded.homeWidgets.first().appWidgetId)
+            assertEquals(MAX_HOME_WIDGETS, loaded.homeWidgets.last().appWidgetId)
+        }
+
+    @Test
+    fun `widgetMonochromeTheme defaults true and persists toggles`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            assertTrue(repo.homePrefs.first().widgetMonochromeTheme)
+
+            repo.setWidgetMonochromeTheme(false)
+            assertFalse(repo.homePrefs.first().widgetMonochromeTheme)
+
+            repo.setWidgetMonochromeTheme(true)
+            assertTrue(repo.homePrefs.first().widgetMonochromeTheme)
         }
 }

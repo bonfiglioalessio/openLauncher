@@ -49,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
@@ -74,6 +75,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.calendar.UpcomingGlanceItem
@@ -85,7 +87,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
+import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
@@ -93,6 +97,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.GeminiBar
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeGlanceSection
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeSearchBar
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -156,6 +161,8 @@ fun HomeScreen(
     val hasCalendarPermission by viewModel.hasCalendarPermission.collectAsStateWithLifecycle()
     val hubNotifications by viewModel.hubNotifications.collectAsStateWithLifecycle()
     val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
+    val resolvedHomeWidgets by viewModel.resolvedHomeWidgets.collectAsStateWithLifecycle()
+    val widgetController = LocalWidgetActionController.current
 
     var modalApp by remember { mutableStateOf<AppInfo?>(null) }
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
@@ -166,6 +173,18 @@ fun HomeScreen(
     var todoInitialDayMillis by remember { mutableStateOf<Long?>(null) }
     var todoEditorInitialKind by remember { mutableStateOf(EditorEntryKind.TODO) }
     var showEditQuickChips by remember { mutableStateOf(false) }
+    var showEditWidgets by remember { mutableStateOf(false) }
+    var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
+    var isLoadingWidgetProviders by remember { mutableStateOf(false) }
+    var carouselBounds by remember { mutableStateOf(Rect.Zero) }
+
+    LaunchedEffect(showEditWidgets) {
+        if (showEditWidgets) {
+            isLoadingWidgetProviders = true
+            widgetProviders = viewModel.loadWidgetProviders()
+            isLoadingWidgetProviders = false
+        }
+    }
 
     LaunchedEffect(homePrefs.iconPackPackage) {
         val requested = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
@@ -284,6 +303,7 @@ fun HomeScreen(
             modalApp = null
             showTodoEditor = false
             showEditQuickChips = false
+            showEditWidgets = false
             keyboardController?.hide()
             viewModel.returnHome()
         }
@@ -300,7 +320,10 @@ fun HomeScreen(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> if (homePrefs.showMediaWidget) viewModel.startMediaMonitor()
-                Lifecycle.Event.ON_RESUME -> viewModel.refreshAppsOnResume()
+                Lifecycle.Event.ON_RESUME -> {
+                    viewModel.refreshAppsOnResume()
+                    viewModel.reconcileHomeWidgets()
+                }
                 Lifecycle.Event.ON_STOP -> viewModel.stopMediaMonitor()
                 else -> Unit
             }
@@ -487,14 +510,18 @@ fun HomeScreen(
                     var totalDx = 0f
                     var totalDy = 0f
                     var triggered = false
+                    var startedInCarousel = false
                     detectDragGestures(
-                        onDragStart = {
+                        onDragStart = { startOffset ->
                             totalDx = 0f
                             totalDy = 0f
                             triggered = false
+                            startedInCarousel = carouselBounds != Rect.Zero && carouselBounds.contains(startOffset)
                         },
                         onDrag = { change, dragAmount ->
-                            if (triggered || currentUiMode !is HomeUiMode.Home) return@detectDragGestures
+                            if (triggered || startedInCarousel || change.isConsumed || currentUiMode !is HomeUiMode.Home) {
+                                return@detectDragGestures
+                            }
                             totalDx += dragAmount.x
                             totalDy += dragAmount.y
                             val absX = abs(totalDx)
@@ -520,8 +547,10 @@ fun HomeScreen(
                 .pointerInput(homePrefs.doubleTapToLock) {
                     if (homePrefs.doubleTapToLock) {
                         detectTapGestures(
-                            onDoubleTap = {
-                                if (currentUiMode is HomeUiMode.Home) {
+                            onDoubleTap = { tapOffset ->
+                                if (currentUiMode is HomeUiMode.Home &&
+                                    (carouselBounds == Rect.Zero || !carouselBounds.contains(tapOffset))
+                                ) {
                                     if (!ScreenLockAccessibilityService.lockScreen()) {
                                         context.showToast(
                                             context.getString(R.string.toast_enable_accessibility_lock),
@@ -557,7 +586,17 @@ fun HomeScreen(
                 todoTasks.isNotEmpty()
             }
             val hasGlanceContent = hasUpcomingCard || hasTodoCard
+            val carouselHeight = remember(homePrefs.widgetCarouselHeight) {
+                WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight)
+            }
+            val hostManager = viewModel.widgetHostManager
+            val hasCarouselWidgets = resolvedHomeWidgets.isNotEmpty() && hostManager != null
             val topSpacerFraction = when {
+                hasCarouselWidgets -> when (carouselHeight) {
+                    WidgetCarouselHeight.COMPACT -> 0.17f
+                    WidgetCarouselHeight.MEDIUM -> 0.13f
+                    WidgetCarouselHeight.LARGE -> 0.09f
+                }
                 hasUpcomingCard && hasTodoCard -> 0.16f
                 hasUpcomingCard || hasTodoCard -> 0.19f
                 else -> 0.24f
@@ -590,7 +629,52 @@ fun HomeScreen(
                     clockStyle = homePrefs.clockStyle,
                 )
 
-                if (hasGlanceContent) {
+                if (hasCarouselWidgets) {
+                    Spacer(modifier = Modifier.height(14.dp))
+                    HomeWidgetCarousel(
+                        hasGlanceContent = hasGlanceContent,
+                        glanceContent = {
+                            HomeGlanceSection(
+                                upcomingItem = upcomingItem,
+                                todoTasks = todoTasks,
+                                nowMillis = nowMillis,
+                                inCarousel = true,
+                                onOpenTimeline = { viewModel.openTimeline() },
+                                onOpenCalendarEvent = { item ->
+                                    context.openCalendarEvent(
+                                        eventId = item.event.eventId,
+                                        startMillis = item.event.startMillis,
+                                        endMillis = item.event.endMillis,
+                                    )
+                                },
+                                onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
+                                onToggleTask = { task -> viewModel.toggleTodoTask(task) },
+                                onEditTask = { task ->
+                                    editingTodoTask = task
+                                    todoInitialDayMillis = null
+                                    todoEditorInitialKind = EditorEntryKind.TODO
+                                    showTodoEditor = true
+                                },
+                                onAddTask = {
+                                    editingTodoTask = null
+                                    todoInitialDayMillis = null
+                                    todoEditorInitialKind = EditorEntryKind.TODO
+                                    showTodoEditor = true
+                                },
+                                onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
+                            )
+                        },
+                        widgets = resolvedHomeWidgets,
+                        hostManager = hostManager,
+                        carouselHeight = carouselHeight,
+                        monochromeTheme = homePrefs.widgetMonochromeTheme,
+                        onOpenWidgetManager = { showEditWidgets = true },
+                        onBoundsChanged = { carouselBounds = it },
+                        dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                } else if (hasGlanceContent) {
+                    LaunchedEffect(Unit) { carouselBounds = Rect.Zero }
                     Spacer(modifier = Modifier.height(14.dp))
                     HomeGlanceSection(
                         upcomingItem = upcomingItem,
@@ -622,6 +706,7 @@ fun HomeScreen(
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                 } else {
+                    LaunchedEffect(Unit) { carouselBounds = Rect.Zero }
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
@@ -1030,6 +1115,36 @@ fun HomeScreen(
                             showEditQuickChips = false
                         },
                         onDismiss = { showEditQuickChips = false },
+                    )
+                }
+            }
+        }
+
+        // 9. Customize Home Widget Carousel Bottom Sheet
+        val hostMgr = viewModel.widgetHostManager
+        if (showEditWidgets && hostMgr != null) {
+            NiagaraBottomSheet(
+                onDismiss = { showEditWidgets = false },
+                sheetGesturesEnabled = false,
+            ) {
+                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                    EditWidgetsSheet(
+                        activeWidgets = homePrefs.homeWidgets,
+                        carouselHeight = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight),
+                        monochromeTheme = homePrefs.widgetMonochromeTheme,
+                        onMonochromeThemeChange = { viewModel.setWidgetMonochromeTheme(it) },
+                        hostManager = hostMgr,
+                        allApps = allApps,
+                        providers = widgetProviders,
+                        isLoadingProviders = isLoadingWidgetProviders,
+                        privateProfileSerials = emptySet(),
+                        onHeightChange = { preset -> viewModel.setWidgetCarouselHeight(preset.id) },
+                        onReorder = { reordered -> viewModel.reorderHomeWidgets(reordered) },
+                        onReconfigure = { id -> widgetController?.reconfigureWidget(id) },
+                        onRemove = { id -> viewModel.removeHomeWidget(id) },
+                        onAddWidget = { item -> widgetController?.addWidget(item) },
+                        onDismiss = { showEditWidgets = false },
+                        modifier = Modifier.fillMaxWidth(),
                     )
                 }
             }

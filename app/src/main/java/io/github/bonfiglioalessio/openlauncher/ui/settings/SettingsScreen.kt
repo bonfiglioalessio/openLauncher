@@ -35,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -59,15 +60,19 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
-import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
-import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
-import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
-import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
+import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
+import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
@@ -75,6 +80,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditQuickChipsSheet
+import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
+import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -100,12 +107,14 @@ fun SettingsScreen(
     prefsRepository: PrefsRepository,
     favoriteDao: FavoriteDao,
     appRepository: AppRepository,
+    widgetHostManager: HomeWidgetHostManager,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
+    val widgetController = LocalWidgetActionController.current
 
     val homePrefs by prefsRepository.homePrefs.collectAsState(initial = HomePrefs())
     val favorites by favoriteDao.getAllFavorites().collectAsState(initial = emptyList())
@@ -123,6 +132,9 @@ fun SettingsScreen(
 
     var showEditFavorites by remember { mutableStateOf(false) }
     var showEditQuickChips by remember { mutableStateOf(false) }
+    var showEditWidgets by remember { mutableStateOf(false) }
+    var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
+    var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var showHiddenApps by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockStyleDialog by remember { mutableStateOf(false) }
@@ -239,6 +251,17 @@ fun SettingsScreen(
                     context.showToast(err.message ?: context.getString(R.string.clock_font_invalid))
                 }
             }
+        }
+    }
+
+    LaunchedEffect(showEditWidgets) {
+        if (showEditWidgets) {
+            isLoadingWidgetProviders = true
+            widgetProviders = widgetHostManager.loadInstalledProviders(
+                privateProfileSerials = appRepository.privateProfileSerials(),
+                pausedProfileSerials = appRepository.pausedProfileSerials(),
+            )
+            isLoadingWidgetProviders = false
         }
     }
 
@@ -435,6 +458,22 @@ fun SettingsScreen(
                 subtitle = stringResource(R.string.settings_show_home_widgets_desc),
                 checked = homePrefs.showHomeWidgets,
                 onCheckedChange = { scope.launch { prefsRepository.setShowHomeWidgets(it) } },
+            )
+            val carouselHeightPreset = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight)
+            val carouselHeightLabel = stringResource(widgetHeightLabelRes(carouselHeightPreset))
+            SettingsAction(
+                title = stringResource(R.string.settings_widget_carousel),
+                subtitle = if (homePrefs.homeWidgets.isEmpty()) {
+                    stringResource(R.string.settings_widget_carousel_empty)
+                } else {
+                    pluralStringResource(
+                        R.plurals.settings_widget_carousel_summary,
+                        homePrefs.homeWidgets.size,
+                        homePrefs.homeWidgets.size,
+                        carouselHeightLabel,
+                    )
+                },
+                onClick = { showEditWidgets = true },
             )
             SettingsAction(
                 title = stringResource(R.string.settings_quick_chips_title),
@@ -693,6 +732,47 @@ fun SettingsScreen(
                         showEditQuickChips = false
                     },
                     onDismiss = { showEditQuickChips = false },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
+    }
+
+    if (showEditWidgets) {
+        NiagaraBottomSheet(
+            onDismiss = { showEditWidgets = false },
+            sheetGesturesEnabled = false,
+        ) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                EditWidgetsSheet(
+                    activeWidgets = homePrefs.homeWidgets,
+                    carouselHeight = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight),
+                    monochromeTheme = homePrefs.widgetMonochromeTheme,
+                    onMonochromeThemeChange = { enabled ->
+                        scope.launch { prefsRepository.setWidgetMonochromeTheme(enabled) }
+                    },
+                    hostManager = widgetHostManager,
+                    allApps = appList,
+                    providers = widgetProviders,
+                    isLoadingProviders = isLoadingWidgetProviders,
+                    privateProfileSerials = appRepository.privateProfileSerials(),
+                    onHeightChange = { preset ->
+                        scope.launch { prefsRepository.setWidgetCarouselHeight(preset.id) }
+                    },
+                    onReorder = { reordered ->
+                        scope.launch(Dispatchers.IO) {
+                            prefsRepository.setHomeWidgets(reordered)
+                        }
+                    },
+                    onReconfigure = { id -> widgetController?.reconfigureWidget(id) },
+                    onRemove = { id ->
+                        widgetHostManager.deleteAppWidgetId(id)
+                        scope.launch(Dispatchers.IO) {
+                            prefsRepository.removeHomeWidget(id)
+                        }
+                    },
+                    onAddWidget = { item -> widgetController?.addWidget(item) },
+                    onDismiss = { showEditWidgets = false },
                     modifier = Modifier.fillMaxWidth(),
                 )
             }

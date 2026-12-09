@@ -123,7 +123,18 @@ fun rememberDragDropListState(
     onMove: (from: Int, to: Int) -> Unit,
 ): DragDropListState {
     val scope = rememberCoroutineScope()
-    return remember(listState) { DragDropListState(listState, scope, canAcceptDrop, onMove, onDropOnTarget) }
+    val currentCanAcceptDrop by rememberUpdatedState(canAcceptDrop)
+    val currentOnDropOnTarget by rememberUpdatedState(onDropOnTarget)
+    val currentOnMove by rememberUpdatedState(onMove)
+    return remember(listState) {
+        DragDropListState(
+            listState = listState,
+            scope = scope,
+            canAcceptDrop = { index -> currentCanAcceptDrop(index) },
+            onMove = { from, to -> currentOnMove(from, to) },
+            onDropOnTarget = { from, target -> currentOnDropOnTarget(from, target) },
+        )
+    }
 }
 
 /**

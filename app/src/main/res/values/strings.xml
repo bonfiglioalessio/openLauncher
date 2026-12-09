@@ -267,4 +267,30 @@
 
     <string name="toast_no_calendar_app">No calendar app found</string>
     <string name="toast_no_torch">Flashlight unavailable</string>
+
+    <!-- Home Widget Carousel -->
+    <string name="settings_widget_carousel">Widget carousel</string>
+    <string name="settings_widget_carousel_empty">None · Tap to add Android widgets</string>
+    <plurals name="settings_widget_carousel_summary">
+        <item quantity="one">%1$d widget · %2$s</item>
+        <item quantity="other">%1$d widgets · %2$s</item>
+    </plurals>
+    <string name="edit_widgets_title">Home widgets</string>
+    <string name="edit_widgets_height">Carousel height</string>
+    <string name="widget_height_compact">Compact</string>
+    <string name="widget_height_medium">Medium</string>
+    <string name="widget_height_large">Large</string>
+    <string name="edit_widgets_active">Pinned in carousel</string>
+    <string name="edit_widgets_empty">Pin Android widgets into a clean carousel under the clock.</string>
+    <string name="edit_widgets_add">Add widget</string>
+    <string name="edit_widgets_tip_long_press">Long-press any widget on Home to customize</string>
+    <string name="edit_widgets_monochrome_theme">Monochrome theme</string>
+    <string name="edit_widgets_monochrome_theme_desc">Renders Home widgets in OpenLauncher\'s dark monochrome style</string>
+    <string name="edit_widgets_search_hint">Filter widgets…</string>
+    <string name="edit_widgets_loading">Loading widgets…</string>
+    <string name="edit_widgets_no_matches">No matching widgets</string>
+    <string name="edit_widgets_max_reached">Maximum of %1$d widgets reached</string>
+    <string name="edit_widgets_reconfigure_cd">Configure widget</string>
+    <string name="edit_widgets_carousel_dots_cd">Widget carousel pages, long press to customize</string>
+    <string name="edit_widgets_work_badge">Work</string>
 </resources>

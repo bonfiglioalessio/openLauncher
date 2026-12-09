@@ -65,6 +65,7 @@ fun HomeGlanceSection(
     onAddTask: () -> Unit,
     onClearDoneTasks: () -> Unit,
     modifier: Modifier = Modifier,
+    inCarousel: Boolean = false,
 ) {
     val visibleTodoTasks = remember(upcomingItem, todoTasks) {
         if (upcomingItem is UpcomingGlanceItem.Task) {
@@ -116,6 +117,7 @@ fun HomeGlanceSection(
                 nowMillis = nowMillis,
                 use24h = use24h,
                 isItalian = isItalian,
+                inCarousel = inCarousel,
                 onToggleTask = onToggleTask,
                 onEditTask = onEditTask,
                 onAddTask = onAddTask,
@@ -268,6 +270,7 @@ private fun TodoGlanceCard(
     nowMillis: Long,
     use24h: Boolean,
     isItalian: Boolean,
+    inCarousel: Boolean,
     onToggleTask: (TodoTask) -> Unit,
     onEditTask: (TodoTask) -> Unit,
     onAddTask: () -> Unit,
@@ -351,8 +354,12 @@ private fun TodoGlanceCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .heightIn(max = 152.dp)
-                .verticalScroll(scrollState),
+                .then(
+                    if (inCarousel) Modifier
+                    else Modifier
+                        .heightIn(max = 152.dp)
+                        .verticalScroll(scrollState)
+                ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             tasks.forEach { task ->

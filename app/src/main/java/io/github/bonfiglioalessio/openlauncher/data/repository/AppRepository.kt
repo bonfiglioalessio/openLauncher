@@ -386,4 +386,26 @@ class AppRepository @Inject constructor(
 
     fun serialForUser(userHandle: UserHandle): Long =
         userManager.getSerialNumberForUser(userHandle)
+
+    fun pausedProfileSerials(): Set<Long> {
+        val paused = HashSet<Long>()
+        for (profile in currentProfiles()) {
+            if (profile != Process.myUserHandle() && isProfileQuiet(profile)) {
+                val serial = serialForUser(profile)
+                if (serial >= 0L) paused.add(serial)
+            }
+        }
+        return paused
+    }
+
+    fun privateProfileSerials(): Set<Long> {
+        val priv = HashSet<Long>()
+        for (profile in currentProfiles()) {
+            if (profileKind(profile) == ProfileKind.PRIVATE) {
+                val serial = serialForUser(profile)
+                if (serial >= 0L) priv.add(serial)
+            }
+        }
+        return priv
+    }
 }
