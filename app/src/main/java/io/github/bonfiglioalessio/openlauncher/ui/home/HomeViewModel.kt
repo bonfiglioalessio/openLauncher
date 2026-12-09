@@ -9,6 +9,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
+import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
@@ -16,11 +17,15 @@ import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
+import io.github.bonfiglioalessio.openlauncher.data.model.buildHomeEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.reconcileStoredWidgets
 import io.github.bonfiglioalessio.openlauncher.data.model.scoreAppSearchMatch
@@ -28,6 +33,7 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotification
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
@@ -42,6 +48,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -99,6 +106,8 @@ class HomeViewModel internal constructor(
     private val ioDispatcher: CoroutineDispatcher,
     defaultDispatcher: CoroutineDispatcher,
     val widgetHostManager: HomeWidgetHostManager? = null,
+    private val folderRepository: HomeFolderRepository? = null,
+    private val folderDao: FolderDao? = null,
 ) : ViewModel() {
 
     @Inject
@@ -111,6 +120,8 @@ class HomeViewModel internal constructor(
         prefsRepository: PrefsRepository,
         mediaPlaybackMonitor: MediaPlaybackMonitor,
         widgetHostManager: HomeWidgetHostManager,
+        folderRepository: HomeFolderRepository,
+        folderDao: FolderDao,
     ) : this(
         appRepository = appRepository,
         favoriteDao = favoriteDao,
@@ -122,6 +133,8 @@ class HomeViewModel internal constructor(
         ioDispatcher = Dispatchers.IO,
         defaultDispatcher = Dispatchers.Default,
         widgetHostManager = widgetHostManager,
+        folderRepository = folderRepository,
+        folderDao = folderDao,
     )
 
     private val _uiMode = MutableStateFlow<HomeUiMode>(HomeUiMode.Home)
@@ -170,6 +183,38 @@ class HomeViewModel internal constructor(
     val favoriteKeys: StateFlow<Set<String>> = favorites
         .map { list -> list.map { normalizedFavoriteKey(it) }.toSet() }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    val folders: StateFlow<List<HomeFolder>> = (folderDao?.observeAllFolders() ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    private val allFolderApps: StateFlow<List<FolderApp>> = (folderDao?.observeAllFolderApps() ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val folderAppsByFolderId: StateFlow<Map<Long, List<FolderApp>>> = allFolderApps
+        .map { rows -> rows.sortedBy { it.position }.groupBy { it.folderId } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val folderIdsByAppKey: StateFlow<Map<String, Set<Long>>> = allFolderApps
+        .map { rows ->
+            val map = HashMap<String, MutableSet<Long>>()
+            for (row in rows) {
+                map.getOrPut(row.appKey) { HashSet() }.add(row.folderId)
+            }
+            map
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    val homeEntries: StateFlow<List<HomeEntry>> = combine(
+        favorites,
+        folders,
+        allFolderApps,
+        appRepository.appList,
+    ) { favs, folderList, fApps, apps ->
+        if (apps.isEmpty() && folderList.isEmpty()) emptyList()
+        else buildHomeEntries(favs, folderList, fApps, apps)
+    }
+        .flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomePrefs())
@@ -411,6 +456,13 @@ class HomeViewModel internal constructor(
     fun toggleFavorite(app: AppInfo) {
         // Private Space apps are never persisted to disk.
         if (app.isPrivateSpace) return
+        val repo = folderRepository
+        if (repo != null) {
+            viewModelScope.launch(ioDispatcher) {
+                repo.toggleTopLevelFavorite(app)
+            }
+            return
+        }
         viewModelScope.launch(ioDispatcher) {
             val current = favoriteDao.getAllFavoritesOnce()
             val targetKey = app.appKey
@@ -432,6 +484,74 @@ class HomeViewModel internal constructor(
             favoriteDao.replaceAll(updated)
         }
     }
+
+    fun createFolder(name: String, initialApps: List<AppInfo>, fallbackName: String) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.createFolder(name, initialApps, fallbackName)
+        }
+    }
+
+    fun moveAppToFolder(app: AppInfo, folderId: Long) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.moveAppToFolder(app, folderId)
+        }
+    }
+
+    fun toggleAppInFolder(app: AppInfo, folderId: Long) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.toggleAppInFolder(app, folderId)
+        }
+    }
+
+    fun removeAppFromFolder(folderId: Long, app: AppInfo) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.removeAppFromFolder(folderId, app.packageName, app.userSerialNumber)
+        }
+    }
+
+    fun updateFolder(folderId: Long, name: String, apps: List<FolderApp>, fallbackName: String) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.updateFolder(
+                folderId = folderId,
+                name = name,
+                apps = apps,
+                fallbackName = fallbackName,
+                privateKeys = currentPrivateAppKeys(),
+            )
+        }
+    }
+
+    fun deleteFolder(folderId: Long) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.deleteFolder(folderId)
+        }
+    }
+
+    fun ungroupFolder(folderId: Long) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.ungroupFolder(folderId, privateKeys = currentPrivateAppKeys())
+        }
+    }
+
+    fun saveHomeLayout(draft: HomeEditDraft, folderFallbackName: String) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.saveHomeLayout(draft, folderFallbackName, privateKeys = currentPrivateAppKeys())
+        }
+    }
+
+    private fun currentPrivateAppKeys(): Set<String> =
+        appRepository.appList.value
+            .asSequence()
+            .filter { it.isPrivateSpace }
+            .mapTo(HashSet()) { it.appKey }
 
     fun setAppHidden(app: AppInfo, hidden: Boolean) {
         // Private Space apps are never persisted to disk (and have their own lockable section).

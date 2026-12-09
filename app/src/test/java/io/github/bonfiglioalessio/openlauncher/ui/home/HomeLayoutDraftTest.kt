@@ -1,0 +1,105 @@
+package io.github.bonfiglioalessio.openlauncher.ui.home
+
+import android.os.Process
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class HomeLayoutDraftTest {
+
+    private val userHandle = Process.myUserHandle()
+
+    private fun app(label: String, pkg: String, serial: Long = 0L, isPrivate: Boolean = false) = AppInfo(
+        appLabel = label,
+        packageName = pkg,
+        activityClassName = "$pkg.Main",
+        userHandle = userHandle,
+        userSerialNumber = serial,
+        isWorkProfile = serial > 0L && !isPrivate,
+        isPrivateSpace = isPrivate,
+    )
+
+    @Test
+    fun `fromStored interleaves apps and folders and mergeAppIntoFolder moves without duplicates`() {
+        val fav0 = FavoriteApp(position = 0, packageName = "com.whatsapp", displayName = "WhatsApp", userHandleString = "0")
+        val fav2 = FavoriteApp(position = 2, packageName = "com.chrome", displayName = "Chrome", userHandleString = "0")
+        val folder1 = HomeFolder(id = 5L, name = "Social", position = 1)
+        val folderApps = listOf(
+            FolderApp(folderId = 5L, position = 0, packageName = "com.telegram", displayName = "Telegram", userHandleString = "0"),
+        )
+
+        val initial = HomeEditDraft.fromStored(listOf(fav0, fav2), listOf(folder1), folderApps)
+        assertEquals(listOf("app:com.whatsapp|0", "folder:5", "app:com.chrome|0"), initial.entries.map { it.stableKey })
+
+        // Drag WhatsApp (index 0) onto folder Social (index 1)
+        val merged = initial.mergeAppIntoFolder(fromIndex = 0, targetFolderIndex = 1)
+        assertEquals(listOf("folder:5", "app:com.chrome|0"), merged.entries.map { it.stableKey })
+        assertEquals(
+            listOf("com.telegram|0", "com.whatsapp|0"),
+            merged.folderApps[5L]?.map { it.appKey },
+        )
+
+        // Merging Chrome again when Telegram is already there deduplicates cleanly
+        val afterDupMerge = merged.mergeAppIntoFolder(fromIndex = 1, targetFolderIndex = 0)
+        assertEquals(1, afterDupMerge.entries.size)
+        assertEquals(3, afterDupMerge.folderApps[5L]?.size)
+    }
+
+    @Test
+    fun `createDraftFolder updateDraftFolder and ungroupDraftFolder maintain consistency and exclude duplicates`() {
+        val fav0 = FavoriteApp(position = 0, packageName = "com.whatsapp", displayName = "WhatsApp", userHandleString = "0")
+        val fav1 = FavoriteApp(position = 1, packageName = "com.spotify", displayName = "Spotify", userHandleString = "0")
+        val draft0 = HomeEditDraft.fromStored(listOf(fav0, fav1), emptyList(), emptyMap())
+
+        // Create new folder containing WhatsApp + Signal -> strips top-level WhatsApp
+        val signal = app("Signal", "org.signal")
+        val whatsapp = app("WhatsApp", "com.whatsapp")
+        val secret = app("Secret", "com.secret", serial = 15L, isPrivate = true)
+        val draft1 = draft0.createDraftFolder(
+            name = "Chat",
+            apps = listOf(
+                FolderApp(0L, 0, whatsapp.packageName, whatsapp.activityClassName, whatsapp.appLabel, "0"),
+                FolderApp(0L, 1, signal.packageName, signal.activityClassName, signal.appLabel, "0"),
+                FolderApp(0L, 2, secret.packageName, secret.activityClassName, secret.appLabel, "15"),
+            ),
+            fallbackName = "Folder",
+            privateKeys = setOf(secret.appKey),
+        )
+        assertEquals(listOf("app:com.spotify|0", "folder:-1"), draft1.entries.map { it.stableKey })
+        assertEquals(listOf("com.whatsapp|0", "org.signal|0"), draft1.folderApps[-1L]?.map { it.appKey })
+
+        // Re-add Spotify inside folder via updateDraftFolder -> strips top-level Spotify
+        val draft2 = draft1.updateDraftFolder(
+            folderId = -1L,
+            name = "Media & Chat",
+            apps = listOf(
+                FolderApp(-1L, 0, "com.whatsapp", null, "WhatsApp", "0"),
+                FolderApp(-1L, 1, "com.spotify", null, "Spotify", "0"),
+            ),
+            fallbackName = "Folder",
+            privateKeys = setOf(secret.appKey),
+        )
+        assertEquals(listOf("folder:-1"), draft2.entries.map { it.stableKey })
+        assertEquals("Media & Chat", (draft2.entries.single() as HomeEditEntry.Folder).name)
+
+        // Add WhatsApp back at top level manually (simulating explicit fav outside) -> ungroup should skip dup WhatsApp
+        val draftWithFav = draft2.copy(
+            entries = listOf(
+                HomeEditEntry.App(fav0),
+                HomeEditEntry.Folder(-1L, "Media & Chat"),
+            )
+        )
+        val ungrouped = draftWithFav.ungroupDraftFolder(-1L)
+        assertFalse(ungrouped.folderApps.containsKey(-1L))
+        assertEquals(listOf("app:com.whatsapp|0", "app:com.spotify|0"), ungrouped.entries.map { it.stableKey })
+        assertTrue(ungrouped.ungroupedFolderIds.isEmpty()) // negative temp ID doesn't need DB ungroup
+    }
+}
