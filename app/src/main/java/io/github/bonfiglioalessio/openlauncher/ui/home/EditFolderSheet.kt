@@ -1,0 +1,528 @@
+package io.github.bonfiglioalessio.openlauncher.ui.home
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.toMutableStateList
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
+import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
+import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
+import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
+
+@Composable
+fun EditFolderSheet(
+    isNewFolder: Boolean,
+    initialName: String,
+    initialApps: List<FolderApp>,
+    allApps: List<AppInfo>,
+    onSave: (name: String, apps: List<FolderApp>) -> Unit,
+    onUngroup: (() -> Unit)?,
+    onDelete: (() -> Unit)?,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var folderName by remember(initialName) { mutableStateOf(initialName.take(MAX_FOLDER_NAME_LENGTH)) }
+    val folderAppsList = remember(initialApps) { initialApps.toMutableStateList() }
+    var showingPicker by remember { mutableStateOf(false) }
+
+    BackHandler(enabled = showingPicker) {
+        showingPicker = false
+    }
+
+    val selectableApps = remember(allApps) {
+        allApps.filterNot { it.isPrivateSpace || it.isProfilePaused }
+    }
+    val selectableByKey = remember(selectableApps) {
+        selectableApps.associateBy { it.appKey }
+    }
+    val appsByKey = remember(allApps) {
+        allApps.filterNot { it.isPrivateSpace }.associateBy { it.appKey }
+    }
+
+    AnimatedContent(
+        targetState = showingPicker,
+        label = "editFolderSheetView",
+        modifier = modifier,
+    ) { isPicker ->
+        if (!isPicker) {
+            val listState = rememberLazyListState()
+            val dragDropState = rememberDragDropListState(
+                listState = listState,
+                onMove = { from, to ->
+                    if (from in folderAppsList.indices && to in folderAppsList.indices) {
+                        folderAppsList.add(to, folderAppsList.removeAt(from))
+                    }
+                },
+            )
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (isNewFolder) R.string.create_folder_title else R.string.edit_folder_title
+                        ),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                    )
+                    Row {
+                        TextButton(onClick = onDismiss) {
+                            Text(
+                                text = stringResource(R.string.action_cancel),
+                                color = Color.White.copy(alpha = 0.72f),
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                val normalized = folderAppsList.mapIndexed { idx, app ->
+                                    app.copy(position = idx)
+                                }
+                                onSave(folderName, normalized)
+                            },
+                        ) {
+                            Text(
+                                text = stringResource(R.string.action_save),
+                                color = Color.White,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                val inputShape = RoundedCornerShape(14.dp)
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(inputShape)
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .border(1.dp, Color.White.copy(alpha = 0.14f), inputShape)
+                        .padding(horizontal = 14.dp, vertical = 11.dp),
+                ) {
+                    if (folderName.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.folder_name_hint),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color.White.copy(alpha = 0.45f),
+                        )
+                    }
+                    BasicTextField(
+                        value = folderName,
+                        onValueChange = { folderName = it.take(MAX_FOLDER_NAME_LENGTH) },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
+                        cursorBrush = SolidColor(Color.White),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                if (folderAppsList.isEmpty()) {
+                    Text(
+                        text = stringResource(R.string.folder_empty_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Color.White.copy(alpha = 0.58f),
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                } else {
+                    LazyColumn(
+                        state = listState,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 280.dp),
+                    ) {
+                        itemsIndexed(
+                            items = folderAppsList,
+                            key = { _, item -> item.appKey },
+                        ) { index, item ->
+                            val isDragging = dragDropState.draggingItemIndex == index
+                            val resolved = appsByKey[item.appKey]
+                            val rowShape = RoundedCornerShape(12.dp)
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .zIndex(if (isDragging) 1f else 0f)
+                                    .offset { dragDropState.offsetForItem(index) }
+                                    .clip(rowShape)
+                                    .background(
+                                        if (isDragging) Color.White.copy(alpha = 0.12f)
+                                        else Color.Transparent
+                                    )
+                                    .padding(vertical = 7.dp, horizontal = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_drag_handle),
+                                    contentDescription = stringResource(R.string.action_reorder),
+                                    tint = Color.White.copy(alpha = 0.6f),
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .padding(4.dp)
+                                        .dragHandle(dragDropState, index),
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                if (resolved != null) {
+                                    AppIcon(app = resolved, size = 28.dp)
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(28.dp)
+                                            .clip(RoundedCornerShape(8.dp))
+                                            .background(Color.White.copy(alpha = 0.08f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_work),
+                                            contentDescription = null,
+                                            tint = Color.White.copy(alpha = 0.6f),
+                                            modifier = Modifier.size(16.dp),
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(10.dp))
+                                }
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = resolved?.appLabel ?: item.displayName,
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        color = Color.White.copy(alpha = if (resolved != null) 1f else 0.68f),
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    val subtitle = when {
+                                        resolved == null -> stringResource(R.string.folder_app_paused_label)
+                                        resolved.isWorkProfile -> stringResource(R.string.work_section_title)
+                                        else -> null
+                                    }
+                                    if (subtitle != null) {
+                                        Text(
+                                            text = subtitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = Color.White.copy(alpha = 0.55f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                        )
+                                    }
+                                }
+                                IconButton(
+                                    onClick = { folderAppsList.removeAt(index) },
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_close),
+                                        contentDescription = stringResource(R.string.action_remove),
+                                        tint = Color.White.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.White)
+                        .clickable { showingPicker = true }
+                        .padding(vertical = 11.dp, horizontal = 16.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_add),
+                        contentDescription = null,
+                        tint = Color.Black,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = stringResource(R.string.folder_add_apps),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.Black,
+                    )
+                }
+
+                if (!isNewFolder && (onUngroup != null || onDelete != null)) {
+                    HorizontalDivider(
+                        color = Color.White.copy(alpha = 0.10f),
+                        modifier = Modifier.padding(vertical = 12.dp),
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        if (onUngroup != null) {
+                            TextButton(onClick = onUngroup) {
+                                Text(
+                                    text = stringResource(R.string.folder_ungroup),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                )
+                            }
+                        } else {
+                            Spacer(modifier = Modifier.width(1.dp))
+                        }
+                        if (onDelete != null) {
+                            TextButton(onClick = onDelete) {
+                                Text(
+                                    text = stringResource(R.string.folder_delete),
+                                    color = Color(0xFFFF7A7A),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            var pickerQuery by remember { mutableStateOf("") }
+            var selectedKeys by remember(showingPicker) {
+                mutableStateOf(folderAppsList.map { it.appKey }.toSet())
+            }
+
+            val normalizedQuery = remember(pickerQuery) { normalizeAppLabel(pickerQuery.trim()) }
+            val filteredApps = remember(selectableApps, normalizedQuery) {
+                if (normalizedQuery.isEmpty()) selectableApps
+                else selectableApps.filter { it.normalizedLabel.contains(normalizedQuery) }
+            }
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight(0.82f)
+                    .imePadding()
+                    .padding(horizontal = 20.dp, vertical = 6.dp),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    IconButton(
+                        onClick = { showingPicker = false },
+                        modifier = Modifier.size(36.dp),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_arrow_back),
+                            contentDescription = stringResource(R.string.action_back),
+                            tint = Color.White,
+                            modifier = Modifier.size(20.dp),
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = stringResource(R.string.folder_select_apps),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(
+                        onClick = {
+                            val kept = folderAppsList.filter { item ->
+                                item.appKey !in selectableByKey || item.appKey in selectedKeys
+                            }
+                            val keptKeys = kept.mapTo(HashSet()) { it.appKey }
+                            val added = selectableApps
+                                .asSequence()
+                                .filter { it.appKey in selectedKeys && it.appKey !in keptKeys }
+                                .map { app ->
+                                    FolderApp(
+                                        folderId = 0L,
+                                        position = 0,
+                                        packageName = app.packageName,
+                                        activityClassName = app.activityClassName,
+                                        displayName = app.appLabel,
+                                        userHandleString = app.userSerialNumber.toString(),
+                                    )
+                                }
+                                .toList()
+                            folderAppsList.clear()
+                            folderAppsList.addAll((kept + added).mapIndexed { idx, app -> app.copy(position = idx) })
+                            showingPicker = false
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.action_save),
+                            color = Color.White,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                val searchShape = RoundedCornerShape(14.dp)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(searchShape)
+                        .background(Color.White.copy(alpha = 0.08f))
+                        .border(1.dp, Color.White.copy(alpha = 0.12f), searchShape)
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_search),
+                        contentDescription = null,
+                        tint = Color.White.copy(alpha = 0.55f),
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(modifier = Modifier.weight(1f)) {
+                        if (pickerQuery.isEmpty()) {
+                            Text(
+                                text = stringResource(R.string.folder_search_apps_hint),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Color.White.copy(alpha = 0.45f),
+                            )
+                        }
+                        BasicTextField(
+                            value = pickerQuery,
+                            onValueChange = { pickerQuery = it },
+                            singleLine = true,
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
+                            cursorBrush = SolidColor(Color.White),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    if (pickerQuery.isNotEmpty()) {
+                        IconButton(
+                            onClick = { pickerQuery = "" },
+                            modifier = Modifier.size(24.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_close),
+                                contentDescription = stringResource(R.string.action_remove),
+                                tint = Color.White.copy(alpha = 0.65f),
+                                modifier = Modifier.size(16.dp),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(10.dp))
+
+                LazyColumn(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentPadding = PaddingValues(bottom = 12.dp),
+                ) {
+                    items(
+                        items = filteredApps,
+                        key = { it.appKey },
+                    ) { app ->
+                        val checked = app.appKey in selectedKeys
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    selectedKeys = if (checked) {
+                                        selectedKeys - app.appKey
+                                    } else {
+                                        selectedKeys + app.appKey
+                                    }
+                                }
+                                .padding(horizontal = 6.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            AppIcon(app = app, size = 30.dp)
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = app.appLabel,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = Color.White,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                if (app.isWorkProfile) {
+                                    Text(
+                                        text = stringResource(R.string.work_section_title),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = Color.White.copy(alpha = 0.55f),
+                                    )
+                                }
+                            }
+                            Icon(
+                                painter = painterResource(
+                                    if (checked) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_unchecked
+                                ),
+                                contentDescription = null,
+                                tint = Color.White.copy(alpha = if (checked) 1f else 0.55f),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

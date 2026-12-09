@@ -46,6 +46,8 @@ fun AppActionModal(
     onDismiss: () -> Unit,
     isHidden: Boolean = false,
     onToggleHidden: (() -> Unit)? = null,
+    onAddToFolder: (() -> Unit)? = null,
+    onRemoveFromFolder: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -147,6 +149,26 @@ fun AppActionModal(
                         onDismiss()
                     },
                 )
+                if (onAddToFolder != null) {
+                    ModalActionRow(
+                        iconRes = R.drawable.ic_folder,
+                        label = stringResource(R.string.add_to_folder),
+                        onClick = {
+                            onDismiss()
+                            onAddToFolder()
+                        },
+                    )
+                }
+                if (onRemoveFromFolder != null) {
+                    ModalActionRow(
+                        iconRes = R.drawable.ic_close,
+                        label = stringResource(R.string.remove_from_folder),
+                        onClick = {
+                            onRemoveFromFolder()
+                            onDismiss()
+                        },
+                    )
+                }
             }
 
             // Private Space apps have their own lockable section and are never persisted.
