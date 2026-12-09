@@ -83,17 +83,21 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.pickUpcomingGlanceI
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
+import io.github.bonfiglioalessio.openlauncher.ui.components.FolderRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.GeminiBar
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeGlanceSection
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeSearchBar
@@ -145,8 +149,10 @@ fun HomeScreen(
 
     val uiMode by viewModel.uiMode.collectAsStateWithLifecycle()
     val appIndex by viewModel.appIndex.collectAsStateWithLifecycle()
-    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
-    val resolvedFavorites by viewModel.resolvedFavorites.collectAsStateWithLifecycle()
+    val homeEntries by viewModel.homeEntries.collectAsStateWithLifecycle()
+    val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val folderAppsByFolderId by viewModel.folderAppsByFolderId.collectAsStateWithLifecycle()
+    val folderIdsByAppKey by viewModel.folderIdsByAppKey.collectAsStateWithLifecycle()
     val favoriteKeys by viewModel.favoriteKeys.collectAsStateWithLifecycle()
     val hiddenAppKeys by viewModel.hiddenAppKeys.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
@@ -165,6 +171,10 @@ fun HomeScreen(
     val widgetController = LocalWidgetActionController.current
 
     var modalApp by remember { mutableStateOf<AppInfo?>(null) }
+    var modalFolderContextId by remember { mutableStateOf<Long?>(null) }
+    var openFolderId by remember { mutableStateOf<Long?>(null) }
+    var editingFolderId by remember { mutableStateOf<Long?>(null) }
+    var addToFolderApp by remember { mutableStateOf<AppInfo?>(null) }
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isTorchOn by remember { mutableStateOf(false) }
@@ -301,6 +311,10 @@ fun HomeScreen(
     LaunchedEffect(Unit) {
         MainActivity.homePressed.collect {
             modalApp = null
+            modalFolderContextId = null
+            openFolderId = null
+            editingFolderId = null
+            addToFolderApp = null
             showTodoEditor = false
             showEditQuickChips = false
             showEditWidgets = false
@@ -335,15 +349,23 @@ fun HomeScreen(
         }
     }
 
-    // Pre-warm favorite app icons immediately, then warm all drawer icons in one IO pass
-    LaunchedEffect(resolvedFavorites, appIndex, activeIconPackKey) {
-        if (resolvedFavorites.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
+    // Pre-warm Home app & top-4 folder preview icons immediately, then warm all drawer icons in one IO pass
+    LaunchedEffect(homeEntries, appIndex, activeIconPackKey) {
+        if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
         val sizePx = with(density) { 32.dp.roundToPx() }
         val densityDpi = context.resources.displayMetrics.densityDpi
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val packageManager = context.packageManager
         withContext(Dispatchers.IO) {
-            resolvedFavorites.forEach { resolved ->
+            val homeAppsToWarm = buildList {
+                homeEntries.forEach { entry ->
+                    when (entry) {
+                        is HomeEntry.App -> add(entry.appInfo)
+                        is HomeEntry.Folder -> addAll(entry.apps.take(4))
+                    }
+                }
+            }.distinctBy { it.appKey }
+            homeAppsToWarm.forEach { resolved ->
                 AppIconCache.loadIcon(
                     launcherApps = launcherApps,
                     packageName = resolved.packageName,
@@ -710,7 +732,7 @@ fun HomeScreen(
                     Spacer(modifier = Modifier.height(24.dp))
                 }
 
-                if (favorites.isEmpty()) {
+                if (homeEntries.isEmpty()) {
                     Text(
                         text = stringResource(R.string.home_empty_favorites),
                         style = MaterialTheme.typography.bodyMedium.copy(shadow = WallpaperTextShadow),
@@ -725,23 +747,51 @@ fun HomeScreen(
                             .nestedScroll(homeNestedScroll),
                     ) {
                         items(
-                            items = resolvedFavorites,
-                            key = { it.appKey },
-                        ) { resolved ->
-                            val notifCount = if (homePrefs.showNotificationPreviews) {
-                                notificationPreviews[resolved.appKey]?.count ?: 0
-                            } else {
-                                0
+                            items = homeEntries,
+                            key = { it.stableKey },
+                        ) { entry ->
+                            when (entry) {
+                                is HomeEntry.App -> {
+                                    val resolved = entry.appInfo
+                                    val notifCount = if (homePrefs.showNotificationPreviews) {
+                                        notificationPreviews[resolved.appKey]?.count ?: 0
+                                    } else {
+                                        0
+                                    }
+                                    AppRow(
+                                        app = resolved,
+                                        notificationCount = notifCount,
+                                        showLabel = homePrefs.showFavoriteLabels,
+                                        onClick = { launchApp(resolved, false) },
+                                        onLongClick = {
+                                            modalFolderContextId = null
+                                            modalApp = resolved
+                                        },
+                                        onSwipeAction = {
+                                            modalFolderContextId = null
+                                            modalApp = resolved
+                                        },
+                                        swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                    )
+                                }
+
+                                is HomeEntry.Folder -> {
+                                    val folderNotifCount = aggregateFolderNotifications(
+                                        folderApps = entry.apps,
+                                        previews = notificationPreviews,
+                                        showPreviews = homePrefs.showNotificationPreviews,
+                                    )
+                                    FolderRow(
+                                        folder = entry,
+                                        notificationCount = folderNotifCount,
+                                        showLabel = homePrefs.showFavoriteLabels,
+                                        onClick = { openFolderId = entry.id },
+                                        onLongClick = { editingFolderId = entry.id },
+                                        onSwipeAction = { editingFolderId = entry.id },
+                                        swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                    )
+                                }
                             }
-                            AppRow(
-                                app = resolved,
-                                notificationCount = notifCount,
-                                showLabel = homePrefs.showFavoriteLabels,
-                                onClick = { launchApp(resolved, false) },
-                                onLongClick = { modalApp = resolved },
-                                onSwipeAction = { modalApp = resolved },
-                                swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                            )
                         }
                     }
                 }
@@ -1042,6 +1092,7 @@ fun HomeScreen(
         // 6. Shared Niagara-Style 3-Action App Modal
         val activeModalApp = modalApp
         if (activeModalApp != null) {
+            val activeContextFolderId = modalFolderContextId
             AppActionModal(
                 app = activeModalApp,
                 isFavorite = activeModalApp.appKey in favoriteKeys,
@@ -1052,6 +1103,16 @@ fun HomeScreen(
                         app = activeModalApp,
                         hidden = activeModalApp.appKey !in hiddenAppKeys,
                     )
+                },
+                onAddToFolder = if (!activeModalApp.isPrivateSpace) {
+                    { addToFolderApp = activeModalApp }
+                } else {
+                    null
+                },
+                onRemoveFromFolder = if (activeContextFolderId != null && !activeModalApp.isPrivateSpace) {
+                    { viewModel.removeAppFromFolder(activeContextFolderId, activeModalApp) }
+                } else {
+                    null
                 },
                 onAppInfo = {
                     context.openAppInfo(
@@ -1066,8 +1127,123 @@ fun HomeScreen(
                         userHandle = activeModalApp.userHandle,
                     )
                 },
-                onDismiss = { modalApp = null },
+                onDismiss = {
+                    modalApp = null
+                    modalFolderContextId = null
+                },
             )
+        }
+
+        // 6b. Home Folder Popup Sheet
+        val activePopupFolder = openFolderId?.let { id ->
+            homeEntries.filterIsInstance<HomeEntry.Folder>().firstOrNull { it.id == id }
+        }
+        LaunchedEffect(openFolderId, activePopupFolder) {
+            if (openFolderId != null && activePopupFolder == null) {
+                openFolderId = null
+            }
+        }
+        if (activePopupFolder != null) {
+            NiagaraBottomSheet(onDismiss = { openFolderId = null }) {
+                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                    FolderPopupSheet(
+                        folder = activePopupFolder,
+                        notificationPreviews = notificationPreviews,
+                        showNotificationPreviews = homePrefs.showNotificationPreviews,
+                        onAppClick = { app ->
+                            openFolderId = null
+                            launchApp(app, false)
+                        },
+                        onAppLongClick = { app ->
+                            openFolderId = null
+                            modalFolderContextId = activePopupFolder.id
+                            modalApp = app
+                        },
+                        onEditFolder = {
+                            openFolderId = null
+                            editingFolderId = activePopupFolder.id
+                        },
+                        onDismiss = { openFolderId = null },
+                    )
+                }
+            }
+        }
+
+        // 6c. Edit Folder Sheet
+        val activeEditingFolder = editingFolderId?.let { id ->
+            folders.firstOrNull { it.id == id }
+        }
+        LaunchedEffect(editingFolderId, activeEditingFolder) {
+            if (editingFolderId != null && activeEditingFolder == null) {
+                editingFolderId = null
+            }
+        }
+        if (activeEditingFolder != null) {
+            val folderFallbackName = stringResource(R.string.folder_default_name)
+            val rawFolderApps = folderAppsByFolderId[activeEditingFolder.id].orEmpty()
+            NiagaraBottomSheet(
+                onDismiss = { editingFolderId = null },
+                sheetGesturesEnabled = false,
+            ) {
+                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                    EditFolderSheet(
+                        isNewFolder = false,
+                        initialName = activeEditingFolder.name,
+                        initialApps = rawFolderApps,
+                        allApps = allApps,
+                        onSave = { name, apps ->
+                            viewModel.updateFolder(
+                                folderId = activeEditingFolder.id,
+                                name = name,
+                                apps = apps,
+                                fallbackName = folderFallbackName,
+                            )
+                            editingFolderId = null
+                        },
+                        onUngroup = {
+                            viewModel.ungroupFolder(activeEditingFolder.id)
+                            editingFolderId = null
+                        },
+                        onDelete = {
+                            viewModel.deleteFolder(activeEditingFolder.id)
+                            editingFolderId = null
+                        },
+                        onDismiss = { editingFolderId = null },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
+        }
+
+        // 6d. Add App to Folder Sheet
+        val activeAddToFolderApp = addToFolderApp
+        if (activeAddToFolderApp != null) {
+            val folderFallbackName = stringResource(R.string.folder_default_name)
+            val folderAppCounts = remember(folderAppsByFolderId) {
+                folderAppsByFolderId.mapValues { it.value.size }
+            }
+            NiagaraBottomSheet(onDismiss = { addToFolderApp = null }) {
+                CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                    AddToFolderSheet(
+                        app = activeAddToFolderApp,
+                        folders = folders,
+                        memberFolderIds = folderIdsByAppKey[activeAddToFolderApp.appKey].orEmpty(),
+                        folderAppCounts = folderAppCounts,
+                        onToggleFolder = { folderId ->
+                            viewModel.toggleAppInFolder(activeAddToFolderApp, folderId)
+                        },
+                        onCreateFolderWithApp = { name ->
+                            viewModel.createFolder(
+                                name = name,
+                                initialApps = listOf(activeAddToFolderApp),
+                                fallbackName = folderFallbackName,
+                            )
+                            addToFolderApp = null
+                        },
+                        onDismiss = { addToFolderApp = null },
+                    )
+                }
+            }
         }
 
         // 7. Event / To-Do Editor Bottom Sheet
