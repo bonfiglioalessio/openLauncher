@@ -1,0 +1,136 @@
+package io.github.bonfiglioalessio.openlauncher.data.widget
+
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.os.Build
+import android.os.Process
+import android.view.View
+import android.widget.FrameLayout
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+
+@RunWith(RobolectricTestRunner::class)
+class HomeWidgetHostLogicTest {
+
+    @Test
+    fun `needsInitialConfiguration respects optional configuration flag on API 28+`() {
+        assertFalse(needsInitialConfiguration(hasConfigureComponent = false, widgetFeatures = 0, sdkInt = 34))
+        assertTrue(needsInitialConfiguration(hasConfigureComponent = true, widgetFeatures = 0, sdkInt = 34))
+        assertFalse(
+            needsInitialConfiguration(
+                hasConfigureComponent = true,
+                widgetFeatures = AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL,
+                sdkInt = Build.VERSION_CODES.P,
+            )
+        )
+        // Below API 28, widgetFeatures does not exist, so any configure component triggers config.
+        assertTrue(
+            needsInitialConfiguration(
+                hasConfigureComponent = true,
+                widgetFeatures = AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL,
+                sdkInt = Build.VERSION_CODES.O_MR1,
+            )
+        )
+    }
+
+    @Test
+    fun `isWidgetReconfigurable checks WIDGET_FEATURE_RECONFIGURABLE on API 28+`() {
+        assertFalse(isWidgetReconfigurable(hasConfigureComponent = false, widgetFeatures = AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE, sdkInt = 34))
+        assertFalse(isWidgetReconfigurable(hasConfigureComponent = true, widgetFeatures = 0, sdkInt = 34))
+        assertTrue(
+            isWidgetReconfigurable(
+                hasConfigureComponent = true,
+                widgetFeatures = AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE,
+                sdkInt = Build.VERSION_CODES.P,
+            )
+        )
+        assertTrue(
+            isWidgetReconfigurable(
+                hasConfigureComponent = true,
+                widgetFeatures = 0,
+                sdkInt = Build.VERSION_CODES.O_MR1,
+            )
+        )
+    }
+
+    @Test
+    fun `estimateWidgetCellSpan maps dp sizes into 1 to 4 cells`() {
+        assertEquals(1, estimateWidgetCellSpan(40))
+        assertEquals(2, estimateWidgetCellSpan(110))
+        assertEquals(3, estimateWidgetCellSpan(180))
+        assertEquals(4, estimateWidgetCellSpan(250))
+        assertEquals(4, estimateWidgetCellSpan(600))
+    }
+
+    @Test
+    fun `shouldDisallowParentIntercept only steals vertical scroll inside scrollable widgets`() {
+        assertFalse(shouldDisallowParentIntercept(dx = 2f, dy = 4f, touchSlop = 8f, hasScrollableChild = true))
+        assertTrue(shouldDisallowParentIntercept(dx = 3f, dy = 18f, touchSlop = 8f, hasScrollableChild = true))
+        assertFalse(shouldDisallowParentIntercept(dx = 24f, dy = 5f, touchSlop = 8f, hasScrollableChild = true))
+        assertFalse(shouldDisallowParentIntercept(dx = 3f, dy = 18f, touchSlop = 8f, hasScrollableChild = false))
+    }
+
+    @Test
+    fun `filterWidgetProviders excludes private profiles and filters by normalized app or widget label`() {
+        val profile = Process.myUserHandle()
+        val p1 = WidgetProviderItem(
+            provider = ComponentName("com.weather", "com.weather.ForecastWidget"),
+            profile = profile,
+            userSerialNumber = 0L,
+            isWorkProfile = false,
+            appLabel = "Breezy Weather",
+            widgetLabel = "4-Day Forecast",
+            minWidthDp = 250,
+            minHeightDp = 110,
+            spanX = 4,
+            spanY = 2,
+            description = null,
+            providerInfo = AppWidgetProviderInfo(),
+        )
+        val pWork = p1.copy(
+            provider = ComponentName("com.calendar", "com.calendar.AgendaWidget"),
+            userSerialNumber = 10L,
+            isWorkProfile = true,
+            appLabel = "Calendar",
+            widgetLabel = "Agenda",
+        )
+        val pPrivate = p1.copy(
+            provider = ComponentName("com.vault", "com.vault.SecretWidget"),
+            userSerialNumber = 15L,
+            isWorkProfile = false,
+            appLabel = "Secret Vault",
+            widgetLabel = "Notes",
+        )
+
+        val all = filterWidgetProviders(listOf(p1, pWork, pPrivate), "", setOf(15L))
+        assertEquals(listOf(p1, pWork), all)
+
+        val byApp = filterWidgetProviders(listOf(p1, pWork, pPrivate), "breezy", setOf(15L))
+        assertEquals(listOf(p1), byApp)
+
+        val byWidget = filterWidgetProviders(listOf(p1, pWork, pPrivate), "agenda", setOf(15L))
+        assertEquals(listOf(pWork), byWidget)
+    }
+
+    @Test
+    fun `detachFromParent allows safely moving a host view between parent containers`() {
+        val context = RuntimeEnvironment.getApplication()
+        val firstParent = FrameLayout(context)
+        val secondParent = FrameLayout(context)
+        val child = View(context)
+
+        firstParent.addView(child)
+        assertSame(firstParent, child.parent)
+
+        detachFromParent(child)
+        secondParent.addView(child)
+        assertSame(secondParent, child.parent)
+        assertEquals(0, firstParent.childCount)
+    }
+}

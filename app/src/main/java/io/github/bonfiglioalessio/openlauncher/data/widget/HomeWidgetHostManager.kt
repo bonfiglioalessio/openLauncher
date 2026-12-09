@@ -1,0 +1,477 @@
+package io.github.bonfiglioalessio.openlauncher.data.widget
+
+import android.app.Activity
+import android.appwidget.AppWidgetHost
+import android.appwidget.AppWidgetHostView
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProviderInfo
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
+import android.os.Build
+import android.os.Bundle
+import android.os.Process
+import android.os.UserHandle
+import android.os.UserManager
+import android.util.SizeF
+import android.view.MotionEvent
+import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
+import io.github.bonfiglioalessio.openlauncher.data.repository.ProfileKind
+import io.github.bonfiglioalessio.openlauncher.data.repository.resolveProfileKind
+import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.math.abs
+import kotlin.math.ceil
+import kotlin.math.min
+import kotlin.math.roundToInt
+
+const val OPEN_LAUNCHER_WIDGET_HOST_ID = 0x4F4C_5748
+const val REQUEST_CONFIGURE_WIDGET = 9002
+
+@Immutable
+data class WidgetProviderItem(
+    val provider: ComponentName,
+    val profile: UserHandle,
+    val userSerialNumber: Long,
+    val isWorkProfile: Boolean,
+    val appLabel: String,
+    val widgetLabel: String,
+    val minWidthDp: Int,
+    val minHeightDp: Int,
+    val spanX: Int,
+    val spanY: Int,
+    val description: String?,
+    val providerInfo: AppWidgetProviderInfo,
+)
+
+sealed interface PendingWidgetOp {
+    val appWidgetId: Int
+
+    data class AddBind(
+        override val appWidgetId: Int,
+        val info: AppWidgetProviderInfo,
+        val userSerialNumber: Long,
+    ) : PendingWidgetOp
+
+    data class AddConfigure(
+        override val appWidgetId: Int,
+        val info: AppWidgetProviderInfo,
+        val userSerialNumber: Long,
+    ) : PendingWidgetOp
+
+    data class Reconfigure(
+        override val appWidgetId: Int,
+    ) : PendingWidgetOp
+}
+
+internal fun needsInitialConfiguration(
+    hasConfigureComponent: Boolean,
+    widgetFeatures: Int,
+    sdkInt: Int,
+): Boolean {
+    if (!hasConfigureComponent) return false
+    if (sdkInt >= Build.VERSION_CODES.P) {
+        return (widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_CONFIGURATION_OPTIONAL) == 0
+    }
+    return true
+}
+
+internal fun isWidgetReconfigurable(
+    hasConfigureComponent: Boolean,
+    widgetFeatures: Int,
+    sdkInt: Int,
+): Boolean {
+    if (!hasConfigureComponent) return false
+    if (sdkInt >= Build.VERSION_CODES.P) {
+        return (widgetFeatures and AppWidgetProviderInfo.WIDGET_FEATURE_RECONFIGURABLE) != 0
+    }
+    return true
+}
+
+internal fun estimateWidgetCellSpan(minSizeDp: Int): Int {
+    if (minSizeDp <= 0) return 1
+    // Android launcher cell heuristic: (minSizeDp + 30) / 70
+    return ((minSizeDp + 30) / 70).coerceIn(1, 4)
+}
+
+internal fun shouldDisallowParentIntercept(
+    dx: Float,
+    dy: Float,
+    touchSlop: Float,
+    hasScrollableChild: Boolean,
+): Boolean {
+    if (!hasScrollableChild) return false
+    val absDx = abs(dx)
+    val absDy = abs(dy)
+    return absDy >= touchSlop && absDy > absDx
+}
+
+internal fun filterWidgetProviders(
+    providers: List<WidgetProviderItem>,
+    query: String,
+    privateProfileSerials: Set<Long>,
+): List<WidgetProviderItem> {
+    val normalizedQuery = normalizeAppLabel(query.trim())
+    return providers.filter { item ->
+        if (item.userSerialNumber in privateProfileSerials) return@filter false
+        if (normalizedQuery.isEmpty()) return@filter true
+        normalizeAppLabel(item.appLabel).contains(normalizedQuery) ||
+            normalizeAppLabel(item.widgetLabel).contains(normalizedQuery)
+    }
+}
+
+internal fun detachFromParent(view: View) {
+    (view.parent as? ViewGroup)?.removeView(view)
+}
+
+private fun hasScrollableVerticalChild(view: View): Boolean {
+    if (view.canScrollVertically(1) || view.canScrollVertically(-1)) return true
+    if (view is ViewGroup) {
+        for (i in 0 until view.childCount) {
+            if (hasScrollableVerticalChild(view.getChildAt(i))) return true
+        }
+    }
+    return false
+}
+
+class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(context) {
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop.toFloat()
+    private var downX = 0f
+    private var downY = 0f
+    private var hasScrollableChild = false
+    private var gestureDecided = false
+
+    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = ev.x
+                downY = ev.y
+                hasScrollableChild = hasScrollableVerticalChild(this)
+                gestureDecided = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+            MotionEvent.ACTION_MOVE -> {
+                if (!gestureDecided) {
+                    val dx = ev.x - downX
+                    val dy = ev.y - downY
+                    if (maxOf(abs(dx), abs(dy)) >= touchSlop) {
+                        gestureDecided = true
+                        if (shouldDisallowParentIntercept(dx, dy, touchSlop, hasScrollableChild)) {
+                            parent?.requestDisallowInterceptTouchEvent(true)
+                        }
+                    }
+                }
+            }
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> {
+                gestureDecided = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+            }
+        }
+        return super.onInterceptTouchEvent(ev)
+    }
+}
+
+private class OpenLauncherAppWidgetHost(
+    context: Context,
+    hostId: Int,
+) : AppWidgetHost(context, hostId) {
+    override fun onCreateView(
+        context: Context,
+        appWidgetId: Int,
+        appWidget: AppWidgetProviderInfo?,
+    ): AppWidgetHostView = OpenLauncherAppWidgetHostView(context)
+}
+
+@Singleton
+open class HomeWidgetHostManager @Inject constructor(
+    @ApplicationContext private val context: Context,
+) {
+    private val appWidgetManager: AppWidgetManager? by lazy {
+        runCatching { AppWidgetManager.getInstance(context) }.getOrNull()
+    }
+    private val host: OpenLauncherAppWidgetHost by lazy {
+        OpenLauncherAppWidgetHost(context.applicationContext, OPEN_LAUNCHER_WIDGET_HOST_ID)
+    }
+    private val userManager: UserManager? by lazy {
+        context.getSystemService(Context.USER_SERVICE) as? UserManager
+    }
+    private val launcherApps: LauncherApps? by lazy {
+        context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+    }
+    private val viewCache = ConcurrentHashMap<Int, AppWidgetHostView>()
+
+    @Volatile
+    private var isListening = false
+
+    @Volatile
+    var pendingOp: PendingWidgetOp? = null
+        private set
+
+    open fun setPendingOp(op: PendingWidgetOp?) {
+        pendingOp = op
+    }
+
+    open fun consumePendingOp(): PendingWidgetOp? {
+        val current = pendingOp
+        pendingOp = null
+        return current
+    }
+
+    open fun startListening() {
+        if (isListening) return
+        runCatching {
+            host.startListening()
+            isListening = true
+        }
+    }
+
+    open fun stopListening() {
+        if (!isListening) return
+        runCatching {
+            host.stopListening()
+        }
+        isListening = false
+    }
+
+    open fun allocateAppWidgetId(): Int = host.allocateAppWidgetId()
+
+    open fun deleteAppWidgetId(appWidgetId: Int) {
+        viewCache.remove(appWidgetId)
+        runCatching { host.deleteAppWidgetId(appWidgetId) }
+    }
+
+    open fun getAppWidgetInfo(appWidgetId: Int): AppWidgetProviderInfo? =
+        runCatching { appWidgetManager?.getAppWidgetInfo(appWidgetId) }.getOrNull()
+
+    open fun isReconfigurable(info: AppWidgetProviderInfo): Boolean {
+        val features = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.widgetFeatures else 0
+        return isWidgetReconfigurable(info.configure != null, features, Build.VERSION.SDK_INT)
+    }
+
+    open fun needsConfiguration(info: AppWidgetProviderInfo): Boolean {
+        val features = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) info.widgetFeatures else 0
+        return needsInitialConfiguration(info.configure != null, features, Build.VERSION.SDK_INT)
+    }
+
+    open fun bindAppWidgetIdIfAllowed(appWidgetId: Int, info: AppWidgetProviderInfo): Boolean {
+        val mgr = appWidgetManager ?: return false
+        return runCatching {
+            mgr.bindAppWidgetIdIfAllowed(appWidgetId, info.profile, info.provider, null)
+        }.getOrDefault(false)
+    }
+
+    open fun createBindIntent(appWidgetId: Int, info: AppWidgetProviderInfo): Intent =
+        Intent(AppWidgetManager.ACTION_APPWIDGET_BIND).apply {
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId)
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, info.provider)
+            putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, info.profile)
+        }
+
+    open fun startConfigureActivity(activity: Activity, appWidgetId: Int): Boolean =
+        runCatching {
+            host.startAppWidgetConfigureActivityForResult(
+                activity,
+                appWidgetId,
+                0,
+                REQUEST_CONFIGURE_WIDGET,
+                null,
+            )
+            true
+        }.getOrDefault(false)
+
+    open fun getOrCreateHostView(
+        appWidgetId: Int,
+        info: AppWidgetProviderInfo,
+    ): AppWidgetHostView {
+        val cached = viewCache[appWidgetId]
+        val view = if (cached != null && cached.appWidgetInfo?.provider == info.provider) {
+            cached
+        } else {
+            host.createView(context.applicationContext, appWidgetId, info).also { created ->
+                created.setAppWidget(appWidgetId, info)
+                viewCache[appWidgetId] = created
+            }
+        }
+        detachFromParent(view)
+        return view
+    }
+
+    open fun updateHostViewSize(view: AppWidgetHostView, widthDp: Int, heightDp: Int) {
+        if (widthDp <= 0 || heightDp <= 0) return
+        val w = widthDp.toFloat()
+        val h = heightDp.toFloat()
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                view.updateAppWidgetSize(Bundle.EMPTY, listOf(SizeF(w, h)))
+            } else {
+                @Suppress("DEPRECATION")
+                view.updateAppWidgetSize(null, widthDp, heightDp, widthDp, heightDp)
+            }
+        }
+    }
+
+    open fun deleteOrphanedHostIds(validStoredIds: Set<Int>) {
+        val pendingId = pendingOp?.appWidgetId
+        val hostIds = runCatching { host.appWidgetIds }.getOrNull() ?: return
+        for (id in hostIds) {
+            if (id !in validStoredIds && id != pendingId) {
+                deleteAppWidgetId(id)
+            }
+        }
+    }
+
+    open suspend fun loadInstalledProviders(
+        privateProfileSerials: Set<Long>,
+        pausedProfileSerials: Set<Long>,
+    ): List<WidgetProviderItem> = withContext(Dispatchers.IO) {
+        val mgr = appWidgetManager ?: return@withContext emptyList()
+        val um = userManager ?: return@withContext emptyList()
+        val pm = context.packageManager
+        val densityDpi = context.resources.displayMetrics.densityDpi.coerceAtLeast(160)
+        val profiles = currentProfiles(um)
+        val items = ArrayList<WidgetProviderItem>()
+
+        for (profile in profiles) {
+            val serial = runCatching { um.getSerialNumberForUser(profile) }.getOrDefault(-1L)
+            if (serial < 0L || serial in privateProfileSerials || serial in pausedProfileSerials) continue
+            val isPrimary = profile == Process.myUserHandle()
+            val kind = resolveProfileKind(isPrimary, getUserType(profile))
+            if (kind == ProfileKind.PRIVATE) continue
+            val isWork = kind == ProfileKind.WORK
+
+            val providers = runCatching { mgr.getInstalledProvidersForProfile(profile) }.getOrNull().orEmpty()
+            for (info in providers) {
+                val pkg = info.provider.packageName
+                val appLabel = resolveAppLabel(pm, pkg)
+                val widgetLabel = runCatching { info.loadLabel(pm) }.getOrNull()
+                    ?.takeIf { it.isNotBlank() } ?: appLabel
+                val minWidthDp = pxToDp(info.minWidth, densityDpi)
+                val minHeightDp = pxToDp(info.minHeight, densityDpi)
+                val spanX = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && info.targetCellWidth > 0) {
+                    info.targetCellWidth.coerceIn(1, 5)
+                } else {
+                    estimateWidgetCellSpan(minWidthDp)
+                }
+                val spanY = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && info.targetCellHeight > 0) {
+                    info.targetCellHeight.coerceIn(1, 5)
+                } else {
+                    estimateWidgetCellSpan(minHeightDp)
+                }
+                val desc = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    runCatching { info.loadDescription(context)?.toString()?.trim()?.takeIf { it.isNotEmpty() } }.getOrNull()
+                } else {
+                    null
+                }
+                items.add(
+                    WidgetProviderItem(
+                        provider = info.provider,
+                        profile = profile,
+                        userSerialNumber = serial,
+                        isWorkProfile = isWork,
+                        appLabel = appLabel,
+                        widgetLabel = widgetLabel,
+                        minWidthDp = minWidthDp,
+                        minHeightDp = minHeightDp,
+                        spanX = spanX,
+                        spanY = spanY,
+                        description = desc,
+                        providerInfo = info,
+                    )
+                )
+            }
+        }
+
+        items.sortedWith(
+            compareBy<WidgetProviderItem> { normalizeAppLabel(it.appLabel) }
+                .thenBy { it.isWorkProfile }
+                .thenBy { normalizeAppLabel(it.widgetLabel) }
+        )
+    }
+
+    open suspend fun loadPreviewBitmap(
+        info: AppWidgetProviderInfo,
+        maxWidthPx: Int,
+        maxHeightPx: Int,
+    ): ImageBitmap? = withContext(Dispatchers.IO) {
+        if (maxWidthPx <= 0 || maxHeightPx <= 0) return@withContext null
+        val densityDpi = context.resources.displayMetrics.densityDpi
+        val drawable: Drawable = runCatching {
+            info.loadPreviewImage(context, densityDpi) ?: info.loadIcon(context, densityDpi)
+        }.getOrNull() ?: return@withContext null
+
+        runCatching {
+            drawableToBoundedBitmap(drawable, maxWidthPx, maxHeightPx).asImageBitmap()
+        }.getOrNull()
+    }
+
+    private fun currentProfiles(um: UserManager): List<UserHandle> {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            val profiles = runCatching { launcherApps?.profiles }.getOrNull()
+            if (!profiles.isNullOrEmpty()) return profiles
+        }
+        return um.userProfiles
+    }
+
+    private fun getUserType(profile: UserHandle): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return null
+        return runCatching { launcherApps?.getLauncherUserInfo(profile)?.userType }.getOrNull()
+    }
+
+    private fun resolveAppLabel(pm: PackageManager, packageName: String): String =
+        runCatching {
+            val appInfo = pm.getApplicationInfo(packageName, 0)
+            pm.getApplicationLabel(appInfo).toString().takeIf { it.isNotBlank() } ?: packageName
+        }.getOrDefault(packageName)
+
+    private fun pxToDp(px: Int, densityDpi: Int): Int {
+        if (px <= 0) return 0
+        return (px * 160f / densityDpi).roundToInt()
+    }
+
+    private fun drawableToBoundedBitmap(
+        drawable: Drawable,
+        maxWidthPx: Int,
+        maxHeightPx: Int,
+    ): Bitmap {
+        if (drawable is BitmapDrawable && drawable.bitmap != null) {
+            val src = drawable.bitmap
+            val scale = min(
+                1f,
+                min(maxWidthPx.toFloat() / src.width.coerceAtLeast(1), maxHeightPx.toFloat() / src.height.coerceAtLeast(1)),
+            )
+            val w = (src.width * scale).roundToInt().coerceAtLeast(1)
+            val h = (src.height * scale).roundToInt().coerceAtLeast(1)
+            return if (w == src.width && h == src.height) src else Bitmap.createScaledBitmap(src, w, h, true)
+        }
+        val intrinsicW = drawable.intrinsicWidth.takeIf { it > 0 } ?: maxWidthPx
+        val intrinsicH = drawable.intrinsicHeight.takeIf { it > 0 } ?: maxHeightPx
+        val scale = min(
+            1f,
+            min(maxWidthPx.toFloat() / intrinsicW, maxHeightPx.toFloat() / intrinsicH),
+        )
+        val outW = ceil((intrinsicW * scale).toDouble()).toInt().coerceIn(1, maxWidthPx)
+        val outH = ceil((intrinsicH * scale).toDouble()).toInt().coerceIn(1, maxHeightPx)
+        val bitmap = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        drawable.setBounds(0, 0, outW, outH)
+        drawable.draw(canvas)
+        return bitmap
+    }
+}
