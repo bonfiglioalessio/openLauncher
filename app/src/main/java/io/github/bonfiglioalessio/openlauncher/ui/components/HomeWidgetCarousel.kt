@@ -1,10 +1,13 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import android.widget.FrameLayout
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,6 +41,8 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
@@ -54,6 +59,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.OpenLauncherAppWidgetHostView
 import io.github.bonfiglioalessio.openlauncher.ui.home.ResolvedHomeWidget
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.absoluteValue
 import kotlin.math.roundToInt
 
@@ -95,6 +101,7 @@ fun HomeWidgetCarousel(
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
     val latestOpenWidgetManager by rememberUpdatedState(onOpenWidgetManager)
+    val latestSlots by rememberUpdatedState(slots)
 
     LaunchedEffect(slots.size) {
         if (slots.isNotEmpty() && pagerState.currentPage >= slots.size) {
@@ -107,76 +114,102 @@ fun HomeWidgetCarousel(
             .fillMaxWidth()
             .onGloballyPositioned { onBoundsChanged(it.boundsInRoot()) },
     ) {
-        HorizontalPager(
-            state = pagerState,
-            pageSpacing = 16.dp,
-            beyondViewportPageCount = 1,
-            key = { index ->
-                when (val slot = slots[index]) {
-                    CarouselSlot.Glance -> "glance"
-                    is CarouselSlot.Widget -> "widget:${slot.appWidgetId}"
-                }
-            },
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(carouselHeight.heightDp.dp),
-        ) { pageIndex ->
-            val pageMotionModifier = Modifier.graphicsLayer {
-                val pageOffset = pagerState.getOffsetDistanceInPages(pageIndex).absoluteValue.coerceIn(0f, 1f)
-                val scale = 1f - (0.04f * pageOffset)
-                scaleX = scale
-                scaleY = scale
-                alpha = 1f - (0.18f * pageOffset)
-            }
-            when (val slot = slots[pageIndex]) {
-                CarouselSlot.Glance -> {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .then(pageMotionModifier)
-                            .verticalScroll(rememberScrollState()),
-                    ) {
-                        glanceContent()
+                .height(carouselHeight.heightDp.dp)
+                .pointerInput(pagerState) {
+                    val slop = viewConfiguration.touchSlop
+                    val timeoutMs = maxOf(viewConfiguration.longPressTimeoutMillis, 550L)
+                    awaitEachGesture {
+                        val down = awaitFirstDown(
+                            requireUnconsumed = false,
+                            pass = PointerEventPass.Initial,
+                        )
+                        if (pagerState.isScrollInProgress) return@awaitEachGesture
+                        if (latestSlots.getOrNull(pagerState.currentPage) !is CarouselSlot.Widget) {
+                            return@awaitEachGesture
+                        }
+                        val startPos = down.position
+                        var cancelled = false
+                        val timedOut = withTimeoutOrNull(timeoutMs) {
+                            while (true) {
+                                val event = awaitPointerEvent(pass = PointerEventPass.Initial)
+                                if (event.changes.size > 1 || pagerState.isScrollInProgress) {
+                                    cancelled = true
+                                    break
+                                }
+                                val change = event.changes.firstOrNull { it.id == down.id }
+                                if (change == null || !change.pressed ||
+                                    (change.position - startPos).getDistance() > slop
+                                ) {
+                                    cancelled = true
+                                    break
+                                }
+                            }
+                        }
+                        if (timedOut == null && !cancelled && !pagerState.isScrollInProgress &&
+                            latestSlots.getOrNull(pagerState.currentPage) is CarouselSlot.Widget
+                        ) {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            latestOpenWidgetManager()
+                        }
                     }
+                },
+        ) {
+            HorizontalPager(
+                state = pagerState,
+                pageSpacing = 16.dp,
+                beyondViewportPageCount = (slots.size - 1).coerceAtLeast(1),
+                key = { index ->
+                    when (val slot = slots[index]) {
+                        CarouselSlot.Glance -> "glance"
+                        is CarouselSlot.Widget -> "widget:${slot.appWidgetId}"
+                    }
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) { pageIndex ->
+                val pageMotionModifier = Modifier.graphicsLayer {
+                    val pageOffset = pagerState.getOffsetDistanceInPages(pageIndex).absoluteValue.coerceIn(0f, 1f)
+                    val scale = 1f - (0.04f * pageOffset)
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = 1f - (0.18f * pageOffset)
                 }
-                is CarouselSlot.Widget -> {
-                    val resolved = widgetsById[slot.appWidgetId]
-                    if (resolved != null) {
-                        var widthDp by remember(resolved.stored.appWidgetId) { mutableIntStateOf(0) }
+                when (val slot = slots[pageIndex]) {
+                    CarouselSlot.Glance -> {
                         Box(
                             modifier = Modifier
                                 .fillMaxSize()
                                 .then(pageMotionModifier)
-                                .onSizeChanged { size ->
-                                    val wDp = with(density) { size.width.toDp().value.roundToInt() }
-                                    if (wDp > 0 && wDp != widthDp) {
-                                        widthDp = wDp
-                                    }
-                                },
+                                .verticalScroll(rememberScrollState()),
                         ) {
-                            AndroidView(
-                                factory = {
-                                    hostManager.getOrCreateHostView(
+                            glanceContent()
+                        }
+                    }
+                    is CarouselSlot.Widget -> {
+                        val resolved = widgetsById[slot.appWidgetId]
+                        if (resolved != null) {
+                            var widthDp by remember(resolved.stored.appWidgetId) { mutableIntStateOf(0) }
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .then(pageMotionModifier)
+                                    .onSizeChanged { size ->
+                                        val wDp = with(density) { size.width.toDp().value.roundToInt() }
+                                        if (wDp > 0 && wDp != widthDp) {
+                                            widthDp = wDp
+                                        }
+                                    },
+                            ) {
+                                val syncHostView: (FrameLayout) -> Unit = { container ->
+                                    val hostView = hostManager.getOrCreateHostView(
                                         appWidgetId = resolved.stored.appWidgetId,
                                         info = resolved.info,
-                                    ).also { hostView ->
-                                        (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = {
-                                            latestOpenWidgetManager()
-                                        }
-                                        hostManager.applyHostViewTheme(hostView, monochromeTheme)
-                                        if (widthDp > 0) {
-                                            hostManager.updateHostViewSize(
-                                                view = hostView,
-                                                widthDp = widthDp,
-                                                heightDp = carouselHeight.heightDp,
-                                            )
-                                        }
-                                    }
-                                },
-                                update = { hostView ->
-                                    (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = {
-                                        latestOpenWidgetManager()
-                                    }
+                                        detachFromExistingParent = false,
+                                    )
+                                    hostManager.attachHostViewToContainer(container, hostView)
+                                    (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = null
                                     hostManager.applyHostViewTheme(hostView, monochromeTheme)
                                     if (widthDp > 0) {
                                         hostManager.updateHostViewSize(
@@ -185,12 +218,21 @@ fun HomeWidgetCarousel(
                                             heightDp = carouselHeight.heightDp,
                                         )
                                     }
-                                },
-                                onRelease = { hostView ->
-                                    hostManager.releaseHostView(hostView)
-                                },
-                                modifier = Modifier.fillMaxSize(),
-                            )
+                                }
+                                AndroidView(
+                                    factory = { ctx ->
+                                        FrameLayout(ctx).also(syncHostView)
+                                    },
+                                    update = syncHostView,
+                                    onReset = { container ->
+                                        hostManager.detachHostViewFromContainer(container)
+                                    },
+                                    onRelease = { container ->
+                                        hostManager.detachHostViewFromContainer(container)
+                                    },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
                         }
                     }
                 }

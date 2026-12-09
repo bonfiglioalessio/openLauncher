@@ -207,6 +207,8 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
     private val longPressTimeoutMs = ViewConfiguration.getLongPressTimeout().toLong()
     private var downX = 0f
     private var downY = 0f
+    private var downRawX = 0f
+    private var downRawY = 0f
     private var hasScrollableChild = false
     private var gestureDecided = false
     private var longPressTriggered = false
@@ -220,11 +222,23 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
         onLongPressWidget?.invoke()
     }
 
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val handled = super.dispatchTouchEvent(ev)
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && !handled) {
+            // When neither this view nor a child claims DOWN, Android stops delivering
+            // MOVE/UP to us; cancel any pending callback so non-clickable taps/swipes never leak it.
+            removeCallbacks(longPressRunnable)
+        }
+        return handled
+    }
+
     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = ev.x
                 downY = ev.y
+                downRawX = ev.rawX
+                downRawY = ev.rawY
                 hasScrollableChild = hasScrollableVerticalChild(this)
                 gestureDecided = false
                 longPressTriggered = false
@@ -236,9 +250,12 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
             }
             MotionEvent.ACTION_MOVE -> {
                 if (longPressTriggered) return true
+                val rawDx = ev.rawX - downRawX
+                val rawDy = ev.rawY - downRawY
                 val dx = ev.x - downX
                 val dy = ev.y - downY
-                if (maxOf(abs(dx), abs(dy)) >= touchSlop) {
+                val maxMove = maxOf(abs(rawDx), abs(rawDy), abs(dx), abs(dy))
+                if (maxMove >= touchSlop) {
                     removeCallbacks(longPressRunnable)
                     if (!gestureDecided) {
                         gestureDecided = true
@@ -262,11 +279,25 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
     }
 
     override fun onTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_UP || ev.actionMasked == MotionEvent.ACTION_CANCEL) {
-            removeCallbacks(longPressRunnable)
-            val consumed = longPressTriggered
-            longPressTriggered = false
-            if (consumed) return true
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                val maxMove = maxOf(
+                    abs(ev.rawX - downRawX),
+                    abs(ev.rawY - downRawY),
+                    abs(ev.x - downX),
+                    abs(ev.y - downY),
+                )
+                if (maxMove >= touchSlop) {
+                    removeCallbacks(longPressRunnable)
+                }
+            }
+            MotionEvent.ACTION_UP,
+            MotionEvent.ACTION_CANCEL -> {
+                removeCallbacks(longPressRunnable)
+                val consumed = longPressTriggered
+                longPressTriggered = false
+                if (consumed) return true
+            }
         }
         return if (longPressTriggered) true else super.onTouchEvent(ev)
     }
@@ -425,6 +456,7 @@ open class HomeWidgetHostManager @Inject constructor(
     open fun getOrCreateHostView(
         appWidgetId: Int,
         info: AppWidgetProviderInfo,
+        detachFromExistingParent: Boolean = true,
     ): AppWidgetHostView {
         val cached = viewCache[appWidgetId]
         val view = if (cached != null && cached.appWidgetInfo?.provider == info.provider) {
@@ -440,8 +472,34 @@ open class HomeWidgetHostManager @Inject constructor(
                 viewCache[appWidgetId] = created
             }
         }
-        detachFromParent(view)
+        if (detachFromExistingParent) {
+            detachFromParent(view)
+        }
         return view
+    }
+
+    open fun attachHostViewToContainer(container: ViewGroup, hostView: View) {
+        if (hostView.parent !== container) {
+            detachFromParent(hostView)
+            container.removeAllViews()
+            container.addView(
+                hostView,
+                ViewGroup.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                ),
+            )
+        }
+    }
+
+    open fun detachHostViewFromContainer(container: ViewGroup) {
+        for (i in 0 until container.childCount) {
+            val child = container.getChildAt(i)
+            if (child is OpenLauncherAppWidgetHostView) {
+                child.onLongPressWidget = null
+            }
+        }
+        container.removeAllViews()
     }
 
     open fun releaseHostView(view: AppWidgetHostView) {
