@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.util
 import android.content.Context
 import android.content.res.Configuration
 import android.content.res.Resources
+import io.github.bonfiglioalessio.openlauncher.R
 import java.util.Locale
 
 /**
@@ -15,8 +16,12 @@ import java.util.Locale
 object AppLocale {
     const val SYSTEM = "system"
 
+    private const val DEFAULT_LANGUAGE = "en"
     private const val PREFS_NAME = "openlauncher_locale"
     private const val KEY_TAG = "language_tag"
+
+    @Volatile
+    private var cachedTags: List<String>? = null
 
     fun selectedTag(context: Context): String =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -25,14 +30,43 @@ object AppLocale {
             ?: SYSTEM
 
     /**
-     * Idiomas con recursos propios (`values-<tag>`). Al crear un
-     * `values-<idioma>` nuevo aparece solo en Ajustes, sin listas en código.
+     * Idiomas con traducción propia. `AssetManager.getLocales()` incluye
+     * también los idiomas de las dependencias (AndroidX, Material), así que se
+     * comprueba si el vocabulario del parser está realmente traducido. Crear un
+     * `values-<tag>` nuevo basta para que aparezca en Ajustes.
      */
-    fun availableTags(context: Context): List<String> =
-        context.assets.locales
+    fun availableTags(context: Context): List<String> {
+        cachedTags?.let { return it }
+        val resources = context.resources
+        val defaultWords = scheduleWords(context, Locale.ROOT)
+        val supported = resources.assets.locales
+            .asSequence()
             .filter { it.isNotBlank() }
-            .distinct()
-            .sortedBy { languageName(it) }
+            .filter { tag ->
+                val locale = Locale.forLanguageTag(tag)
+                locale.language == DEFAULT_LANGUAGE ||
+                    scheduleWords(context, locale) != defaultWords
+            }
+            .sortedBy { it.length }
+            .distinctBy { Locale.forLanguageTag(it).language.ifBlank { it } }
+            .toMutableList()
+        if (supported.none { Locale.forLanguageTag(it).language == DEFAULT_LANGUAGE }) {
+            supported.add(0, DEFAULT_LANGUAGE)
+        }
+        val tags = supported.sortedBy { languageName(it) }
+        cachedTags = tags
+        return tags
+    }
+
+    private fun scheduleWords(context: Context, locale: Locale): List<String> {
+        val configuration = Configuration(context.resources.configuration).apply {
+            setLocale(locale)
+        }
+        return context.createConfigurationContext(configuration)
+            .resources
+            .getStringArray(R.array.schedule_relative_prefixes)
+            .toList()
+    }
 
     /** Nombre del idioma en su propio idioma: English, Italiano, Español, Deutsch. */
     fun languageName(tag: String): String {
