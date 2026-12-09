@@ -63,6 +63,8 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var widgetHostManager: HomeWidgetHostManager
 
     companion object {
+        const val EXTRA_OPEN_SETTINGS = "open_settings"
+
         private val _homePressed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val homePressed = _homePressed.asSharedFlow()
     }
@@ -125,6 +127,10 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
 
                     LaunchedEffect(Unit) {
+                        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
+                            intent.removeExtra(EXTRA_OPEN_SETTINGS)
+                            navController.navigate("settings")
+                        }
                         homePressed.collect {
                             if (navController.currentDestination?.route != "home") {
                                 navController.popBackStack("home", inclusive = false)
