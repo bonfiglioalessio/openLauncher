@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import io.github.bonfiglioalessio.openlauncher.R
 import androidx.compose.ui.res.painterResource
@@ -49,6 +50,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -173,6 +176,7 @@ fun AppRow(
     notificationCount: Int = 0,
     iconSize: Dp = 32.dp,
     dimmed: Boolean = false,
+    showLabel: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
     modifier: Modifier = Modifier,
@@ -202,14 +206,17 @@ fun AppRow(
     val maxNudgePx = with(density) { 24.dp.toPx() }
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val currentOnSwipeAction by rememberUpdatedState(onSwipeAction)
+    val iconOnly = !showLabel && subtitle.isNullOrBlank()
 
     Row(
         modifier = modifier
-            .fillMaxWidth()
+            .then(if (iconOnly) Modifier.defaultMinSize(minWidth = 48.dp) else Modifier.fillMaxWidth())
             .graphicsLayer {
                 translationX = swipeOffsetPx.floatValue
                 alpha = if (dimmed) 0.5f else 1f
             }
+            .then(if (iconOnly) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (!showLabel) Modifier.semantics { contentDescription = app.appLabel } else Modifier)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = rippleIndication,
@@ -276,7 +283,7 @@ fun AppRow(
                     Modifier
                 }
             )
-            .padding(vertical = 10.dp),
+            .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(contentAlignment = Alignment.Center) {
@@ -309,24 +316,28 @@ fun AppRow(
             }
         }
 
-        Spacer(modifier = Modifier.width(18.dp))
+        if (showLabel || !subtitle.isNullOrBlank()) {
+            Spacer(modifier = Modifier.width(18.dp))
 
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = app.appLabel,
-                style = labelStyle,
-                color = HomeTextColor,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (!subtitle.isNullOrBlank()) {
-                Text(
-                    text = subtitle,
-                    style = subtitleStyle,
-                    color = HomeTextColorDim,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+            Column(modifier = Modifier.weight(1f)) {
+                if (showLabel) {
+                    Text(
+                        text = app.appLabel,
+                        style = labelStyle,
+                        color = HomeTextColor,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                if (!subtitle.isNullOrBlank()) {
+                    Text(
+                        text = subtitle,
+                        style = subtitleStyle,
+                        color = HomeTextColorDim,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
         }
     }

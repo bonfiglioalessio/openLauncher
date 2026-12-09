@@ -651,6 +651,7 @@ fun HomeScreen(
                             AppRow(
                                 app = resolved,
                                 notificationCount = notifCount,
+                                showLabel = homePrefs.showFavoriteLabels,
                                 onClick = { launchApp(resolved, false) },
                                 onLongClick = { modalApp = resolved },
                                 onSwipeAction = { modalApp = resolved },
