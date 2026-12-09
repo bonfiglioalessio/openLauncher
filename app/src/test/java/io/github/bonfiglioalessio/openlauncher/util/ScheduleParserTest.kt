@@ -193,7 +193,7 @@ class ScheduleParserTest {
 
         val midnight = ScheduleParser.parse("Cierre a medianoche", now, vocabulary = esVocabulary)
         assertEquals("Cierre", midnight.cleanText)
-        // Las 00:00 de hoy ya pasaron: el parser salta a la próxima medianoche.
+        // Today's 00:00 already passed: the parser moves to the next midnight.
         assertEquals(calAt(2026, Calendar.DECEMBER, 8, 0, 0), midnight.scheduledAtMillis)
     }
 

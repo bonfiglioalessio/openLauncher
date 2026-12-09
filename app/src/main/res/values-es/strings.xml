@@ -273,7 +273,7 @@
     <string name="settings_footer_license">Código abierto (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
 
-    <!-- Widgets de Glance, Agenda, Centro y accesos rápidos -->
+    <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">AHORA</string>
     <string name="glance_up_next_badge">SIGUIENTE</string>
     <string name="glance_all_day">Todo el día</string>
@@ -375,7 +375,7 @@
     <string name="toast_no_calendar_app">No se encontró ninguna app de calendario</string>
     <string name="toast_no_torch">Linterna no disponible</string>
 
-    <!-- Carrusel de widgets de Inicio -->
+    <!-- Home Widget Carousel -->
     <string name="settings_widget_carousel">Carrusel de widgets</string>
     <string name="settings_widget_carousel_empty">Ninguno · Toca para añadir widgets de Android</string>
     <plurals name="settings_widget_carousel_summary">
@@ -401,7 +401,7 @@
     <string name="edit_widgets_carousel_dots_cd">Páginas del carrusel de widgets; mantén pulsado para personalizar</string>
     <string name="edit_widgets_work_badge">Trabajo</string>
 
-    <!-- Carpetas de Inicio -->
+    <!-- Home Folders -->
     <string name="folder_default_name">Carpeta</string>
     <string name="new_folder">+ Carpeta</string>
     <string name="create_folder_title">Nueva carpeta</string>

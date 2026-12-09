@@ -19,11 +19,6 @@ data class ParsedSchedule(
     val allDay: Boolean = false,
 )
 
-/**
- * Etiquetas de formato que dependen del idioma. Llegan desde los recursos de
- * Android (`rememberScheduleLabels`) para que este parser siga siendo puro y
- * testeable sin `Context`.
- */
 data class ScheduleLabels(
     val today: String,
     val tomorrow: String,
@@ -36,14 +31,6 @@ data class ScheduleLabels(
     fun inTime(value: String): String = String.format(inFormat, value)
 }
 
-/**
- * Palabras y unidades que el parser reconoce en una frase. Llegan desde los
- * recursos de Android (`schedule_*`), así que añadir un idioma es crear su
- * `values-<idioma>/strings.xml` sin tocar código.
- *
- * [locale] elige los nombres de meses y días de CLDR (`java.time`). El resto
- * de listas se comparan sin acentos ni mayúsculas.
- */
 data class ScheduleVocabulary(
     val relativePrefixes: List<String> = emptyList(),
     val hourUnits: List<String> = emptyList(),
@@ -68,11 +55,6 @@ data class ScheduleVocabulary(
     val locale: Locale = Locale.getDefault(),
 ) {
     companion object {
-        /**
-         * Construye el vocabulario del idioma activo desde los recursos. Si un
-         * `values-<idioma>` no define los arrays, Android usa los de `values/`
-         * (inglés), así que el parser nunca se queda sin patrones.
-         */
         fun fromResources(resources: Resources): ScheduleVocabulary {
             fun array(id: Int): List<String> = resources.getStringArray(id).toList()
             return ScheduleVocabulary(
@@ -102,7 +84,7 @@ data class ScheduleVocabulary(
     }
 }
 
-/** Quita acentos y mayúsculas: "Miércoles" y "miercoles" cuentan igual. */
+/** Strips accents and case: "Miércoles" and "miercoles" compare equal. */
 private fun fold(value: String): String {
     val decomposed = Normalizer.normalize(value, Normalizer.Form.NFD)
     val out = StringBuilder(decomposed.length)
@@ -125,7 +107,7 @@ private fun DayOfWeek.toCalendarDay(): Int = when (this) {
     DayOfWeek.SUNDAY -> Calendar.SUNDAY
 }
 
-/** Alternancia lista para un regex, con las entradas largas primero. */
+/** Regex alternation with longer entries first. */
 private fun alternation(values: Collection<String>): String {
     val keys = values.asSequence()
         .map(::foldKey)
@@ -139,8 +121,8 @@ private fun alternation(values: Collection<String>): String {
 
 object ScheduleParser {
 
-    // Compilar los regex de un idioma cuesta poco, pero el parser se llama en
-    // cada pulsación del buscador: se cachea por vocabulario.
+    // Compiling a language's regexes is cheap, but the parser runs on every
+    // search keystroke, so they are cached per vocabulary.
     private val compiledCache = ConcurrentHashMap<ScheduleVocabulary, CompiledPatterns>()
 
     private fun patternsFor(vocabulary: ScheduleVocabulary): CompiledPatterns =
@@ -196,7 +178,7 @@ object ScheduleParser {
                         put(foldKey(month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)), value)
                     }
                 }
-                // Alias que CLDR no comparte entre inglés y español.
+                // Aliases CLDR does not share between English and Spanish.
                 put("sept", Calendar.SEPTEMBER)
                 put("setiembre", Calendar.SEPTEMBER)
             }
@@ -316,9 +298,9 @@ object ScheduleParser {
         if (text.isEmpty()) return ParsedSchedule("", null, false)
 
         val p = patternsFor(vocabulary)
-        // Se busca sobre el texto sin acentos ("miercoles" == "miércoles").
-        // El plegado conserva la longitud en texto precompuesto, así que los
-        // rangos encontrados sirven para recortar el original.
+        // Matching runs on accent-free text ("miercoles" == "miércoles").
+        // Folding preserves length on precomposed text, so the matched ranges
+        // can trim the original string.
         val folded = fold(text)
         val scanText = if (folded.length == text.length) folded else text
 
@@ -350,9 +332,9 @@ object ScheduleParser {
             else -> null
         }
 
-        // En idiomas donde "mañana"/"morgen" significan mañana y por la mañana,
-        // la frase con preposición ("por la mañana") no debe contar como el día
-        // siguiente. Se enmascara solo ese caso ambiguo.
+        // In languages where "mañana"/"morgen" mean both tomorrow and morning,
+        // a prepositional phrase ("por la mañana") must not count as the next
+        // day. Only that ambiguous case is masked.
         val dateText = p.ambiguousPeriodMaskRe.replace(scanText) { " ".repeat(it.value.length) }
 
         // 3. Explicit date

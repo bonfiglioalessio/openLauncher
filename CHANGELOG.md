@@ -9,7 +9,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
-- **Spanish Localization & In-App Language Picker**: Complete Spanish (`values-es`) translation and a Settings language picker that lists every `values-*` folder by autonym, wraps the app context with the saved locale, and needs no Kotlin change to add a language.
+- **Spanish Localization & In-App Language Picker**: Complete Spanish (`values-es`) translation and a Settings language picker that lists translated languages by autonym, wraps the app context with the saved locale, and needs no Kotlin change to add a language.
+- **Translation Guide**: Step-by-step [`translate-guide.md`](translate-guide.md) for humans and agents covering locale tags, string and `schedule_*` translation, `localeFilters`, verification and docs.
 - **Resource-Driven Schedule Parser**: Relative words, periods, weekdays, months, prepositions and badges now come from `schedule_*` string resources through `ScheduleVocabulary` and `ScheduleLabels`, so a new translation makes dates parse in that language. Tests cover English, Italian and Spanish.
 - **Home Folders (Option A Interleaved Layout)**: Group Home favorite apps into folders (`home_folders` & `folder_apps`, Room v8 with `MIGRATION_7_8`) interleaved freely alongside single favorite apps, rendered with 2×2 mini-icon previews (`FolderPreviewIcon`), aggregated notification badges, a vertical Niagara-style `FolderPopupSheet`, 2-view `EditFolderSheet` (drag reorder, search-filter multi-select picker, ungroup to Home, delete), `AddToFolderSheet` with inline creation, Work Profile pause isolation + Private Space exclusion, and buffered `EditFavoritesSheet` support (`+ Folder` and drag-app-onto-folder merge).
 - **Niagara-Style Home Widget Carousel**: Pin real Android AppWidgets in a horizontally swipeable carousel below the clock (merging `UP NEXT` / `TO-DO` Glance as Page 0 when active), featuring uniform height presets (`Compact` / `Medium` / `Large`), an optional OpenLauncher dark monochrome theme, a 2-step manager and app-grouped widget picker with large previews (`Settings → Widgets & Quick Bar → Widget carousel`, or long-press directly on any widget or the pill indicator), Work Profile pause isolation, Private Space exclusion, and gesture isolation.
@@ -20,6 +21,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Official F-Droid & Reproducible Build Prep**: Plain `:app:assembleRelease` without `key.properties` now outputs `app-release-unsigned.apk` (pass `-PdebugSignRelease=true` for local debug-signed release builds) and disables `vcsInfo` metadata (`META-INF/version-control-info.textproto`) in release APKs; added official `fdroiddata` recipe template.
 
 ### Fixed
+- **Spanish Missing from Release Builds**: Added `es` to `androidResources.localeFilters` so Gradle keeps the Spanish resources in release APKs.
 - **Language Change Freeze on MIUI**: Picking a language now closes the sheet and restarts the launcher with an explicit intent instead of `recreate()`. MIUI's local relaunch throws `ClassCastException: BinderProxy cannot be cast to ClientTransaction` in `onResume`, leaves the window without focus and retries until the system shows "Application not responding".
 
 ---
