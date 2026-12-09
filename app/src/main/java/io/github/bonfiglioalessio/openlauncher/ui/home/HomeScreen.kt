@@ -108,6 +108,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleVocabulary
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
@@ -143,6 +144,7 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val scheduleVocabulary = rememberScheduleVocabulary()
     val view = LocalView.current
     val density = LocalDensity.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -1003,7 +1005,7 @@ fun HomeScreen(
                     viewModel.closeSearch()
                 },
                 onQuickAddTodo = { rawTodo ->
-                    viewModel.addTodoTask(rawTodo)
+                    viewModel.addTodoTask(rawTodo, scheduleVocabulary)
                     viewModel.closeSearch()
                 },
             )
@@ -1259,6 +1261,7 @@ fun HomeScreen(
                     onSaveNew = { rawText, overrideSchedule, overrideScheduledAt, overrideAllDay ->
                         viewModel.addTodoTask(
                             rawInput = rawText,
+                            vocabulary = scheduleVocabulary,
                             overrideSchedule = overrideSchedule,
                             overrideScheduledAt = overrideScheduledAt,
                             overrideAllDay = overrideAllDay,

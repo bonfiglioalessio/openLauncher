@@ -58,6 +58,8 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleVocabulary
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -88,7 +90,8 @@ fun TodoEditorSheet(
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
     val locale = Locale.getDefault()
-    val isItalian = locale.language == "it"
+    val scheduleLabels = rememberScheduleLabels()
+    val scheduleVocabulary = rememberScheduleVocabulary()
     val nowMillis = remember { System.currentTimeMillis() }
     val todayStartMillis = remember(nowMillis) { ScheduleParser.startOfDayMillis(nowMillis) }
     val tomorrowStartMillis = remember(todayStartMillis) { todayStartMillis + 86_400_000L }
@@ -155,8 +158,8 @@ fun TodoEditorSheet(
         focusRequester.requestFocus()
     }
 
-    val parsedFromText = remember(text, nowMillis) {
-        ScheduleParser.parse(text, nowMillis)
+    val parsedFromText = remember(text, nowMillis, scheduleVocabulary) {
+        ScheduleParser.parse(text, nowMillis, vocabulary = scheduleVocabulary)
     }
 
     // Effective schedule combining manual state or parsed natural text (in TODO mode)
@@ -373,7 +376,7 @@ fun TodoEditorSheet(
                 allDay = effectiveAllDay,
                 use24h = use24h,
                 nowMillis = nowMillis,
-                isItalian = isItalian,
+                labels = scheduleLabels,
             )
             Row(
                 verticalAlignment = Alignment.CenterVertically,

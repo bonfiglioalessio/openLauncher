@@ -19,35 +19,227 @@ class ScheduleParserTest {
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
 
+    private val enLabels = ScheduleLabels(
+        today = "Today",
+        tomorrow = "Tmrw",
+        yesterday = "Yest",
+        now = "NOW",
+        agoFormat = "%1\$s ago",
+        inFormat = "in %1\$s",
+    )
+    private val itLabels = ScheduleLabels(
+        today = "Oggi",
+        tomorrow = "Dom",
+        yesterday = "Ieri",
+        now = "ORA",
+        agoFormat = "%1\$s fa",
+        inFormat = "tra %1\$s",
+    )
+    private val esLabels = ScheduleLabels(
+        today = "Hoy",
+        tomorrow = "Mañ",
+        yesterday = "Ayer",
+        now = "AHORA",
+        agoFormat = "hace %1\$s",
+        inFormat = "en %1\$s",
+    )
+
+    private val enVocabulary = ScheduleVocabulary(
+        relativePrefixes = listOf("in"),
+        hourUnits = listOf("h", "hr", "hrs", "hour", "hours"),
+        minuteUnits = listOf("m", "min", "mins", "minute", "minutes"),
+        unitConnectors = listOf("and"),
+        periodAm = listOf("morning"),
+        periodAfternoon = listOf("afternoon"),
+        periodPm = listOf("tonight", "evening", "night"),
+        periodPrefixes = listOf("in the", "this", "at", "on"),
+        dayAfterTomorrow = listOf("day after tomorrow"),
+        dayTomorrow = listOf("tomorrow", "tmrw", "tmr"),
+        dayToday = listOf("today", "tonight"),
+        datePrefixes = listOf("on", "by", "for"),
+        dateConnectors = listOf("of"),
+        weekNext = listOf("next"),
+        weekThis = listOf("this"),
+        timePrefixes = listOf("at", "by", "before", "around", "from", "till", "until", "after"),
+        amMarkers = listOf("am", "a.m."),
+        pmMarkers = listOf("pm", "p.m."),
+        noonWords = listOf("noon", "midday"),
+        midnightWords = listOf("midnight"),
+        locale = Locale.ENGLISH,
+    )
+
+    private val esVocabulary = ScheduleVocabulary(
+        relativePrefixes = listOf("en", "dentro de"),
+        hourUnits = listOf("h", "hora", "horas"),
+        minuteUnits = listOf("m", "min", "minuto", "minutos"),
+        unitConnectors = listOf("y"),
+        periodAm = listOf("mañana", "madrugada"),
+        periodAfternoon = listOf("tarde"),
+        periodPm = listOf("noche"),
+        periodPrefixes = listOf("por la", "esta", "de la", "en la", "a la"),
+        dayAfterTomorrow = listOf("pasado mañana"),
+        dayTomorrow = listOf("mañana"),
+        dayToday = listOf("hoy", "esta noche"),
+        datePrefixes = listOf("el", "para"),
+        dateConnectors = listOf("de"),
+        weekNext = listOf("próximo", "próxima", "proximo", "proxima", "que viene"),
+        weekThis = listOf("este", "esta"),
+        timePrefixes = listOf(
+            "a las", "a la", "al", "a", "sobre las", "antes de las",
+            "después de las", "despues de las", "desde las", "hasta las",
+        ),
+        amMarkers = listOf("am", "a.m."),
+        pmMarkers = listOf("pm", "p.m."),
+        noonWords = listOf("mediodía", "mediodia"),
+        midnightWords = listOf("medianoche"),
+        locale = Locale.forLanguageTag("es"),
+    )
+
+    private val itVocabulary = ScheduleVocabulary(
+        relativePrefixes = listOf("tra", "fra"),
+        hourUnits = listOf("h", "ora", "ore"),
+        minuteUnits = listOf("m", "min", "minuto", "minuti"),
+        unitConnectors = listOf("e"),
+        periodAm = listOf("mattina"),
+        periodAfternoon = listOf("pomeriggio"),
+        periodPm = listOf("stasera", "sera", "notte"),
+        periodPrefixes = listOf("di", "questa", "nel", "in", "della", "del"),
+        dayAfterTomorrow = listOf("dopodomani"),
+        dayTomorrow = listOf("domani"),
+        dayToday = listOf("oggi", "stasera"),
+        datePrefixes = listOf("il", "per"),
+        dateConnectors = emptyList(),
+        weekNext = listOf("prossimo", "prossima", "prossimi", "prossime"),
+        weekThis = listOf("questo", "questa"),
+        timePrefixes = listOf(
+            "alle", "verso", "entro", "per le", "dalle", "fino alle",
+            "dopo le", "prima delle", "a",
+        ),
+        amMarkers = listOf("am", "a.m."),
+        pmMarkers = listOf("pm", "p.m."),
+        noonWords = listOf("mezzogiorno"),
+        midnightWords = listOf("mezzanotte"),
+        locale = Locale.ITALIAN,
+    )
+
+    /**
+     * La app todavía no tiene `values-de/strings.xml`. Este vocabulario existe
+     * solo en el test para demostrar que el parser no depende de los idiomas
+     * ya publicados.
+     */
+    private val deVocabulary = ScheduleVocabulary(
+        relativePrefixes = listOf("in"),
+        hourUnits = listOf("std", "stunde", "stunden"),
+        minuteUnits = listOf("min", "minute", "minuten"),
+        unitConnectors = listOf("und"),
+        periodAm = listOf("morgen", "vormittag"),
+        periodAfternoon = listOf("nachmittag"),
+        periodPm = listOf("abend", "nacht"),
+        periodPrefixes = listOf("am", "diese", "heute", "in der", "zu"),
+        dayAfterTomorrow = listOf("übermorgen"),
+        dayTomorrow = listOf("morgen"),
+        dayToday = listOf("heute", "heute abend"),
+        datePrefixes = listOf("am", "für", "den"),
+        dateConnectors = emptyList(),
+        weekNext = listOf("nächste", "nächsten", "naechste"),
+        weekThis = listOf("diese", "diesen"),
+        timePrefixes = listOf("um", "gegen", "bis", "ab", "vor", "nach"),
+        amMarkers = listOf("am", "a.m."),
+        pmMarkers = listOf("pm", "p.m."),
+        noonWords = listOf("mittag"),
+        midnightWords = listOf("mitternacht"),
+        locale = Locale.GERMAN,
+    )
+
     @Test
     fun `parses English and Italian relative durations`() {
         val now = calAt(2026, Calendar.DECEMBER, 7, 10, 0)
 
-        val en = ScheduleParser.parse("Standup in 30m", now)
+        val en = ScheduleParser.parse("Standup in 30m", now, vocabulary = enVocabulary)
         assertEquals("Standup", en.cleanText)
         assertFalse(en.allDay)
         assertEquals(calAt(2026, Calendar.DECEMBER, 7, 10, 30), en.scheduledAtMillis)
 
-        val it = ScheduleParser.parse("Controllare forno tra 1 ora e 15 minuti", now)
+        val it = ScheduleParser.parse(
+            "Controllare forno tra 1 ora e 15 minuti",
+            now,
+            vocabulary = itVocabulary,
+        )
         assertEquals("Controllare forno", it.cleanText)
         assertFalse(it.allDay)
         assertEquals(calAt(2026, Calendar.DECEMBER, 7, 11, 15), it.scheduledAtMillis)
     }
 
     @Test
+    fun `parses Spanish relative durations`() {
+        val now = calAt(2026, Calendar.DECEMBER, 7, 10, 0)
+
+        val en30 = ScheduleParser.parse("Reunión en 30m", now, vocabulary = esVocabulary)
+        assertEquals("Reunión", en30.cleanText)
+        assertFalse(en30.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 7, 10, 30), en30.scheduledAtMillis)
+
+        val dentro = ScheduleParser.parse("Llamar dentro de 2 horas", now, vocabulary = esVocabulary)
+        assertEquals("Llamar", dentro.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 7, 12, 0), dentro.scheduledAtMillis)
+    }
+
+    @Test
+    fun `parses Spanish explicit times and today tomorrow pasado manana`() {
+        val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
+
+        val time = ScheduleParser.parse("Gimnasio mañana a las 18:30", now, vocabulary = esVocabulary)
+        assertEquals("Gimnasio", time.cleanText)
+        assertFalse(time.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 30), time.scheduledAtMillis)
+
+        val allDay = ScheduleParser.parse("Compra pasado mañana", now, vocabulary = esVocabulary)
+        assertEquals("Compra", allDay.cleanText)
+        assertTrue(allDay.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 9, 9, 0), allDay.scheduledAtMillis)
+
+        val today = ScheduleParser.parse("Pagar factura hoy a las 20", now, vocabulary = esVocabulary)
+        assertEquals("Pagar factura", today.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 7, 20, 0), today.scheduledAtMillis)
+    }
+
+    @Test
+    fun `parses Spanish weekdays, dates and midday`() {
+        // 2026-12-07 is a Monday
+        val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
+
+        val day = ScheduleParser.parse("Dentista el viernes a las 9", now, vocabulary = esVocabulary)
+        assertEquals("Dentista", day.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 11, 9, 0), day.scheduledAtMillis)
+
+        val month = ScheduleParser.parse(
+            "Cena 15 de diciembre a las 20:30",
+            now,
+            vocabulary = esVocabulary,
+        )
+        assertEquals("Cena", month.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 15, 20, 30), month.scheduledAtMillis)
+
+        val midnight = ScheduleParser.parse("Cierre a medianoche", now, vocabulary = esVocabulary)
+        assertEquals("Cierre", midnight.cleanText)
+        // Las 00:00 de hoy ya pasaron: el parser salta a la próxima medianoche.
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 0, 0), midnight.scheduledAtMillis)
+    }
+
+    @Test
     fun `parses English and Italian explicit times and today tomorrow dopodomani`() {
         val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
 
-        val meet = ScheduleParser.parse("Meet Mr.Wick at 2pm", now)
+        val meet = ScheduleParser.parse("Meet Mr.Wick at 2pm", now, vocabulary = enVocabulary)
         assertEquals("Meet Mr.Wick", meet.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 7, 14, 0), meet.scheduledAtMillis)
 
-        val itTime = ScheduleParser.parse("Palestra domani alle 18:30", now)
+        val itTime = ScheduleParser.parse("Palestra domani alle 18:30", now, vocabulary = itVocabulary)
         assertEquals("Palestra", itTime.cleanText)
         assertFalse(itTime.allDay)
         assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 30), itTime.scheduledAtMillis)
 
-        val allDay = ScheduleParser.parse("Spesa dopodomani", now)
+        val allDay = ScheduleParser.parse("Spesa dopodomani", now, vocabulary = itVocabulary)
         assertEquals("Spesa", allDay.cleanText)
         assertTrue(allDay.allDay)
         assertEquals(calAt(2026, Calendar.DECEMBER, 9, 9, 0), allDay.scheduledAtMillis)
@@ -58,49 +250,128 @@ class ScheduleParserTest {
         // 2026-12-07 is a Monday
         val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
 
-        val fri = ScheduleParser.parse("Doctor on Fri 4pm", now)
+        val fri = ScheduleParser.parse("Doctor on Fri 4pm", now, vocabulary = enVocabulary)
         assertEquals("Doctor", fri.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 11, 16, 0), fri.scheduledAtMillis)
 
-        val itDay = ScheduleParser.parse("Dentista venerdì alle 9", now)
+        val itDay = ScheduleParser.parse("Dentista venerdì alle 9", now, vocabulary = itVocabulary)
         assertEquals("Dentista", itDay.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 11, 9, 0), itDay.scheduledAtMillis)
 
-        val itMonth = ScheduleParser.parse("Cena 15 dicembre alle 20:30", now)
+        val itMonth = ScheduleParser.parse(
+            "Cena 15 dicembre alle 20:30",
+            now,
+            vocabulary = itVocabulary,
+        )
         assertEquals("Cena", itMonth.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 15, 20, 30), itMonth.scheduledAtMillis)
 
-        val mezzogiorno = ScheduleParser.parse("Pranzo a mezzogiorno", now)
+        val mezzogiorno = ScheduleParser.parse(
+            "Pranzo a mezzogiorno",
+            now,
+            vocabulary = itVocabulary,
+        )
         assertEquals("Pranzo", mezzogiorno.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 7, 12, 0), mezzogiorno.scheduledAtMillis)
+    }
+
+    @Test
+    fun `parses a language without app resources yet`() {
+        // 2026-12-07 is a Monday
+        val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
+
+        val overmorrow = ScheduleParser.parse("Zahnarzt übermorgen um 9", now, vocabulary = deVocabulary)
+        assertEquals("Zahnarzt", overmorrow.cleanText)
+        assertFalse(overmorrow.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 9, 9, 0), overmorrow.scheduledAtMillis)
+
+        val weekday = ScheduleParser.parse(
+            "Treffen am Freitag um 16:30",
+            now,
+            vocabulary = deVocabulary,
+        )
+        assertEquals("Treffen", weekday.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 11, 16, 30), weekday.scheduledAtMillis)
+
+        val month = ScheduleParser.parse("Cena 15 Dezember um 20:30", now, vocabulary = deVocabulary)
+        assertEquals("Cena", month.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 15, 20, 30), month.scheduledAtMillis)
+
+        val noon = ScheduleParser.parse("Mittagessen um mittag", now, vocabulary = deVocabulary)
+        assertEquals("Mittagessen", noon.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 7, 12, 0), noon.scheduledAtMillis)
     }
 
     @Test
     fun `leaves unscheduled text untouched and avoids false bare numbers`() {
         val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
 
-        val plain = ScheduleParser.parse("Buy milk and eggs", now)
+        val plain = ScheduleParser.parse("Buy milk and eggs", now, vocabulary = enVocabulary)
         assertEquals("Buy milk and eggs", plain.cleanText)
         assertNull(plain.scheduledAtMillis)
 
-        val weight = ScheduleParser.parse("Buy 2 kg apples", now)
+        val weight = ScheduleParser.parse("Buy 2 kg apples", now, vocabulary = enVocabulary)
         assertNull(weight.scheduledAtMillis)
     }
 
     @Test
-    fun `formats countdown and short badge in EN and IT`() {
+    fun `formats countdown and short badge in EN, IT and ES`() {
         val now = calAt(2026, Calendar.DECEMBER, 7, 13, 52)
         val at1400 = calAt(2026, Calendar.DECEMBER, 7, 14, 0)
         val tmrwAllDay = calAt(2026, Calendar.DECEMBER, 8, 9, 0)
 
-        assertEquals("in 8m", ScheduleParser.formatCountdown(at1400, now, isItalian = false))
-        assertEquals("tra 8m", ScheduleParser.formatCountdown(at1400, now, isItalian = true))
-        assertEquals("NOW", ScheduleParser.formatCountdown(now, now, isItalian = false))
-        assertEquals("ORA", ScheduleParser.formatCountdown(now, now, isItalian = true))
+        assertEquals("in 8m", ScheduleParser.formatCountdown(at1400, now, enLabels))
+        assertEquals("tra 8m", ScheduleParser.formatCountdown(at1400, now, itLabels))
+        assertEquals("en 8m", ScheduleParser.formatCountdown(at1400, now, esLabels))
+        assertEquals("NOW", ScheduleParser.formatCountdown(now, now, enLabels))
+        assertEquals("ORA", ScheduleParser.formatCountdown(now, now, itLabels))
+        assertEquals("AHORA", ScheduleParser.formatCountdown(now, now, esLabels))
+        assertEquals("hace 20m", ScheduleParser.formatCountdown(now - 20 * 60_000L, now, esLabels))
 
-        assertEquals("14:00", ScheduleParser.formatShortBadge(at1400, allDay = false, use24h = true, nowMillis = now, isItalian = false, locale = Locale.US))
-        assertEquals("Tmrw", ScheduleParser.formatShortBadge(tmrwAllDay, allDay = true, use24h = true, nowMillis = now, isItalian = false, locale = Locale.US))
-        assertEquals("Dom", ScheduleParser.formatShortBadge(tmrwAllDay, allDay = true, use24h = true, nowMillis = now, isItalian = true, locale = Locale.ITALY))
+        assertEquals(
+            "14:00",
+            ScheduleParser.formatShortBadge(
+                at1400,
+                allDay = false,
+                use24h = true,
+                nowMillis = now,
+                labels = enLabels,
+                locale = Locale.US,
+            ),
+        )
+        assertEquals(
+            "Tmrw",
+            ScheduleParser.formatShortBadge(
+                tmrwAllDay,
+                allDay = true,
+                use24h = true,
+                nowMillis = now,
+                labels = enLabels,
+                locale = Locale.US,
+            ),
+        )
+        assertEquals(
+            "Dom",
+            ScheduleParser.formatShortBadge(
+                tmrwAllDay,
+                allDay = true,
+                use24h = true,
+                nowMillis = now,
+                labels = itLabels,
+                locale = Locale.ITALY,
+            ),
+        )
+        assertEquals(
+            "Mañ",
+            ScheduleParser.formatShortBadge(
+                tmrwAllDay,
+                allDay = true,
+                use24h = true,
+                nowMillis = now,
+                labels = esLabels,
+                locale = Locale.forLanguageTag("es"),
+            ),
+        )
         assertNotNull(ScheduleParser.startOfDayMillis(now))
     }
 

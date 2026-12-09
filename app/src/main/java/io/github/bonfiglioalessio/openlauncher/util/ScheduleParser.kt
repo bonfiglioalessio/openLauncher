@@ -1,10 +1,17 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
+import android.content.res.Resources
+import io.github.bonfiglioalessio.openlauncher.R
+import java.text.Normalizer
 import java.text.SimpleDateFormat
+import java.time.DayOfWeek
+import java.time.Month
+import java.time.format.TextStyle
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import java.util.concurrent.ConcurrentHashMap
 
 data class ParsedSchedule(
     val cleanText: String,
@@ -12,140 +19,313 @@ data class ParsedSchedule(
     val allDay: Boolean = false,
 )
 
+/**
+ * Etiquetas de formato que dependen del idioma. Llegan desde los recursos de
+ * Android (`rememberScheduleLabels`) para que este parser siga siendo puro y
+ * testeable sin `Context`.
+ */
+data class ScheduleLabels(
+    val today: String,
+    val tomorrow: String,
+    val yesterday: String,
+    val now: String,
+    val agoFormat: String,
+    val inFormat: String,
+) {
+    fun ago(value: String): String = String.format(agoFormat, value)
+    fun inTime(value: String): String = String.format(inFormat, value)
+}
+
+/**
+ * Palabras y unidades que el parser reconoce en una frase. Llegan desde los
+ * recursos de Android (`schedule_*`), así que añadir un idioma es crear su
+ * `values-<idioma>/strings.xml` sin tocar código.
+ *
+ * [locale] elige los nombres de meses y días de CLDR (`java.time`). El resto
+ * de listas se comparan sin acentos ni mayúsculas.
+ */
+data class ScheduleVocabulary(
+    val relativePrefixes: List<String> = emptyList(),
+    val hourUnits: List<String> = emptyList(),
+    val minuteUnits: List<String> = emptyList(),
+    val unitConnectors: List<String> = emptyList(),
+    val periodAm: List<String> = emptyList(),
+    val periodAfternoon: List<String> = emptyList(),
+    val periodPm: List<String> = emptyList(),
+    val periodPrefixes: List<String> = emptyList(),
+    val dayAfterTomorrow: List<String> = emptyList(),
+    val dayTomorrow: List<String> = emptyList(),
+    val dayToday: List<String> = emptyList(),
+    val datePrefixes: List<String> = emptyList(),
+    val dateConnectors: List<String> = emptyList(),
+    val weekNext: List<String> = emptyList(),
+    val weekThis: List<String> = emptyList(),
+    val timePrefixes: List<String> = emptyList(),
+    val amMarkers: List<String> = emptyList(),
+    val pmMarkers: List<String> = emptyList(),
+    val noonWords: List<String> = emptyList(),
+    val midnightWords: List<String> = emptyList(),
+    val locale: Locale = Locale.getDefault(),
+) {
+    companion object {
+        /**
+         * Construye el vocabulario del idioma activo desde los recursos. Si un
+         * `values-<idioma>` no define los arrays, Android usa los de `values/`
+         * (inglés), así que el parser nunca se queda sin patrones.
+         */
+        fun fromResources(resources: Resources): ScheduleVocabulary {
+            fun array(id: Int): List<String> = resources.getStringArray(id).toList()
+            return ScheduleVocabulary(
+                relativePrefixes = array(R.array.schedule_relative_prefixes),
+                hourUnits = array(R.array.schedule_hour_units),
+                minuteUnits = array(R.array.schedule_minute_units),
+                unitConnectors = array(R.array.schedule_unit_connectors),
+                periodAm = array(R.array.schedule_period_am),
+                periodAfternoon = array(R.array.schedule_period_afternoon),
+                periodPm = array(R.array.schedule_period_pm),
+                periodPrefixes = array(R.array.schedule_period_prefixes),
+                dayAfterTomorrow = array(R.array.schedule_day_after_tomorrow),
+                dayTomorrow = array(R.array.schedule_day_tomorrow),
+                dayToday = array(R.array.schedule_day_today),
+                datePrefixes = array(R.array.schedule_date_prefixes),
+                dateConnectors = array(R.array.schedule_date_connectors),
+                weekNext = array(R.array.schedule_week_next),
+                weekThis = array(R.array.schedule_week_this),
+                timePrefixes = array(R.array.schedule_time_prefixes),
+                amMarkers = array(R.array.schedule_am_markers),
+                pmMarkers = array(R.array.schedule_pm_markers),
+                noonWords = array(R.array.schedule_noon_words),
+                midnightWords = array(R.array.schedule_midnight_words),
+                locale = resources.configuration.locales[0],
+            )
+        }
+    }
+}
+
+/** Quita acentos y mayúsculas: "Miércoles" y "miercoles" cuentan igual. */
+private fun fold(value: String): String {
+    val decomposed = Normalizer.normalize(value, Normalizer.Form.NFD)
+    val out = StringBuilder(decomposed.length)
+    for (ch in decomposed) {
+        if (Character.getType(ch) != Character.NON_SPACING_MARK.toInt()) out.append(ch)
+    }
+    return out.toString()
+}
+
+private fun foldKey(value: String): String =
+    fold(value).trim().removeSuffix(".").lowercase(Locale.ROOT)
+
+private fun DayOfWeek.toCalendarDay(): Int = when (this) {
+    DayOfWeek.MONDAY -> Calendar.MONDAY
+    DayOfWeek.TUESDAY -> Calendar.TUESDAY
+    DayOfWeek.WEDNESDAY -> Calendar.WEDNESDAY
+    DayOfWeek.THURSDAY -> Calendar.THURSDAY
+    DayOfWeek.FRIDAY -> Calendar.FRIDAY
+    DayOfWeek.SATURDAY -> Calendar.SATURDAY
+    DayOfWeek.SUNDAY -> Calendar.SUNDAY
+}
+
+/** Alternancia lista para un regex, con las entradas largas primero. */
+private fun alternation(values: Collection<String>): String {
+    val keys = values.asSequence()
+        .map(::foldKey)
+        .filter { it.isNotEmpty() }
+        .distinct()
+        .sortedByDescending { it.length }
+        .toList()
+    if (keys.isEmpty()) return "(?!)"
+    return keys.joinToString("|") { Regex.escape(it) }
+}
+
 object ScheduleParser {
 
-    private val MONTHS = mapOf(
-        // English
-        "jan" to Calendar.JANUARY, "january" to Calendar.JANUARY,
-        "feb" to Calendar.FEBRUARY, "february" to Calendar.FEBRUARY,
-        "mar" to Calendar.MARCH, "march" to Calendar.MARCH,
-        "apr" to Calendar.APRIL, "april" to Calendar.APRIL,
-        "may" to Calendar.MAY,
-        "jun" to Calendar.JUNE, "june" to Calendar.JUNE,
-        "jul" to Calendar.JULY, "july" to Calendar.JULY,
-        "aug" to Calendar.AUGUST, "august" to Calendar.AUGUST,
-        "sep" to Calendar.SEPTEMBER, "sept" to Calendar.SEPTEMBER, "september" to Calendar.SEPTEMBER,
-        "oct" to Calendar.OCTOBER, "october" to Calendar.OCTOBER,
-        "nov" to Calendar.NOVEMBER, "november" to Calendar.NOVEMBER,
-        "dec" to Calendar.DECEMBER, "december" to Calendar.DECEMBER,
-        // Italian
-        "gen" to Calendar.JANUARY, "gennaio" to Calendar.JANUARY,
-        "febbraio" to Calendar.FEBRUARY,
-        "marzo" to Calendar.MARCH,
-        "aprile" to Calendar.APRIL,
-        "mag" to Calendar.MAY, "maggio" to Calendar.MAY,
-        "giu" to Calendar.JUNE, "giugno" to Calendar.JUNE,
-        "lug" to Calendar.JULY, "luglio" to Calendar.JULY,
-        "ago" to Calendar.AUGUST, "agosto" to Calendar.AUGUST,
-        "set" to Calendar.SEPTEMBER, "sett" to Calendar.SEPTEMBER, "settembre" to Calendar.SEPTEMBER,
-        "ott" to Calendar.OCTOBER, "ottobre" to Calendar.OCTOBER,
-        "novembre" to Calendar.NOVEMBER,
-        "dic" to Calendar.DECEMBER, "dicembre" to Calendar.DECEMBER,
-    )
+    // Compilar los regex de un idioma cuesta poco, pero el parser se llama en
+    // cada pulsación del buscador: se cachea por vocabulario.
+    private val compiledCache = ConcurrentHashMap<ScheduleVocabulary, CompiledPatterns>()
 
-    private val WEEKDAYS = mapOf(
-        // English
-        "sun" to Calendar.SUNDAY, "sunday" to Calendar.SUNDAY,
-        "mon" to Calendar.MONDAY, "monday" to Calendar.MONDAY,
-        "tue" to Calendar.TUESDAY, "tues" to Calendar.TUESDAY, "tuesday" to Calendar.TUESDAY,
-        "wed" to Calendar.WEDNESDAY, "wednesday" to Calendar.WEDNESDAY,
-        "thu" to Calendar.THURSDAY, "thur" to Calendar.THURSDAY, "thurs" to Calendar.THURSDAY, "thursday" to Calendar.THURSDAY,
-        "fri" to Calendar.FRIDAY, "friday" to Calendar.FRIDAY,
-        "sat" to Calendar.SATURDAY, "saturday" to Calendar.SATURDAY,
-        // Italian
-        "dom" to Calendar.SUNDAY, "domenica" to Calendar.SUNDAY,
-        "lun" to Calendar.MONDAY, "lunedì" to Calendar.MONDAY, "lunedi" to Calendar.MONDAY,
-        "mar" to Calendar.TUESDAY, "martedì" to Calendar.TUESDAY, "martedi" to Calendar.TUESDAY,
-        "mer" to Calendar.WEDNESDAY, "mercoledì" to Calendar.WEDNESDAY, "mercoledi" to Calendar.WEDNESDAY,
-        "gio" to Calendar.THURSDAY, "giovedì" to Calendar.THURSDAY, "giovedi" to Calendar.THURSDAY,
-        "ven" to Calendar.FRIDAY, "venerdì" to Calendar.FRIDAY, "venerdi" to Calendar.FRIDAY,
-        "sab" to Calendar.SATURDAY, "sabato" to Calendar.SATURDAY,
-    )
+    private fun patternsFor(vocabulary: ScheduleVocabulary): CompiledPatterns =
+        compiledCache.computeIfAbsent(vocabulary) { CompiledPatterns(it) }
 
-    private val RELATIVE_RE = Regex(
-        """\b(?:in|tra|fra)\s+(?:(\d{1,2})\s*(?:h|hr|hrs|hour|hours|ora|ore)\b(?:\s*(?:and|e)?\s*)?)?(?:(\d{1,3})\s*(?:m|min|mins|minute|minutes|minuto|minuti)\b)?""",
-        RegexOption.IGNORE_CASE,
-    )
+    private class CompiledPatterns(vocabulary: ScheduleVocabulary) {
+        private val monthAlt: String
+        private val weekdayAlt: String
+        private val datePrefix: String
+        private val dateConnector: String
+        private val nextThisAlt: String
+        private val timePrefix: String
+        private val optionalTimePrefix: String
+        private val markerAlt: String
+        private val unitAlt: String
+        private val periodWordAlt: String
 
-    private val PERIOD_PM_RE = Regex(
-        """\b(tonight|evening|night|stasera|sera)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val PERIOD_AFTERNOON_RE = Regex(
-        """\b(afternoon|pomeriggio)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val PERIOD_AM_RE = Regex(
-        """\b(morning|mattina)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val STRIP_PERIOD_RE = Regex(
-        """\b(?:in\s+the\s+|this\s+|di\s+|questa\s+|nel\s+)(morning|afternoon|evening|mattina|pomeriggio|sera)\b""",
-        RegexOption.IGNORE_CASE,
-    )
+        val months: Map<String, Int>
+        val weekdays: Map<String, Int>
+        val weekNext: Set<String> = vocabulary.weekNext.map(::foldKey).toSet()
+        val amMarkers: Set<String> = vocabulary.amMarkers.map(::foldKey).toSet()
+        val pmMarkers: Set<String> = vocabulary.pmMarkers.map(::foldKey).toSet()
+        val noonWords: Set<String> = vocabulary.noonWords.map(::foldKey).toSet()
+        val midnightWords: Set<String> = vocabulary.midnightWords.map(::foldKey).toSet()
 
-    private val DAY_AFTER_TOMORROW_RE = Regex(
-        """\b(?:(?:by|on|per|il)\s+)?(dopodomani)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val TOMORROW_RE = Regex(
-        """\b(?:(?:by|on|per|il)\s+)?(tomorrow|tmrw|tmr|domani)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val TODAY_RE = Regex(
-        """\b(?:(?:by|on|per)\s+)?(today|tonight|oggi|stasera)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val WEEKDAY_RE = Regex(
-        """(?<![\p{L}\p{N}])(?:(?:on|by|per|il)\s+)?(this\s+|next\s+|questo\s+|questa\s+|prossim[oa]\s+)?(monday|mon|tuesday|tues|tue|wednesday|wed|thursday|thurs|thur|thu|friday|fri|saturday|sat|sunday|sun|luned[iì]|lun|marted[iì]|mar|mercoled[iì]|mer|gioved[iì]|gio|venerd[iì]|ven|sabato|sab|domenica|dom)(?:\s+(prossim[oa]))?(?![\p{L}\p{N}])""",
-        RegexOption.IGNORE_CASE,
-    )
+        val relativeRe: Regex
+        val periodPmRe: Regex
+        val periodAfternoonRe: Regex
+        val periodAmRe: Regex
+        val periodPrefixedRe: Regex
+        val ambiguousPeriodMaskRe: Regex
+        val dayAfterTomorrowRe: Regex
+        val tomorrowRe: Regex
+        val todayRe: Regex
+        val weekdayRe: Regex
+        val monthDayRe: Regex
+        val dayMonthRe: Regex
+        val slashDateRe: Regex
+        val time12hRe: Regex
+        val timeColonRe: Regex
+        val timeSpecialRe: Regex
+        val timeBareRe: Regex
 
-    private val MONTH_ALT =
-        """jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t|tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|gen(?:naio)?|febbraio|marzo|aprile|mag(?:gio)?|giu(?:gno)?|lug(?:lio)?|ago(?:sto)?|set(?:t|tembre)?|ott(?:obre)?|novembre|dic(?:embre)?"""
+        init {
+            val parseLocales = listOf(vocabulary.locale, Locale.ENGLISH).distinct()
+            months = buildMap {
+                for (locale in parseLocales) {
+                    for (month in Month.entries) {
+                        val value = month.value - 1
+                        put(foldKey(month.getDisplayName(TextStyle.FULL, locale)), value)
+                        put(foldKey(month.getDisplayName(TextStyle.SHORT, locale)), value)
+                        put(foldKey(month.getDisplayName(TextStyle.FULL_STANDALONE, locale)), value)
+                        put(foldKey(month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)), value)
+                    }
+                }
+                // Alias que CLDR no comparte entre inglés y español.
+                put("sept", Calendar.SEPTEMBER)
+                put("setiembre", Calendar.SEPTEMBER)
+            }
+            weekdays = buildMap {
+                for (locale in parseLocales) {
+                    for (day in DayOfWeek.entries) {
+                        val value = day.toCalendarDay()
+                        put(foldKey(day.getDisplayName(TextStyle.FULL, locale)), value)
+                        put(foldKey(day.getDisplayName(TextStyle.SHORT, locale)), value)
+                        put(foldKey(day.getDisplayName(TextStyle.FULL_STANDALONE, locale)), value)
+                        put(foldKey(day.getDisplayName(TextStyle.SHORT_STANDALONE, locale)), value)
+                    }
+                }
+            }
 
-    private val MONTH_DAY_RE = Regex(
-        """\b(?:(?:on|by|per|il)\s+)?($MONTH_ALT)\s+(\d{1,2})(?:st|nd|rd|th)?\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val DAY_MONTH_RE = Regex(
-        """\b(?:(?:on|by|per|il)\s+)?(\d{1,2})(?:st|nd|rd|th)?\s+($MONTH_ALT)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val SLASH_DATE_RE = Regex(
-        """\b(?:(?:on|by|per|il)\s+)?(\d{1,2})/(\d{1,2})\b""",
-        RegexOption.IGNORE_CASE,
-    )
+            monthAlt = alternation(months.keys)
+            weekdayAlt = alternation(weekdays.keys)
+            datePrefix = "(?:(?:${alternation(vocabulary.datePrefixes)})\\s+)?"
+            dateConnector = "(?:\\s+${alternation(vocabulary.dateConnectors)})?"
+            nextThisAlt = alternation(vocabulary.weekNext + vocabulary.weekThis)
+            timePrefix = "(?:\\b(?:${alternation(vocabulary.timePrefixes)})\\s+|@\\s*)"
+            optionalTimePrefix = "(?:$timePrefix)?"
+            markerAlt = alternation(vocabulary.amMarkers + vocabulary.pmMarkers)
+            unitAlt = alternation(vocabulary.hourUnits + vocabulary.minuteUnits)
+            periodWordAlt = alternation(
+                vocabulary.periodAm + vocabulary.periodAfternoon + vocabulary.periodPm,
+            )
 
-    private val TIME_12H_RE = Regex(
-        """(?:\b(?:at|by|before|around|from|till|until|alle|verso|entro|per\s+le)\s+|@\s*)?(\d{1,2})(?:[:.](\d{2}))?\s*(a\.?m\.?|p\.?m\.?)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val TIME_COLON_RE = Regex(
-        """(?:\b(?:at|by|before|around|from|till|until|alle|verso|entro|per\s+le)\s+|@\s*)?([01]?\d|2[0-3]):([0-5]\d)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val TIME_SPECIAL_RE = Regex(
-        """(?:\b(?:at|by|before|around|alle|verso|entro|a)\s+|@\s*)?(noon|midday|midnight|mezzogiorno|mezzanotte)\b""",
-        RegexOption.IGNORE_CASE,
-    )
-    private val TIME_BARE_RE = Regex(
-        """(?:\b(at|by|before|around|alle|verso|entro)\s+|@\s*)(\d{1,2})\b(?!\s*(?:[:.]\d|%|/|rs\b|inr\b|usd\b|km\b|m\b|kg\b|g\b|gb\b|mb\b|min|hr|hour|day|week|month|year|ora|ore|x\d))""",
-        RegexOption.IGNORE_CASE,
-    )
+            val allPeriods = vocabulary.periodAm + vocabulary.periodAfternoon + vocabulary.periodPm
+            val dayWordKeys = (vocabulary.dayAfterTomorrow + vocabulary.dayTomorrow + vocabulary.dayToday)
+                .map(::foldKey)
+                .toSet()
+            val ambiguousPeriods = allPeriods.filter { foldKey(it) in dayWordKeys }
+            val ambiguousAlt = alternation(ambiguousPeriods)
+
+            relativeRe = Regex(
+                "\\b(?:${alternation(vocabulary.relativePrefixes)})\\s+" +
+                    "(?:(\\d{1,2})\\s*(?:${alternation(vocabulary.hourUnits)})\\b" +
+                    "(?:\\s*(?:${alternation(vocabulary.unitConnectors)})?\\s*)?)?" +
+                    "(?:(\\d{1,3})\\s*(?:${alternation(vocabulary.minuteUnits)})\\b)?",
+                RegexOption.IGNORE_CASE,
+            )
+            periodPmRe = Regex("\\b(?:${alternation(vocabulary.periodPm)})\\b", RegexOption.IGNORE_CASE)
+            periodAfternoonRe = Regex(
+                "\\b(?:${alternation(vocabulary.periodAfternoon)})\\b",
+                RegexOption.IGNORE_CASE,
+            )
+            periodAmRe = Regex("\\b(?:${alternation(vocabulary.periodAm)})\\b", RegexOption.IGNORE_CASE)
+            periodPrefixedRe = Regex(
+                "\\b(?:${alternation(vocabulary.periodPrefixes)})\\s+(?:$periodWordAlt)\\b",
+                RegexOption.IGNORE_CASE,
+            )
+            ambiguousPeriodMaskRe = Regex(
+                "\\b(?:${alternation(vocabulary.periodPrefixes)})\\s+(?:$ambiguousAlt)\\b",
+                RegexOption.IGNORE_CASE,
+            )
+
+            dayAfterTomorrowRe = Regex(
+                "\\b${datePrefix}(${alternation(vocabulary.dayAfterTomorrow)})\\b",
+                RegexOption.IGNORE_CASE,
+            )
+            tomorrowRe = Regex(
+                "\\b${datePrefix}(${alternation(vocabulary.dayTomorrow)})\\b",
+                RegexOption.IGNORE_CASE,
+            )
+            todayRe = Regex(
+                "\\b${datePrefix}(${alternation(vocabulary.dayToday)})\\b",
+                RegexOption.IGNORE_CASE,
+            )
+            weekdayRe = Regex(
+                "(?<![\\p{L}\\p{N}])$datePrefix" +
+                    "(?:($nextThisAlt)\\s+)?($weekdayAlt)" +
+                    "(?:\\s+($nextThisAlt))?(?![\\p{L}\\p{N}])",
+                RegexOption.IGNORE_CASE,
+            )
+            monthDayRe = Regex(
+                "\\b${datePrefix}($monthAlt)\\s+(\\d{1,2})(?![0-9])",
+                RegexOption.IGNORE_CASE,
+            )
+            dayMonthRe = Regex(
+                "\\b${datePrefix}(\\d{1,2})(?![0-9])$dateConnector\\s+($monthAlt)(?![\\p{L}\\p{N}])",
+                RegexOption.IGNORE_CASE,
+            )
+            slashDateRe = Regex(
+                "\\b${datePrefix}(\\d{1,2})/(\\d{1,2})\\b",
+                RegexOption.IGNORE_CASE,
+            )
+
+            time12hRe = Regex(
+                "$optionalTimePrefix(\\d{1,2})(?:[:.](\\d{2}))?\\s*($markerAlt)(?![\\p{L}])",
+                RegexOption.IGNORE_CASE,
+            )
+            timeColonRe = Regex(
+                "$optionalTimePrefix([01]?\\d|2[0-3]):([0-5]\\d)\\b",
+                RegexOption.IGNORE_CASE,
+            )
+            timeSpecialRe = Regex(
+                "$optionalTimePrefix(${alternation(vocabulary.noonWords + vocabulary.midnightWords)})\\b",
+                RegexOption.IGNORE_CASE,
+            )
+            timeBareRe = Regex(
+                "$timePrefix(\\d{1,2})(?![0-9])" +
+                    "(?!\\s*(?:[:.]\\d|%|/|rs\\b|inr\\b|usd\\b|km\\b|m\\b|kg\\b|g\\b|gb\\b|mb\\b|" +
+                    "$unitAlt\\b|day\\b|week\\b|month\\b|year\\b|x\\d))",
+                RegexOption.IGNORE_CASE,
+            )
+        }
+    }
 
     fun parse(
         raw: String,
         nowMillis: Long = System.currentTimeMillis(),
         allowRollToTomorrow: Boolean = true,
+        vocabulary: ScheduleVocabulary,
     ): ParsedSchedule {
         val text = raw.trim()
         if (text.isEmpty()) return ParsedSchedule("", null, false)
 
+        val p = patternsFor(vocabulary)
+        // Se busca sobre el texto sin acentos ("miercoles" == "miércoles").
+        // El plegado conserva la longitud en texto precompuesto, así que los
+        // rangos encontrados sirven para recortar el original.
+        val folded = fold(text)
+        val scanText = if (folded.length == text.length) folded else text
+
         val spans = mutableListOf<IntRange>()
 
         // 1. Relative time ("in 30m", "tra 1 ora", "in 1h 15m")
-        for (m in RELATIVE_RE.findAll(text)) {
+        for (m in p.relativeRe.findAll(scanText)) {
             val hStr = m.groupValues[1]
             val mStr = m.groupValues[2]
             if (hStr.isNotEmpty() || mStr.isNotEmpty()) {
@@ -164,30 +344,35 @@ object ScheduleParser {
 
         // 2. Period hint
         val periodHint = when {
-            PERIOD_PM_RE.containsMatchIn(text) -> "pm"
-            PERIOD_AFTERNOON_RE.containsMatchIn(text) -> "afternoon"
-            PERIOD_AM_RE.containsMatchIn(text) -> "am"
+            p.periodPmRe.containsMatchIn(scanText) -> "pm"
+            p.periodAfternoonRe.containsMatchIn(scanText) -> "afternoon"
+            p.periodAmRe.containsMatchIn(scanText) -> "am"
             else -> null
         }
+
+        // En idiomas donde "mañana"/"morgen" significan mañana y por la mañana,
+        // la frase con preposición ("por la mañana") no debe contar como el día
+        // siguiente. Se enmascara solo ese caso ambiguo.
+        val dateText = p.ambiguousPeriodMaskRe.replace(scanText) { " ".repeat(it.value.length) }
 
         // 3. Explicit date
         var explicitDateCal: Calendar? = null
         var explicitToday = false
 
-        DAY_AFTER_TOMORROW_RE.find(text)?.let { m ->
+        p.dayAfterTomorrowRe.find(dateText)?.let { m ->
             explicitDateCal = startOfDayCal(nowMillis).apply { add(Calendar.DAY_OF_YEAR, 2) }
             spans.add(m.range)
         }
 
         if (explicitDateCal == null) {
-            TOMORROW_RE.find(text)?.let { m ->
+            p.tomorrowRe.find(dateText)?.let { m ->
                 explicitDateCal = startOfDayCal(nowMillis).apply { add(Calendar.DAY_OF_YEAR, 1) }
                 spans.add(m.range)
             }
         }
 
         if (explicitDateCal == null) {
-            TODAY_RE.find(text)?.let { m ->
+            p.todayRe.find(dateText)?.let { m ->
                 explicitDateCal = startOfDayCal(nowMillis)
                 explicitToday = true
                 spans.add(m.range)
@@ -195,11 +380,11 @@ object ScheduleParser {
         }
 
         if (explicitDateCal == null) {
-            val mMd = MONTH_DAY_RE.find(text)
-            val mDm = DAY_MONTH_RE.find(text)
-            val mSlash = SLASH_DATE_RE.find(text)
+            val mMd = p.monthDayRe.find(dateText)
+            val mDm = p.dayMonthRe.find(dateText)
+            val mSlash = p.slashDateRe.find(dateText)
             if (mMd != null) {
-                val month = MONTHS[mMd.groupValues[1].lowercase(Locale.US)]
+                val month = p.months[foldKey(mMd.groupValues[1])]
                 val day = mMd.groupValues[2].toIntOrNull()
                 if (month != null && day != null) {
                     safeFutureDate(nowMillis, month, day)?.let {
@@ -209,7 +394,7 @@ object ScheduleParser {
                 }
             } else if (mDm != null) {
                 val day = mDm.groupValues[1].toIntOrNull()
-                val month = MONTHS[mDm.groupValues[2].lowercase(Locale.US)]
+                val month = p.months[foldKey(mDm.groupValues[2])]
                 if (month != null && day != null) {
                     safeFutureDate(nowMillis, month, day)?.let {
                         explicitDateCal = it
@@ -229,13 +414,11 @@ object ScheduleParser {
         }
 
         if (explicitDateCal == null) {
-            WEEKDAY_RE.find(text)?.let { m ->
-                val modPrefix = m.groupValues[1].trim().lowercase(Locale.US)
-                val modSuffix = m.groupValues[3].trim().lowercase(Locale.US)
-                val isNext = modPrefix == "next" ||
-                    modPrefix.startsWith("prossim") ||
-                    modSuffix.startsWith("prossim")
-                val targetDow = WEEKDAYS[m.groupValues[2].lowercase(Locale.US)]
+            p.weekdayRe.find(dateText)?.let { m ->
+                val modPrefix = foldKey(m.groupValues[1])
+                val modSuffix = foldKey(m.groupValues[3])
+                val isNext = modPrefix in p.weekNext || modSuffix in p.weekNext
+                val targetDow = p.weekdays[foldKey(m.groupValues[2])]
                 if (targetDow != null) {
                     val base = startOfDayCal(nowMillis)
                     val curDow = base.get(Calendar.DAY_OF_WEEK)
@@ -255,12 +438,13 @@ object ScheduleParser {
         var minute = 0
 
         // A. 12-hour with am/pm ("by 10am", "6:30 pm")
-        TIME_12H_RE.find(text)?.let { m ->
+        p.time12hRe.find(dateText)?.let { m ->
             val h = m.groupValues[1].toIntOrNull()
             val mi = if (m.groupValues[2].isNotEmpty()) m.groupValues[2].toIntOrNull() else 0
-            val ap = m.groupValues[3].lowercase(Locale.US).replace(".", "")
+            val ap = foldKey(m.groupValues[3])
             if (h != null && mi != null && h in 1..12 && mi in 0..59) {
-                hour = if (ap == "am") (if (h == 12) 0 else h) else (if (h == 12) 12 else h + 12)
+                val isAm = ap in p.amMarkers
+                hour = if (isAm) (if (h == 12) 0 else h) else (if (h == 12) 12 else h + 12)
                 minute = mi
                 spans.add(m.range)
             }
@@ -268,7 +452,7 @@ object ScheduleParser {
 
         // B. Colon time without am/pm ("14:30", "alle 09:15")
         if (hour == null) {
-            TIME_COLON_RE.find(text)?.let { m ->
+            p.timeColonRe.find(dateText)?.let { m ->
                 val rawH = m.groupValues[1]
                 val h = rawH.toIntOrNull()
                 val mi = m.groupValues[2].toIntOrNull()
@@ -284,11 +468,11 @@ object ScheduleParser {
             }
         }
 
-        // C. Special words ("noon", "mezzogiorno", "midnight", "mezzanotte")
+        // C. Special words ("noon", "mezzogiorno", "midnight")
         if (hour == null) {
-            TIME_SPECIAL_RE.find(text)?.let { m ->
-                val w = m.groupValues[1].lowercase(Locale.US)
-                hour = if (w == "midnight" || w == "mezzanotte") 0 else 12
+            p.timeSpecialRe.find(dateText)?.let { m ->
+                val word = foldKey(m.groupValues[1])
+                hour = if (word in p.midnightWords) 0 else 12
                 minute = 0
                 spans.add(m.range)
             }
@@ -296,8 +480,8 @@ object ScheduleParser {
 
         // D. Preposition + bare hour ("by 10", "at 6", "alle 9", "alle 21")
         if (hour == null) {
-            TIME_BARE_RE.find(text)?.let { m ->
-                val h = m.groupValues[2].toIntOrNull()
+            p.timeBareRe.find(dateText)?.let { m ->
+                val h = m.groupValues[1].toIntOrNull()
                 if (h != null && h in 13..23) {
                     hour = h
                     minute = 0
@@ -320,7 +504,7 @@ object ScheduleParser {
         }
 
         if (hour != null) {
-            STRIP_PERIOD_RE.find(text)?.let { spans.add(it.range) }
+            p.periodPrefixedRe.findAll(scanText).forEach { spans.add(it.range) }
         }
 
         val resolvedExplicitDate = explicitDateCal
@@ -408,8 +592,8 @@ object ScheduleParser {
         timeMillis: Long,
         allDay: Boolean,
         use24h: Boolean,
+        labels: ScheduleLabels,
         nowMillis: Long = System.currentTimeMillis(),
-        isItalian: Boolean = Locale.getDefault().language == "it",
         locale: Locale = Locale.getDefault(),
     ): String {
         val todayStart = startOfDayMillis(nowMillis)
@@ -420,11 +604,11 @@ object ScheduleParser {
         val nowCal = Calendar.getInstance().apply { this.timeInMillis = nowMillis }
         val targetCal = Calendar.getInstance().apply { this.timeInMillis = timeMillis }
         val sameYear = nowCal.get(Calendar.YEAR) == targetCal.get(Calendar.YEAR)
-        val todayStr = if (isItalian) "Oggi" else "Today"
+        val todayStr = labels.today
         val dayLabel = when {
             dayDiff == 0 -> if (allDay) todayStr else ""
-            dayDiff == 1 -> if (isItalian) "Dom" else "Tmrw"
-            dayDiff == -1 -> if (isItalian) "Ieri" else "Yest"
+            dayDiff == 1 -> labels.tomorrow
+            dayDiff == -1 -> labels.yesterday
             dayDiff in 2..6 -> SimpleDateFormat("EEE", locale).format(Date(timeMillis))
             sameYear -> SimpleDateFormat("d MMM", locale).format(Date(timeMillis))
             else -> SimpleDateFormat("d MMM yy", locale).format(Date(timeMillis))
@@ -440,23 +624,22 @@ object ScheduleParser {
     fun formatCountdown(
         targetMillis: Long,
         nowMillis: Long = System.currentTimeMillis(),
-        isItalian: Boolean = Locale.getDefault().language == "it",
+        labels: ScheduleLabels,
     ): String {
         val diffMin = ((targetMillis - nowMillis) / 60_000L).toInt()
-        val nowLabel = if (isItalian) "ORA" else "NOW"
         return when {
-            diffMin in -15..0 -> nowLabel
+            diffMin in -15..0 -> labels.now
             diffMin < -15 -> {
                 val ago = -diffMin
                 val dur = if (ago >= 60) "${ago / 60}h ${ago % 60}m" else "${ago}m"
-                if (isItalian) "$dur fa" else "$dur ago"
+                labels.ago(dur)
             }
-            diffMin < 60 -> if (isItalian) "tra ${diffMin}m" else "in ${diffMin}m"
+            diffMin < 60 -> labels.inTime("${diffMin}m")
             else -> {
                 val h = diffMin / 60
                 val m = diffMin % 60
                 val dur = if (m > 0) "${h}h ${m}m" else "${h}h"
-                if (isItalian) "tra $dur" else "in $dur"
+                labels.inTime(dur)
             }
         }
     }

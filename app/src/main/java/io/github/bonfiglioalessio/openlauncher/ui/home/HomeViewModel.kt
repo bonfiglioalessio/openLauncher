@@ -39,6 +39,7 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleVocabulary
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -621,6 +622,7 @@ class HomeViewModel internal constructor(
 
     fun addTodoTask(
         rawInput: String,
+        vocabulary: ScheduleVocabulary,
         overrideSchedule: Boolean = false,
         overrideScheduledAt: Long? = null,
         overrideAllDay: Boolean = false,
@@ -634,7 +636,7 @@ class HomeViewModel internal constructor(
                 allDay = overrideAllDay,
             )
         } else {
-            val parsed = ScheduleParser.parse(trimmed)
+            val parsed = ScheduleParser.parse(trimmed, vocabulary = vocabulary)
             val clean = parsed.cleanText.trim()
             if (clean.isEmpty()) return
             TodoTask(

@@ -20,6 +20,7 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.util.MainDispatcherRule
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleVocabulary
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -37,6 +38,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.util.Locale
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
@@ -477,7 +479,10 @@ class HomeViewModelTest {
 
     @Test
     fun `addTodoTask parses schedule and inserts into todoTaskDao`() = runTest {
-        viewModel.addTodoTask("Submit audit report at 21:00")
+        viewModel.addTodoTask(
+            "Submit audit report at 21:00",
+            ScheduleVocabulary(timePrefixes = listOf("at"), locale = Locale.ENGLISH),
+        )
 
         coVerify {
             todoTaskDao.insert(
