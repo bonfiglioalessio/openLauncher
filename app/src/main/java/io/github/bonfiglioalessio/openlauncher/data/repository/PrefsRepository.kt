@@ -51,6 +51,7 @@ data class HomePrefs(
     val showQuickChips: Boolean = false,
     val quickChips: List<QuickChip> = DEFAULT_QUICK_CHIPS,
     val mutedHubPackages: Set<String> = emptySet(),
+    val showFavoriteLabels: Boolean = true,
 )
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "openlauncher_prefs")
@@ -88,6 +89,7 @@ class PrefsRepository internal constructor(
         val SHOW_QUICK_CHIPS = booleanPreferencesKey("show_quick_chips")
         val QUICK_CHIPS_RAW = stringPreferencesKey("quick_chips_raw")
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
+        val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
@@ -126,6 +128,7 @@ class PrefsRepository internal constructor(
             showQuickChips = p[SHOW_QUICK_CHIPS] ?: false,
             quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
+            showFavoriteLabels = p[SHOW_FAVORITE_LABELS] ?: true,
         )
     }.distinctUntilChanged()
 
@@ -273,5 +276,9 @@ class PrefsRepository internal constructor(
                 prefs[MUTED_HUB_PACKAGES] = updated
             }
         }
+    }
+
+    suspend fun setShowFavoriteLabels(show: Boolean) {
+        dataStore.edit { it[SHOW_FAVORITE_LABELS] = show }
     }
 }

@@ -70,6 +70,7 @@ class PrefsRepositoryTest {
             assertFalse(prefs.showQuickChips)
             assertEquals(DEFAULT_QUICK_CHIPS, prefs.quickChips)
             assertTrue(prefs.mutedHubPackages.isEmpty())
+            assertTrue(prefs.showFavoriteLabels)
         }
 
     @Test
@@ -92,6 +93,7 @@ class PrefsRepositoryTest {
             repo.setShowAlphabetOnHome(true)
             repo.setAlphabetRailPositionPercent(75)
             repo.setWebSearchEngine(WebSearchEngine.KAGI.id)
+            repo.setShowFavoriteLabels(false)
 
             val prefsAfterGemini = repo.homePrefs.first()
             assertFalse(prefsAfterGemini.hideStatusBar)
@@ -111,6 +113,7 @@ class PrefsRepositoryTest {
             assertTrue(prefsAfterGemini.showAlphabetOnHome)
             assertEquals(75, prefsAfterGemini.alphabetRailPositionPercent)
             assertEquals(WebSearchEngine.KAGI.id, prefsAfterGemini.webSearchEngine)
+            assertFalse(prefsAfterGemini.showFavoriteLabels)
 
             repo.setAlphabetRailPositionPercent(-10)
             assertEquals(0, repo.homePrefs.first().alphabetRailPositionPercent)

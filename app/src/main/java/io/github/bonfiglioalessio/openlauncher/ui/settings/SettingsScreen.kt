@@ -309,6 +309,12 @@ fun SettingsScreen(
                 ),
                 onClick = { showEditFavorites = true },
             )
+            SettingsToggle(
+                title = stringResource(R.string.settings_show_favorite_labels),
+                subtitle = stringResource(R.string.settings_show_favorite_labels_desc),
+                checked = homePrefs.showFavoriteLabels,
+                onCheckedChange = { scope.launch { prefsRepository.setShowFavoriteLabels(it) } },
+            )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
             SectionHeader(stringResource(R.string.settings_section_drawer))

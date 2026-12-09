@@ -41,6 +41,8 @@
         <item quantity="one">%1$d app on Home</item>
         <item quantity="other">%1$d apps on Home</item>
     </plurals>
+    <string name="settings_show_favorite_labels">Show app names</string>
+    <string name="settings_show_favorite_labels_desc">Display labels next to favorite icons on Home</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_hide_status_bar">Hide status bar on Home</string>
     <string name="settings_hide_status_bar_desc">Full screen without clock and system icons</string>
