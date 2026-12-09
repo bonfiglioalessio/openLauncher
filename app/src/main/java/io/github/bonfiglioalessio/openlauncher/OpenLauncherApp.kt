@@ -1,12 +1,18 @@
 package io.github.bonfiglioalessio.openlauncher
 
 import android.app.Application
+import android.content.Context
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
+import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.CrashHandler
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
 class OpenLauncherApp : Application() {
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         Thread.setDefaultUncaughtExceptionHandler(

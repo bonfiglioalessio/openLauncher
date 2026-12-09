@@ -128,6 +128,9 @@
     <string name="toast_apps_refreshed">Lista aggiornata: %1$d app</string>
     <string name="settings_default_launcher">Imposta come launcher predefinito</string>
     <string name="settings_default_launcher_desc">Scegli OpenLauncher come schermata Home di sistema</string>
+    <string name="settings_language">Lingua</string>
+    <string name="settings_language_system">Predefinita del sistema</string>
+    <string name="settings_language_system_desc">Segui la lingua del dispositivo</string>
 
     <string-array name="schedule_relative_prefixes">
         <item>tra</item>

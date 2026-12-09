@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher
 
 import android.appwidget.AppWidgetManager
+import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
@@ -34,6 +35,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -88,6 +90,10 @@ class MainActivity : ComponentActivity() {
             widgetHostManager.consumePendingOp()
             widgetHostManager.deleteAppWidgetId(pending.appWidgetId)
         }
+    }
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
