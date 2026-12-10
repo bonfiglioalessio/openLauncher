@@ -66,7 +66,7 @@ class ScheduleParserTest {
         noonWords = listOf("noon", "midday"),
         midnightWords = listOf("midnight"),
         ordinalSuffixes = listOf("st", "nd", "rd", "th"),
-        weekdayAliases = listOf("tues:3", "thur:5", "thurs:5"),
+        weekdayAliases = listOf("tue:3", "tues:3", "thur:5", "thurs:5"),
         monthAliases = listOf("sept:9"),
         locale = Locale.ENGLISH,
     )
@@ -406,6 +406,21 @@ class ScheduleParserTest {
         assertEquals("Dentista", friday.cleanText)
         assertFalse(friday.allDay)
         assertEquals(calAt(2026, Calendar.DECEMBER, 11, 9, 0), friday.scheduledAtMillis)
+
+        // A bare time does not make an ambiguous CLDR short form a weekday.
+        val seaAtNight = ScheduleParser.parse("Ir al mar a las 20", now, vocabulary = esVocabulary)
+        assertEquals("Ir al mar", seaAtNight.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 7, 20, 0), seaAtNight.scheduledAtMillis)
+
+        // A date prefix does.
+        val prefixed = ScheduleParser.parse("Llamar el mar a las 20", now, vocabulary = esVocabulary)
+        assertEquals("Llamar", prefixed.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 20, 0), prefixed.scheduledAtMillis)
+
+        // Manual aliases are safe with a bare time.
+        val alias = ScheduleParser.parse("Call mom tue 6pm", now, vocabulary = enVocabulary)
+        assertEquals("Call mom", alias.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 0), alias.scheduledAtMillis)
     }
 
     @Test

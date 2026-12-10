@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">OpenLauncher</string>
     <!-- Non-UI marker: set to true only in translated values-<tag> files. -->
-    <string name="language_supported">false</string>
+    <bool name="language_supported">false</bool>
     <string name="search_placeholder">Search apps</string>
     <string name="last_search_result">Last result</string>
     <string name="frequent_searches">Frequent searches</string>
@@ -238,9 +238,16 @@
         <item>th</item>
     </string-array>
     <string-array name="schedule_weekday_aliases">
+        <item>mon:2</item>
+        <item>tue:3</item>
         <item>tues:3</item>
+        <item>wed:4</item>
+        <item>thu:5</item>
         <item>thur:5</item>
         <item>thurs:5</item>
+        <item>fri:6</item>
+        <item>sat:7</item>
+        <item>sun:1</item>
     </string-array>
     <string-array name="schedule_month_aliases">
         <item>sept:9</item>
