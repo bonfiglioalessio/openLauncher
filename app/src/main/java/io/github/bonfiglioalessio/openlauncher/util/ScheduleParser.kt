@@ -434,7 +434,11 @@ object ScheduleParser {
         // In languages where "mañana"/"morgen" mean both tomorrow and morning,
         // a prepositional phrase ("por la mañana") must not count as the next
         // day. Only that ambiguous case is masked.
-        val dateText = p.ambiguousPeriodMaskRe.replace(scanText) { " ".repeat(it.value.length) }
+        val maskedPeriodSpans = mutableListOf<IntRange>()
+        val dateText = p.ambiguousPeriodMaskRe.replace(scanText) { match ->
+            maskedPeriodSpans.add(match.range)
+            " ".repeat(match.value.length)
+        }
 
         // 3. Explicit date
         var explicitDateCal: Calendar? = null
@@ -602,6 +606,7 @@ object ScheduleParser {
 
         val resolvedExplicitDate = explicitDateCal
         if (hour == null && resolvedExplicitDate != null) {
+            spans.addAll(maskedPeriodSpans)
             val allDayCal = (resolvedExplicitDate.clone() as Calendar).apply {
                 set(Calendar.HOUR_OF_DAY, 9)
                 set(Calendar.MINUTE, 0)

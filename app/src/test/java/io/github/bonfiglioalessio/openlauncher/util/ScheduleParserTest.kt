@@ -409,6 +409,24 @@ class ScheduleParserTest {
     }
 
     @Test
+    fun `strips the ambiguous morning phrase from clean text`() {
+        val now = calAt(2026, Calendar.DECEMBER, 7, 10, 0)
+
+        val meeting = ScheduleParser.parse(
+            "Reunión mañana por la mañana",
+            now,
+            vocabulary = esVocabulary,
+        )
+        assertEquals("Reunión", meeting.cleanText)
+        assertTrue(meeting.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 9, 0), meeting.scheduledAtMillis)
+
+        val noDate = ScheduleParser.parse("Reunión por la mañana", now, vocabulary = esVocabulary)
+        assertEquals("Reunión por la mañana", noDate.cleanText)
+        assertNull(noDate.scheduledAtMillis)
+    }
+
+    @Test
     fun `leaves unscheduled text untouched and avoids false bare numbers`() {
         val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
 
