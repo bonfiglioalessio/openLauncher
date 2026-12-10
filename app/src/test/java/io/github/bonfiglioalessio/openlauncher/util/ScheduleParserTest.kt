@@ -66,6 +66,8 @@ class ScheduleParserTest {
         noonWords = listOf("noon", "midday"),
         midnightWords = listOf("midnight"),
         ordinalSuffixes = listOf("st", "nd", "rd", "th"),
+        weekdayAliases = listOf("tues:3", "thur:5", "thurs:5"),
+        monthAliases = listOf("sept:9"),
         locale = Locale.ENGLISH,
     )
 
@@ -94,6 +96,7 @@ class ScheduleParserTest {
         noonWords = listOf("mediodía", "mediodia"),
         midnightWords = listOf("medianoche"),
         ordinalSuffixes = listOf("º", "ª"),
+        monthAliases = listOf("sept:9", "setiembre:9"),
         locale = Locale.forLanguageTag("es"),
     )
 
@@ -122,6 +125,7 @@ class ScheduleParserTest {
         noonWords = listOf("mezzogiorno"),
         midnightWords = listOf("mezzanotte"),
         ordinalSuffixes = listOf("º", "ª"),
+        monthAliases = listOf("sett:9"),
         locale = Locale.ITALIAN,
     )
 
@@ -284,6 +288,33 @@ class ScheduleParserTest {
         )
         assertEquals("Cena", ordinal.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 15, 20, 30), ordinal.scheduledAtMillis)
+    }
+
+    @Test
+    fun `parses weekday and month aliases`() {
+        val now = calAt(2026, Calendar.DECEMBER, 7, 10, 0)
+
+        val tues = ScheduleParser.parse("Call mom tues 6pm", now, vocabulary = enVocabulary)
+        assertEquals("Call mom", tues.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 0), tues.scheduledAtMillis)
+
+        for (alias in listOf("thur", "thurs")) {
+            val doctor = ScheduleParser.parse("Doctor $alias 4pm", now, vocabulary = enVocabulary)
+            assertEquals("Doctor", doctor.cleanText)
+            assertEquals(calAt(2026, Calendar.DECEMBER, 10, 16, 0), doctor.scheduledAtMillis)
+        }
+
+        for (alias in listOf("sept", "setiembre")) {
+            val dinner = ScheduleParser.parse("Cena 15 $alias", now, vocabulary = esVocabulary)
+            assertEquals("Cena", dinner.cleanText)
+            assertTrue(dinner.allDay)
+            assertEquals(calAt(2027, Calendar.SEPTEMBER, 15, 9, 0), dinner.scheduledAtMillis)
+        }
+
+        val italian = ScheduleParser.parse("Cena 15 sett", now, vocabulary = itVocabulary)
+        assertEquals("Cena", italian.cleanText)
+        assertTrue(italian.allDay)
+        assertEquals(calAt(2027, Calendar.SEPTEMBER, 15, 9, 0), italian.scheduledAtMillis)
     }
 
     @Test

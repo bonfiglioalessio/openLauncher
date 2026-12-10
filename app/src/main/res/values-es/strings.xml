@@ -228,6 +228,10 @@
         <item>º</item>
         <item>ª</item>
     </string-array>
+    <string-array name="schedule_month_aliases">
+        <item>sept:9</item>
+        <item>setiembre:9</item>
+    </string-array>
 
     <string name="schedule_badge_today">Hoy</string>
     <string name="schedule_badge_tomorrow">Mañ</string>
