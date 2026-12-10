@@ -80,7 +80,7 @@ Rules:
 
 - Include the common short forms people type, not only the dictionary form (`hr`, `hrs`, `m`, `min`, `tmrw`).
 - The parser ignores case and accents, so `Mañana`, `manana` and `MAÑANA` match the same entry. One spelling per meaning is enough.
-- `schedule_relative_prefixes` is the picker's detection key. The language appears in Settings only when this array differs from the English one. If your language also uses `in`, add its other relative words so the array still differs.
+- `schedule_relative_prefixes` no longer controls the picker. List the words people actually type, including a lone `in` if the language uses it.
 - Watch ambiguous words. In Spanish `mañana` means both `tomorrow` and `morning`; keep `mañana` in `schedule_day_tomorrow` and the morning form in `schedule_period_am`. The parser already masks prepositional phrases such as `por la mañana`.
 - Full weekday names win over short forms. A short weekday (`mar`, `vie`, `tues`) needs a date prefix (`el`, `para`, `on`), a modifier (`next`, `próximo`) or an explicit time, because it can also be a common word. Keep the full name in the dropdown; no array entry is needed.
 - `schedule_ordinal_suffixes` lists the date suffixes (`15th`, `15º`). Leave the array empty if the language has none.
@@ -89,7 +89,15 @@ Rules:
 - Android resolves each resource on its own. If a translated file defines one of these arrays, it replaces the English array completely: list the English entries you still want there. Omit the array to inherit the default one.
 - The parser always merges the English vocabulary after the active one, so mixed input such as `Pranzo tomorrow at 18:30` keeps working in every language. Translate the arrays; do not remove English words from the default file.
 
-## 5. Register the locale for release builds
+## 5. Mark the language and register it for release builds
+
+Set the picker marker in the translated file:
+
+```xml
+<string name="language_supported">true</string>
+```
+
+The default file keeps `false`; English is always listed. The picker reads this marker instead of comparing parser arrays, so a German or Dutch translation that also uses `in` still appears. The marker is not UI copy: never display it.
 
 Add the language code to `localeFilters` in `app/build.gradle.kts`:
 
@@ -147,7 +155,7 @@ feat(i18n): add French translation
 - [ ] `values-<tag>/strings.xml` copied from `values/strings.xml`.
 - [ ] All keys and placeholders preserved.
 - [ ] All `schedule_*` arrays and badge strings translated.
-- [ ] `schedule_relative_prefixes` differs from English.
+- [ ] `language_supported` is `true` in the translated file.
 - [ ] Locale added to `localeFilters` in `app/build.gradle.kts`.
 - [ ] `:app:testDebugUnitTest` and `:app:assembleDebug` pass.
 - [ ] Picker shows the language and switching it causes no ANR.
@@ -159,7 +167,7 @@ feat(i18n): add French translation
 
 | Symptom | Cause |
 | --- | --- |
-| Language missing from Settings | `schedule_relative_prefixes` still equals the English array, or the locale is missing from `localeFilters`. |
+| Language missing from Settings | `language_supported` is not `true` in `values-<tag>/strings.xml`, or the locale is missing from `localeFilters`. |
 | Language visible in debug but missing in release | Missing `localeFilters` entry. |
 | Build fails with an XML error | Unescaped apostrophe, `&` or `<`. |
 | Text shows raw `%1$s` | Placeholder changed or duplicated. |

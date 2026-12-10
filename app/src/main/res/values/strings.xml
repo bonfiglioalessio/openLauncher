@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenLauncher</string>
+    <!-- Non-UI marker: set to true only in translated values-<tag> files. -->
+    <string name="language_supported">false</string>
     <string name="search_placeholder">Search apps</string>
     <string name="last_search_result">Last result</string>
     <string name="frequent_searches">Frequent searches</string>

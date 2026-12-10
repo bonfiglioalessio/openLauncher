@@ -28,21 +28,15 @@ object AppLocale {
 
     /**
      * `AssetManager.getLocales()` also returns locales bundled by dependencies
-     * (AndroidX, Material), so only languages with translated parser vocabulary
-     * are listed.
+     * (AndroidX, Material), so only languages whose `values-<tag>` file sets
+     * `language_supported` to `true` are listed.
      */
     fun availableTags(context: Context): List<String> {
         cachedTags?.let { return it }
-        val resources = context.resources
-        val defaultWords = scheduleWords(context, Locale.ROOT)
-        val supported = resources.assets.locales
+        val supported = context.resources.assets.locales
             .asSequence()
             .filter { it.isNotBlank() }
-            .filter { tag ->
-                val locale = Locale.forLanguageTag(tag)
-                locale.language == DEFAULT_LANGUAGE ||
-                    scheduleWords(context, locale) != defaultWords
-            }
+            .filter { tag -> isSupported(context, Locale.forLanguageTag(tag)) }
             .sortedBy { it.length }
             .distinctBy { Locale.forLanguageTag(it).language.ifBlank { it } }
             .toMutableList()
@@ -54,14 +48,14 @@ object AppLocale {
         return tags
     }
 
-    private fun scheduleWords(context: Context, locale: Locale): List<String> {
+    private fun isSupported(context: Context, locale: Locale): Boolean {
+        if (locale.language == DEFAULT_LANGUAGE) return true
         val configuration = Configuration(context.resources.configuration).apply {
             setLocale(locale)
         }
         return context.createConfigurationContext(configuration)
             .resources
-            .getStringArray(R.array.schedule_relative_prefixes)
-            .toList()
+            .getString(R.string.language_supported) == "true"
     }
 
     fun languageName(tag: String): String {
