@@ -18,13 +18,6 @@ out/
 .gradle/
 build/
 
-# Rain build cache and toolchain output
-.rain-deps/
-.rain-kapt/
-.rain-resolved-*.json
-cache/
-rain.toml
-
 # Local configuration file (sdk path, etc)
 local.properties
 
