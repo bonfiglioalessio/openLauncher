@@ -228,6 +228,8 @@
         <item>º</item>
         <item>ª</item>
     </string-array>
+    <string-array name="schedule_weekday_aliases">
+    </string-array>
     <string-array name="schedule_month_aliases">
         <item>sept:9</item>
         <item>sett:9</item>

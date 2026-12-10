@@ -82,6 +82,7 @@ android {
 
     testOptions {
         unitTests {
+            isIncludeAndroidResources = true
             // android.util.Log is a stub in local unit tests and throws by default.
             // AppLogger calls it from ViewModel init coroutines, where the throw surfaces
             // as an uncaught exception and fails an unrelated later test.
