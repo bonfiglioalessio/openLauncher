@@ -16,6 +16,7 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.RawNotification
 import io.github.bonfiglioalessio.openlauncher.data.notification.buildHubNotifications
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.notification.buildNotificationPreviews
+import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -119,12 +120,17 @@ class MediaNotificationListener : NotificationListenerService() {
             )
         }
         if (badgesEnabled) {
+            val localizedResources = AppLocale.wrap(this).resources
             NotificationPreviewStore.update(
                 buildNotificationPreviews(
                     notifications = rawList,
                     selfPackageName = packageName,
                     emptyMessage = { count ->
-                        resources.getQuantityString(R.plurals.notification_preview_count, count, count)
+                        localizedResources.getQuantityString(
+                            R.plurals.notification_preview_count,
+                            count,
+                            count,
+                        )
                     },
                 ),
             )

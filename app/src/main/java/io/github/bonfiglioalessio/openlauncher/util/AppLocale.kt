@@ -87,6 +87,14 @@ object AppLocale {
         return base.createConfigurationContext(configuration)
     }
 
+    /**
+     * Resolves UI copy with the saved language. Use it for non-Activity
+     * contexts, such as services and the application context, whose base
+     * context is not wrapped with the saved locale.
+     */
+    fun localizedString(context: Context, resId: Int): String =
+        wrap(context).getString(resId)
+
     private fun applyDefault(tag: String) {
         Locale.setDefault(if (tag == SYSTEM) systemLocale() else Locale.forLanguageTag(tag))
     }
