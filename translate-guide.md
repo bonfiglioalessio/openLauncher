@@ -82,19 +82,19 @@ Rules:
 - The parser ignores case and accents, so `Mañana`, `manana` and `MAÑANA` match the same entry. One spelling per meaning is enough.
 - `schedule_relative_prefixes` no longer controls the picker. List the words people actually type, including a lone `in` if the language uses it.
 - Watch ambiguous words. In Spanish `mañana` means both `tomorrow` and `morning`; keep `mañana` in `schedule_day_tomorrow` and the morning form in `schedule_period_am`. The parser already masks prepositional phrases such as `por la mañana`.
-- Full weekday names win over short forms. A short weekday (`mar`, `vie`, `tues`) needs a date prefix (`el`, `para`, `on`), a modifier (`next`, `próximo`) or an explicit time, because it can also be a common word. Keep the full name in the dropdown; no array entry is needed.
+- Full weekday names win over short forms. A CLDR short weekday (`mar`, `vie`) needs a date prefix (`el`, `para`, `on`) or a modifier (`next`, `próximo`) because it can also be a common word. A manual alias (`tues`, `tue`) may also rely on an explicit time. Keep the full name in the dropdown; no array entry is needed.
 - `schedule_ordinal_suffixes` lists the date suffixes (`15th`, `15º`). Leave the array empty if the language has none.
 - `schedule_special_time_prefixes` holds words accepted only before noon or midnight words, such as Italian and Spanish `a` in `a mezzogiorno` / `a medianoche`. Do not add them to `schedule_time_prefixes`: a bare `a` would read `a 20 persone` as 20:00. Keep `a las`, `alle` and similar full prefixes in the normal array.
 - `schedule_weekday_aliases` and `schedule_month_aliases` add spellings CLDR does not provide. Each item is `alias:value`: weekdays use `Calendar` constants (`1` Sunday … `7` Saturday), months use `1`–`12`. For example `tues:3` and `sett:9`. Malformed items are ignored.
-- Keep the same keys as `values/strings.xml`: release checks compare them. Android resolves each array on its own, so a translated file replaces the English entries. Use an empty `schedule_weekday_aliases` or `schedule_month_aliases` when the language adds none: `ScheduleVocabulary` merges the English aliases at runtime.
-- The parser always merges the English vocabulary after the active one, so mixed input such as `Pranzo tomorrow at 18:30` keeps working in every language. Translate the arrays; do not remove English words from the default file.
+- Keep the same keys as `values/strings.xml`: release checks compare them. Android resolves each array on its own, so a translated file replaces the English entries. Use an empty `schedule_weekday_aliases` or `schedule_month_aliases` when the language adds none: `ScheduleVocabulary` merges the shipped aliases at runtime.
+- The parser merges every shipped language after the active one, so mixed input such as `Pranzo tomorrow at 18:30` keeps working in every language. English comes first. Translate the arrays; do not remove English words from the default file.
 
 ## 5. Mark the language and register it for release builds
 
 Set the picker marker in the translated file:
 
 ```xml
-<string name="language_supported">true</string>
+<bool name="language_supported">true</bool>
 ```
 
 The default file keeps `false`; English is always listed. The picker reads this marker instead of comparing parser arrays, so a German or Dutch translation that also uses `in` still appears. The marker is not UI copy: never display it.

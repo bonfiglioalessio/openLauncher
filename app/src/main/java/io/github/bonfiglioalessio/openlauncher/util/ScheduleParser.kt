@@ -59,12 +59,23 @@ data class ScheduleVocabulary(
     val weekdayAliases: List<String> = emptyList(),
     val monthAliases: List<String> = emptyList(),
     val locale: Locale = Locale.getDefault(),
+    val locales: List<Locale> = listOf(locale, Locale.ENGLISH).distinct(),
 ) {
     companion object {
         fun fromResources(context: Context): ScheduleVocabulary {
             val active = read(context.resources)
-            if (active.locale.language == Locale.ENGLISH.language) return active
-            return active.withFallback(read(englishResources(context)))
+            val activeLanguage = active.locale.language
+            // English and every translated language stay understood, so mixed
+            // input keeps working after switching the app language. English
+            // comes first because it is the documented fallback.
+            val fallbackTags = AppLocale.availableTags(context)
+                .filter { Locale.forLanguageTag(it).language != activeLanguage }
+                .sortedBy {
+                    if (Locale.forLanguageTag(it).language == Locale.ENGLISH.language) 0 else 1
+                }
+            return fallbackTags.fold(active) { vocabulary, tag ->
+                vocabulary.withFallback(read(resourcesFor(context, Locale.forLanguageTag(tag))))
+            }
         }
 
         private fun read(resources: Resources): ScheduleVocabulary {
@@ -98,9 +109,9 @@ data class ScheduleVocabulary(
             )
         }
 
-        private fun englishResources(context: Context): Resources {
+        private fun resourcesFor(context: Context, locale: Locale): Resources {
             val configuration = Configuration(context.resources.configuration).apply {
-                setLocale(Locale.ENGLISH)
+                setLocale(locale)
             }
             return context.createConfigurationContext(configuration).resources
         }
@@ -109,7 +120,8 @@ data class ScheduleVocabulary(
 
 /**
  * Merges [fallback] after this vocabulary. The active language keeps priority
- * because its entries come first, and English stays usable in mixed input.
+ * because its entries come first, and every shipped language stays usable in
+ * mixed input.
  */
 fun ScheduleVocabulary.withFallback(fallback: ScheduleVocabulary): ScheduleVocabulary = copy(
     relativePrefixes = relativePrefixes + fallback.relativePrefixes,
@@ -136,6 +148,7 @@ fun ScheduleVocabulary.withFallback(fallback: ScheduleVocabulary): ScheduleVocab
     ordinalSuffixes = ordinalSuffixes + fallback.ordinalSuffixes,
     weekdayAliases = weekdayAliases + fallback.weekdayAliases,
     monthAliases = monthAliases + fallback.monthAliases,
+    locales = (locales + fallback.locales).distinct(),
 )
 
 /** Strips accents and case: "Miércoles" and "miercoles" compare equal. */
@@ -211,6 +224,10 @@ object ScheduleParser {
         val months: Map<String, Int>
         val weekdayFull: Map<String, Int>
         val weekdayShort: Map<String, Int>
+        // Manual aliases such as "tues" are safe with a bare time. A CLDR
+        // three-letter form such as Spanish "mar" is not: it needs a prefix.
+        val weekdayAliasKeys: Set<String> =
+            vocabulary.weekdayAliases.mapNotNull { parseAlias(it, 1..7)?.first }.toSet()
         val weekNext: Set<String> = vocabulary.weekNext.map(::foldKey).toSet()
         val amMarkers: Set<String> = vocabulary.amMarkers.map(::foldKey).toSet()
         val pmMarkers: Set<String> = vocabulary.pmMarkers.map(::foldKey).toSet()
@@ -237,7 +254,7 @@ object ScheduleParser {
         val timeBareRe: Regex
 
         init {
-            val parseLocales = listOf(vocabulary.locale, Locale.ENGLISH).distinct()
+            val parseLocales = vocabulary.locales.distinct()
             months = buildMap {
                 for (locale in parseLocales) {
                     for (month in Month.entries) {
@@ -501,17 +518,19 @@ object ScheduleParser {
         if (explicitDateCal == null) {
             val fullMatch = p.weekdayFullRe.find(dateText)
             // A short name such as Spanish "mar" is also a common word. When a
-            // full weekday name exists it wins. Without one, a short name needs
-            // context: a date prefix, a modifier, or an explicit time.
+            // full weekday name exists it wins. A CLDR short form needs a date
+            // prefix or modifier. Only a manual alias such as "tues" may rely
+            // on a bare explicit time, because it is not a common word.
             val shortMatch = if (fullMatch != null) null else p.weekdayShortRe.find(dateText)
             val match = fullMatch ?: shortMatch
-            val shortAccepted = fullMatch != null ||
-                match?.groups?.get("prefix") != null ||
+            val weekdayKey = foldKey(match?.groups?.get("weekday")?.value.orEmpty())
+            val hasDateContext = match?.groups?.get("prefix") != null ||
                 match?.groups?.get("modifier") != null ||
-                match?.groups?.get("suffix") != null ||
-                p.hasExplicitTime(dateText)
+                match?.groups?.get("suffix") != null
+            val shortAccepted = fullMatch != null ||
+                hasDateContext ||
+                (weekdayKey in p.weekdayAliasKeys && p.hasExplicitTime(dateText))
             if (match != null && shortAccepted) {
-                val weekdayKey = foldKey(match.groups["weekday"]?.value.orEmpty())
                 val modPrefix = foldKey(match.groups["modifier"]?.value.orEmpty())
                 val modSuffix = foldKey(match.groups["suffix"]?.value.orEmpty())
                 val isNext = modPrefix in p.weekNext || modSuffix in p.weekNext

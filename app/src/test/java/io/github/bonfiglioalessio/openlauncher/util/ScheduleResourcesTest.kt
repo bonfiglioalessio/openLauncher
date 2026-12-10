@@ -37,7 +37,7 @@ class ScheduleResourcesTest {
         }.timeInMillis
 
     @Test
-    fun `reads the shipped arrays and merges the English fallback`() {
+    fun `reads the shipped arrays and merges every shipped language`() {
         val spanish = vocabulary("es")
         assertEquals("es", spanish.locale.language)
         assertTrue(spanish.dayTomorrow.contains("mañana"))
@@ -47,6 +47,7 @@ class ScheduleResourcesTest {
         assertTrue(spanish.relativePrefixes.contains("en"))
         assertTrue(spanish.relativePrefixes.contains("in"))
         assertTrue(spanish.timePrefixes.contains("at"))
+        assertTrue(spanish.dayTomorrow.contains("domani"))
 
         val italian = vocabulary("it")
         assertEquals("it", italian.locale.language)
@@ -55,19 +56,24 @@ class ScheduleResourcesTest {
         assertTrue(italian.specialTimePrefixes.contains("a"))
         assertTrue(italian.monthAliases.contains("sett:9"))
         assertTrue(italian.timePrefixes.contains("at"))
+        assertTrue(italian.dayTomorrow.contains("mañana"))
 
         val english = vocabulary("en")
         assertEquals("en", english.locale.language)
         assertTrue(english.weekdayAliases.contains("tues:3"))
         assertTrue(english.monthAliases.contains("sept:9"))
-        assertTrue(english.specialTimePrefixes.isEmpty())
+        // Mixed input: English keeps the Italian and Spanish words it
+        // understood before the refactor.
+        assertTrue(english.dayTomorrow.contains("domani"))
+        assertTrue(english.dayTomorrow.contains("mañana"))
+        assertTrue(english.specialTimePrefixes.contains("a"))
     }
 
     @Test
     fun `marks translated languages in resources`() {
-        assertEquals("false", context("en").getString(R.string.language_supported))
-        assertEquals("true", context("es").getString(R.string.language_supported))
-        assertEquals("true", context("it").getString(R.string.language_supported))
+        assertFalse(context("en").resources.getBoolean(R.bool.language_supported))
+        assertTrue(context("es").resources.getBoolean(R.bool.language_supported))
+        assertTrue(context("it").resources.getBoolean(R.bool.language_supported))
     }
 
     @Test
@@ -80,9 +86,34 @@ class ScheduleResourcesTest {
         assertTrue(ordinal.allDay)
         assertEquals(calAt(2026, Calendar.DECEMBER, 15, 9, 0), ordinal.scheduledAtMillis)
 
+        val dayFirst = ScheduleParser.parse("Dinner 15th Dec", now, vocabulary = english)
+        assertEquals("Dinner", dayFirst.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 15, 9, 0), dayFirst.scheduledAtMillis)
+
+        val connector = ScheduleParser.parse(
+            "Dinner on 15th of December",
+            now,
+            vocabulary = english,
+        )
+        assertEquals("Dinner", connector.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 15, 9, 0), connector.scheduledAtMillis)
+
         val alias = ScheduleParser.parse("Call mom tues 6pm", now, vocabulary = english)
         assertEquals("Call mom", alias.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 0), alias.scheduledAtMillis)
+
+        val shortAlias = ScheduleParser.parse("Call mom tue 6pm", now, vocabulary = english)
+        assertEquals("Call mom", shortAlias.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 0), shortAlias.scheduledAtMillis)
+
+        // Review case: app in English still understands Italian input.
+        val mixedInEnglish = ScheduleParser.parse(
+            "Palestra domani alle 18:30",
+            now,
+            vocabulary = english,
+        )
+        assertEquals("Palestra", mixedInEnglish.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 30), mixedInEnglish.scheduledAtMillis)
 
         val italian = vocabulary("it")
         val sett = ScheduleParser.parse("Cena 15 sett", now, vocabulary = italian)
@@ -90,15 +121,41 @@ class ScheduleResourcesTest {
         assertTrue(sett.allDay)
         assertEquals(calAt(2027, Calendar.SEPTEMBER, 15, 9, 0), sett.scheduledAtMillis)
 
-        val count = ScheduleParser.parse("Invitare a 20 persone", now, vocabulary = italian)
-        assertEquals("Invitare a 20 persone", count.cleanText)
-        assertNull(count.scheduledAtMillis)
+        // Review case: app in Italian still understands English input.
+        val mixedInItalian = ScheduleParser.parse(
+            "Palestra tomorrow at 18:30",
+            now,
+            vocabulary = italian,
+        )
+        assertEquals("Palestra", mixedInItalian.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 30), mixedInItalian.scheduledAtMillis)
+
+        for (input in listOf(
+            "Invitare a 20 persone",
+            "Comprare biglietti a 18 euro",
+        )) {
+            val parsed = ScheduleParser.parse(input, now, vocabulary = italian)
+            assertEquals(input, parsed.cleanText)
+            assertNull(parsed.scheduledAtMillis)
+        }
 
         val spanish = vocabulary("es")
+        val spanishPrice = ScheduleParser.parse(
+            "Comprar 2 entradas a 20 euros",
+            now,
+            vocabulary = spanish,
+        )
+        assertEquals("Comprar 2 entradas a 20 euros", spanishPrice.cleanText)
+        assertNull(spanishPrice.scheduledAtMillis)
+
         val sea = ScheduleParser.parse("Ir al mar el sábado", now, vocabulary = spanish)
         assertEquals("Ir al mar", sea.cleanText)
         assertTrue(sea.allDay)
         assertEquals(calAt(2026, Calendar.DECEMBER, 12, 9, 0), sea.scheduledAtMillis)
+
+        val seaAtNight = ScheduleParser.parse("Ir al mar a las 20", now, vocabulary = spanish)
+        assertEquals("Ir al mar", seaAtNight.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 7, 20, 0), seaAtNight.scheduledAtMillis)
 
         val morning = ScheduleParser.parse(
             "Reunión mañana por la mañana",

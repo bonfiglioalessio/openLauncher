@@ -55,7 +55,7 @@ object AppLocale {
         }
         return context.createConfigurationContext(configuration)
             .resources
-            .getString(R.string.language_supported) == "true"
+            .getBoolean(R.bool.language_supported)
     }
 
     fun languageName(tag: String): String {
