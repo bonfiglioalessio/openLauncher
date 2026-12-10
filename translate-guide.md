@@ -65,6 +65,7 @@ schedule_period_am              schedule_date_connectors      schedule_pm_marker
 schedule_period_afternoon                                     schedule_noon_words
 schedule_period_pm                                            schedule_midnight_words
 schedule_period_prefixes                                      schedule_ordinal_suffixes
+schedule_weekday_aliases                                      schedule_month_aliases
 ```
 
 Also translate the six badge strings:
@@ -80,6 +81,9 @@ Rules:
 - The parser ignores case and accents, so `Mañana`, `manana` and `MAÑANA` match the same entry. One spelling per meaning is enough.
 - `schedule_relative_prefixes` is the picker's detection key. The language appears in Settings only when this array differs from the English one. If your language also uses `in`, add its other relative words so the array still differs.
 - Watch ambiguous words. In Spanish `mañana` means both `tomorrow` and `morning`; keep `mañana` in `schedule_day_tomorrow` and the morning form in `schedule_period_am`. The parser already masks prepositional phrases such as `por la mañana`.
+- `schedule_ordinal_suffixes` lists the date suffixes (`15th`, `15º`). Leave the array empty if the language has none.
+- `schedule_weekday_aliases` and `schedule_month_aliases` add spellings CLDR does not provide. Each item is `alias:value`: weekdays use `Calendar` constants (`1` Sunday … `7` Saturday), months use `1`–`12`. For example `tues:3` and `sett:9`. Malformed items are ignored.
+- Android resolves each resource on its own. If a translated file defines one of these arrays, it replaces the English array completely: list the English entries you still want there. Omit the array to inherit the default one.
 
 ## 5. Register the locale for release builds
 
@@ -97,7 +101,7 @@ The fork also builds locally with `rain`, which packages every `values-*` folder
 
 ## 6. Do not add month or weekday lists
 
-Months and weekdays come from CLDR through `java.time`, using the selected locale plus English as fallback. Full, short and standalone forms are already accepted.
+Months and weekdays come from CLDR through `java.time`, using the selected locale plus English as fallback. Full, short and standalone forms are already accepted. Add only the spellings CLDR misses through `schedule_weekday_aliases` and `schedule_month_aliases`.
 
 Do not add per-language word lists, `isItalian`-style booleans or `Locale` checks in Kotlin. If CLDR lacks a common spelling, open an issue instead of hardcoding it; the parser already folds accents and punctuation.
 

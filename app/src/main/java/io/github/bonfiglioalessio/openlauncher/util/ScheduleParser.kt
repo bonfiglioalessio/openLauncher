@@ -53,6 +53,8 @@ data class ScheduleVocabulary(
     val noonWords: List<String> = emptyList(),
     val midnightWords: List<String> = emptyList(),
     val ordinalSuffixes: List<String> = emptyList(),
+    val weekdayAliases: List<String> = emptyList(),
+    val monthAliases: List<String> = emptyList(),
     val locale: Locale = Locale.getDefault(),
 ) {
     companion object {
@@ -80,6 +82,8 @@ data class ScheduleVocabulary(
                 noonWords = array(R.array.schedule_noon_words),
                 midnightWords = array(R.array.schedule_midnight_words),
                 ordinalSuffixes = array(R.array.schedule_ordinal_suffixes),
+                weekdayAliases = array(R.array.schedule_weekday_aliases),
+                monthAliases = array(R.array.schedule_month_aliases),
                 locale = resources.configuration.locales[0],
             )
         }
@@ -119,6 +123,19 @@ private fun alternation(values: Collection<String>): String {
         .toList()
     if (keys.isEmpty()) return "(?!)"
     return keys.joinToString("|") { Regex.escape(it) }
+}
+
+/**
+ * Parses an "alias:value" resource entry and drops malformed ones.
+ * [valueRange] keeps constants valid for the target map.
+ */
+private fun parseAlias(raw: String, valueRange: IntRange): Pair<String, Int>? {
+    val separator = raw.lastIndexOf(':')
+    if (separator <= 0) return null
+    val key = foldKey(raw.substring(0, separator))
+    val value = raw.substring(separator + 1).trim().toIntOrNull() ?: return null
+    if (key.isEmpty() || value !in valueRange) return null
+    return key to value
 }
 
 object ScheduleParser {
@@ -180,9 +197,10 @@ object ScheduleParser {
                         put(foldKey(month.getDisplayName(TextStyle.SHORT_STANDALONE, locale)), value)
                     }
                 }
-                // Aliases CLDR does not share between English and Spanish.
-                put("sept", Calendar.SEPTEMBER)
-                put("setiembre", Calendar.SEPTEMBER)
+                // Manual aliases override CLDR short forms.
+                for (alias in vocabulary.monthAliases) {
+                    parseAlias(alias, 1..12)?.let { (key, month) -> put(key, month - 1) }
+                }
             }
             weekdays = buildMap {
                 for (locale in parseLocales) {
@@ -193,6 +211,10 @@ object ScheduleParser {
                         put(foldKey(day.getDisplayName(TextStyle.FULL_STANDALONE, locale)), value)
                         put(foldKey(day.getDisplayName(TextStyle.SHORT_STANDALONE, locale)), value)
                     }
+                }
+                // Manual aliases override CLDR short forms.
+                for (alias in vocabulary.weekdayAliases) {
+                    parseAlias(alias, 1..7)?.let { (key, day) -> put(key, day) }
                 }
             }
 
