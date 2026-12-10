@@ -221,6 +221,10 @@
     <string-array name="schedule_midnight_words">
         <item>mezzanotte</item>
     </string-array>
+    <string-array name="schedule_ordinal_suffixes">
+        <item>º</item>
+        <item>ª</item>
+    </string-array>
 
     <string name="schedule_badge_today">Oggi</string>
     <string name="schedule_badge_tomorrow">Dom</string>

@@ -227,6 +227,12 @@
     <string-array name="schedule_midnight_words">
         <item>midnight</item>
     </string-array>
+    <string-array name="schedule_ordinal_suffixes">
+        <item>st</item>
+        <item>nd</item>
+        <item>rd</item>
+        <item>th</item>
+    </string-array>
 
     <string name="schedule_badge_today">Today</string>
     <string name="schedule_badge_tomorrow">Tmrw</string>

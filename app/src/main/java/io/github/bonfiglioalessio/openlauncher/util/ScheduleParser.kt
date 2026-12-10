@@ -52,6 +52,7 @@ data class ScheduleVocabulary(
     val pmMarkers: List<String> = emptyList(),
     val noonWords: List<String> = emptyList(),
     val midnightWords: List<String> = emptyList(),
+    val ordinalSuffixes: List<String> = emptyList(),
     val locale: Locale = Locale.getDefault(),
 ) {
     companion object {
@@ -78,6 +79,7 @@ data class ScheduleVocabulary(
                 pmMarkers = array(R.array.schedule_pm_markers),
                 noonWords = array(R.array.schedule_noon_words),
                 midnightWords = array(R.array.schedule_midnight_words),
+                ordinalSuffixes = array(R.array.schedule_ordinal_suffixes),
                 locale = resources.configuration.locales[0],
             )
         }
@@ -254,12 +256,15 @@ object ScheduleParser {
                     "(?:\\s+($nextThisAlt))?(?![\\p{L}\\p{N}])",
                 RegexOption.IGNORE_CASE,
             )
+            val ordinal = alternation(vocabulary.ordinalSuffixes)
+            val ordinalSuffix = if (ordinal == "(?!)") "" else "(?:$ordinal)?"
+
             monthDayRe = Regex(
-                "\\b${datePrefix}($monthAlt)\\s+(\\d{1,2})(?![0-9])",
+                "\\b${datePrefix}($monthAlt)\\s+(\\d{1,2})$ordinalSuffix(?![\\p{L}\\p{N}])",
                 RegexOption.IGNORE_CASE,
             )
             dayMonthRe = Regex(
-                "\\b${datePrefix}(\\d{1,2})(?![0-9])$dateConnector\\s+($monthAlt)(?![\\p{L}\\p{N}])",
+                "\\b${datePrefix}(\\d{1,2})$ordinalSuffix(?![\\p{L}\\p{N}])$dateConnector\\s+($monthAlt)(?![\\p{L}\\p{N}])",
                 RegexOption.IGNORE_CASE,
             )
             slashDateRe = Regex(

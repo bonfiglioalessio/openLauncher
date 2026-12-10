@@ -224,6 +224,10 @@
     <string-array name="schedule_midnight_words">
         <item>medianoche</item>
     </string-array>
+    <string-array name="schedule_ordinal_suffixes">
+        <item>º</item>
+        <item>ª</item>
+    </string-array>
 
     <string name="schedule_badge_today">Hoy</string>
     <string name="schedule_badge_tomorrow">Mañ</string>
