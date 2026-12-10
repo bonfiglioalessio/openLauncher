@@ -9,7 +9,7 @@
 #   you can drop `prebuild` completely and keep `Binaries:` for Reproducible Builds.
 
 Categories:
-  - System
+  - Launcher
 License: GPL-3.0-only
 AuthorName: Alessio Bonfiglio
 WebSite: https://github.com/bonfiglioalessio/openLauncher
