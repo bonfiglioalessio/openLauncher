@@ -1,4 +1,4 @@
-name: Build & Release APK
+name: Build & Release APK / AAB
 
 on:
   push:
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   build:
-    name: Test & Build Release APK
+    name: Test & Build Release APK & AAB
     runs-on: ubuntu-latest
 
     steps:
@@ -60,10 +60,10 @@ jobs:
             echo "No release signing secrets set; using default debug keystore fallback"
           fi
 
-      - name: Run unit tests & build release APK
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease ${{ steps.signing.outputs.gradle_args }}
+      - name: Run unit tests & build release APK & AAB
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleRelease :app:bundleRelease ${{ steps.signing.outputs.gradle_args }}
 
-      - name: Package versioned APK & SHA-256 checksum
+      - name: Package versioned APK, AAB & SHA-256 checksums
         run: |
           mkdir -p dist
           if [[ "${{ github.ref }}" == refs/tags/v* ]]; then
@@ -73,8 +73,10 @@ jobs:
             VERSION="v${RAW_VERSION}"
           fi
           APK_NAME="OpenLauncher-${VERSION}.apk"
+          AAB_NAME="OpenLauncher-${VERSION}.aab"
           cp app/build/outputs/apk/release/app-release.apk "dist/${APK_NAME}"
-          (cd dist && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256")
+          cp app/build/outputs/bundle/release/app-release.aab "dist/${AAB_NAME}"
+          (cd dist && sha256sum "${APK_NAME}" > "${APK_NAME}.sha256" && sha256sum "${AAB_NAME}" > "${AAB_NAME}.sha256")
           ls -lh dist/
 
       - name: Clean up temporary signing files
@@ -85,7 +87,14 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: OpenLauncher-APK
-          path: dist/*
+          path: dist/*.apk*
+          retention-days: 30
+
+      - name: Upload AAB artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: OpenLauncher-AAB
+          path: dist/*.aab*
           retention-days: 30
 
       - name: Publish GitHub Release

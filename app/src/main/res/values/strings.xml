@@ -161,10 +161,15 @@
     <string name="settings_enable_accessibility">Enable accessibility service</string>
     <string name="settings_enable_accessibility_desc">Used only to lock the screen on double-tap (reads zero screen data)</string>
     <string name="accessibility_lock_screen_desc">Used strictly to lock the screen when you double-tap empty space on Home. OpenLauncher never reads screen content or inputs.</string>
+    <string name="accessibility_disclosure_title">Accessibility Service Disclosure</string>
+    <string name="accessibility_disclosure_body">OpenLauncher uses Android\'s AccessibilityService API exclusively to lock your screen when you double-tap empty space on Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher does not read screen content, keystrokes, or personal data, does not collect or share any information, and has no internet access.</string>
+    <string name="accessibility_disclosure_accept">Continue</string>
+    <string name="accessibility_disclosure_decline">Not now</string>
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Open-source (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_privacy">Privacy Policy</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">NOW</string>

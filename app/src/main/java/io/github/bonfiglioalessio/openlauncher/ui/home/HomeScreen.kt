@@ -95,6 +95,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotific
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
+import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
@@ -188,6 +189,7 @@ fun HomeScreen(
     var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var carouselBounds by remember { mutableStateOf(Rect.Zero) }
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
 
     LaunchedEffect(showEditWidgets) {
         if (showEditWidgets) {
@@ -575,10 +577,7 @@ fun HomeScreen(
                                     (carouselBounds == Rect.Zero || !carouselBounds.contains(tapOffset))
                                 ) {
                                     if (!ScreenLockAccessibilityService.lockScreen()) {
-                                        context.showToast(
-                                            context.getString(R.string.toast_enable_accessibility_lock),
-                                        )
-                                        ScreenLockAccessibilityService.openSettings(context)
+                                        showAccessibilityDisclosure = true
                                     }
                                 }
                             },
@@ -1327,6 +1326,16 @@ fun HomeScreen(
                     )
                 }
             }
+        }
+
+        if (showAccessibilityDisclosure) {
+            AccessibilityDisclosureDialog(
+                onConfirm = {
+                    showAccessibilityDisclosure = false
+                    ScreenLockAccessibilityService.openSettings(context)
+                },
+                onDismiss = { showAccessibilityDisclosure = false },
+            )
         }
         }
     }

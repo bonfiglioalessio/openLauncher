@@ -184,6 +184,7 @@ jobs:
           mkdir -p /tmp/public/fdroid
           cp -R /tmp/fdroid-work/repo /tmp/public/fdroid/repo
           cp fastlane/metadata/android/en-US/images/icon.png /tmp/public/icon.png
+          cp docs/privacy-policy.html /tmp/public/privacy-policy.html
           /tmp/fdroid-venv/bin/python fdroid/generate_landing_page.py \
             --repo-url "https://bonfiglioalessio.github.io/openLauncher/fdroid/repo" \
             --fingerprint "${{ steps.signing.outputs.fingerprint }}" \
