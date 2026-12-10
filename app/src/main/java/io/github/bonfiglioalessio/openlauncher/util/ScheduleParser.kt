@@ -50,6 +50,7 @@ data class ScheduleVocabulary(
     val weekNext: List<String> = emptyList(),
     val weekThis: List<String> = emptyList(),
     val timePrefixes: List<String> = emptyList(),
+    val specialTimePrefixes: List<String> = emptyList(),
     val amMarkers: List<String> = emptyList(),
     val pmMarkers: List<String> = emptyList(),
     val noonWords: List<String> = emptyList(),
@@ -85,6 +86,7 @@ data class ScheduleVocabulary(
                 weekNext = array(R.array.schedule_week_next),
                 weekThis = array(R.array.schedule_week_this),
                 timePrefixes = array(R.array.schedule_time_prefixes),
+                specialTimePrefixes = array(R.array.schedule_special_time_prefixes),
                 amMarkers = array(R.array.schedule_am_markers),
                 pmMarkers = array(R.array.schedule_pm_markers),
                 noonWords = array(R.array.schedule_noon_words),
@@ -126,6 +128,7 @@ fun ScheduleVocabulary.withFallback(fallback: ScheduleVocabulary): ScheduleVocab
     weekNext = weekNext + fallback.weekNext,
     weekThis = weekThis + fallback.weekThis,
     timePrefixes = timePrefixes + fallback.timePrefixes,
+    specialTimePrefixes = specialTimePrefixes + fallback.specialTimePrefixes,
     amMarkers = amMarkers + fallback.amMarkers,
     pmMarkers = pmMarkers + fallback.pmMarkers,
     noonWords = noonWords + fallback.noonWords,
@@ -270,6 +273,9 @@ object ScheduleParser {
             nextThisAlt = alternation(vocabulary.weekNext + vocabulary.weekThis)
             timePrefix = "(?:\\b(?:${alternation(vocabulary.timePrefixes)})\\s+|@\\s*)"
             optionalTimePrefix = "(?:$timePrefix)?"
+            val optionalSpecialTimePrefix = "(?:(?:\\b(?:" +
+                "${alternation(vocabulary.timePrefixes + vocabulary.specialTimePrefixes)})" +
+                "\\s+|@\\s*))?"
             markerAlt = alternation(vocabulary.amMarkers + vocabulary.pmMarkers)
             unitAlt = alternation(vocabulary.hourUnits + vocabulary.minuteUnits)
             periodWordAlt = alternation(
@@ -348,7 +354,7 @@ object ScheduleParser {
                 RegexOption.IGNORE_CASE,
             )
             timeSpecialRe = Regex(
-                "$optionalTimePrefix(${alternation(vocabulary.noonWords + vocabulary.midnightWords)})\\b",
+                "$optionalSpecialTimePrefix(${alternation(vocabulary.noonWords + vocabulary.midnightWords)})\\b",
                 RegexOption.IGNORE_CASE,
             )
             timeBareRe = Regex(

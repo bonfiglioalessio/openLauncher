@@ -88,9 +88,10 @@ class ScheduleParserTest {
         weekNext = listOf("próximo", "próxima", "proximo", "proxima", "que viene"),
         weekThis = listOf("este", "esta"),
         timePrefixes = listOf(
-            "a las", "a la", "al", "a", "sobre las", "antes de las",
+            "a las", "a la", "al", "sobre las", "antes de las",
             "después de las", "despues de las", "desde las", "hasta las",
         ),
+        specialTimePrefixes = listOf("a"),
         amMarkers = listOf("am", "a.m."),
         pmMarkers = listOf("pm", "p.m."),
         noonWords = listOf("mediodía", "mediodia"),
@@ -118,8 +119,9 @@ class ScheduleParserTest {
         weekThis = listOf("questo", "questa"),
         timePrefixes = listOf(
             "alle", "verso", "entro", "per le", "dalle", "fino alle",
-            "dopo le", "prima delle", "a",
+            "dopo le", "prima delle",
         ),
+        specialTimePrefixes = listOf("a"),
         amMarkers = listOf("am", "a.m."),
         pmMarkers = listOf("pm", "p.m."),
         noonWords = listOf("mezzogiorno"),
@@ -348,6 +350,43 @@ class ScheduleParserTest {
         val english = ScheduleParser.parse("Cena tomorrow at 20:00", now, vocabulary = esWithBoth)
         assertEquals("Cena", english.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 8, 20, 0), english.scheduledAtMillis)
+    }
+
+    @Test
+    fun `only accepts bare a before noon and midnight`() {
+        val now = calAt(2026, Calendar.DECEMBER, 7, 10, 0)
+
+        val lunch = ScheduleParser.parse("Pranzo a mezzogiorno", now, vocabulary = itVocabulary)
+        assertEquals("Pranzo", lunch.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 7, 12, 0), lunch.scheduledAtMillis)
+
+        val midnight = ScheduleParser.parse("Cierre a medianoche", now, vocabulary = esVocabulary)
+        assertEquals("Cierre", midnight.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 0, 0), midnight.scheduledAtMillis)
+
+        val italianCount = ScheduleParser.parse(
+            "Invitare a 20 persone",
+            now,
+            vocabulary = itVocabulary,
+        )
+        assertEquals("Invitare a 20 persone", italianCount.cleanText)
+        assertNull(italianCount.scheduledAtMillis)
+
+        val italianPrice = ScheduleParser.parse(
+            "Comprare biglietti a 18 euro",
+            now,
+            vocabulary = itVocabulary,
+        )
+        assertEquals("Comprare biglietti a 18 euro", italianPrice.cleanText)
+        assertNull(italianPrice.scheduledAtMillis)
+
+        val spanishPrice = ScheduleParser.parse(
+            "Comprar 2 entradas a 20 euros",
+            now,
+            vocabulary = esVocabulary,
+        )
+        assertEquals("Comprar 2 entradas a 20 euros", spanishPrice.cleanText)
+        assertNull(spanishPrice.scheduledAtMillis)
     }
 
     @Test

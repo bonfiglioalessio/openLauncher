@@ -199,13 +199,15 @@
         <item>a las</item>
         <item>a la</item>
         <item>al</item>
-        <item>a</item>
         <item>sobre las</item>
         <item>antes de las</item>
         <item>después de las</item>
         <item>despues de las</item>
         <item>desde las</item>
         <item>hasta las</item>
+    </string-array>
+    <string-array name="schedule_special_time_prefixes">
+        <item>a</item>
     </string-array>
     <string-array name="schedule_am_markers">
         <item>am</item>

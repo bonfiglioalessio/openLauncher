@@ -210,6 +210,8 @@
         <item>until</item>
         <item>after</item>
     </string-array>
+    <string-array name="schedule_special_time_prefixes">
+    </string-array>
     <string-array name="schedule_am_markers">
         <item>am</item>
         <item>a.m.</item>
