@@ -417,6 +417,18 @@ class ScheduleParserTest {
         assertEquals("Llamar", prefixed.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 8, 20, 0), prefixed.scheduledAtMillis)
 
+        // A date prefix alone is not enough when the short form is also a
+        // month name ("mar" = March), so the noun stays untouched.
+        val calmSea = ScheduleParser.parse("El mar está tranquilo", now, vocabulary = esVocabulary)
+        assertEquals("El mar está tranquilo", calmSea.cleanText)
+        assertNull(calmSea.scheduledAtMillis)
+
+        // An unambiguous short form still works all-day with a prefix.
+        val fridayAllDay = ScheduleParser.parse("Dentista el vie", now, vocabulary = esVocabulary)
+        assertEquals("Dentista", fridayAllDay.cleanText)
+        assertTrue(fridayAllDay.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 11, 9, 0), fridayAllDay.scheduledAtMillis)
+
         // Manual aliases are safe with a bare time.
         val alias = ScheduleParser.parse("Call mom tue 6pm", now, vocabulary = enVocabulary)
         assertEquals("Call mom", alias.cleanText)
