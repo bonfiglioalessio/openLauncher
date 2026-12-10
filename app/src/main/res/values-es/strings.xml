@@ -171,10 +171,15 @@
     <string name="settings_enable_accessibility">Activar servicio de accesibilidad</string>
     <string name="settings_enable_accessibility_desc">Solo se usa para bloquear la pantalla con un doble toque (no lee ningún dato de la pantalla)</string>
     <string name="accessibility_lock_screen_desc">Se usa únicamente para bloquear la pantalla al tocar dos veces un espacio vacío de Inicio. OpenLauncher nunca lee el contenido de la pantalla ni las pulsaciones.</string>
+    <string name="accessibility_disclosure_title">Aviso sobre el servicio de accesibilidad</string>
+    <string name="accessibility_disclosure_body">OpenLauncher usa la API AccessibilityService de Android exclusivamente para bloquear la pantalla cuando tocas dos veces un espacio vacío de Inicio (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher no lee el contenido de la pantalla, las pulsaciones ni datos personales, no recopila ni comparte información y no tiene acceso a Internet.</string>
+    <string name="accessibility_disclosure_accept">Continuar</string>
+    <string name="accessibility_disclosure_decline">Ahora no</string>
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Código abierto (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_privacy">Política de privacidad</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">AHORA</string>
