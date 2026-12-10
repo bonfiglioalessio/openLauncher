@@ -203,6 +203,8 @@
         <item>fino alle</item>
         <item>dopo le</item>
         <item>prima delle</item>
+    </string-array>
+    <string-array name="schedule_special_time_prefixes">
         <item>a</item>
     </string-array>
     <string-array name="schedule_am_markers">
