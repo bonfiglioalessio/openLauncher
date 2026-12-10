@@ -21,7 +21,7 @@ fun rememberScheduleLabels(): ScheduleLabels = ScheduleLabels(
 
 @Composable
 fun rememberScheduleVocabulary(): ScheduleVocabulary {
-    val resources = LocalContext.current.resources
+    val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    return remember(locale) { ScheduleVocabulary.fromResources(resources) }
+    return remember(locale) { ScheduleVocabulary.fromResources(context) }
 }

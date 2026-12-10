@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
+import android.content.Context
+import android.content.res.Configuration
 import android.content.res.Resources
 import io.github.bonfiglioalessio.openlauncher.R
 import java.text.Normalizer
@@ -58,7 +60,13 @@ data class ScheduleVocabulary(
     val locale: Locale = Locale.getDefault(),
 ) {
     companion object {
-        fun fromResources(resources: Resources): ScheduleVocabulary {
+        fun fromResources(context: Context): ScheduleVocabulary {
+            val active = read(context.resources)
+            if (active.locale.language == Locale.ENGLISH.language) return active
+            return active.withFallback(read(englishResources(context)))
+        }
+
+        private fun read(resources: Resources): ScheduleVocabulary {
             fun array(id: Int): List<String> = resources.getStringArray(id).toList()
             return ScheduleVocabulary(
                 relativePrefixes = array(R.array.schedule_relative_prefixes),
@@ -87,8 +95,45 @@ data class ScheduleVocabulary(
                 locale = resources.configuration.locales[0],
             )
         }
+
+        private fun englishResources(context: Context): Resources {
+            val configuration = Configuration(context.resources.configuration).apply {
+                setLocale(Locale.ENGLISH)
+            }
+            return context.createConfigurationContext(configuration).resources
+        }
     }
 }
+
+/**
+ * Merges [fallback] after this vocabulary. The active language keeps priority
+ * because its entries come first, and English stays usable in mixed input.
+ */
+fun ScheduleVocabulary.withFallback(fallback: ScheduleVocabulary): ScheduleVocabulary = copy(
+    relativePrefixes = relativePrefixes + fallback.relativePrefixes,
+    hourUnits = hourUnits + fallback.hourUnits,
+    minuteUnits = minuteUnits + fallback.minuteUnits,
+    unitConnectors = unitConnectors + fallback.unitConnectors,
+    periodAm = periodAm + fallback.periodAm,
+    periodAfternoon = periodAfternoon + fallback.periodAfternoon,
+    periodPm = periodPm + fallback.periodPm,
+    periodPrefixes = periodPrefixes + fallback.periodPrefixes,
+    dayAfterTomorrow = dayAfterTomorrow + fallback.dayAfterTomorrow,
+    dayTomorrow = dayTomorrow + fallback.dayTomorrow,
+    dayToday = dayToday + fallback.dayToday,
+    datePrefixes = datePrefixes + fallback.datePrefixes,
+    dateConnectors = dateConnectors + fallback.dateConnectors,
+    weekNext = weekNext + fallback.weekNext,
+    weekThis = weekThis + fallback.weekThis,
+    timePrefixes = timePrefixes + fallback.timePrefixes,
+    amMarkers = amMarkers + fallback.amMarkers,
+    pmMarkers = pmMarkers + fallback.pmMarkers,
+    noonWords = noonWords + fallback.noonWords,
+    midnightWords = midnightWords + fallback.midnightWords,
+    ordinalSuffixes = ordinalSuffixes + fallback.ordinalSuffixes,
+    weekdayAliases = weekdayAliases + fallback.weekdayAliases,
+    monthAliases = monthAliases + fallback.monthAliases,
+)
 
 /** Strips accents and case: "Miércoles" and "miercoles" compare equal. */
 private fun fold(value: String): String {

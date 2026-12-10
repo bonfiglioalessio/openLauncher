@@ -318,6 +318,39 @@ class ScheduleParserTest {
     }
 
     @Test
+    fun `parses mixed-language input with English fallback`() {
+        val now = calAt(2026, Calendar.DECEMBER, 7, 10, 0)
+
+        val itWithEnglish = itVocabulary.withFallback(enVocabulary)
+        val tomorrow = ScheduleParser.parse(
+            "Palestra tomorrow at 18:30",
+            now,
+            vocabulary = itWithEnglish,
+        )
+        assertEquals("Palestra", tomorrow.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 30), tomorrow.scheduledAtMillis)
+
+        val enWithItalian = enVocabulary.withFallback(itVocabulary)
+        val domani = ScheduleParser.parse(
+            "Palestra domani alle 18:30",
+            now,
+            vocabulary = enWithItalian,
+        )
+        assertEquals("Palestra", domani.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 18, 30), domani.scheduledAtMillis)
+
+        val esWithBoth = esVocabulary.withFallback(enVocabulary).withFallback(itVocabulary)
+
+        val italian = ScheduleParser.parse("Cena domani alle 20:00", now, vocabulary = esWithBoth)
+        assertEquals("Cena", italian.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 20, 0), italian.scheduledAtMillis)
+
+        val english = ScheduleParser.parse("Cena tomorrow at 20:00", now, vocabulary = esWithBoth)
+        assertEquals("Cena", english.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 8, 20, 0), english.scheduledAtMillis)
+    }
+
+    @Test
     fun `leaves unscheduled text untouched and avoids false bare numbers`() {
         val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
 

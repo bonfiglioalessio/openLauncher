@@ -84,6 +84,7 @@ Rules:
 - `schedule_ordinal_suffixes` lists the date suffixes (`15th`, `15º`). Leave the array empty if the language has none.
 - `schedule_weekday_aliases` and `schedule_month_aliases` add spellings CLDR does not provide. Each item is `alias:value`: weekdays use `Calendar` constants (`1` Sunday … `7` Saturday), months use `1`–`12`. For example `tues:3` and `sett:9`. Malformed items are ignored.
 - Android resolves each resource on its own. If a translated file defines one of these arrays, it replaces the English array completely: list the English entries you still want there. Omit the array to inherit the default one.
+- The parser always merges the English vocabulary after the active one, so mixed input such as `Pranzo tomorrow at 18:30` keeps working in every language. Translate the arrays; do not remove English words from the default file.
 
 ## 5. Register the locale for release builds
 
