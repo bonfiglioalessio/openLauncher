@@ -157,6 +157,10 @@ class ScheduleResourcesTest {
         assertEquals("Ir al mar", seaAtNight.cleanText)
         assertEquals(calAt(2026, Calendar.DECEMBER, 7, 20, 0), seaAtNight.scheduledAtMillis)
 
+        val calmSea = ScheduleParser.parse("El mar está tranquilo", now, vocabulary = spanish)
+        assertEquals("El mar está tranquilo", calmSea.cleanText)
+        assertNull(calmSea.scheduledAtMillis)
+
         val morning = ScheduleParser.parse(
             "Reunión mañana por la mañana",
             now,

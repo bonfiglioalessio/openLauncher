@@ -224,6 +224,9 @@ object ScheduleParser {
         val months: Map<String, Int>
         val weekdayFull: Map<String, Int>
         val weekdayShort: Map<String, Int>
+        // Short forms that are also month names ("mar" = Tuesday and March)
+        // need a time on top of a date prefix to count as a weekday.
+        val ambiguousShortWeekdayKeys: Set<String>
         // Manual aliases such as "tues" are safe with a bare time. A CLDR
         // three-letter form such as Spanish "mar" is not: it needs a prefix.
         val weekdayAliasKeys: Set<String> =
@@ -292,6 +295,7 @@ object ScheduleParser {
                     parseAlias(alias, 1..7)?.let { (key, day) -> put(key, day) }
                 }
             }
+            ambiguousShortWeekdayKeys = weekdayShort.keys intersect months.keys
 
             monthAlt = alternation(months.keys)
             weekdayFullAlt = alternation(weekdayFull.keys)
@@ -524,12 +528,19 @@ object ScheduleParser {
             val shortMatch = if (fullMatch != null) null else p.weekdayShortRe.find(dateText)
             val match = fullMatch ?: shortMatch
             val weekdayKey = foldKey(match?.groups?.get("weekday")?.value.orEmpty())
-            val hasDateContext = match?.groups?.get("prefix") != null ||
-                match?.groups?.get("modifier") != null ||
+            val hasPrefix = match?.groups?.get("prefix") != null
+            val hasModifier = match?.groups?.get("modifier") != null ||
                 match?.groups?.get("suffix") != null
-            val shortAccepted = fullMatch != null ||
-                hasDateContext ||
-                (weekdayKey in p.weekdayAliasKeys && p.hasExplicitTime(dateText))
+            val hasTime = p.hasExplicitTime(dateText)
+            val isAlias = weekdayKey in p.weekdayAliasKeys
+            val isAmbiguous = weekdayKey in p.ambiguousShortWeekdayKeys
+            val shortAccepted = when {
+                fullMatch != null -> true
+                // "mar" is both Tuesday and March, so it needs a time and a
+                // weekday cue. "El mar está tranquilo" must stay a sentence.
+                isAmbiguous -> hasTime && (hasPrefix || hasModifier || isAlias)
+                else -> hasModifier || hasPrefix || (isAlias && hasTime)
+            }
             if (match != null && shortAccepted) {
                 val modPrefix = foldKey(match.groups["modifier"]?.value.orEmpty())
                 val modSuffix = foldKey(match.groups["suffix"]?.value.orEmpty())
