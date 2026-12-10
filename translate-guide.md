@@ -64,7 +64,7 @@ schedule_unit_connectors        schedule_date_prefixes        schedule_am_marker
 schedule_period_am              schedule_date_connectors      schedule_pm_markers
 schedule_period_afternoon                                     schedule_noon_words
 schedule_period_pm                                            schedule_midnight_words
-schedule_period_prefixes
+schedule_period_prefixes                                      schedule_ordinal_suffixes
 ```
 
 Also translate the six badge strings:

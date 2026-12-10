@@ -65,6 +65,7 @@ class ScheduleParserTest {
         pmMarkers = listOf("pm", "p.m."),
         noonWords = listOf("noon", "midday"),
         midnightWords = listOf("midnight"),
+        ordinalSuffixes = listOf("st", "nd", "rd", "th"),
         locale = Locale.ENGLISH,
     )
 
@@ -92,6 +93,7 @@ class ScheduleParserTest {
         pmMarkers = listOf("pm", "p.m."),
         noonWords = listOf("mediodía", "mediodia"),
         midnightWords = listOf("medianoche"),
+        ordinalSuffixes = listOf("º", "ª"),
         locale = Locale.forLanguageTag("es"),
     )
 
@@ -119,6 +121,7 @@ class ScheduleParserTest {
         pmMarkers = listOf("pm", "p.m."),
         noonWords = listOf("mezzogiorno"),
         midnightWords = listOf("mezzanotte"),
+        ordinalSuffixes = listOf("º", "ª"),
         locale = Locale.ITALIAN,
     )
 
@@ -247,6 +250,43 @@ class ScheduleParserTest {
     }
 
     @Test
+    fun `parses English ordinal dates and removes the suffix`() {
+        val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
+
+        val monthFirst = ScheduleParser.parse("Dinner Dec 15th", now, vocabulary = enVocabulary)
+        assertEquals("Dinner", monthFirst.cleanText)
+        assertTrue(monthFirst.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 15, 9, 0), monthFirst.scheduledAtMillis)
+
+        val dayFirst = ScheduleParser.parse("Dinner 15th Dec", now, vocabulary = enVocabulary)
+        assertEquals("Dinner", dayFirst.cleanText)
+        assertTrue(dayFirst.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 15, 9, 0), dayFirst.scheduledAtMillis)
+
+        val connector = ScheduleParser.parse(
+            "Dinner on 15th of December",
+            now,
+            vocabulary = enVocabulary,
+        )
+        assertEquals("Dinner", connector.cleanText)
+        assertTrue(connector.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 15, 9, 0), connector.scheduledAtMillis)
+    }
+
+    @Test
+    fun `parses Spanish ordinal dates`() {
+        val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
+
+        val ordinal = ScheduleParser.parse(
+            "Cena 15º de diciembre a las 20:30",
+            now,
+            vocabulary = esVocabulary,
+        )
+        assertEquals("Cena", ordinal.cleanText)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 15, 20, 30), ordinal.scheduledAtMillis)
+    }
+
+    @Test
     fun `leaves unscheduled text untouched and avoids false bare numbers`() {
         val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
 
@@ -256,6 +296,10 @@ class ScheduleParserTest {
 
         val weight = ScheduleParser.parse("Buy 2 kg apples", now, vocabulary = enVocabulary)
         assertNull(weight.scheduledAtMillis)
+
+        val ordinal = ScheduleParser.parse("Buy 15th apples", now, vocabulary = enVocabulary)
+        assertEquals("Buy 15th apples", ordinal.cleanText)
+        assertNull(ordinal.scheduledAtMillis)
     }
 
     @Test
