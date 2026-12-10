@@ -41,6 +41,16 @@ https://bonfiglioalessio.github.io/openLauncher/fdroid/repo?fingerprint=6A0D9E82
 
 </details>
 
+### Google Play Closed Beta
+
+Help bring OpenLauncher to the Google Play Store (Google requires 12 opted-in testers for 14 consecutive days before public release):
+
+1. **Join the testers Google Group**: [groups.google.com/g/openlauncher-testers](https://groups.google.com/g/openlauncher-testers)
+2. **Opt in on Google Play**: [play.google.com/apps/testing/io.github.bonfiglioalessio.openlauncher](https://play.google.com/apps/testing/io.github.bonfiglioalessio.openlauncher)
+3. **Install from Google Play**: [OpenLauncher on Play Store](https://play.google.com/store/apps/details?id=io.github.bonfiglioalessio.openlauncher)
+
+Play Store builds use the same signing certificate as GitHub Releases and F-Droid, so you can update in-place without losing your setup. Please report feedback or bugs in [GitHub Issues](https://github.com/bonfiglioalessio/openLauncher/issues).
+
 > [!NOTE]
 > Notification Access is optional and only required for the bottom media player widget and privacy-first in-memory notification count badges (no analytics, no network permission, zero disk persistence).
 

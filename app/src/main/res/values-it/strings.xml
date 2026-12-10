@@ -171,10 +171,15 @@
     <string name="settings_enable_accessibility">Abilita servizio di accessibilità</string>
     <string name="settings_enable_accessibility_desc">Usato solo per spegnere lo schermo al doppio tocco (non legge alcun dato)</string>
     <string name="accessibility_lock_screen_desc">Usato esclusivamente per bloccare lo schermo al doppio tocco sullo sfondo vuoto in Home. OpenLauncher non legge mai contenuti o input.</string>
+    <string name="accessibility_disclosure_title">Informativa sul servizio di accessibilità</string>
+    <string name="accessibility_disclosure_body">OpenLauncher utilizza l\'API AccessibilityService di Android esclusivamente per bloccare lo schermo quando fai doppio tocco sullo sfondo vuoto in Home (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher non legge mai contenuti dello schermo, digitazioni o dati personali, non raccoglie né condivide alcuna informazione e non ha accesso a Internet.</string>
+    <string name="accessibility_disclosure_accept">Continua</string>
+    <string name="accessibility_disclosure_decline">Non ora</string>
 
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Open-source (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_privacy">Informativa sulla privacy</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">ORA</string>

@@ -77,6 +77,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
+import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
@@ -154,6 +155,7 @@ fun SettingsScreen(
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
+    var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
@@ -634,13 +636,18 @@ fun SettingsScreen(
                     title = stringResource(R.string.settings_double_tap_lock),
                     subtitle = stringResource(R.string.settings_double_tap_lock_desc),
                     checked = homePrefs.doubleTapToLock,
-                    onCheckedChange = { scope.launch { prefsRepository.setDoubleTapToLock(it) } },
+                    onCheckedChange = { enabled ->
+                        scope.launch { prefsRepository.setDoubleTapToLock(enabled) }
+                        if (enabled && !isAccessibilityEnabled) {
+                            showAccessibilityDisclosure = true
+                        }
+                    },
                 )
                 if (homePrefs.doubleTapToLock && !isAccessibilityEnabled) {
                     SettingsAction(
                         title = stringResource(R.string.settings_enable_accessibility),
                         subtitle = stringResource(R.string.settings_enable_accessibility_desc),
-                        onClick = { ScreenLockAccessibilityService.openSettings(context) },
+                        onClick = { showAccessibilityDisclosure = true },
                     )
                 }
             }
@@ -717,6 +724,24 @@ fun SettingsScreen(
                                     Intent(
                                         Intent.ACTION_VIEW,
                                         Uri.parse("https://github.com/bonfiglioalessio/openLauncher"),
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }
+                        }
+                        .padding(horizontal = 8.dp, vertical = 4.dp),
+                )
+                Text(
+                    text = stringResource(R.string.settings_footer_privacy),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier
+                        .clickable {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Intent.ACTION_VIEW,
+                                        Uri.parse("https://bonfiglioalessio.github.io/openLauncher/privacy-policy.html"),
                                     ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
                             }
@@ -1204,6 +1229,16 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showAccessibilityDisclosure) {
+        AccessibilityDisclosureDialog(
+            onConfirm = {
+                showAccessibilityDisclosure = false
+                ScreenLockAccessibilityService.openSettings(context)
+            },
+            onDismiss = { showAccessibilityDisclosure = false },
+        )
     }
 }
 

@@ -62,10 +62,21 @@ test-all: test test-device
 clean:
     {{ gradlew }} clean
 
-# Build signed release bundle (AAB) for Play Store
+# Build signed release bundle (AAB) for Play Store (falls back to unsigned without key.properties)
 release:
     {{ gradlew }} bundleRelease
     @echo "Release bundle: app/build/outputs/bundle/release/app-release.aab"
+
+# Build debug-signed release bundle (AAB) locally without key.properties
+bundle-release-debug:
+    {{ gradlew }} bundleRelease -PdebugSignRelease=true
+    @echo "Release bundle (debug-signed): app/build/outputs/bundle/release/app-release.aab"
+
+# Build both release APK and Play Store AAB
+release-all:
+    {{ gradlew }} assembleRelease bundleRelease
+    @echo "Release APK: app/build/outputs/apk/release/app-release.apk"
+    @echo "Release AAB: app/build/outputs/bundle/release/app-release.aab"
 
 # Bump versionName to the given value and auto-increment versionCode
 # Usage: just bump 1.8.5
