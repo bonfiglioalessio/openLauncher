@@ -390,6 +390,25 @@ class ScheduleParserTest {
     }
 
     @Test
+    fun `prefers full weekdays over short common words`() {
+        val now = calAt(2026, Calendar.DECEMBER, 7, 10, 0)
+
+        val sea = ScheduleParser.parse("Ir al mar el sábado", now, vocabulary = esVocabulary)
+        assertEquals("Ir al mar", sea.cleanText)
+        assertTrue(sea.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 12, 9, 0), sea.scheduledAtMillis)
+
+        val shortOnly = ScheduleParser.parse("Ir al mar", now, vocabulary = esVocabulary)
+        assertEquals("Ir al mar", shortOnly.cleanText)
+        assertNull(shortOnly.scheduledAtMillis)
+
+        val friday = ScheduleParser.parse("Dentista el vie a las 9", now, vocabulary = esVocabulary)
+        assertEquals("Dentista", friday.cleanText)
+        assertFalse(friday.allDay)
+        assertEquals(calAt(2026, Calendar.DECEMBER, 11, 9, 0), friday.scheduledAtMillis)
+    }
+
+    @Test
     fun `leaves unscheduled text untouched and avoids false bare numbers`() {
         val now = calAt(2026, Calendar.DECEMBER, 7, 9, 0)
 
