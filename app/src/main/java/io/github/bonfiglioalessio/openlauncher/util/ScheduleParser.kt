@@ -197,7 +197,8 @@ object ScheduleParser {
 
     private class CompiledPatterns(vocabulary: ScheduleVocabulary) {
         private val monthAlt: String
-        private val weekdayAlt: String
+        private val weekdayFullAlt: String
+        private val weekdayShortAlt: String
         private val datePrefix: String
         private val dateConnector: String
         private val nextThisAlt: String
@@ -208,7 +209,8 @@ object ScheduleParser {
         private val periodWordAlt: String
 
         val months: Map<String, Int>
-        val weekdays: Map<String, Int>
+        val weekdayFull: Map<String, Int>
+        val weekdayShort: Map<String, Int>
         val weekNext: Set<String> = vocabulary.weekNext.map(::foldKey).toSet()
         val amMarkers: Set<String> = vocabulary.amMarkers.map(::foldKey).toSet()
         val pmMarkers: Set<String> = vocabulary.pmMarkers.map(::foldKey).toSet()
@@ -224,7 +226,8 @@ object ScheduleParser {
         val dayAfterTomorrowRe: Regex
         val tomorrowRe: Regex
         val todayRe: Regex
-        val weekdayRe: Regex
+        val weekdayFullRe: Regex
+        val weekdayShortRe: Regex
         val monthDayRe: Regex
         val dayMonthRe: Regex
         val slashDateRe: Regex
@@ -250,13 +253,20 @@ object ScheduleParser {
                     parseAlias(alias, 1..12)?.let { (key, month) -> put(key, month - 1) }
                 }
             }
-            weekdays = buildMap {
+            weekdayFull = buildMap {
                 for (locale in parseLocales) {
                     for (day in DayOfWeek.entries) {
                         val value = day.toCalendarDay()
                         put(foldKey(day.getDisplayName(TextStyle.FULL, locale)), value)
-                        put(foldKey(day.getDisplayName(TextStyle.SHORT, locale)), value)
                         put(foldKey(day.getDisplayName(TextStyle.FULL_STANDALONE, locale)), value)
+                    }
+                }
+            }
+            weekdayShort = buildMap {
+                for (locale in parseLocales) {
+                    for (day in DayOfWeek.entries) {
+                        val value = day.toCalendarDay()
+                        put(foldKey(day.getDisplayName(TextStyle.SHORT, locale)), value)
                         put(foldKey(day.getDisplayName(TextStyle.SHORT_STANDALONE, locale)), value)
                     }
                 }
@@ -267,7 +277,8 @@ object ScheduleParser {
             }
 
             monthAlt = alternation(months.keys)
-            weekdayAlt = alternation(weekdays.keys)
+            weekdayFullAlt = alternation(weekdayFull.keys)
+            weekdayShortAlt = alternation(weekdayShort.keys)
             datePrefix = "(?:(?:${alternation(vocabulary.datePrefixes)})\\s+)?"
             dateConnector = "(?:\\s+${alternation(vocabulary.dateConnectors)})?"
             nextThisAlt = alternation(vocabulary.weekNext + vocabulary.weekThis)
@@ -323,12 +334,16 @@ object ScheduleParser {
                 "\\b${datePrefix}(${alternation(vocabulary.dayToday)})\\b",
                 RegexOption.IGNORE_CASE,
             )
-            weekdayRe = Regex(
-                "(?<![\\p{L}\\p{N}])$datePrefix" +
-                    "(?:($nextThisAlt)\\s+)?($weekdayAlt)" +
-                    "(?:\\s+($nextThisAlt))?(?![\\p{L}\\p{N}])",
+            fun weekdayPattern(alternatives: String): Regex = Regex(
+                "(?<![\\p{L}\\p{N}])" +
+                    "(?:(?<prefix>${alternation(vocabulary.datePrefixes)})\\s+)?" +
+                    "(?:(?<modifier>$nextThisAlt)\\s+)?" +
+                    "(?<weekday>$alternatives)" +
+                    "(?:\\s+(?<suffix>$nextThisAlt))?(?![\\p{L}\\p{N}])",
                 RegexOption.IGNORE_CASE,
             )
+            weekdayFullRe = weekdayPattern(weekdayFullAlt)
+            weekdayShortRe = weekdayPattern(weekdayShortAlt)
             val ordinal = alternation(vocabulary.ordinalSuffixes)
             val ordinalSuffix = if (ordinal == "(?!)") "" else "(?:$ordinal)?"
 
@@ -364,6 +379,12 @@ object ScheduleParser {
                 RegexOption.IGNORE_CASE,
             )
         }
+
+        fun hasExplicitTime(text: String): Boolean =
+            time12hRe.containsMatchIn(text) ||
+                timeColonRe.containsMatchIn(text) ||
+                timeSpecialRe.containsMatchIn(text) ||
+                timeBareRe.containsMatchIn(text)
     }
 
     fun parse(
@@ -474,11 +495,23 @@ object ScheduleParser {
         }
 
         if (explicitDateCal == null) {
-            p.weekdayRe.find(dateText)?.let { m ->
-                val modPrefix = foldKey(m.groupValues[1])
-                val modSuffix = foldKey(m.groupValues[3])
+            val fullMatch = p.weekdayFullRe.find(dateText)
+            // A short name such as Spanish "mar" is also a common word. When a
+            // full weekday name exists it wins. Without one, a short name needs
+            // context: a date prefix, a modifier, or an explicit time.
+            val shortMatch = if (fullMatch != null) null else p.weekdayShortRe.find(dateText)
+            val match = fullMatch ?: shortMatch
+            val shortAccepted = fullMatch != null ||
+                match?.groups?.get("prefix") != null ||
+                match?.groups?.get("modifier") != null ||
+                match?.groups?.get("suffix") != null ||
+                p.hasExplicitTime(dateText)
+            if (match != null && shortAccepted) {
+                val weekdayKey = foldKey(match.groups["weekday"]?.value.orEmpty())
+                val modPrefix = foldKey(match.groups["modifier"]?.value.orEmpty())
+                val modSuffix = foldKey(match.groups["suffix"]?.value.orEmpty())
                 val isNext = modPrefix in p.weekNext || modSuffix in p.weekNext
-                val targetDow = p.weekdays[foldKey(m.groupValues[2])]
+                val targetDow = p.weekdayFull[weekdayKey] ?: p.weekdayShort[weekdayKey]
                 if (targetDow != null) {
                     val base = startOfDayCal(nowMillis)
                     val curDow = base.get(Calendar.DAY_OF_WEEK)
@@ -488,7 +521,7 @@ object ScheduleParser {
                     }
                     base.add(Calendar.DAY_OF_YEAR, diff)
                     explicitDateCal = base
-                    spans.add(m.range)
+                    spans.add(match.range)
                 }
             }
         }
