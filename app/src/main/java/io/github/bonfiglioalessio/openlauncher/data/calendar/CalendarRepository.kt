@@ -10,7 +10,7 @@ import android.os.Looper
 import android.provider.CalendarContract
 import androidx.core.content.ContextCompat
 import dagger.hilt.android.qualifiers.ApplicationContext
-import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -87,7 +87,7 @@ class CalendarRepository @Inject constructor(
             return@withContext
         }
         if (windowStartMillis == 0L || startMillis < windowStartMillis || endMillis > windowEndMillis) {
-            val todayStart = ScheduleParser.startOfDayMillis(System.currentTimeMillis())
+            val todayStart = ScheduleTime.startOfDayMillis(System.currentTimeMillis())
             val defaultStart = todayStart - DEFAULT_DAYS_BACK * DAY_MS
             val defaultEnd = todayStart + DEFAULT_DAYS_AHEAD * DAY_MS
             windowStartMillis = minOf(defaultStart, startMillis - 15 * DAY_MS)
@@ -105,7 +105,7 @@ class CalendarRepository @Inject constructor(
         }
 
         if (windowStartMillis == 0L || windowEndMillis <= windowStartMillis) {
-            val todayStart = ScheduleParser.startOfDayMillis(System.currentTimeMillis())
+            val todayStart = ScheduleTime.startOfDayMillis(System.currentTimeMillis())
             windowStartMillis = todayStart - DEFAULT_DAYS_BACK * DAY_MS
             windowEndMillis = todayStart + DEFAULT_DAYS_AHEAD * DAY_MS
         }

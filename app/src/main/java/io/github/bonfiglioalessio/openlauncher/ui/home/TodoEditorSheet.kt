@@ -57,9 +57,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
-import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
-import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
-import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleVocabulary
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -71,7 +69,6 @@ enum class EditorEntryKind {
 }
 
 private val SheetSurface = Color(0xFF1E1E22)
-private val SheetDetectedTint = Color.White.copy(alpha = 0.88f)
 private val SheetBorder = Color.White.copy(alpha = 0.14f)
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -80,7 +77,7 @@ fun TodoEditorSheet(
     existingTask: TodoTask?,
     initialDayMillis: Long?,
     initialKind: EditorEntryKind = EditorEntryKind.TODO,
-    onSaveNew: (rawText: String, overrideSchedule: Boolean, overrideScheduledAt: Long?, overrideAllDay: Boolean) -> Unit,
+    onSaveNew: (rawText: String, scheduledAt: Long?, allDay: Boolean) -> Unit,
     onUpdateExisting: (TodoTask) -> Unit,
     onDeleteExisting: ((Long) -> Unit)? = null,
     onOpenGoogleCalendarInsert: ((startMillis: Long, endMillis: Long, allDay: Boolean, title: String) -> Unit)? = null,
@@ -90,10 +87,8 @@ fun TodoEditorSheet(
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
     val locale = Locale.getDefault()
-    val scheduleLabels = rememberScheduleLabels()
-    val scheduleVocabulary = rememberScheduleVocabulary()
     val nowMillis = remember { System.currentTimeMillis() }
-    val todayStartMillis = remember(nowMillis) { ScheduleParser.startOfDayMillis(nowMillis) }
+    val todayStartMillis = remember(nowMillis) { ScheduleTime.startOfDayMillis(nowMillis) }
     val tomorrowStartMillis = remember(todayStartMillis) { todayStartMillis + 86_400_000L }
     val focusRequester = remember { FocusRequester() }
 
@@ -101,14 +96,11 @@ fun TodoEditorSheet(
         mutableStateOf(if (existingTask != null) EditorEntryKind.TODO else initialKind)
     }
     var text by remember(existingTask) { mutableStateOf(existingTask?.text.orEmpty()) }
-    var useManualSchedule by remember(existingTask, initialDayMillis, initialKind) {
-        mutableStateOf(existingTask != null || initialDayMillis != null || initialKind == EditorEntryKind.EVENT)
-    }
     var manualDateStartMillis by remember(existingTask, initialDayMillis, initialKind) {
         mutableStateOf(
             when {
-                existingTask?.scheduledAt != null -> ScheduleParser.startOfDayMillis(existingTask.scheduledAt)
-                initialDayMillis != null -> ScheduleParser.startOfDayMillis(initialDayMillis)
+                existingTask?.scheduledAt != null -> ScheduleTime.startOfDayMillis(existingTask.scheduledAt)
+                initialDayMillis != null -> ScheduleTime.startOfDayMillis(initialDayMillis)
                 initialKind == EditorEntryKind.EVENT -> todayStartMillis
                 else -> null
             }
@@ -158,51 +150,11 @@ fun TodoEditorSheet(
         focusRequester.requestFocus()
     }
 
-    val parsedFromText = remember(text, nowMillis, scheduleVocabulary) {
-        ScheduleParser.parse(text, nowMillis, vocabulary = scheduleVocabulary)
-    }
-
-    // Effective schedule combining manual state or parsed natural text (in TODO mode)
-    val effectiveDateStartMillis: Long?
-    val effectiveHour: Int?
-    val effectiveMinute: Int
-    val effectiveAllDay: Boolean
-
-    if (entryKind == EditorEntryKind.EVENT) {
-        effectiveDateStartMillis = manualDateStartMillis ?: todayStartMillis
-        effectiveAllDay = manualAllDay
-        if (manualAllDay) {
-            effectiveHour = null
-            effectiveMinute = 0
-        } else {
-            effectiveHour = manualHour ?: ((Calendar.getInstance().apply { timeInMillis = nowMillis }.get(Calendar.HOUR_OF_DAY) + 1).coerceAtMost(23))
-            effectiveMinute = manualMinute
-        }
-    } else if (useManualSchedule) {
-        effectiveDateStartMillis = manualDateStartMillis
-        effectiveAllDay = manualAllDay
-        effectiveHour = if (manualAllDay) null else manualHour
-        effectiveMinute = if (manualAllDay) 0 else manualMinute
-    } else {
-        val parsedSched = parsedFromText.scheduledAtMillis
-        if (parsedSched != null) {
-            effectiveDateStartMillis = ScheduleParser.startOfDayMillis(parsedSched)
-            effectiveAllDay = parsedFromText.allDay
-            if (parsedFromText.allDay) {
-                effectiveHour = null
-                effectiveMinute = 0
-            } else {
-                val c = Calendar.getInstance().apply { timeInMillis = parsedSched }
-                effectiveHour = c.get(Calendar.HOUR_OF_DAY)
-                effectiveMinute = c.get(Calendar.MINUTE)
-            }
-        } else {
-            effectiveDateStartMillis = null
-            effectiveAllDay = false
-            effectiveHour = null
-            effectiveMinute = 0
-        }
-    }
+    // The editor never guesses. These are the fields the user picked.
+    val effectiveDateStartMillis: Long? = manualDateStartMillis
+    val effectiveAllDay: Boolean = manualAllDay
+    val effectiveHour: Int? = if (manualAllDay) null else manualHour
+    val effectiveMinute: Int = if (manualAllDay) 0 else manualMinute
 
     val effectiveScheduledAtMillis: Long? = effectiveDateStartMillis?.let { dayStart ->
         Calendar.getInstance().apply {
@@ -225,7 +177,7 @@ fun TodoEditorSheet(
             if (entryKind == EditorEntryKind.EVENT && onOpenGoogleCalendarInsert != null) {
                 val dayStart = effectiveDateStartMillis ?: todayStartMillis
                 val startMillis = if (effectiveAllDay) {
-                    ScheduleParser.localDayStartToUtcDateMillis(dayStart)
+                    ScheduleTime.localDayStartToUtcDateMillis(dayStart)
                 } else {
                     effectiveScheduledAtMillis ?: (dayStart + 9 * 3_600_000L)
                 }
@@ -237,20 +189,16 @@ fun TodoEditorSheet(
                 onOpenGoogleCalendarInsert(startMillis, endMillis, effectiveAllDay, trimmed)
                 onDismiss()
             } else if (existingTask != null) {
-                val finalClean = if (useManualSchedule) trimmed else parsedFromText.cleanText.ifBlank { trimmed }
                 onUpdateExisting(
                     existingTask.copy(
-                        text = finalClean,
+                        text = trimmed,
                         scheduledAt = effectiveScheduledAtMillis,
                         allDay = if (effectiveScheduledAtMillis == null) false else effectiveAllDay,
                     )
                 )
                 onDismiss()
             } else {
-                val manualActive = useManualSchedule
-                val sched = if (manualActive) effectiveScheduledAtMillis else null
-                val allDayFlag = if (manualActive && sched != null) effectiveAllDay else false
-                onSaveNew(trimmed, manualActive, sched, allDayFlag)
+                onSaveNew(trimmed, effectiveScheduledAtMillis, effectiveScheduledAtMillis != null && effectiveAllDay)
                 onDismiss()
             }
         }
@@ -311,7 +259,6 @@ fun TodoEditorSheet(
                     selected = entryKind == EditorEntryKind.EVENT,
                     onClick = {
                         entryKind = EditorEntryKind.EVENT
-                        useManualSchedule = true
                         if (manualDateStartMillis == null) manualDateStartMillis = todayStartMillis
                         if (!manualAllDay && manualHour == null) {
                             manualHour = (Calendar.getInstance().apply { timeInMillis = nowMillis }.get(Calendar.HOUR_OF_DAY) + 1).coerceAtMost(23)
@@ -351,12 +298,7 @@ fun TodoEditorSheet(
             }
             BasicTextField(
                 value = text,
-                onValueChange = { updated ->
-                    text = updated
-                    if (existingTask == null && initialDayMillis == null && entryKind == EditorEntryKind.TODO) {
-                        useManualSchedule = false
-                    }
-                },
+                onValueChange = { updated -> text = updated },
                 singleLine = false,
                 maxLines = 3,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
@@ -367,33 +309,6 @@ fun TodoEditorSheet(
                     .fillMaxWidth()
                     .focusRequester(focusRequester),
             )
-        }
-
-        if (entryKind == EditorEntryKind.TODO && !useManualSchedule && effectiveScheduledAtMillis != null) {
-            Spacer(modifier = Modifier.height(8.dp))
-            val formatted = ScheduleParser.formatShortBadge(
-                timeMillis = effectiveScheduledAtMillis,
-                allDay = effectiveAllDay,
-                use24h = use24h,
-                nowMillis = nowMillis,
-                labels = scheduleLabels,
-            )
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_calendar),
-                    contentDescription = null,
-                    tint = SheetDetectedTint,
-                    modifier = Modifier.size(14.dp),
-                )
-                Text(
-                    text = stringResource(R.string.todo_schedule_detected, formatted),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = SheetDetectedTint,
-                )
-            }
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -417,7 +332,6 @@ fun TodoEditorSheet(
                     label = stringResource(R.string.todo_schedule_no_date),
                     selected = effectiveDateStartMillis == null,
                     onClick = {
-                        useManualSchedule = true
                         manualDateStartMillis = null
                         manualHour = null
                         manualMinute = 0
@@ -428,9 +342,8 @@ fun TodoEditorSheet(
             ScheduleOptionChip(
                 label = stringResource(R.string.todo_schedule_today),
                 selected = effectiveDateStartMillis != null &&
-                    ScheduleParser.isSameDay(effectiveDateStartMillis, todayStartMillis),
+                    ScheduleTime.isSameDay(effectiveDateStartMillis, todayStartMillis),
                 onClick = {
-                    useManualSchedule = true
                     manualDateStartMillis = todayStartMillis
                     if (manualHour == null && !manualAllDay) {
                         manualAllDay = entryKind == EditorEntryKind.TODO
@@ -440,9 +353,8 @@ fun TodoEditorSheet(
             ScheduleOptionChip(
                 label = stringResource(R.string.todo_schedule_tomorrow),
                 selected = effectiveDateStartMillis != null &&
-                    ScheduleParser.isSameDay(effectiveDateStartMillis, tomorrowStartMillis),
+                    ScheduleTime.isSameDay(effectiveDateStartMillis, tomorrowStartMillis),
                 onClick = {
-                    useManualSchedule = true
                     manualDateStartMillis = tomorrowStartMillis
                     if (manualHour == null && !manualAllDay) {
                         manualAllDay = entryKind == EditorEntryKind.TODO
@@ -450,16 +362,16 @@ fun TodoEditorSheet(
                 },
             )
             val customDateLabel = if (effectiveDateStartMillis != null &&
-                !ScheduleParser.isSameDay(effectiveDateStartMillis, todayStartMillis) &&
-                !ScheduleParser.isSameDay(effectiveDateStartMillis, tomorrowStartMillis)
+                !ScheduleTime.isSameDay(effectiveDateStartMillis, todayStartMillis) &&
+                !ScheduleTime.isSameDay(effectiveDateStartMillis, tomorrowStartMillis)
             ) {
                 SimpleDateFormat("EEE, d MMM", locale).format(Date(effectiveDateStartMillis))
             } else {
                 stringResource(R.string.todo_schedule_pick_date)
             }
             val customDateSelected = effectiveDateStartMillis != null &&
-                !ScheduleParser.isSameDay(effectiveDateStartMillis, todayStartMillis) &&
-                !ScheduleParser.isSameDay(effectiveDateStartMillis, tomorrowStartMillis)
+                !ScheduleTime.isSameDay(effectiveDateStartMillis, todayStartMillis) &&
+                !ScheduleTime.isSameDay(effectiveDateStartMillis, tomorrowStartMillis)
             ScheduleOptionChip(
                 label = customDateLabel,
                 selected = customDateSelected,
@@ -489,7 +401,7 @@ fun TodoEditorSheet(
                     set(Calendar.HOUR_OF_DAY, effectiveHour)
                     set(Calendar.MINUTE, effectiveMinute)
                 }
-                ScheduleParser.formatTimeOnly(cal.timeInMillis, use24h, locale)
+                ScheduleTime.formatTimeOnly(cal.timeInMillis, use24h, locale)
             } else {
                 stringResource(R.string.todo_schedule_pick_time)
             }
@@ -502,7 +414,6 @@ fun TodoEditorSheet(
                 label = stringResource(R.string.glance_all_day),
                 selected = effectiveDateStartMillis != null && effectiveAllDay,
                 onClick = {
-                    useManualSchedule = true
                     if (manualDateStartMillis == null) manualDateStartMillis = todayStartMillis
                     manualAllDay = true
                     manualHour = null
@@ -513,7 +424,6 @@ fun TodoEditorSheet(
                     label = stringResource(R.string.todo_schedule_none),
                     selected = effectiveDateStartMillis == null || (!effectiveAllDay && effectiveHour == null),
                     onClick = {
-                        useManualSchedule = true
                         manualHour = null
                         manualMinute = 0
                         manualAllDay = manualDateStartMillis != null
@@ -567,7 +477,7 @@ fun TodoEditorSheet(
                         onClick = {
                             val dayStart = effectiveDateStartMillis ?: initialDayMillis ?: todayStartMillis
                             val start = if (effectiveAllDay) {
-                                ScheduleParser.localDayStartToUtcDateMillis(dayStart)
+                                ScheduleTime.localDayStartToUtcDateMillis(dayStart)
                             } else {
                                 effectiveScheduledAtMillis ?: (dayStart + 9 * 3_600_000L)
                             }
@@ -610,7 +520,7 @@ fun TodoEditorSheet(
     }
 
     if (showDatePicker) {
-        val initialUtcMillis = ScheduleParser.localDayStartToUtcDateMillis(
+        val initialUtcMillis = ScheduleTime.localDayStartToUtcDateMillis(
             effectiveDateStartMillis ?: todayStartMillis
         )
         val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtcMillis)
@@ -621,8 +531,7 @@ fun TodoEditorSheet(
                 TextButton(
                     onClick = {
                         datePickerState.selectedDateMillis?.let { utcMillis ->
-                            useManualSchedule = true
-                            manualDateStartMillis = ScheduleParser.utcDateMillisToLocalDayStart(utcMillis)
+                            manualDateStartMillis = ScheduleTime.utcDateMillisToLocalDayStart(utcMillis)
                             if (entryKind == EditorEntryKind.TODO && manualHour == null && !manualAllDay) {
                                 manualAllDay = true
                             }
@@ -698,7 +607,6 @@ fun TodoEditorSheet(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        useManualSchedule = true
                         if (manualDateStartMillis == null) {
                             manualDateStartMillis = todayStartMillis
                         }

@@ -133,117 +133,7 @@
     <string name="settings_language_system">Predeterminado del sistema</string>
     <string name="settings_language_system_desc">Sigue el idioma del dispositivo</string>
 
-    <string-array name="schedule_relative_prefixes">
-        <item>en</item>
-        <item>dentro de</item>
-    </string-array>
-    <string-array name="schedule_hour_units">
-        <item>h</item>
-        <item>hora</item>
-        <item>horas</item>
-    </string-array>
-    <string-array name="schedule_minute_units">
-        <item>m</item>
-        <item>min</item>
-        <item>minutos</item>
-        <item>minuto</item>
-    </string-array>
-    <string-array name="schedule_unit_connectors">
-        <item>y</item>
-    </string-array>
-    <string-array name="schedule_period_am">
-        <item>mañana</item>
-        <item>madrugada</item>
-    </string-array>
-    <string-array name="schedule_period_afternoon">
-        <item>tarde</item>
-    </string-array>
-    <string-array name="schedule_period_pm">
-        <item>noche</item>
-    </string-array>
-    <string-array name="schedule_period_prefixes">
-        <item>por la</item>
-        <item>esta</item>
-        <item>de la</item>
-        <item>en la</item>
-        <item>a la</item>
-    </string-array>
-    <string-array name="schedule_day_after_tomorrow">
-        <item>pasado mañana</item>
-    </string-array>
-    <string-array name="schedule_day_tomorrow">
-        <item>mañana</item>
-    </string-array>
-    <string-array name="schedule_day_today">
-        <item>hoy</item>
-        <item>esta noche</item>
-    </string-array>
-    <string-array name="schedule_date_prefixes">
-        <item>el</item>
-        <item>para</item>
-    </string-array>
-    <string-array name="schedule_date_connectors">
-        <item>de</item>
-    </string-array>
-    <string-array name="schedule_week_next">
-        <item>próximo</item>
-        <item>próxima</item>
-        <item>proximo</item>
-        <item>proxima</item>
-        <item>que viene</item>
-    </string-array>
-    <string-array name="schedule_week_this">
-        <item>este</item>
-        <item>esta</item>
-    </string-array>
-    <string-array name="schedule_time_prefixes">
-        <item>a las</item>
-        <item>a la</item>
-        <item>al</item>
-        <item>sobre las</item>
-        <item>antes de las</item>
-        <item>después de las</item>
-        <item>despues de las</item>
-        <item>desde las</item>
-        <item>hasta las</item>
-    </string-array>
-    <string-array name="schedule_special_time_prefixes">
-        <item>a</item>
-    </string-array>
-    <string-array name="schedule_am_markers">
-        <item>am</item>
-        <item>a.m.</item>
-        <item>a. m.</item>
-    </string-array>
-    <string-array name="schedule_pm_markers">
-        <item>pm</item>
-        <item>p.m.</item>
-        <item>p. m.</item>
-    </string-array>
-    <string-array name="schedule_noon_words">
-        <item>mediodía</item>
-        <item>mediodia</item>
-    </string-array>
-    <string-array name="schedule_midnight_words">
-        <item>medianoche</item>
-    </string-array>
-    <string-array name="schedule_ordinal_suffixes">
-        <item>º</item>
-        <item>ª</item>
-    </string-array>
-    <string-array name="schedule_weekday_aliases">
-    </string-array>
-    <string-array name="schedule_month_aliases">
-        <item>sept:9</item>
-        <item>setiembre:9</item>
-    </string-array>
 
-    <string name="schedule_badge_today">Hoy</string>
-    <string name="schedule_badge_tomorrow">Mañ</string>
-    <string name="schedule_badge_yesterday">Ayer</string>
-    <string name="schedule_now">AHORA</string>
-    <string name="schedule_ago">hace %1$s</string>
-    <string name="schedule_in">en %1$s</string>
 
     <string name="clock_style_classic">Clásico</string>
     <string name="clock_style_classic_desc">Grande y limpio, con dos puntos suaves</string>
@@ -311,7 +201,7 @@
     <string name="todo_editor_new_event_title">Nuevo evento</string>
     <string name="todo_editor_kind_event">Evento</string>
     <string name="todo_editor_kind_todo">Tarea</string>
-    <string name="todo_editor_hint">p. ej., Comer con Ana a las 14:00 o mañana</string>
+    <string name="todo_editor_hint">p. ej., Llamar al dentista</string>
     <string name="todo_editor_event_hint">Título del evento</string>
     <string name="todo_schedule_none">Sin hora</string>
     <string name="todo_schedule_no_date">Sin fecha</string>
@@ -322,7 +212,6 @@
     <string name="todo_schedule_date_label">Fecha</string>
     <string name="todo_schedule_time_label">Hora</string>
     <string name="todo_schedule_duration_label">Duración</string>
-    <string name="todo_schedule_detected">Detectado: %1$s</string>
     <string name="todo_add_to_google_calendar">Añadir a Google Calendar</string>
     <string name="todo_open_calendar_save">Crear en Calendario</string>
     <string name="action_delete">Eliminar</string>

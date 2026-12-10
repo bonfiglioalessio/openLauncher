@@ -108,7 +108,6 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
-import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleVocabulary
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
@@ -144,7 +143,6 @@ fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
-    val scheduleVocabulary = rememberScheduleVocabulary()
     val view = LocalView.current
     val density = LocalDensity.current
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -1004,8 +1002,8 @@ fun HomeScreen(
                     context.openSearch(q, webSearchEngine)
                     viewModel.closeSearch()
                 },
-                onQuickAddTodo = { rawTodo ->
-                    viewModel.addTodoTask(rawTodo, scheduleVocabulary)
+                onQuickAddTodo = { rawTodo, scheduledAt, allDay ->
+                    viewModel.addTodoTask(rawTodo, scheduledAt, allDay)
                     viewModel.closeSearch()
                 },
             )
@@ -1258,13 +1256,11 @@ fun HomeScreen(
                     existingTask = editingTodoTask,
                     initialDayMillis = todoInitialDayMillis,
                     initialKind = todoEditorInitialKind,
-                    onSaveNew = { rawText, overrideSchedule, overrideScheduledAt, overrideAllDay ->
+                    onSaveNew = { rawText, scheduledAt, allDay ->
                         viewModel.addTodoTask(
                             rawInput = rawText,
-                            vocabulary = scheduleVocabulary,
-                            overrideSchedule = overrideSchedule,
-                            overrideScheduledAt = overrideScheduledAt,
-                            overrideAllDay = overrideAllDay,
+                            scheduledAt = scheduledAt,
+                            allDay = allDay,
                         )
                     },
                     onUpdateExisting = { updated -> viewModel.updateTodoTask(updated) },

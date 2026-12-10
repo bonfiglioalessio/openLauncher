@@ -1,6 +1,6 @@
 # Translation Guide
 
-OpenLauncher reads every user-facing string from Android resources. Adding a language means adding one XML file, translating the date-parser arrays and registering the locale for release builds. No Kotlin changes are needed.
+OpenLauncher reads every user-facing string from Android resources. Adding a language means adding one XML file and registering the locale for release builds. No Kotlin changes are needed. Scheduling is explicit: the user writes the task and picks a date and time, so there are no date-parser word lists to translate.
 
 This guide works for humans and coding agents. Follow the steps in order.
 
@@ -50,44 +50,23 @@ diff /tmp/en.keys /tmp/new.keys
 
 `diff` must print nothing.
 
-## 4. Translate the date-parser arrays
+## 4. Translate the schedule labels
 
-The Search bar and To-Do editor parse phrases such as `tomorrow at 18:30`, `in 2 hours` or `next Friday`. The parser contains no language words: it reads these `string-array` entries.
-
-Translate every array:
+The To-Do editor, the quick-add row in Search and the glance cards show text you must translate:
 
 ```text
-schedule_relative_prefixes      schedule_day_after_tomorrow   schedule_week_next
-schedule_hour_units             schedule_day_tomorrow         schedule_week_this
-schedule_minute_units           schedule_day_today            schedule_time_prefixes
-schedule_unit_connectors        schedule_date_prefixes        schedule_special_time_prefixes
-schedule_period_am              schedule_date_connectors      schedule_am_markers
-schedule_period_am              schedule_date_connectors      schedule_pm_markers
-schedule_period_afternoon                                     schedule_noon_words
-schedule_period_pm                                            schedule_midnight_words
-schedule_period_prefixes                                      schedule_ordinal_suffixes
-schedule_weekday_aliases                                      schedule_month_aliases
-```
-
-Also translate the six badge strings:
-
-```text
-schedule_badge_today  schedule_badge_tomorrow  schedule_badge_yesterday
-schedule_now          schedule_ago             schedule_in
+todo_schedule_none          todo_schedule_pick_date      todo_schedule_date_label
+todo_schedule_no_date       todo_schedule_pick_time      todo_schedule_time_label
+todo_schedule_today         todo_schedule_duration_label
+todo_schedule_tomorrow      glance_all_day
 ```
 
 Rules:
 
-- Include the common short forms people type, not only the dictionary form (`hr`, `hrs`, `m`, `min`, `tmrw`).
-- The parser ignores case and accents, so `Mañana`, `manana` and `MAÑANA` match the same entry. One spelling per meaning is enough.
-- `schedule_relative_prefixes` no longer controls the picker. List the words people actually type, including a lone `in` if the language uses it.
-- Watch ambiguous words. In Spanish `mañana` means both `tomorrow` and `morning`; keep `mañana` in `schedule_day_tomorrow` and the morning form in `schedule_period_am`. The parser already masks prepositional phrases such as `por la mañana`.
-- Full weekday names win over short forms. A CLDR short weekday (`mar`, `vie`) needs a date prefix (`el`, `para`, `on`) or a modifier (`next`, `próximo`) because it can also be a common word. When the short form is also a month name (`mar`), it needs an explicit time plus that weekday cue, so `El mar está tranquilo` stays a sentence. A manual alias (`tues`, `tue`) may also rely on an explicit time. Keep the full name in the dropdown; no array entry is needed.
-- `schedule_ordinal_suffixes` lists the date suffixes (`15th`, `15º`). Leave the array empty if the language has none.
-- `schedule_special_time_prefixes` holds words accepted only before noon or midnight words, such as Italian and Spanish `a` in `a mezzogiorno` / `a medianoche`. Do not add them to `schedule_time_prefixes`: a bare `a` would read `a 20 persone` as 20:00. Keep `a las`, `alle` and similar full prefixes in the normal array.
-- `schedule_weekday_aliases` and `schedule_month_aliases` add spellings CLDR does not provide. Each item is `alias:value`: weekdays use `Calendar` constants (`1` Sunday … `7` Saturday), months use `1`–`12`. For example `tues:3` and `sett:9`. Malformed items are ignored.
-- Keep the same keys as `values/strings.xml`: release checks compare them. Android resolves each array on its own, so a translated file replaces the English entries. Use an empty `schedule_weekday_aliases` or `schedule_month_aliases` when the language adds none: `ScheduleVocabulary` merges the shipped aliases at runtime.
-- The parser merges every shipped language after the active one, so mixed input such as `Pranzo tomorrow at 18:30` keeps working in every language. English comes first. Translate the arrays; do not remove English words from the default file.
+- Keep the format specifiers and placeholders of every string.
+- `todo_schedule_none` means "no time" and `todo_schedule_no_date` means "no date". Do not translate them as the same word.
+- `glance_all_day` labels an all-day entry; keep it short enough for a chip.
+- There are no date words to translate. The user picks a date and time from the system pickers, and the selected language formats them.
 
 ## 5. Mark the language and register it for release builds
 
@@ -97,7 +76,7 @@ Set the picker marker in the translated file:
 <bool name="language_supported">true</bool>
 ```
 
-The default file keeps `false`; English is always listed. The picker reads this marker instead of comparing parser arrays, so a German or Dutch translation that also uses `in` still appears. The marker is not UI copy: never display it.
+The default file keeps `false`; English is always listed. The picker reads this marker, so a German or Dutch translation that also uses `in` still appears. The marker is not UI copy: never display it.
 
 Add the language code to `localeFilters` in `app/build.gradle.kts`:
 
@@ -111,13 +90,7 @@ Use the base language code (`pt` for `values-pt-rBR`). Without this line, Gradle
 
 The fork also builds locally with `rain`, which packages every `values-*` folder and ignores `localeFilters`. Keep the Gradle entry anyway: the upstream author, CI and F-Droid ship with Gradle, so `rain` alone would hide the problem.
 
-## 6. Do not add month or weekday lists
-
-Months and weekdays come from CLDR through `java.time`, using the selected locale plus English as fallback. Full, short and standalone forms are already accepted. Add only the spellings CLDR misses through `schedule_weekday_aliases` and `schedule_month_aliases`.
-
-Do not add per-language word lists, `isItalian`-style booleans or `Locale` checks in Kotlin. If CLDR lacks a common spelling, open an issue instead of hardcoding it; the parser already folds accents and punctuation.
-
-## 7. Build and verify
+## 6. Build and verify
 
 ```bash
 ./gradlew --no-daemon :app:testDebugUnitTest :app:assembleDebug
@@ -129,15 +102,11 @@ Then check:
 1. Settings → Language lists the new language by its autonym and only languages with a real translation.
 2. Selecting it closes the sheet immediately and reopens Settings; no frozen window or ANR.
 3. Home, drawer, Search, Settings and Timeline show translated text.
-4. Search removes parsed words from the query and shows the detected date:
-   - relative time (`in 30m`, `in 2 hours 15 minutes`)
-   - day words (`today`, `tomorrow`, `day after tomorrow`)
-   - weekdays with `next` / `this`
-   - month dates (`25 December`, `25/12`)
-   - times (`18:30`, `6:30 pm`, `noon`, `midnight`)
-5. Long text, plurals and placeholders render correctly. Rotate the device and open a small screen if possible.
+4. Type `- Buy milk` in Search. The quick-add row shows the raw text and the optional date chips. Pick `Today`, `Tomorrow`, a custom date and a time, then add the task and confirm the timeline shows that exact date.
+5. Open the To-Do editor: the text stays exactly as typed, and the date and time chips can be changed without altering it.
+6. Long text, plurals and placeholders render correctly. Rotate the device and open a small screen if possible.
 
-## 8. Keep the docs in sync
+## 7. Keep the docs in sync
 
 - `README.md`: add the language to the localization bullet.
 - `AGENTS.md` and `CLAUDE.md`: add it to the localization lists.
@@ -154,12 +123,12 @@ feat(i18n): add French translation
 
 - [ ] `values-<tag>/strings.xml` copied from `values/strings.xml`.
 - [ ] All keys and placeholders preserved.
-- [ ] All `schedule_*` arrays and badge strings translated.
+- [ ] `todo_schedule_*` and `glance_all_day` translated.
 - [ ] `language_supported` is `true` in the translated file.
 - [ ] Locale added to `localeFilters` in `app/build.gradle.kts`.
 - [ ] `:app:testDebugUnitTest` and `:app:assembleDebug` pass.
 - [ ] Picker shows the language and switching it causes no ANR.
-- [ ] Search parses dates in the new language.
+- [ ] Quick add and the To-Do editor show dates and times in the new language.
 - [ ] No Kotlin language lists or booleans added.
 - [ ] README, AGENTS.md, CLAUDE.md and CHANGELOG.md updated.
 
@@ -171,5 +140,4 @@ feat(i18n): add French translation
 | Language visible in debug but missing in release | Missing `localeFilters` entry. |
 | Build fails with an XML error | Unescaped apostrophe, `&` or `<`. |
 | Text shows raw `%1$s` | Placeholder changed or duplicated. |
-| Dates parse in English only | `schedule_*` arrays were not translated. |
 | Separate `pt` and `pt-BR` entries expected | The picker groups variants by base language; only one entry is shown. |
