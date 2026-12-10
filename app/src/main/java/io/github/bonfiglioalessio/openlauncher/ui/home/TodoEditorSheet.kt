@@ -49,6 +49,7 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,7 +62,6 @@ import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
 enum class EditorEntryKind {
     TODO,
@@ -86,7 +86,7 @@ fun TodoEditorSheet(
 ) {
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val nowMillis = remember { System.currentTimeMillis() }
     val todayStartMillis = remember(nowMillis) { ScheduleTime.startOfDayMillis(nowMillis) }
     val tomorrowStartMillis = remember(todayStartMillis) { todayStartMillis + 86_400_000L }

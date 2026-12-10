@@ -71,6 +71,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -112,6 +113,7 @@ fun SearchOverlay(
 ) {
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
+    val locale = LocalConfiguration.current.locales[0]
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val isImeVisible = WindowInsets.isImeVisible
@@ -444,6 +446,7 @@ fun SearchOverlay(
                                 timeMillis = scheduledAt,
                                 allDay = quickAddAllDay,
                                 use24h = use24h,
+                                locale = locale,
                             )
                         }
                         val nowStart = System.currentTimeMillis()
@@ -548,7 +551,7 @@ fun SearchOverlay(
                                             set(Calendar.HOUR_OF_DAY, quickAddHour!!)
                                             set(Calendar.MINUTE, quickAddMinute)
                                         }
-                                        ScheduleTime.formatTimeOnly(cal.timeInMillis, use24h)
+                                        ScheduleTime.formatTimeOnly(cal.timeInMillis, use24h, locale)
                                     } else {
                                         stringResource(R.string.todo_schedule_pick_time)
                                     }

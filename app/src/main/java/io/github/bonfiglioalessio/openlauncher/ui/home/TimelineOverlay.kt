@@ -52,6 +52,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -72,10 +73,10 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
+import java.util.Locale
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
 private val TimelineCardBg = Color(0xCC16161A)
 private val TimelineCardBorder = Color.White.copy(alpha = 0.14f)
@@ -102,7 +103,7 @@ fun TimelineOverlay(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val locale = Locale.getDefault()
+    val locale = LocalConfiguration.current.locales[0]
     val todayStartMillis = remember(nowMillis) { ScheduleTime.startOfDayMillis(nowMillis) }
 
     var isMonthMode by remember { mutableStateOf(true) }
