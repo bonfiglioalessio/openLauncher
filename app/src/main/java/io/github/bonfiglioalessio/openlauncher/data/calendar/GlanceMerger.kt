@@ -5,7 +5,6 @@ import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.util.Calendar
 
-private const val DAY_MS = 86_400_000L
 private const val UPCOMING_GRACE_PAST_MS = 20 * 60_000L
 private const val UPCOMING_LOOKAHEAD_MS = 12 * 3_600_000L
 private const val DUE_NOW_BEFORE_MS = 15 * 60_000L
