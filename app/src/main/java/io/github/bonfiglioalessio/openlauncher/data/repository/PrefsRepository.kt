@@ -23,6 +23,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
@@ -89,6 +90,7 @@ class PrefsRepository internal constructor(
         val ALPHABET_RAIL_POSITION_PERCENT = intPreferencesKey("alphabet_rail_position_percent")
         val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
+        val THEME_MODE = stringPreferencesKey("theme_mode")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
         /** `AppInfo.appKey`s (`package|userSerial`) the user hid from the drawer. */
@@ -107,6 +109,14 @@ class PrefsRepository internal constructor(
     val hiddenAppKeys: Flow<Set<String>> = dataStore.data
         .map { it[HIDDEN_APP_KEYS] ?: emptySet() }
         .distinctUntilChanged()
+
+    val themeMode: Flow<ThemeMode> = dataStore.data
+        .map { ThemeMode.fromId(it[THEME_MODE]) }
+        .distinctUntilChanged()
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        dataStore.edit { it[THEME_MODE] = mode.id }
+    }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
         ((prefs[TEXT_SIZE_SCALE] ?: 100).coerceIn(85, 130)) / 100f

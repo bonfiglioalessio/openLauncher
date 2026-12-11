@@ -42,6 +42,13 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import androidx.compose.foundation.isSystemInDarkTheme
+import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
+import io.github.bonfiglioalessio.openlauncher.util.rememberWallpaperSupportsDarkText
+import io.github.bonfiglioalessio.openlauncher.util.shouldUseDarkHomeText
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 interface WidgetActionController {
     fun addWidget(item: WidgetProviderItem)
@@ -103,6 +110,20 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val fontScale by prefsRepository.textSizeScale.collectAsState(initial = 1f)
+            val themeMode by prefsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+            }
+            val wallpaperDimFlow = remember {
+                prefsRepository.homePrefs.map { it.wallpaperDimPercent }.distinctUntilChanged()
+            }
+            val wallpaperDimPercent by wallpaperDimFlow.collectAsState(initial = 0)
+            val homeDarkText = shouldUseDarkHomeText(
+                wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
+                wallpaperDimPercent = wallpaperDimPercent,
+            )
             val widgetController = remember(this) {
                 object : WidgetActionController {
                     override fun addWidget(item: WidgetProviderItem) {
@@ -114,8 +135,11 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
-            OpenLauncherTheme(fontScale = fontScale) {
-                CompositionLocalProvider(LocalWidgetActionController provides widgetController) {
+            OpenLauncherTheme(darkTheme = darkTheme, fontScale = fontScale) {
+                CompositionLocalProvider(
+                    LocalWidgetActionController provides widgetController,
+                    LocalHomeDarkText provides homeDarkText,
+                ) {
                     val navController = rememberNavController()
 
                     LaunchedEffect(Unit) {

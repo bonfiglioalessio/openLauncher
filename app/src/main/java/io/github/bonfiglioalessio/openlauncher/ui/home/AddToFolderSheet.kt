@@ -45,6 +45,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
 
 @Composable
 fun AddToFolderSheet(
@@ -76,12 +78,12 @@ fun AddToFolderSheet(
                     text = stringResource(R.string.add_to_folder),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = SheetInk,
                 )
                 Text(
                     text = app.appLabel,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.62f),
+                    color = SheetInk.copy(alpha = 0.62f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -89,13 +91,13 @@ fun AddToFolderSheet(
             TextButton(onClick = onDismiss) {
                 Text(
                     text = stringResource(R.string.action_cancel),
-                    color = Color.White.copy(alpha = 0.72f),
+                    color = SheetInk.copy(alpha = 0.72f),
                 )
             }
         }
 
         HorizontalDivider(
-            color = Color.White.copy(alpha = 0.10f),
+            color = SheetInk.copy(alpha = 0.10f),
             modifier = Modifier.padding(vertical = 8.dp),
         )
 
@@ -125,7 +127,7 @@ fun AddToFolderSheet(
                         Icon(
                             painter = painterResource(R.drawable.ic_folder),
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.85f),
+                            tint = SheetInk.copy(alpha = 0.85f),
                             modifier = Modifier.size(22.dp),
                         )
                         Spacer(modifier = Modifier.width(12.dp))
@@ -133,21 +135,21 @@ fun AddToFolderSheet(
                             Text(
                                 text = folder.name,
                                 style = MaterialTheme.typography.bodyLarge,
-                                color = Color.White,
+                                color = SheetInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 text = pluralStringResource(R.plurals.folder_apps_count, count, count),
                                 style = MaterialTheme.typography.bodySmall,
-                                color = Color.White.copy(alpha = 0.55f),
+                                color = SheetInk.copy(alpha = 0.55f),
                             )
                         }
                         if (isMember) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_check),
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = SheetInk,
                                 modifier = Modifier.size(20.dp),
                             )
                         }
@@ -167,30 +169,30 @@ fun AddToFolderSheet(
                 modifier = Modifier
                     .weight(1f)
                     .clip(inputShape)
-                    .background(Color.White.copy(alpha = 0.08f))
-                    .border(1.dp, Color.White.copy(alpha = 0.12f), inputShape)
+                    .background(SheetInk.copy(alpha = 0.08f))
+                    .border(1.dp, SheetInk.copy(alpha = 0.12f), inputShape)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
             ) {
                 if (newFolderName.isEmpty()) {
                     Text(
                         text = stringResource(R.string.folder_name_hint),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.45f),
+                        color = SheetInk.copy(alpha = 0.45f),
                     )
                 }
                 BasicTextField(
                     value = newFolderName,
                     onValueChange = { newFolderName = it.take(MAX_FOLDER_NAME_LENGTH) },
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                    cursorBrush = SolidColor(Color.White),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = SheetInk),
+                    cursorBrush = SolidColor(SheetInk),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White)
+                    .background(SheetInk)
                     .clickable {
                         onCreateFolderWithApp(newFolderName)
                         onDismiss()
@@ -201,7 +203,7 @@ fun AddToFolderSheet(
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = null,
-                    tint = Color.Black,
+                    tint = SheetOnInk,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -209,7 +211,7 @@ fun AddToFolderSheet(
                     text = stringResource(R.string.folder_default_name),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = Color.Black,
+                    color = SheetOnInk,
                 )
             }
         }

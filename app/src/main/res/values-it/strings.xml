@@ -45,6 +45,11 @@
     <string name="settings_show_favorite_labels">Mostra nomi app</string>
     <string name="settings_show_favorite_labels_desc">Mostra le etichette accanto alle icone dei preferiti in Home</string>
     <string name="settings_section_appearance">Aspetto</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Predefinito di sistema</string>
+    <string name="theme_dark">Scuro</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="settings_theme_desc">Vale per Impostazioni, menu e pannelli. Testo e icone della Home seguono lo sfondo.</string>
     <string name="settings_hide_status_bar">Nascondi barra di stato in Home</string>
     <string name="settings_hide_status_bar_desc">Schermo intero senza orologio e icone di sistema</string>
     <string name="settings_hide_nav_bar">Nascondi barra di navigazione in Home</string>

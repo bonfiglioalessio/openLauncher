@@ -35,6 +35,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.util.AppShortcutItem
 import io.github.bonfiglioalessio.openlauncher.util.launchAppShortcut
 import io.github.bonfiglioalessio.openlauncher.util.loadAppShortcuts
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 
 @Composable
 fun AppActionModal(
@@ -79,7 +80,7 @@ fun AppActionModal(
                         text = app.appLabel,
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.White,
+                        color = SheetInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -87,7 +88,7 @@ fun AppActionModal(
                         Text(
                             text = stringResource(R.string.private_section_title),
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.62f),
+                            color = SheetInk.copy(alpha = 0.62f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -109,7 +110,7 @@ fun AppActionModal(
                         Text(
                             text = subtitle,
                             style = MaterialTheme.typography.bodySmall,
-                            color = Color.White.copy(alpha = 0.62f),
+                            color = SheetInk.copy(alpha = 0.62f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -118,7 +119,7 @@ fun AppActionModal(
             }
 
             Spacer(modifier = Modifier.height(6.dp))
-            HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+            HorizontalDivider(color = SheetInk.copy(alpha = 0.10f))
             Spacer(modifier = Modifier.height(4.dp))
 
             if (shortcuts.isNotEmpty()) {
@@ -132,7 +133,7 @@ fun AppActionModal(
                     )
                 }
                 HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.10f),
+                    color = SheetInk.copy(alpha = 0.10f),
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
             }
@@ -222,14 +223,14 @@ private fun ModalActionRow(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.9f),
+            tint = SheetInk.copy(alpha = 0.9f),
             modifier = Modifier.size(22.dp),
         )
         Spacer(modifier = Modifier.width(16.dp))
         Text(
             text = label,
             style = MaterialTheme.typography.bodyLarge,
-            color = Color.White,
+            color = SheetInk,
         )
     }
 }
@@ -256,7 +257,7 @@ private fun ShortcutActionRow(
             Icon(
                 painter = painterResource(R.drawable.ic_open_in_new),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.9f),
+                tint = SheetInk.copy(alpha = 0.9f),
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -264,7 +265,7 @@ private fun ShortcutActionRow(
         Text(
             text = shortcut.label,
             style = MaterialTheme.typography.bodyLarge,
-            color = Color.White,
+            color = SheetInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )

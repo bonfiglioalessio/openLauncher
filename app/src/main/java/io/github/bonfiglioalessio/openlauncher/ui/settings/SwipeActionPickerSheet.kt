@@ -44,6 +44,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.scoreAppSearchMatch
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 
 @Composable
 fun SwipeActionPickerSheet(
@@ -86,7 +87,7 @@ fun SwipeActionPickerSheet(
             text = title,
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
-            color = Color.White,
+            color = SheetInk,
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -95,14 +96,14 @@ fun SwipeActionPickerSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.08f))
+                .background(SheetInk.copy(alpha = 0.08f))
                 .padding(start = 14.dp, end = 6.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_search),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.6f),
+                tint = SheetInk.copy(alpha = 0.6f),
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(10.dp))
@@ -114,15 +115,15 @@ fun SwipeActionPickerSheet(
                     Text(
                         text = stringResource(R.string.search_placeholder),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.5f),
+                        color = SheetInk.copy(alpha = 0.5f),
                     )
                 }
                 BasicTextField(
                     value = query,
                     onValueChange = { query = it },
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                    cursorBrush = SolidColor(Color.White),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = SheetInk),
+                    cursorBrush = SolidColor(SheetInk),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -134,7 +135,7 @@ fun SwipeActionPickerSheet(
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = stringResource(R.string.action_clear),
-                        tint = Color.White.copy(alpha = 0.7f),
+                        tint = SheetInk.copy(alpha = 0.7f),
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -166,7 +167,7 @@ fun SwipeActionPickerSheet(
                 }
                 item(key = "__divider__") {
                     HorizontalDivider(
-                        color = Color.White.copy(alpha = 0.10f),
+                        color = SheetInk.copy(alpha = 0.10f),
                         modifier = Modifier.padding(vertical = 6.dp),
                     )
                 }
@@ -190,7 +191,7 @@ fun SwipeActionPickerSheet(
                         text = app.appLabel,
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = Color.White,
+                        color = SheetInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f).padding(end = 12.dp),
@@ -198,7 +199,7 @@ fun SwipeActionPickerSheet(
                     Text(
                         text = if (isSelected) "✓" else "",
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White,
+                        color = SheetInk,
                     )
                 }
             }
@@ -208,7 +209,7 @@ fun SwipeActionPickerSheet(
                     Text(
                         text = stringResource(R.string.swipe_action_no_results),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.62f),
+                        color = SheetInk.copy(alpha = 0.62f),
                         modifier = Modifier.padding(vertical = 16.dp, horizontal = 4.dp),
                     )
                 }
@@ -237,20 +238,20 @@ private fun SwipePickerOptionRow(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = Color.White,
+                color = SheetInk,
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.62f),
+                    color = SheetInk.copy(alpha = 0.62f),
                 )
             }
         }
         Text(
             text = if (selected) "✓" else "",
             style = MaterialTheme.typography.bodyLarge,
-            color = Color.White,
+            color = SheetInk,
         )
     }
 }

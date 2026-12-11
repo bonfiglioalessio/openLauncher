@@ -76,6 +76,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.DragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
 
 @Composable
 fun EditWidgetsSheet(
@@ -232,20 +235,20 @@ private fun WidgetManagerContent(
                     text = stringResource(R.string.edit_widgets_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = SheetInk,
                 )
                 if (editList.isNotEmpty()) {
                     Box(
                         modifier = Modifier
                             .clip(CircleShape)
-                            .background(Color.White.copy(alpha = 0.12f))
+                            .background(SheetInk.copy(alpha = 0.12f))
                             .padding(horizontal = 8.dp, vertical = 2.dp),
                     ) {
                         Text(
                             text = "${editList.size}/$MAX_HOME_WIDGETS",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.85f),
+                            color = SheetInk.copy(alpha = 0.85f),
                         )
                     }
                 }
@@ -253,7 +256,7 @@ private fun WidgetManagerContent(
             TextButton(onClick = onDismiss) {
                 Text(
                     text = stringResource(R.string.action_save),
-                    color = Color.White,
+                    color = SheetInk,
                     fontWeight = FontWeight.SemiBold,
                 )
             }
@@ -267,8 +270,8 @@ private fun WidgetManagerContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(emptyShape)
-                    .background(Color.White.copy(alpha = 0.05f))
-                    .border(1.dp, Color.White.copy(alpha = 0.10f), emptyShape)
+                    .background(SheetInk.copy(alpha = 0.05f))
+                    .border(1.dp, SheetInk.copy(alpha = 0.10f), emptyShape)
                     .padding(20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
@@ -276,13 +279,13 @@ private fun WidgetManagerContent(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.10f)),
+                        .background(SheetInk.copy(alpha = 0.10f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_apps),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.88f),
+                        tint = SheetInk.copy(alpha = 0.88f),
                         modifier = Modifier.size(22.dp),
                     )
                 }
@@ -290,7 +293,7 @@ private fun WidgetManagerContent(
                 Text(
                     text = stringResource(R.string.edit_widgets_empty),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.72f),
+                    color = SheetInk.copy(alpha = 0.72f),
                     textAlign = TextAlign.Center,
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -334,10 +337,10 @@ private fun WidgetManagerContent(
                             .zIndex(if (isDragging) 1f else 0f)
                             .offset { dragDropState.offsetForItem(index) }
                             .clip(cardShape)
-                            .background(Color.White.copy(alpha = if (isDragging) 0.14f else 0.07f))
+                            .background(SheetInk.copy(alpha = if (isDragging) 0.14f else 0.07f))
                             .border(
                                 width = 1.dp,
-                                color = Color.White.copy(alpha = if (isDragging) 0.28f else 0.10f),
+                                color = SheetInk.copy(alpha = if (isDragging) 0.28f else 0.10f),
                                 shape = cardShape,
                             )
                             .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -346,7 +349,7 @@ private fun WidgetManagerContent(
                         Icon(
                             painter = painterResource(R.drawable.ic_drag_handle),
                             contentDescription = stringResource(R.string.action_reorder),
-                            tint = Color.White.copy(alpha = 0.6f),
+                            tint = SheetInk.copy(alpha = 0.6f),
                             modifier = Modifier
                                 .size(28.dp)
                                 .padding(4.dp)
@@ -362,7 +365,7 @@ private fun WidgetManagerContent(
                                 text = widgetLabel,
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium,
-                                color = Color.White,
+                                color = SheetInk,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -373,7 +376,7 @@ private fun WidgetManagerContent(
                                     appLabel
                                 },
                                 style = MaterialTheme.typography.labelSmall,
-                                color = Color.White.copy(alpha = 0.58f),
+                                color = SheetInk.copy(alpha = 0.58f),
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -386,7 +389,7 @@ private fun WidgetManagerContent(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_settings),
                                     contentDescription = stringResource(R.string.edit_widgets_reconfigure_cd),
-                                    tint = Color.White.copy(alpha = 0.72f),
+                                    tint = SheetInk.copy(alpha = 0.72f),
                                     modifier = Modifier.size(18.dp),
                                 )
                             }
@@ -398,7 +401,7 @@ private fun WidgetManagerContent(
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
                                 contentDescription = stringResource(R.string.action_remove),
-                                tint = Color.White.copy(alpha = 0.6f),
+                                tint = SheetInk.copy(alpha = 0.6f),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -411,7 +414,7 @@ private fun WidgetManagerContent(
             Text(
                 text = stringResource(R.string.edit_widgets_height),
                 style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.65f),
+                color = SheetInk.copy(alpha = 0.65f),
             )
             Spacer(modifier = Modifier.height(8.dp))
             Row(
@@ -427,12 +430,12 @@ private fun WidgetManagerContent(
                             .weight(1f)
                             .clip(shape)
                             .background(
-                                if (selected) Color.White.copy(alpha = 0.22f)
-                                else Color.White.copy(alpha = 0.07f),
+                                if (selected) SheetInk.copy(alpha = 0.22f)
+                                else SheetInk.copy(alpha = 0.07f),
                             )
                             .border(
                                 width = 1.dp,
-                                color = if (selected) Color.White.copy(alpha = 0.55f) else Color.White.copy(alpha = 0.14f),
+                                color = if (selected) SheetInk.copy(alpha = 0.55f) else SheetInk.copy(alpha = 0.14f),
                                 shape = shape,
                             )
                             .clickable { onHeightChange(preset) }
@@ -443,7 +446,7 @@ private fun WidgetManagerContent(
                             text = label,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            color = Color.White,
+                            color = SheetInk,
                         )
                     }
                 }
@@ -465,12 +468,12 @@ private fun WidgetManagerContent(
                         text = stringResource(R.string.edit_widgets_monochrome_theme),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
-                        color = Color.White,
+                        color = SheetInk,
                     )
                     Text(
                         text = stringResource(R.string.edit_widgets_monochrome_theme_desc),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.58f),
+                        color = SheetInk.copy(alpha = 0.58f),
                     )
                 }
                 Switch(
@@ -494,7 +497,7 @@ private fun WidgetManagerContent(
             Text(
                 text = stringResource(R.string.edit_widgets_tip_long_press),
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.48f),
+                color = SheetInk.copy(alpha = 0.48f),
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth(),
             )
@@ -514,7 +517,7 @@ private fun AddWidgetCtaButton(
             .fillMaxWidth()
             .clip(shape)
             .background(
-                if (enabled) Color.White else Color.White.copy(alpha = 0.10f),
+                if (enabled) SheetInk else SheetInk.copy(alpha = 0.10f),
             )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 16.dp),
@@ -525,7 +528,7 @@ private fun AddWidgetCtaButton(
             Icon(
                 painter = painterResource(R.drawable.ic_add),
                 contentDescription = null,
-                tint = Color.Black,
+                tint = SheetOnInk,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -534,7 +537,7 @@ private fun AddWidgetCtaButton(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = if (enabled) Color.Black else Color.White.copy(alpha = 0.45f),
+            color = if (enabled) SheetOnInk else SheetInk.copy(alpha = 0.45f),
         )
     }
 }
@@ -572,7 +575,7 @@ private fun WidgetPickerContent(
                 Icon(
                     painter = painterResource(R.drawable.ic_arrow_back),
                     contentDescription = stringResource(R.string.action_back),
-                    tint = Color.White,
+                    tint = SheetInk,
                     modifier = Modifier.size(20.dp),
                 )
             }
@@ -581,14 +584,14 @@ private fun WidgetPickerContent(
                 text = stringResource(R.string.edit_widgets_add),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = SheetInk,
                 modifier = Modifier.weight(1f),
             )
             if (totalMatchedCount > 0) {
                 Text(
                     text = totalMatchedCount.toString(),
                     style = MaterialTheme.typography.labelMedium,
-                    color = Color.White.copy(alpha = 0.50f),
+                    color = SheetInk.copy(alpha = 0.50f),
                 )
             }
         }
@@ -600,15 +603,15 @@ private fun WidgetPickerContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(searchShape)
-                .background(Color.White.copy(alpha = 0.08f))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), searchShape)
+                .background(SheetInk.copy(alpha = 0.08f))
+                .border(1.dp, SheetInk.copy(alpha = 0.12f), searchShape)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_search),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.55f),
+                tint = SheetInk.copy(alpha = 0.55f),
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -617,15 +620,15 @@ private fun WidgetPickerContent(
                     Text(
                         text = stringResource(R.string.edit_widgets_search_hint),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.45f),
+                        color = SheetInk.copy(alpha = 0.45f),
                     )
                 }
                 BasicTextField(
                     value = searchQuery,
                     onValueChange = onSearchQueryChange,
                     singleLine = true,
-                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                    cursorBrush = SolidColor(Color.White),
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = SheetInk),
+                    cursorBrush = SolidColor(SheetInk),
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
@@ -638,7 +641,7 @@ private fun WidgetPickerContent(
                     Icon(
                         painter = painterResource(R.drawable.ic_close),
                         contentDescription = stringResource(R.string.action_remove),
-                        tint = Color.White.copy(alpha = 0.65f),
+                        tint = SheetInk.copy(alpha = 0.65f),
                         modifier = Modifier.size(16.dp),
                     )
                 }
@@ -658,7 +661,7 @@ private fun WidgetPickerContent(
                     Text(
                         text = stringResource(R.string.edit_widgets_loading),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.58f),
+                        color = SheetInk.copy(alpha = 0.58f),
                     )
                 }
             }
@@ -672,7 +675,7 @@ private fun WidgetPickerContent(
                     Text(
                         text = stringResource(R.string.edit_widgets_no_matches),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.58f),
+                        color = SheetInk.copy(alpha = 0.58f),
                     )
                 }
             }
@@ -728,7 +731,7 @@ private fun WidgetGroupSection(
                 text = group.appLabel,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White.copy(alpha = 0.92f),
+                color = SheetInk.copy(alpha = 0.92f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -737,13 +740,13 @@ private fun WidgetGroupSection(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(SheetInk.copy(alpha = 0.12f))
                         .padding(horizontal = 7.dp, vertical = 2.dp),
                 ) {
                     Text(
                         text = stringResource(R.string.edit_widgets_work_badge),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.80f),
+                        color = SheetInk.copy(alpha = 0.80f),
                     )
                 }
             }
@@ -751,13 +754,13 @@ private fun WidgetGroupSection(
             Box(
                 modifier = Modifier
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.08f))
+                    .background(SheetInk.copy(alpha = 0.08f))
                     .padding(horizontal = 7.dp, vertical = 2.dp),
             ) {
                 Text(
                     text = group.widgets.size.toString(),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.55f),
+                    color = SheetInk.copy(alpha = 0.55f),
                 )
             }
         }
@@ -796,8 +799,8 @@ private fun WidgetProviderPreviewCard(
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.45f)
             .clip(cardShape)
-            .background(Color.White.copy(alpha = 0.06f))
-            .border(1.dp, Color.White.copy(alpha = 0.10f), cardShape)
+            .background(SheetInk.copy(alpha = 0.06f))
+            .border(1.dp, SheetInk.copy(alpha = 0.10f), cardShape)
             .clickable(enabled = enabled, onClick = onClick)
             .padding(12.dp),
     ) {
@@ -809,7 +812,7 @@ private fun WidgetProviderPreviewCard(
                 text = item.widgetLabel,
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.SemiBold,
-                color = Color.White,
+                color = SheetInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
@@ -818,13 +821,13 @@ private fun WidgetProviderPreviewCard(
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(8.dp))
-                    .background(Color.White.copy(alpha = 0.08f))
+                    .background(SheetInk.copy(alpha = 0.08f))
                     .padding(horizontal = 7.dp, vertical = 2.dp),
             ) {
                 Text(
                     text = "${item.spanX}×${item.spanY}",
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.72f),
+                    color = SheetInk.copy(alpha = 0.72f),
                 )
             }
             Spacer(modifier = Modifier.width(8.dp))
@@ -832,13 +835,13 @@ private fun WidgetProviderPreviewCard(
                 modifier = Modifier
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.14f)),
+                    .background(SheetInk.copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = SheetInk,
                     modifier = Modifier.size(16.dp),
                 )
             }
@@ -852,7 +855,7 @@ private fun WidgetProviderPreviewCard(
                 .fillMaxWidth()
                 .height(108.dp)
                 .clip(previewShape)
-                .background(Color.Black.copy(alpha = 0.25f)),
+                .background(LocalSheetColors.current.well),
             contentAlignment = Alignment.Center,
         ) {
             val bmp = previewBitmap
@@ -874,7 +877,7 @@ private fun WidgetProviderPreviewCard(
             Text(
                 text = desc,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.58f),
+                color = SheetInk.copy(alpha = 0.58f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )

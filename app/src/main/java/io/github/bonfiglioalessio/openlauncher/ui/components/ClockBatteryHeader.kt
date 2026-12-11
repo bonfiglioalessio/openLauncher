@@ -41,6 +41,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
@@ -131,7 +132,8 @@ fun ClockBatteryHeader(
     val hoursFormat = remember(locale) { SimpleDateFormat("HH", locale) }
     val minutesFormat = remember(locale) { SimpleDateFormat("mm", locale) }
     val dateFormat = remember(locale) { SimpleDateFormat("EEE d MMM", locale) }
-    val dateAnnotated = remember(date, batteryPercent, locale) {
+    val overlayTextColor = LocalOverlayText.current.text
+    val dateAnnotated = remember(date, batteryPercent, locale, overlayTextColor) {
         val rawDate = dateFormat.format(date)
             .lowercase(locale)
             .replace(".", "")
@@ -141,10 +143,10 @@ fun ClockBatteryHeader(
         buildAnnotatedString {
             append(rawDate)
             if (batteryPercent >= 0) {
-                withStyle(SpanStyle(color = HomeTextColor.copy(alpha = 0.50f))) {
+                withStyle(SpanStyle(color = overlayTextColor.copy(alpha = 0.50f))) {
                     append("  ·  ")
                 }
-                withStyle(SpanStyle(color = HomeTextColor.copy(alpha = 0.90f))) {
+                withStyle(SpanStyle(color = overlayTextColor.copy(alpha = 0.90f))) {
                     append("$batteryPercent%")
                 }
             }
@@ -178,9 +180,9 @@ fun ClockBatteryHeader(
                 fontWeight = FontWeight.Medium,
                 letterSpacing = (-0.15).sp,
                 fontFeatureSettings = "tnum",
-                shadow = WallpaperTextShadow,
+                shadow = LocalOverlayText.current.shadow,
             ),
-            color = HomeTextColor,
+            color = LocalOverlayText.current.text,
             modifier = Modifier
                 .padding(top = 8.dp)
                 .clickable(
@@ -204,6 +206,9 @@ fun ClockTimeText(
     modifier: Modifier = Modifier,
 ) {
     val baseStyle = MaterialTheme.typography.displayLarge
+    val overlayText = LocalOverlayText.current
+    val textColor = overlayText.text
+    val textShadow = overlayText.shadow
     when (style) {
         ClockStyle.CLASSIC,
         ClockStyle.MINIMAL,
@@ -215,7 +220,7 @@ fun ClockTimeText(
             val weight = if (isMinimal) FontWeight.Light else fontSpec.fontWeight
             val colonAlpha = if (isMinimal) 0.50f else 0.62f
 
-            val textStyle = remember(baseStyle, fontSpec, weight, fontSizeSp, lineHeightSp, letterSpacingSp) {
+            val textStyle = remember(baseStyle, fontSpec, weight, fontSizeSp, lineHeightSp, letterSpacingSp, textShadow) {
                 baseStyle.copy(
                     fontFamily = fontSpec.fontFamily,
                     fontWeight = weight,
@@ -223,13 +228,13 @@ fun ClockTimeText(
                     lineHeight = lineHeightSp.sp,
                     letterSpacing = letterSpacingSp.sp,
                     fontFeatureSettings = "tnum",
-                    shadow = WallpaperTextShadow,
+                    shadow = textShadow,
                 )
             }
-            val timeAnnotated = remember(hours, minutes, colonAlpha) {
+            val timeAnnotated = remember(hours, minutes, colonAlpha, textColor) {
                 buildAnnotatedString {
                     append(hours)
-                    withStyle(SpanStyle(color = HomeTextColor.copy(alpha = colonAlpha))) {
+                    withStyle(SpanStyle(color = textColor.copy(alpha = colonAlpha))) {
                         append(":")
                     }
                     append(minutes)
@@ -238,7 +243,7 @@ fun ClockTimeText(
             Text(
                 text = timeAnnotated,
                 style = textStyle,
-                color = HomeTextColor,
+                color = textColor,
                 modifier = modifier,
             )
         }
@@ -258,7 +263,7 @@ fun ClockTimeText(
             val lineSize = (58f * scale).sp
             val lineHeight = (54f * scale).sp
             val tracking = (-1.5f * scale).sp
-            val hourStyle = remember(baseStyle, fontSpec, lineSize, lineHeight, tracking) {
+            val hourStyle = remember(baseStyle, fontSpec, lineSize, lineHeight, tracking, textShadow) {
                 baseStyle.copy(
                     fontFamily = fontSpec.fontFamily,
                     fontWeight = fontSpec.fontWeight,
@@ -266,10 +271,10 @@ fun ClockTimeText(
                     lineHeight = lineHeight,
                     letterSpacing = tracking,
                     fontFeatureSettings = "tnum",
-                    shadow = WallpaperTextShadow,
+                    shadow = textShadow,
                 )
             }
-            val minStyle = remember(baseStyle, fontSpec, lineSize, lineHeight, tracking) {
+            val minStyle = remember(baseStyle, fontSpec, lineSize, lineHeight, tracking, textShadow) {
                 baseStyle.copy(
                     fontFamily = fontSpec.fontFamily,
                     fontWeight = FontWeight.Light,
@@ -277,12 +282,12 @@ fun ClockTimeText(
                     lineHeight = lineHeight,
                     letterSpacing = tracking,
                     fontFeatureSettings = "tnum",
-                    shadow = WallpaperTextShadow,
+                    shadow = textShadow,
                 )
             }
             Column(modifier = modifier) {
-                Text(text = hours, style = hourStyle, color = HomeTextColor)
-                Text(text = minutes, style = minStyle, color = HomeTextColor.copy(alpha = 0.85f))
+                Text(text = hours, style = hourStyle, color = textColor)
+                Text(text = minutes, style = minStyle, color = textColor.copy(alpha = 0.85f))
             }
         }
     }
@@ -347,8 +352,13 @@ private fun CleanOutlineClockText(
         )
     }
 
-    val fgColorInt = HomeTextColor.toArgb()
-    val shadowColorInt = Color.Black.copy(alpha = 0.38f).toArgb()
+    val overlayText = LocalOverlayText.current
+    val fgColorInt = overlayText.text.toArgb()
+    val shadowColorInt = if (overlayText.shadow != null) {
+        Color.Black.copy(alpha = 0.38f).toArgb()
+    } else {
+        Color.Transparent.toArgb()
+    }
     val shadowPaint = remember(strokePx, shadowColorInt) {
         AndroidPaint(AndroidPaint.ANTI_ALIAS_FLAG).apply {
             style = AndroidPaint.Style.STROKE

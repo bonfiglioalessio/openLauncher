@@ -43,6 +43,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
@@ -63,11 +65,30 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
+import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import kotlin.math.abs
 
 val LocalIconPackKey = compositionLocalOf<String?> { null }
+
+/**
+ * True on light surfaces (light-theme sheets): the built-in outline pack is drawn white with a
+ * dark shadow, so it is inverted there to dark strokes with a light halo to stay visible.
+ */
+val LocalInvertOutlineIcons = compositionLocalOf { false }
+
+private val InvertRgbColorFilter = ColorFilter.colorMatrix(
+    ColorMatrix(
+        floatArrayOf(
+            -1f, 0f, 0f, 0f, 255f,
+            0f, -1f, 0f, 0f, 255f,
+            0f, 0f, -1f, 0f, 255f,
+            0f, 0f, 0f, 1f, 0f,
+        ),
+    ),
+)
 
 internal fun computeSwipeNudgePx(
     directionalDx: Float,
@@ -123,6 +144,11 @@ fun AppIcon(
                 bitmap = bmp,
                 contentDescription = null,
                 modifier = Modifier.size(size),
+                colorFilter = if (iconPackKey == BUILTIN_OUTLINE_ICON_PACK && LocalInvertOutlineIcons.current) {
+                    InvertRgbColorFilter
+                } else {
+                    null
+                },
             )
             // Icon packs drop the system profile badge, so overlay a monochrome one instead.
             val badgeRes = when {
@@ -184,13 +210,14 @@ fun AppRow(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val rippleIndication = remember { ripple(color = HomeTextColor.copy(alpha = 0.2f)) }
+    val overlayText = LocalOverlayText.current
+    val rippleIndication = remember(overlayText) { ripple(color = overlayText.text.copy(alpha = 0.2f)) }
     val typography = MaterialTheme.typography
-    val labelStyle = remember(typography) {
-        typography.bodyLarge.copy(shadow = WallpaperTextShadow)
+    val labelStyle = remember(typography, overlayText) {
+        typography.bodyLarge.copy(shadow = overlayText.shadow)
     }
-    val subtitleStyle = remember(typography) {
-        typography.bodySmall.copy(shadow = WallpaperTextShadow)
+    val subtitleStyle = remember(typography, overlayText) {
+        typography.bodySmall.copy(shadow = overlayText.shadow)
     }
     val badgeStyle = remember(typography) {
         typography.labelSmall.copy(
@@ -248,7 +275,7 @@ fun AppRow(
                     Text(
                         text = app.appLabel,
                         style = labelStyle,
-                        color = HomeTextColor,
+                        color = overlayText.text,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -257,7 +284,7 @@ fun AppRow(
                     Text(
                         text = subtitle,
                         style = subtitleStyle,
-                        color = HomeTextColorDim,
+                        color = overlayText.textDim,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )

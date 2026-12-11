@@ -110,6 +110,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
@@ -137,6 +138,10 @@ import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineIcons
 
 @Composable
 fun HomeScreen(
@@ -289,10 +294,14 @@ fun HomeScreen(
         uiMode is HomeUiMode.RecentInstalls ||
         uiMode is HomeUiMode.Timeline ||
         uiMode is HomeUiMode.NotificationHub
-    DisposableEffect(showSystemStatusBar, homePrefs.hideStatusBar, homePrefs.hideNavBar) {
+    val darkSystemBarIcons = LocalHomeDarkText.current && !showSystemStatusBar
+    DisposableEffect(showSystemStatusBar, homePrefs.hideStatusBar, homePrefs.hideNavBar, darkSystemBarIcons) {
         val window = (context as? Activity)?.window
         if (window != null) {
             val controller = WindowCompat.getInsetsController(window, view)
+            // Dark icons over a light wallpaper; overlays add a dark scrim, so they keep light icons.
+            controller.isAppearanceLightStatusBars = darkSystemBarIcons
+            controller.isAppearanceLightNavigationBars = darkSystemBarIcons
             controller.systemBarsBehavior =
                 WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             val shouldHideStatus = homePrefs.hideStatusBar && !showSystemStatusBar
@@ -494,7 +503,12 @@ fun HomeScreen(
     val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
     val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
-    CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+    val homeDarkText = LocalHomeDarkText.current
+    CompositionLocalProvider(
+        LocalIconPackKey provides activeIconPackKey,
+        LocalOverlayText provides if (homeDarkText) LightWallpaperOverlayText else WallpaperOverlayText,
+        LocalInvertOutlineIcons provides homeDarkText,
+    ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -735,14 +749,14 @@ fun HomeScreen(
                 if (homeEntries.isEmpty()) {
                     Text(
                         text = stringResource(R.string.home_empty_favorites),
-                        style = MaterialTheme.typography.bodyMedium.copy(shadow = WallpaperTextShadow),
-                        color = HomeTextColorDim,
+                        style = MaterialTheme.typography.bodyMedium.copy(shadow = LocalOverlayText.current.shadow),
+                        color = LocalOverlayText.current.textDim,
                         modifier = Modifier.padding(top = 8.dp),
                     )
                     Text(
                         text = stringResource(R.string.home_empty_drawer_hint),
-                        style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
-                        color = HomeTextColorDim,
+                        style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
+                        color = LocalOverlayText.current.textDim,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 } else {
@@ -975,12 +989,18 @@ fun HomeScreen(
             exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
                 scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.96f),
         ) {
-            RecentInstallsOverlay(
-                recentApps = appIndex.recentInstalls,
-                onAppClick = { launchApp(it, false) },
-                onAppLongClick = { modalApp = it },
-                onBack = { viewModel.closeRecentInstalls() },
-            )
+            // Dark-scrim overlay: keep the white wallpaper text even on light wallpapers.
+            CompositionLocalProvider(
+                LocalOverlayText provides WallpaperOverlayText,
+                LocalInvertOutlineIcons provides false,
+            ) {
+                RecentInstallsOverlay(
+                    recentApps = appIndex.recentInstalls,
+                    onAppClick = { launchApp(it, false) },
+                    onAppLongClick = { modalApp = it },
+                    onBack = { viewModel.closeRecentInstalls() },
+                )
+            }
         }
 
         // 5. Search Overlay
@@ -993,25 +1013,31 @@ fun HomeScreen(
                 slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { it / 14 } +
                 scaleOut(tween(200, easing = FastOutSlowInEasing), targetScale = 0.96f),
         ) {
-            SearchOverlay(
-                query = searchQuery,
-                suggestions = searchSuggestions,
-                filteredApps = filteredApps,
-                hiddenAppKeys = hiddenAppKeys,
-                onQueryChange = { viewModel.updateSearchQuery(it) },
-                onAppClick = { launchApp(it, true) },
-                onAppLongClick = { modalApp = it },
-                onClose = { viewModel.closeSearch() },
-                webSearchEngineLabel = webSearchEngine.label,
-                onWebSearch = { q ->
-                    context.openSearch(q, webSearchEngine)
-                    viewModel.closeSearch()
-                },
-                onQuickAddTodo = { rawTodo ->
-                    viewModel.addTodoTask(rawTodo)
-                    viewModel.closeSearch()
-                },
-            )
+            // Dark-scrim overlay: keep the white wallpaper text even on light wallpapers.
+            CompositionLocalProvider(
+                LocalOverlayText provides WallpaperOverlayText,
+                LocalInvertOutlineIcons provides false,
+            ) {
+                SearchOverlay(
+                    query = searchQuery,
+                    suggestions = searchSuggestions,
+                    filteredApps = filteredApps,
+                    hiddenAppKeys = hiddenAppKeys,
+                    onQueryChange = { viewModel.updateSearchQuery(it) },
+                    onAppClick = { launchApp(it, true) },
+                    onAppLongClick = { modalApp = it },
+                    onClose = { viewModel.closeSearch() },
+                    webSearchEngineLabel = webSearchEngine.label,
+                    onWebSearch = { q ->
+                        context.openSearch(q, webSearchEngine)
+                        viewModel.closeSearch()
+                    },
+                    onQuickAddTodo = { rawTodo ->
+                        viewModel.addTodoTask(rawTodo)
+                        viewModel.closeSearch()
+                    },
+                )
+            }
         }
 
         // 5b. Timeline Overlay
@@ -1022,38 +1048,44 @@ fun HomeScreen(
             exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
                 scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.96f),
         ) {
-            TimelineOverlay(
-                todoTasks = todoTasks,
-                calendarEvents = calendarEvents,
-                hasCalendarPermission = hasCalendarPermission,
-                nowMillis = nowMillis,
-                onCalendarPermissionGranted = {
-                    viewModel.startCalendarObserver()
-                    viewModel.refreshCalendar()
-                },
-                onEnsureWindow = { start, end -> viewModel.ensureCalendarWindow(start, end) },
-                onAddTask = { dayMillis ->
-                    editingTodoTask = null
-                    todoInitialDayMillis = dayMillis
-                    todoEditorInitialKind = EditorEntryKind.EVENT
-                    showTodoEditor = true
-                },
-                onToggleTask = { task -> viewModel.toggleTodoTask(task) },
-                onEditTask = { task ->
-                    editingTodoTask = task
-                    todoInitialDayMillis = null
-                    todoEditorInitialKind = EditorEntryKind.TODO
-                    showTodoEditor = true
-                },
-                onOpenCalendarEvent = { event ->
-                    context.openCalendarEvent(
-                        eventId = event.eventId,
-                        startMillis = event.startMillis,
-                        endMillis = event.endMillis,
-                    )
-                },
-                onClose = { viewModel.returnHome() },
-            )
+            // Dark-scrim overlay: keep the white wallpaper text even on light wallpapers.
+            CompositionLocalProvider(
+                LocalOverlayText provides WallpaperOverlayText,
+                LocalInvertOutlineIcons provides false,
+            ) {
+                TimelineOverlay(
+                    todoTasks = todoTasks,
+                    calendarEvents = calendarEvents,
+                    hasCalendarPermission = hasCalendarPermission,
+                    nowMillis = nowMillis,
+                    onCalendarPermissionGranted = {
+                        viewModel.startCalendarObserver()
+                        viewModel.refreshCalendar()
+                    },
+                    onEnsureWindow = { start, end -> viewModel.ensureCalendarWindow(start, end) },
+                    onAddTask = { dayMillis ->
+                        editingTodoTask = null
+                        todoInitialDayMillis = dayMillis
+                        todoEditorInitialKind = EditorEntryKind.EVENT
+                        showTodoEditor = true
+                    },
+                    onToggleTask = { task -> viewModel.toggleTodoTask(task) },
+                    onEditTask = { task ->
+                        editingTodoTask = task
+                        todoInitialDayMillis = null
+                        todoEditorInitialKind = EditorEntryKind.TODO
+                        showTodoEditor = true
+                    },
+                    onOpenCalendarEvent = { event ->
+                        context.openCalendarEvent(
+                            eventId = event.eventId,
+                            startMillis = event.startMillis,
+                            endMillis = event.endMillis,
+                        )
+                    },
+                    onClose = { viewModel.returnHome() },
+                )
+            }
         }
 
         // 5c. Notification Hub Overlay
@@ -1064,35 +1096,41 @@ fun HomeScreen(
             exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
                 scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.96f),
         ) {
-            NotificationHubOverlay(
-                notifications = hubNotifications,
-                mutedPackages = homePrefs.mutedHubPackages,
-                allApps = allApps,
-                onOpenNotificationApp = { item ->
-                    val resolvedApp = viewModel.resolveAppByKey(item.appKey)
-                    if (resolvedApp != null) {
-                        launchApp(resolvedApp, false)
-                    } else {
-                        val fallbackIntent = context.packageManager
-                            .getLaunchIntentForPackage(item.packageName)
-                            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        if (fallbackIntent != null) {
-                            runCatching { context.startActivity(fallbackIntent) }
-                            viewModel.returnHome()
+            // Dark-scrim overlay: keep the white wallpaper text even on light wallpapers.
+            CompositionLocalProvider(
+                LocalOverlayText provides WallpaperOverlayText,
+                LocalInvertOutlineIcons provides false,
+            ) {
+                NotificationHubOverlay(
+                    notifications = hubNotifications,
+                    mutedPackages = homePrefs.mutedHubPackages,
+                    allApps = allApps,
+                    onOpenNotificationApp = { item ->
+                        val resolvedApp = viewModel.resolveAppByKey(item.appKey)
+                        if (resolvedApp != null) {
+                            launchApp(resolvedApp, false)
                         } else {
-                            context.showToast(context.getString(R.string.app_not_found))
+                            val fallbackIntent = context.packageManager
+                                .getLaunchIntentForPackage(item.packageName)
+                                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            if (fallbackIntent != null) {
+                                runCatching { context.startActivity(fallbackIntent) }
+                                viewModel.returnHome()
+                            } else {
+                                context.showToast(context.getString(R.string.app_not_found))
+                            }
                         }
-                    }
-                },
-                onDismissNotification = { key -> viewModel.dismissHubNotification(key) },
-                onClearAll = { viewModel.dismissAllHubNotifications() },
-                onMutePackage = { pkg, appLabel ->
-                    viewModel.setHubPackageMuted(pkg, muted = true)
-                    context.showToast(context.getString(R.string.hub_mute_toast, appLabel))
-                },
-                onUnmutePackage = { pkg -> viewModel.setHubPackageMuted(pkg, muted = false) },
-                onClose = { viewModel.returnHome() },
-            )
+                    },
+                    onDismissNotification = { key -> viewModel.dismissHubNotification(key) },
+                    onClearAll = { viewModel.dismissAllHubNotifications() },
+                    onMutePackage = { pkg, appLabel ->
+                        viewModel.setHubPackageMuted(pkg, muted = true)
+                        context.showToast(context.getString(R.string.hub_mute_toast, appLabel))
+                    },
+                    onUnmutePackage = { pkg -> viewModel.setHubPackageMuted(pkg, muted = false) },
+                    onClose = { viewModel.returnHome() },
+                )
+            }
         }
 
         // 6. Shared Niagara-Style 3-Action App Modal

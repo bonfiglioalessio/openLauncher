@@ -55,6 +55,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 
 @Composable
 fun EditQuickChipsSheet(
@@ -107,17 +108,17 @@ fun EditQuickChipsSheet(
                 text = stringResource(R.string.edit_chips_title),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = SheetInk,
             )
             Row {
                 if (chipsEnabled) {
                     TextButton(onClick = onDismiss) {
-                        Text(stringResource(R.string.action_cancel), color = Color.White.copy(alpha = 0.72f))
+                        Text(stringResource(R.string.action_cancel), color = SheetInk.copy(alpha = 0.72f))
                     }
                     TextButton(onClick = { onSave(editList.toList()) }) {
                         Text(
                             text = stringResource(R.string.action_save),
-                            color = Color.White,
+                            color = SheetInk,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -125,7 +126,7 @@ fun EditQuickChipsSheet(
                     TextButton(onClick = onDismiss) {
                         Text(
                             text = stringResource(R.string.action_done),
-                            color = Color.White,
+                            color = SheetInk,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -134,7 +135,7 @@ fun EditQuickChipsSheet(
         }
 
         HorizontalDivider(
-            color = Color.White.copy(alpha = 0.10f),
+            color = SheetInk.copy(alpha = 0.10f),
             modifier = Modifier.padding(vertical = 8.dp),
         )
 
@@ -151,12 +152,12 @@ fun EditQuickChipsSheet(
                     Text(
                         text = stringResource(R.string.settings_show_quick_chips),
                         style = MaterialTheme.typography.bodyLarge,
-                        color = Color.White,
+                        color = SheetInk,
                     )
                     Text(
                         text = stringResource(R.string.settings_show_quick_chips_desc),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color.White.copy(alpha = 0.62f),
+                        color = SheetInk.copy(alpha = 0.62f),
                     )
                 }
                 Switch(
@@ -165,7 +166,7 @@ fun EditQuickChipsSheet(
                 )
             }
             HorizontalDivider(
-                color = Color.White.copy(alpha = 0.10f),
+                color = SheetInk.copy(alpha = 0.10f),
                 modifier = Modifier.padding(vertical = 8.dp),
             )
         }
@@ -174,7 +175,7 @@ fun EditQuickChipsSheet(
             Text(
                 text = stringResource(R.string.edit_chips_disabled_hint),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.62f),
+                color = SheetInk.copy(alpha = 0.62f),
                 modifier = Modifier.padding(vertical = 14.dp),
             )
             return@Column
@@ -183,7 +184,7 @@ fun EditQuickChipsSheet(
         Text(
             text = stringResource(R.string.edit_chips_active),
             style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.65f),
+            color = SheetInk.copy(alpha = 0.65f),
         )
         Spacer(modifier = Modifier.height(6.dp))
 
@@ -191,7 +192,7 @@ fun EditQuickChipsSheet(
             Text(
                 text = stringResource(R.string.edit_chips_empty),
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.58f),
+                color = SheetInk.copy(alpha = 0.58f),
                 modifier = Modifier.padding(vertical = 12.dp),
             )
         } else {
@@ -217,7 +218,7 @@ fun EditQuickChipsSheet(
                         Icon(
                             painter = painterResource(R.drawable.ic_drag_handle),
                             contentDescription = stringResource(R.string.action_reorder),
-                            tint = Color.White.copy(alpha = 0.6f),
+                            tint = SheetInk.copy(alpha = 0.6f),
                             modifier = Modifier
                                 .size(28.dp)
                                 .padding(4.dp)
@@ -229,14 +230,14 @@ fun EditQuickChipsSheet(
                                 Icon(
                                     painter = painterResource(actionIconRes(chip.action)),
                                     contentDescription = null,
-                                    tint = Color.White.copy(alpha = 0.85f),
+                                    tint = SheetInk.copy(alpha = 0.85f),
                                     modifier = Modifier.size(20.dp),
                                 )
                                 Spacer(modifier = Modifier.width(12.dp))
                                 Text(
                                     text = stringResource(actionLabelRes(chip.action)),
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color.White,
+                                    color = SheetInk,
                                     modifier = Modifier.weight(1f),
                                 )
                             }
@@ -249,7 +250,7 @@ fun EditQuickChipsSheet(
                                 Text(
                                     text = resolved?.appLabel ?: chip.appKey.substringBefore('|'),
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color.White,
+                                    color = SheetInk,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f),
@@ -263,7 +264,7 @@ fun EditQuickChipsSheet(
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
                                 contentDescription = stringResource(R.string.action_remove),
-                                tint = Color.White.copy(alpha = 0.6f),
+                                tint = SheetInk.copy(alpha = 0.6f),
                                 modifier = Modifier.size(18.dp),
                             )
                         }
@@ -274,13 +275,13 @@ fun EditQuickChipsSheet(
 
         if (availableActions.isNotEmpty()) {
             HorizontalDivider(
-                color = Color.White.copy(alpha = 0.10f),
+                color = SheetInk.copy(alpha = 0.10f),
                 modifier = Modifier.padding(vertical = 8.dp),
             )
             Text(
                 text = stringResource(R.string.edit_chips_add_actions),
                 style = MaterialTheme.typography.labelLarge,
-                color = Color.White.copy(alpha = 0.65f),
+                color = SheetInk.copy(alpha = 0.65f),
             )
             Spacer(modifier = Modifier.height(6.dp))
             Row(
@@ -294,8 +295,8 @@ fun EditQuickChipsSheet(
                     Row(
                         modifier = Modifier
                             .clip(shape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .border(1.dp, Color.White.copy(alpha = 0.16f), shape)
+                            .background(SheetInk.copy(alpha = 0.08f))
+                            .border(1.dp, SheetInk.copy(alpha = 0.16f), shape)
                             .clickable { editList.add(QuickChip.Action(action)) }
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -303,14 +304,14 @@ fun EditQuickChipsSheet(
                         Icon(
                             painter = painterResource(R.drawable.ic_add),
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.8f),
+                            tint = SheetInk.copy(alpha = 0.8f),
                             modifier = Modifier.size(14.dp),
                         )
                         Spacer(modifier = Modifier.width(4.dp))
                         Text(
                             text = stringResource(actionLabelRes(action)),
                             style = MaterialTheme.typography.labelLarge,
-                            color = Color.White,
+                            color = SheetInk,
                         )
                     }
                 }
@@ -318,13 +319,13 @@ fun EditQuickChipsSheet(
         }
 
         HorizontalDivider(
-            color = Color.White.copy(alpha = 0.10f),
+            color = SheetInk.copy(alpha = 0.10f),
             modifier = Modifier.padding(vertical = 8.dp),
         )
         Text(
             text = stringResource(R.string.edit_chips_add_apps),
             style = MaterialTheme.typography.labelLarge,
-            color = Color.White.copy(alpha = 0.65f),
+            color = SheetInk.copy(alpha = 0.65f),
         )
         Spacer(modifier = Modifier.height(6.dp))
 
@@ -332,23 +333,23 @@ fun EditQuickChipsSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color.White.copy(alpha = 0.08f))
-                .border(1.dp, Color.White.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
+                .background(SheetInk.copy(alpha = 0.08f))
+                .border(1.dp, SheetInk.copy(alpha = 0.12f), RoundedCornerShape(12.dp))
                 .padding(horizontal = 12.dp, vertical = 9.dp),
         ) {
             if (appFilter.isEmpty()) {
                 Text(
                     text = stringResource(R.string.edit_chips_search_apps),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.45f),
+                    color = SheetInk.copy(alpha = 0.45f),
                 )
             }
             BasicTextField(
                 value = appFilter,
                 onValueChange = { appFilter = it },
                 singleLine = true,
-                textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                cursorBrush = SolidColor(Color.White),
+                textStyle = MaterialTheme.typography.bodyMedium.copy(color = SheetInk),
+                cursorBrush = SolidColor(SheetInk),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -377,7 +378,7 @@ fun EditQuickChipsSheet(
                     Text(
                         text = app.appLabel,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White,
+                        color = SheetInk,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
@@ -385,7 +386,7 @@ fun EditQuickChipsSheet(
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.7f),
+                        tint = SheetInk.copy(alpha = 0.7f),
                         modifier = Modifier.size(18.dp),
                     )
                 }

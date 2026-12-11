@@ -52,6 +52,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.data.model.CarouselSlot
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.buildCarouselSlots
@@ -283,7 +284,7 @@ fun HomeWidgetCarousel(
                             .height(4.dp)
                             .clip(CircleShape)
                             .background(
-                                Color.White.copy(alpha = if (isCurrent) 0.90f else 0.28f),
+                                LocalOverlayText.current.text.copy(alpha = if (isCurrent) 0.90f else 0.28f),
                             ),
                     )
                 }

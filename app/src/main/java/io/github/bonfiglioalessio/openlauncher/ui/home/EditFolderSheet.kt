@@ -60,6 +60,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
 
 @Composable
 fun EditFolderSheet(
@@ -125,13 +128,13 @@ fun EditFolderSheet(
                         ),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = SheetInk,
                     )
                     Row {
                         TextButton(onClick = onDismiss) {
                             Text(
                                 text = stringResource(R.string.action_cancel),
-                                color = Color.White.copy(alpha = 0.72f),
+                                color = SheetInk.copy(alpha = 0.72f),
                             )
                         }
                         TextButton(
@@ -144,7 +147,7 @@ fun EditFolderSheet(
                         ) {
                             Text(
                                 text = stringResource(R.string.action_save),
-                                color = Color.White,
+                                color = SheetInk,
                                 fontWeight = FontWeight.SemiBold,
                             )
                         }
@@ -158,23 +161,23 @@ fun EditFolderSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(inputShape)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(1.dp, Color.White.copy(alpha = 0.14f), inputShape)
+                        .background(SheetInk.copy(alpha = 0.08f))
+                        .border(1.dp, SheetInk.copy(alpha = 0.14f), inputShape)
                         .padding(horizontal = 14.dp, vertical = 11.dp),
                 ) {
                     if (folderName.isEmpty()) {
                         Text(
                             text = stringResource(R.string.folder_name_hint),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White.copy(alpha = 0.45f),
+                            color = SheetInk.copy(alpha = 0.45f),
                         )
                     }
                     BasicTextField(
                         value = folderName,
                         onValueChange = { folderName = it.take(MAX_FOLDER_NAME_LENGTH) },
                         singleLine = true,
-                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
-                        cursorBrush = SolidColor(Color.White),
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = SheetInk),
+                        cursorBrush = SolidColor(SheetInk),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -185,7 +188,7 @@ fun EditFolderSheet(
                     Text(
                         text = stringResource(R.string.folder_empty_hint),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.58f),
+                        color = SheetInk.copy(alpha = 0.58f),
                         modifier = Modifier.padding(vertical = 12.dp),
                     )
                 } else {
@@ -209,7 +212,7 @@ fun EditFolderSheet(
                                     .offset { dragDropState.offsetForItem(index) }
                                     .clip(rowShape)
                                     .background(
-                                        if (isDragging) Color.White.copy(alpha = 0.12f)
+                                        if (isDragging) SheetInk.copy(alpha = 0.12f)
                                         else Color.Transparent
                                     )
                                     .padding(vertical = 7.dp, horizontal = 4.dp),
@@ -218,7 +221,7 @@ fun EditFolderSheet(
                                 Icon(
                                     painter = painterResource(R.drawable.ic_drag_handle),
                                     contentDescription = stringResource(R.string.action_reorder),
-                                    tint = Color.White.copy(alpha = 0.6f),
+                                    tint = SheetInk.copy(alpha = 0.6f),
                                     modifier = Modifier
                                         .size(28.dp)
                                         .padding(4.dp)
@@ -240,7 +243,7 @@ fun EditFolderSheet(
                                         modifier = Modifier
                                             .size(28.dp)
                                             .clip(RoundedCornerShape(8.dp))
-                                            .background(Color.White.copy(alpha = 0.08f)),
+                                            .background(SheetInk.copy(alpha = 0.08f)),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
@@ -248,7 +251,7 @@ fun EditFolderSheet(
                                                 if (hasWorkUser) R.drawable.ic_work else R.drawable.ic_folder
                                             ),
                                             contentDescription = null,
-                                            tint = Color.White.copy(alpha = 0.6f),
+                                            tint = SheetInk.copy(alpha = 0.6f),
                                             modifier = Modifier.size(16.dp),
                                         )
                                     }
@@ -258,7 +261,7 @@ fun EditFolderSheet(
                                     Text(
                                         text = resolved?.appLabel ?: item.displayName,
                                         style = MaterialTheme.typography.bodyLarge,
-                                        color = Color.White.copy(alpha = if (isDimmed) 0.68f else 1f),
+                                        color = SheetInk.copy(alpha = if (isDimmed) 0.68f else 1f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis,
                                     )
@@ -279,7 +282,7 @@ fun EditFolderSheet(
                                         Text(
                                             text = subtitle,
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = Color.White.copy(alpha = 0.55f),
+                                            color = SheetInk.copy(alpha = 0.55f),
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis,
                                         )
@@ -292,7 +295,7 @@ fun EditFolderSheet(
                                     Icon(
                                         painter = painterResource(R.drawable.ic_close),
                                         contentDescription = stringResource(R.string.action_remove),
-                                        tint = Color.White.copy(alpha = 0.6f),
+                                        tint = SheetInk.copy(alpha = 0.6f),
                                         modifier = Modifier.size(18.dp),
                                     )
                                 }
@@ -307,7 +310,7 @@ fun EditFolderSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White)
+                        .background(SheetInk)
                         .clickable { showingPicker = true }
                         .padding(vertical = 11.dp, horizontal = 16.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -316,7 +319,7 @@ fun EditFolderSheet(
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
                         contentDescription = null,
-                        tint = Color.Black,
+                        tint = SheetOnInk,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -324,13 +327,13 @@ fun EditFolderSheet(
                         text = stringResource(R.string.folder_add_apps),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.Black,
+                        color = SheetOnInk,
                     )
                 }
 
                 if (!isNewFolder && (onUngroup != null || onDelete != null)) {
                     HorizontalDivider(
-                        color = Color.White.copy(alpha = 0.10f),
+                        color = SheetInk.copy(alpha = 0.10f),
                         modifier = Modifier.padding(vertical = 12.dp),
                     )
                     Row(
@@ -341,7 +344,7 @@ fun EditFolderSheet(
                             TextButton(onClick = onUngroup) {
                                 Text(
                                     text = stringResource(R.string.folder_ungroup),
-                                    color = Color.White.copy(alpha = 0.85f),
+                                    color = SheetInk.copy(alpha = 0.85f),
                                 )
                             }
                         } else {
@@ -351,7 +354,7 @@ fun EditFolderSheet(
                             TextButton(onClick = onDelete) {
                                 Text(
                                     text = stringResource(R.string.folder_delete),
-                                    color = Color(0xFFFF7A7A),
+                                    color = LocalSheetColors.current.danger,
                                 )
                             }
                         }
@@ -388,7 +391,7 @@ fun EditFolderSheet(
                         Icon(
                             painter = painterResource(R.drawable.ic_arrow_back),
                             contentDescription = stringResource(R.string.action_back),
-                            tint = Color.White,
+                            tint = SheetInk,
                             modifier = Modifier.size(20.dp),
                         )
                     }
@@ -397,7 +400,7 @@ fun EditFolderSheet(
                         text = stringResource(R.string.folder_select_apps),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = SheetInk,
                         modifier = Modifier.weight(1f),
                     )
                     TextButton(
@@ -427,7 +430,7 @@ fun EditFolderSheet(
                     ) {
                         Text(
                             text = stringResource(R.string.action_save),
-                            color = Color.White,
+                            color = SheetInk,
                             fontWeight = FontWeight.SemiBold,
                         )
                     }
@@ -440,15 +443,15 @@ fun EditFolderSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(searchShape)
-                        .background(Color.White.copy(alpha = 0.08f))
-                        .border(1.dp, Color.White.copy(alpha = 0.12f), searchShape)
+                        .background(SheetInk.copy(alpha = 0.08f))
+                        .border(1.dp, SheetInk.copy(alpha = 0.12f), searchShape)
                         .padding(horizontal = 12.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         painter = painterResource(R.drawable.ic_search),
                         contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.55f),
+                        tint = SheetInk.copy(alpha = 0.55f),
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -457,15 +460,15 @@ fun EditFolderSheet(
                             Text(
                                 text = stringResource(R.string.folder_search_apps_hint),
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = Color.White.copy(alpha = 0.45f),
+                                color = SheetInk.copy(alpha = 0.45f),
                             )
                         }
                         BasicTextField(
                             value = pickerQuery,
                             onValueChange = { pickerQuery = it },
                             singleLine = true,
-                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = Color.White),
-                            cursorBrush = SolidColor(Color.White),
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = SheetInk),
+                            cursorBrush = SolidColor(SheetInk),
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
@@ -477,7 +480,7 @@ fun EditFolderSheet(
                             Icon(
                                 painter = painterResource(R.drawable.ic_close),
                                 contentDescription = stringResource(R.string.action_remove),
-                                tint = Color.White.copy(alpha = 0.65f),
+                                tint = SheetInk.copy(alpha = 0.65f),
                                 modifier = Modifier.size(16.dp),
                             )
                         }
@@ -517,7 +520,7 @@ fun EditFolderSheet(
                                 Text(
                                     text = app.appLabel,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    color = Color.White,
+                                    color = SheetInk,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
@@ -525,7 +528,7 @@ fun EditFolderSheet(
                                     Text(
                                         text = stringResource(R.string.work_section_title),
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = Color.White.copy(alpha = 0.55f),
+                                        color = SheetInk.copy(alpha = 0.55f),
                                     )
                                 }
                             }
@@ -534,7 +537,7 @@ fun EditFolderSheet(
                                     if (checked) R.drawable.ic_checkbox_checked else R.drawable.ic_checkbox_unchecked
                                 ),
                                 contentDescription = null,
-                                tint = Color.White.copy(alpha = if (checked) 1f else 0.55f),
+                                tint = SheetInk.copy(alpha = if (checked) 1f else 0.55f),
                                 modifier = Modifier.size(22.dp),
                             )
                         }
