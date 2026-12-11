@@ -80,6 +80,10 @@
     <string name="work_paused_label">Work · Paused</string>
     <string name="hide_from_drawer">Hide from drawer</string>
     <string name="show_in_drawer">Show in drawer</string>
+    <string name="rename_app">Rename</string>
+    <string name="rename_app_title">Rename app</string>
+    <string name="rename_app_original">Original name: %1$s</string>
+    <string name="rename_app_reset">Use original name</string>
     <string name="hidden_app_label">Hidden</string>
     <string name="settings_section_drawer">Drawer</string>
     <string name="settings_hidden_apps">Hidden apps</string>

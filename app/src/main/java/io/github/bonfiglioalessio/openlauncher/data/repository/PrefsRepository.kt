@@ -11,6 +11,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
+import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
+import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
+import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
@@ -95,6 +98,8 @@ class PrefsRepository internal constructor(
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
         /** `AppInfo.appKey`s (`package|userSerial`) the user hid from the drawer. */
         val HIDDEN_APP_KEYS = stringSetPreferencesKey("hidden_app_keys")
+        /** Names the user gave apps, as `appKey` + separator + label entries. */
+        val CUSTOM_APP_LABELS = stringSetPreferencesKey("custom_app_labels")
         val SHOW_HOME_WIDGETS = booleanPreferencesKey("show_home_widgets")
         val SHOW_QUICK_CHIPS = booleanPreferencesKey("show_quick_chips")
         val QUICK_CHIPS_RAW = stringPreferencesKey("quick_chips_raw")
@@ -108,6 +113,11 @@ class PrefsRepository internal constructor(
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
     val hiddenAppKeys: Flow<Set<String>> = dataStore.data
         .map { it[HIDDEN_APP_KEYS] ?: emptySet() }
+        .distinctUntilChanged()
+
+    /** `appKey -> name` for apps the user renamed. */
+    val customAppLabels: Flow<Map<String, String>> = dataStore.data
+        .map { decodeCustomAppLabels(it[CUSTOM_APP_LABELS] ?: emptySet()) }
         .distinctUntilChanged()
 
     val themeMode: Flow<ThemeMode> = dataStore.data
@@ -273,6 +283,21 @@ class PrefsRepository internal constructor(
                 prefs.remove(HIDDEN_APP_KEYS)
             } else {
                 prefs[HIDDEN_APP_KEYS] = updated
+            }
+        }
+    }
+
+    /** Saves [label] as the name of [appKey]; a blank label restores the system name. */
+    suspend fun setCustomAppLabel(appKey: String, label: String?) {
+        if (appKey.isBlank()) return
+        val clean = label?.let(::sanitizeCustomAppLabel).orEmpty()
+        dataStore.edit { prefs ->
+            val current = decodeCustomAppLabels(prefs[CUSTOM_APP_LABELS] ?: emptySet())
+            val updated = if (clean.isEmpty()) current - appKey else current + (appKey to clean)
+            if (updated.isEmpty()) {
+                prefs.remove(CUSTOM_APP_LABELS)
+            } else {
+                prefs[CUSTOM_APP_LABELS] = encodeCustomAppLabels(updated)
             }
         }
     }

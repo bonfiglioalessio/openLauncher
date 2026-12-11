@@ -9,6 +9,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Rename Apps**: Long-press an app and pick **Rename** to give it a different name (#7), handy when two apps share the same label and icon. The new name is used in the A–Z list, favorites, folders, search and Settings, the app stays searchable by its original name, and **Use original name** restores it. Names are stored per app and profile (`custom_app_labels` in DataStore); Private Space apps cannot be renamed since their data is never persisted.
+
+---
+
+## [1.3.0] - 2026-12-11
+
+### Added
 - **Theme Picker**: New `Settings → Appearance → Theme` option (**System default** / **Dark** / **Light**, EN/IT/ES) persisted in DataStore (`theme_mode`), overriding the system light/dark mode for Settings, menus and sheets.
 - **Dark Home Text on Light Wallpapers**: Home clock, date, favorites, folders, widget-carousel indicator, alphabet rail, A–Z app list and the built-in Outline icons switch to dark ink with a soft light halo when the wallpaper supports dark text (`WallpaperColors.HINT_SUPPORTS_DARK_TEXT` on Android 12+, primary-color luminance on 8.1–11; live-updated on wallpaper change), with dark status/navigation bar icons. Stays white when the user's wallpaper dim is ≥ 30% and on Android 8.0; dark-glass cards and the Search, Timeline, Notification Hub and Recent installs overlays keep white text (Search uses a stronger scrim over light wallpapers).
 - **Spanish Localization & In-App Language Picker**: Complete Spanish (`values-es`) translation and a Settings language picker that lists translated languages by autonym, wraps the app context with the saved locale, and needs no Kotlin change to add a language: a new `values-<tag>` folder appears in the picker once it sets `bool/language_supported` to `true`. `es` is registered in `androidResources.localeFilters` so Gradle keeps it in release APKs. Picking a language closes the sheet and starts a fresh activity instead of `recreate()`: MIUI's local relaunch throws `ClassCastException: BinderProxy cannot be cast to ClientTransaction`, leaves the window without focus and retries until Android reports an ANR.

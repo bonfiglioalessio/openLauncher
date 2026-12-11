@@ -79,6 +79,10 @@
     <string name="work_paused_label">Trabajo · En pausa</string>
     <string name="hide_from_drawer">Ocultar del cajón</string>
     <string name="show_in_drawer">Mostrar en el cajón</string>
+    <string name="rename_app">Cambiar nombre</string>
+    <string name="rename_app_title">Cambiar nombre de la app</string>
+    <string name="rename_app_original">Nombre original: %1$s</string>
+    <string name="rename_app_reset">Usar nombre original</string>
     <string name="hidden_app_label">Oculta</string>
     <string name="settings_section_drawer">Cajón de apps</string>
     <string name="settings_hidden_apps">Apps ocultas</string>
