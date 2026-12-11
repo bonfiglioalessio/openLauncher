@@ -135,13 +135,6 @@
     <string name="settings_language_system">System default</string>
     <string name="settings_language_system_desc">Follow the device language</string>
 
-    <!--
-        Date parser vocabulary. The code contains no language words: translating
-        these lists is enough for Search and to-dos to recognize dates in a new
-        language.
-    -->
-
-
     <string name="clock_style_classic">Classic</string>
     <string name="clock_style_classic_desc">Large and clean with a soft colon</string>
     <string name="clock_style_minimal">Minimal light</string>

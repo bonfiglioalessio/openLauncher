@@ -134,8 +134,6 @@
     <string name="settings_language_system">Predefinita del sistema</string>
     <string name="settings_language_system_desc">Segui la lingua del dispositivo</string>
 
-
-
     <string name="clock_style_classic">Classico</string>
     <string name="clock_style_classic_desc">Grande e pulito con due punti morbidi</string>
     <string name="clock_style_minimal">Minimal sottile</string>
