@@ -95,6 +95,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
@@ -182,6 +183,7 @@ fun HomeScreen(
     var editingFolderId by remember { mutableStateOf<Long?>(null) }
     var addToFolderApp by remember { mutableStateOf<AppInfo?>(null) }
     var renameApp by remember { mutableStateOf<AppInfo?>(null) }
+    var changeIconApp by remember { mutableStateOf<AppInfo?>(null) }
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isTorchOn by remember { mutableStateOf(false) }
@@ -387,7 +389,8 @@ fun HomeScreen(
                     sizePx = sizePx,
                     densityDpi = densityDpi,
                     packageManager = packageManager,
-                    appLabel = resolved.appLabel,
+                    appLabel = resolved.systemLabel,
+                    iconOverrideId = resolved.iconOverrideId,
                 )
             }
             delay(250)
@@ -1158,6 +1161,11 @@ fun HomeScreen(
                 } else {
                     null
                 },
+                onChangeIcon = if (!activeModalApp.isPrivateSpace) {
+                    { changeIconApp = activeModalApp }
+                } else {
+                    null
+                },
                 onRemoveFromFolder = if (activeContextFolderId != null && !activeModalApp.isPrivateSpace) {
                     { viewModel.removeAppFromFolder(activeContextFolderId, activeModalApp) }
                 } else {
@@ -1273,6 +1281,17 @@ fun HomeScreen(
                 app = activeRenameApp,
                 onSave = { label -> viewModel.setCustomAppLabel(activeRenameApp, label) },
                 onDismiss = { renameApp = null },
+            )
+        }
+
+        // 6c''. Change Icon Sheet
+        val activeChangeIconApp = changeIconApp
+        if (activeChangeIconApp != null) {
+            ChangeIconSheet(
+                app = activeChangeIconApp,
+                iconPackKey = activeIconPackKey,
+                onPick = { choice -> viewModel.setCustomAppIcon(activeChangeIconApp, choice) },
+                onDismiss = { changeIconApp = null },
             )
         }
 

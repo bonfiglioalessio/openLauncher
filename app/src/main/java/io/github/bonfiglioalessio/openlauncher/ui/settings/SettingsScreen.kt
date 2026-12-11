@@ -63,6 +63,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppIcons
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
@@ -138,9 +139,10 @@ fun SettingsScreen(
     }
     val rawAppList by appRepository.appList.collectAsState()
     val customAppLabels by prefsRepository.customAppLabels.collectAsState(initial = emptyMap())
-    // Same names as on Home, so pickers and the hidden-apps list show the user's labels.
-    val appList = remember(rawAppList, customAppLabels) {
-        applyCustomAppLabels(rawAppList, customAppLabels)
+    val customAppIcons by prefsRepository.customAppIcons.collectAsState(initial = emptyMap())
+    // Same names and icons as on Home, so pickers and the hidden-apps list match.
+    val appList = remember(rawAppList, customAppLabels, customAppIcons) {
+        applyCustomAppIcons(applyCustomAppLabels(rawAppList, customAppLabels), customAppIcons)
     }
     val hiddenAppKeys by prefsRepository.hiddenAppKeys.collectAsState(initial = emptySet())
     // Only keys that still resolve to an installed app (uninstalled ones stay dormant in prefs).

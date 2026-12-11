@@ -83,6 +83,13 @@
     <string name="rename_app_title">Cambiar nombre de la app</string>
     <string name="rename_app_original">Nombre original: %1$s</string>
     <string name="rename_app_reset">Usar nombre original</string>
+    <string name="change_icon">Cambiar icono</string>
+    <string name="change_icon_title">Cambiar icono</string>
+    <string name="change_icon_default">Predeterminado</string>
+    <string name="change_icon_default_desc">Sigue el paquete de iconos</string>
+    <string name="change_icon_original">Icono original de la app</string>
+    <string name="change_icon_outline">Outline</string>
+    <string name="change_icon_search_hint">Buscar iconos</string>
     <string name="hidden_app_label">Oculta</string>
     <string name="settings_section_drawer">Cajón de apps</string>
     <string name="settings_hidden_apps">Apps ocultas</string>

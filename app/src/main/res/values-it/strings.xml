@@ -83,6 +83,13 @@
     <string name="rename_app_title">Rinomina app</string>
     <string name="rename_app_original">Nome originale: %1$s</string>
     <string name="rename_app_reset">Usa nome originale</string>
+    <string name="change_icon">Cambia icona</string>
+    <string name="change_icon_title">Cambia icona</string>
+    <string name="change_icon_default">Predefinita</string>
+    <string name="change_icon_default_desc">Segue il pacchetto di icone</string>
+    <string name="change_icon_original">Icona originale dell\'app</string>
+    <string name="change_icon_outline">Outline</string>
+    <string name="change_icon_search_hint">Cerca icone</string>
     <string name="hidden_app_label">Nascosta</string>
     <string name="settings_section_drawer">Drawer</string>
     <string name="settings_hidden_apps">App nascoste</string>

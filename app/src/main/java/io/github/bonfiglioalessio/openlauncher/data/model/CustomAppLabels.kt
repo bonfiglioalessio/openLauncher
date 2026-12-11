@@ -12,24 +12,29 @@ private val CONTROL_CHARS_REGEX = Regex("\\p{Cntrl}+")
 fun sanitizeCustomAppLabel(raw: String): String =
     CONTROL_CHARS_REGEX.replace(raw, " ").trim().take(MAX_CUSTOM_APP_LABEL_LENGTH).trim()
 
-/** Stores `appKey -> label` as a string set, the format DataStore keeps natively. */
-fun encodeCustomAppLabels(labels: Map<String, String>): Set<String> =
-    labels.mapNotNullTo(HashSet(labels.size)) { (key, label) ->
-        val clean = sanitizeCustomAppLabel(label)
-        if (key.isBlank() || clean.isEmpty()) null else "$key$ENTRY_SEPARATOR$clean"
+/** Stores `appKey -> value` as a string set, the format DataStore keeps natively. */
+fun encodeAppKeyValues(values: Map<String, String>): Set<String> =
+    values.mapNotNullTo(HashSet(values.size)) { (key, value) ->
+        if (key.isBlank() || value.isBlank()) null else "$key$ENTRY_SEPARATOR$value"
     }
 
-fun decodeCustomAppLabels(entries: Set<String>): Map<String, String> {
+fun decodeAppKeyValues(entries: Set<String>): Map<String, String> {
     if (entries.isEmpty()) return emptyMap()
     val result = HashMap<String, String>(entries.size)
     for (entry in entries) {
         val split = entry.indexOf(ENTRY_SEPARATOR)
         if (split <= 0) continue
-        val label = entry.substring(split + 1)
-        if (label.isNotBlank()) result[entry.substring(0, split)] = label
+        val value = entry.substring(split + 1)
+        if (value.isNotBlank()) result[entry.substring(0, split)] = value
     }
     return result
 }
+
+/** Stores `appKey -> label`, cleaning each label first. */
+fun encodeCustomAppLabels(labels: Map<String, String>): Set<String> =
+    encodeAppKeyValues(labels.mapValues { (_, label) -> sanitizeCustomAppLabel(label) })
+
+fun decodeCustomAppLabels(entries: Set<String>): Map<String, String> = decodeAppKeyValues(entries)
 
 /** The same app shown under [label]: search, A–Z section and sorting all follow the new name. */
 fun AppInfo.withCustomLabel(label: String): AppInfo = copy(
@@ -56,4 +61,23 @@ fun applyCustomAppLabels(apps: List<AppInfo>, labels: Map<String, String>): List
         }
     }
     return if (changed) renamed.sorted() else apps
+}
+
+/**
+ * Attaches the icon the user picked to each app (`appKey -> AppIconOverride.id`). Order is
+ * unchanged. Private Space apps keep the default icon: nothing about them is persisted.
+ */
+fun applyCustomAppIcons(apps: List<AppInfo>, icons: Map<String, String>): List<AppInfo> {
+    if (icons.isEmpty() || apps.isEmpty()) return apps
+    var changed = false
+    val updated = apps.map { app ->
+        val id = icons[app.appKey]
+        if (id == null || app.isPrivateSpace || id == app.iconOverrideId) {
+            app
+        } else {
+            changed = true
+            app.copy(iconOverrideId = id)
+        }
+    }
+    return if (changed) updated else apps
 }

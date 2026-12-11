@@ -36,7 +36,9 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppIcons
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppLabels
+import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
@@ -155,19 +157,26 @@ class HomeViewModel internal constructor(
     val customAppLabels: StateFlow<Map<String, String>> = prefsRepository.customAppLabels
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    /** Icons the user picked (`appKey -> AppIconOverride.id`). */
+    val customAppIcons: StateFlow<Map<String, String>> = prefsRepository.customAppIcons
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
     /**
-     * Installed apps under the names the user picked. Everything shown on Home (A–Z, favorites,
-     * folders, search, quick chips) reads this instead of [AppRepository.appList].
+     * Installed apps under the names and icons the user picked. Everything shown on Home (A–Z,
+     * favorites, folders, search, quick chips) reads this instead of [AppRepository.appList].
      */
     private val labeledApps: StateFlow<List<AppInfo>> = combine(
         appRepository.appList,
         customAppLabels,
-    ) { apps, labels -> applyCustomAppLabels(apps, labels) }
+        customAppIcons,
+    ) { apps, labels, icons -> applyCustomAppIcons(applyCustomAppLabels(apps, labels), icons) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** Synchronous view of [labeledApps], always in step with the repository. */
-    private fun currentApps(): List<AppInfo> =
-        applyCustomAppLabels(appRepository.appList.value, customAppLabels.value)
+    private fun currentApps(): List<AppInfo> = applyCustomAppIcons(
+        applyCustomAppLabels(appRepository.appList.value, customAppLabels.value),
+        customAppIcons.value,
+    )
 
     val appIndex: StateFlow<AppIndex> = combine(
         labeledApps,
@@ -587,6 +596,15 @@ class HomeViewModel internal constructor(
             .asSequence()
             .filter { it.isPrivateSpace }
             .mapTo(HashSet()) { it.appKey }
+
+    /** Sets the icon shown for [app]; null restores the icon pack default. */
+    fun setCustomAppIcon(app: AppInfo, override: AppIconOverride?) {
+        // Private Space apps are never persisted to disk.
+        if (app.isPrivateSpace) return
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setCustomAppIcon(app.appKey, override?.id)
+        }
+    }
 
     /** Renames [app]; a blank name, or the system one, restores the original label. */
     fun setCustomAppLabel(app: AppInfo, label: String) {

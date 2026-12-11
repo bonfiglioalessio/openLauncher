@@ -50,6 +50,7 @@ fun AppActionModal(
     onAddToFolder: (() -> Unit)? = null,
     onRemoveFromFolder: (() -> Unit)? = null,
     onRename: (() -> Unit)? = null,
+    onChangeIcon: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -181,6 +182,17 @@ fun AppActionModal(
                     onClick = {
                         onDismiss()
                         onRename()
+                    },
+                )
+            }
+
+            if (!app.isPrivateSpace && onChangeIcon != null) {
+                ModalActionRow(
+                    iconRes = R.drawable.ic_palette,
+                    label = stringResource(R.string.change_icon),
+                    onClick = {
+                        onDismiss()
+                        onChangeIcon()
                     },
                 )
             }

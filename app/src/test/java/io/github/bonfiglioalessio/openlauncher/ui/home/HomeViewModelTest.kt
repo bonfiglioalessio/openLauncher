@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import io.github.bonfiglioalessio.openlauncher.util.OutlineGlyph
+import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import android.os.Process
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
@@ -52,6 +54,7 @@ class HomeViewModelTest {
     private lateinit var homePrefsFlow: MutableStateFlow<HomePrefs>
     private lateinit var hiddenKeysFlow: MutableStateFlow<Set<String>>
     private lateinit var customLabelsFlow: MutableStateFlow<Map<String, String>>
+    private lateinit var customIconsFlow: MutableStateFlow<Map<String, String>>
 
     private lateinit var appRepository: AppRepository
     private lateinit var favoriteDao: FavoriteDao
@@ -98,6 +101,7 @@ class HomeViewModelTest {
         homePrefsFlow = MutableStateFlow(HomePrefs())
         hiddenKeysFlow = MutableStateFlow(emptySet())
         customLabelsFlow = MutableStateFlow(emptyMap())
+        customIconsFlow = MutableStateFlow(emptyMap())
 
         appRepository = mockk(relaxed = true) {
             every { appList } returns appListFlow
@@ -124,6 +128,12 @@ class HomeViewModelTest {
             every { homePrefs } returns homePrefsFlow
             every { hiddenAppKeys } returns hiddenKeysFlow
             every { customAppLabels } returns customLabelsFlow
+            every { customAppIcons } returns customIconsFlow
+            coEvery { setCustomAppIcon(any(), any()) } answers {
+                val key = firstArg<String>()
+                val id = secondArg<String?>()
+                customIconsFlow.value = if (id == null) customIconsFlow.value - key else customIconsFlow.value + (key to id)
+            }
             coEvery { setCustomAppLabel(any(), any()) } answers {
                 val key = firstArg<String>()
                 val label = secondArg<String?>()
@@ -459,6 +469,28 @@ class HomeViewModelTest {
         // Saving the system name back clears the override.
         viewModel.setCustomAppLabel(viewModel.resolveAppByKey("com.microsoft.authenticator|0")!!, "Authenticator")
         assertTrue(viewModel.customAppLabels.value.isEmpty())
+    }
+
+    @Test
+    fun `a picked icon reaches the drawer and favorites and can be reset`() = runTest {
+        val maps = app("Maps", "com.google.android.apps.maps", serial = 0L)
+        appListFlow.value = listOf(maps)
+        favoritesFlow.value = listOf(FavoriteApp(0, "com.google.android.apps.maps", null, "Maps", userHandleString = "0"))
+
+        viewModel.setCustomAppIcon(maps, AppIconOverride.Outline(OutlineGlyph.MAPS_PIN))
+
+        assertEquals("outline:MAPS_PIN", viewModel.resolveAppByKey("com.google.android.apps.maps|0")?.iconOverrideId)
+        assertEquals(listOf("outline:MAPS_PIN"), viewModel.resolvedFavorites.value.map { it.iconOverrideId })
+
+        viewModel.setCustomAppIcon(maps, null)
+        assertNull(viewModel.resolveAppByKey("com.google.android.apps.maps|0")?.iconOverrideId)
+        assertTrue(viewModel.customAppIcons.value.isEmpty())
+    }
+
+    @Test
+    fun `private space apps keep the default icon since picks are persisted`() = runTest {
+        viewModel.setCustomAppIcon(app("Bank", "com.bank", serial = 11L, isPrivate = true), AppIconOverride.Original)
+        coVerify(exactly = 0) { prefsRepository.setCustomAppIcon(any(), any()) }
     }
 
     @Test

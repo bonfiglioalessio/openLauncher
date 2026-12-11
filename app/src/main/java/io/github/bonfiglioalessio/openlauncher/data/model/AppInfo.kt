@@ -135,6 +135,8 @@ data class AppInfo(
     val isPrivateSpace: Boolean = false,
     /** Label reported by the system; differs from [appLabel] when the user renamed the app. */
     val systemLabel: String = appLabel,
+    /** Icon the user picked (`AppIconOverride.id`), or null for the icon pack default. */
+    val iconOverrideId: String? = null,
 ) : Comparable<AppInfo> {
     val hasCustomLabel: Boolean get() = appLabel != systemLabel
 
