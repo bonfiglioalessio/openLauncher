@@ -192,6 +192,15 @@
     <string name="glance_now_badge">NOW</string>
     <string name="glance_up_next_badge">UP NEXT</string>
     <string name="glance_all_day">All day</string>
+    <string name="schedule_badge_today">Today</string>
+    <string name="schedule_badge_tomorrow">Tmrw</string>
+    <string name="schedule_badge_yesterday">Yest</string>
+    <string name="schedule_now">NOW</string>
+    <string name="schedule_in">in %1$s</string>
+    <string name="schedule_ago">%1$s ago</string>
+    <string name="schedule_unit_hours">%1$dh</string>
+    <string name="schedule_unit_minutes">%1$dm</string>
+    <string name="schedule_unit_join">%1$s %2$s</string>
     <string name="glance_todo_title">TO-DO</string>
     <string name="glance_clear_done">Clear done (%1$d)</string>
     <string name="glance_mark_done_cd">Mark done</string>

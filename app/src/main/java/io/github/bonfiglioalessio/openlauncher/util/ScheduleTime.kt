@@ -1,15 +1,10 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
-import android.icu.text.RelativeDateTimeFormatter
-import android.icu.text.RelativeDateTimeFormatter.AbsoluteUnit
-import android.icu.text.RelativeDateTimeFormatter.Direction
-import android.icu.text.RelativeDateTimeFormatter.RelativeUnit
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-import kotlin.math.abs
 
 /**
  * Date and time helpers shared by the timeline, the glance widget and the
@@ -17,6 +12,8 @@ import kotlin.math.abs
  * there is no text parsing here.
  */
 object ScheduleTime {
+
+    private const val MINUTE_MS = 60_000L
 
     fun startOfDayMillis(timeMillis: Long): Long = startOfDayCal(timeMillis).timeInMillis
 
@@ -82,6 +79,7 @@ object ScheduleTime {
         timeMillis: Long,
         allDay: Boolean,
         use24h: Boolean,
+        labels: ScheduleLabels,
         nowMillis: Long = System.currentTimeMillis(),
         locale: Locale = Locale.getDefault(),
     ): String {
@@ -94,56 +92,57 @@ object ScheduleTime {
         val targetCal = Calendar.getInstance().apply { this.timeInMillis = timeMillis }
         val sameYear = nowCal.get(Calendar.YEAR) == targetCal.get(Calendar.YEAR)
         val dayLabel = when {
-            dayDiff == 0 -> relativeDay(Direction.THIS, locale)
-            dayDiff == 1 -> relativeDay(Direction.NEXT, locale)
-            dayDiff == -1 -> relativeDay(Direction.LAST, locale)
+            dayDiff == 0 -> if (allDay) labels.badgeToday else ""
+            dayDiff == 1 -> labels.badgeTomorrow
+            dayDiff == -1 -> labels.badgeYesterday
             dayDiff in 2..6 -> SimpleDateFormat("EEE", locale).format(Date(timeMillis))
             sameYear -> SimpleDateFormat("d MMM", locale).format(Date(timeMillis))
             else -> SimpleDateFormat("d MMM yy", locale).format(Date(timeMillis))
         }
 
         return when {
-            allDay -> dayLabel
-            dayDiff == 0 -> timePart
+            allDay -> dayLabel.ifEmpty { labels.badgeToday }
+            dayLabel.isEmpty() -> timePart
             else -> "$dayLabel $timePart"
         }
     }
 
     fun formatCountdown(
         targetMillis: Long,
+        labels: ScheduleLabels,
         nowMillis: Long = System.currentTimeMillis(),
         locale: Locale = Locale.getDefault(),
     ): String {
-        val formatter = RelativeDateTimeFormatter.getInstance(locale)
-        val diffSeconds = (targetMillis - nowMillis) / 1_000L
-        if (abs(diffSeconds) < 60) {
-            return formatter.format(Direction.PLAIN, AbsoluteUnit.NOW)
-        }
-        val direction = if (diffSeconds < 0) Direction.LAST else Direction.NEXT
-        val seconds = abs(diffSeconds)
+        val diffMillis = targetMillis - nowMillis
+        val absMinutes = Math.abs(diffMillis) / MINUTE_MS
         return when {
-            seconds < 3_600 -> formatter.format(
-                (seconds / 60).toDouble(),
-                direction,
-                RelativeUnit.MINUTES,
-            )
-            seconds < 86_400 -> formatter.format(
-                (seconds / 3_600).toDouble(),
-                direction,
-                RelativeUnit.HOURS,
-            )
-            else -> formatter.format(
-                (seconds / 86_400).toDouble(),
-                direction,
-                RelativeUnit.DAYS,
-            )
+            diffMillis >= 0 && diffMillis < MINUTE_MS -> labels.now
+            diffMillis < 0 && diffMillis >= -15 * MINUTE_MS -> labels.now
+            absMinutes < 60 ->
+                String.format(
+                    locale,
+                    if (diffMillis < 0) labels.agoFormat else labels.inFormat,
+                    String.format(locale, labels.minutesFormat, absMinutes),
+                )
+            diffMillis < 0 ->
+                String.format(locale, labels.agoFormat, compactDuration(absMinutes.toInt(), labels, locale))
+            else ->
+                String.format(locale, labels.inFormat, compactDuration(absMinutes.toInt(), labels, locale))
         }
     }
 
-    private fun relativeDay(direction: Direction, locale: Locale): String =
-        RelativeDateTimeFormatter.getInstance(locale)
-            .format(direction, AbsoluteUnit.DAY)
-            .replaceFirstChar { it.titlecase(locale) }
+    private fun compactDuration(
+        totalMinutes: Int,
+        labels: ScheduleLabels,
+        locale: Locale,
+    ): String {
+        val hours = totalMinutes / 60
+        val minutes = totalMinutes % 60
+        val hoursText = String.format(locale, labels.hoursFormat, hours)
+        if (minutes == 0) return hoursText
+        val minutesText = String.format(locale, labels.minutesFormat, minutes)
+        return String.format(locale, labels.durationFormat, hoursText, minutesText)
+    }
 
     private fun startOfDayCal(timeMillis: Long): Calendar = Calendar.getInstance().apply {
         this.timeInMillis = timeMillis

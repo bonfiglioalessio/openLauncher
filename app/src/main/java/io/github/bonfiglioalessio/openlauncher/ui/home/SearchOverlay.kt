@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
@@ -114,6 +115,7 @@ fun SearchOverlay(
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
     val locale = LocalConfiguration.current.locales[0]
+    val scheduleLabels = rememberScheduleLabels()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val isImeVisible = WindowInsets.isImeVisible
@@ -446,6 +448,7 @@ fun SearchOverlay(
                                 timeMillis = scheduledAt,
                                 allDay = quickAddAllDay,
                                 use24h = use24h,
+                                labels = scheduleLabels,
                                 locale = locale,
                             )
                         }
@@ -539,6 +542,7 @@ fun SearchOverlay(
                                             timeMillis = it,
                                             allDay = true,
                                             use24h = use24h,
+                                            labels = scheduleLabels,
                                         )
                                     } ?: stringResource(R.string.todo_schedule_pick_date),
                                     selected = customDate != null,

@@ -61,9 +61,20 @@ todo_schedule_today         todo_schedule_duration_label
 todo_schedule_tomorrow      glance_all_day
 ```
 
+Date badges and countdowns use these compact labels:
+
+```text
+schedule_badge_today        schedule_badge_tomorrow      schedule_badge_yesterday
+schedule_now                schedule_in                  schedule_ago
+schedule_unit_hours         schedule_unit_minutes        schedule_unit_join
+```
+
 Rules:
 
 - Keep the format specifiers and placeholders of every string.
+- `schedule_badge_*` must stay short (`Tmrw`, `Dom`, `Mañ.`): they sit in glance chips and timeline rows.
+- `schedule_in` and `schedule_ago` wrap a compact duration; keep `%1$s` and put it where the language needs it.
+- `schedule_unit_hours`, `schedule_unit_minutes` and `schedule_unit_join` build `1h 59m`; `schedule_unit_join` controls the space or separator between the two units.
 - `todo_schedule_none` means "no time" and `todo_schedule_no_date` means "no date". Do not translate them as the same word.
 - `glance_all_day` labels an all-day entry; keep it short enough for a chip.
 - There are no date words to translate today. The user picks a date and time from the system pickers, and the selected language formats them. Any future suggestion parser would add its vocabulary as string resources.

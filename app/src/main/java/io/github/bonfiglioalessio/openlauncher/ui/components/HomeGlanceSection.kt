@@ -136,6 +136,7 @@ private fun UpcomingGlanceCard(
 ) {
     val haptic = LocalHapticFeedback.current
     val locale = LocalConfiguration.current.locales[0]
+    val labels = rememberScheduleLabels()
     val shape = RoundedCornerShape(18.dp)
     val borderColor = if (item.isDueNow) GlanceBorderHighlight else GlanceCardBorder
     val borderWidth = if (item.isDueNow) 1.25.dp else 1.dp
@@ -149,11 +150,13 @@ private fun UpcomingGlanceCard(
         timeMillis = item.startMillis,
         allDay = false,
         use24h = use24h,
+        labels = labels,
         nowMillis = nowMillis,
         locale = locale,
     )
     val countdown = ScheduleTime.formatCountdown(
         targetMillis = item.startMillis,
+        labels = labels,
         nowMillis = nowMillis,
         locale = locale,
     )
@@ -274,6 +277,7 @@ private fun TodoGlanceCard(
 ) {
     val haptic = LocalHapticFeedback.current
     val locale = LocalConfiguration.current.locales[0]
+    val labels = rememberScheduleLabels()
     val shape = RoundedCornerShape(18.dp)
     val doneCount = tasks.count { it.isDone }
     val scrollState = rememberScrollState()
@@ -403,6 +407,7 @@ private fun TodoGlanceCard(
                                 timeMillis = task.scheduledAt,
                                 allDay = task.allDay,
                                 use24h = use24h,
+                                labels = labels,
                                 nowMillis = nowMillis,
                                 locale = locale,
                             ),

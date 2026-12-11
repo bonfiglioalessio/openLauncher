@@ -69,6 +69,7 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.TimelineDayItem
 import io.github.bonfiglioalessio.openlauncher.data.calendar.buildDayTimelineItems
 import io.github.bonfiglioalessio.openlauncher.data.calendar.computeMarkedDaysInMonth
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
@@ -895,6 +896,7 @@ private fun TimelineEventCard(
     locale: Locale,
     onClick: () -> Unit,
 ) {
+    val labels = rememberScheduleLabels()
     val shape = RoundedCornerShape(14.dp)
     val contentAlpha = if (isPast) 0.58f else 1f
     val borderColor = if (isHighlighted) Color.White.copy(alpha = 0.48f) else TimelineCardBorder
@@ -904,7 +906,7 @@ private fun TimelineEventCard(
         "${ScheduleTime.formatTimeOnly(event.startMillis, use24h, locale)} – ${ScheduleTime.formatTimeOnly(event.endMillis, use24h, locale)}"
     }
     val countdown = if (isViewingToday && !event.allDay && event.startMillis >= nowMillis - 15 * 60_000L) {
-        ScheduleTime.formatCountdown(event.startMillis, nowMillis)
+        ScheduleTime.formatCountdown(event.startMillis, labels, nowMillis, locale)
     } else {
         null
     }
@@ -966,13 +968,15 @@ private fun TimelineTaskCard(
     onEdit: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val labels = rememberScheduleLabels()
+    val locale = LocalConfiguration.current.locales[0]
     val shape = RoundedCornerShape(14.dp)
     val borderColor = if (isHighlighted && !task.isDone) Color.White.copy(alpha = 0.48f) else TimelineCardBorder
     val countdown = if (
         isViewingToday && !task.isDone && !task.allDay &&
         task.scheduledAt != null && task.scheduledAt >= nowMillis - 15 * 60_000L
     ) {
-        ScheduleTime.formatCountdown(task.scheduledAt, nowMillis)
+        ScheduleTime.formatCountdown(task.scheduledAt, labels, nowMillis, locale)
     } else {
         null
     }

@@ -186,6 +186,15 @@
     <string name="glance_now_badge">ORA</string>
     <string name="glance_up_next_badge">PROSSIMO</string>
     <string name="glance_all_day">Tutto il giorno</string>
+    <string name="schedule_badge_today">Oggi</string>
+    <string name="schedule_badge_tomorrow">Dom</string>
+    <string name="schedule_badge_yesterday">Ieri</string>
+    <string name="schedule_now">ORA</string>
+    <string name="schedule_in">tra %1$s</string>
+    <string name="schedule_ago">%1$s fa</string>
+    <string name="schedule_unit_hours">%1$dh</string>
+    <string name="schedule_unit_minutes">%1$dm</string>
+    <string name="schedule_unit_join">%1$s %2$s</string>
     <string name="glance_todo_title">TO-DO</string>
     <string name="glance_clear_done">Pulisci (%1$d)</string>
     <string name="glance_mark_done_cd">Segna completato</string>
