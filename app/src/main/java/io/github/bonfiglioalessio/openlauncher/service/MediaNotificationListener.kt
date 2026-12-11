@@ -4,6 +4,7 @@ import android.app.Notification
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.res.Resources
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
@@ -29,6 +30,23 @@ class MediaNotificationListener : NotificationListenerService() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private val syncRunnable = Runnable { syncActiveNotifications() }
     private val appLabelCache = ConcurrentHashMap<String, String>()
+
+    private var localizedResourcesTag: String? = null
+    private var localizedResources: Resources? = null
+
+    /**
+     * The service context is not wrapped with the saved language, so resolve
+     * the resources once per language instead of on every notification.
+     */
+    private fun localizedResources(): Resources {
+        val tag = AppLocale.selectedTag(this)
+        val cached = localizedResources
+        if (cached != null && tag == localizedResourcesTag) return cached
+        val resources = AppLocale.wrap(this).resources
+        localizedResourcesTag = tag
+        localizedResources = resources
+        return resources
+    }
 
     private fun scheduleSync(immediate: Boolean = false) {
         mainHandler.removeCallbacks(syncRunnable)
@@ -67,6 +85,8 @@ class MediaNotificationListener : NotificationListenerService() {
         super.onListenerDisconnected()
         mainHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
+        localizedResourcesTag = null
+        localizedResources = null
         NotificationPreviewStore.registerRefreshHook(null)
         NotificationPreviewStore.registerDismissHook(null)
         NotificationPreviewStore.clear()
@@ -75,6 +95,8 @@ class MediaNotificationListener : NotificationListenerService() {
     override fun onDestroy() {
         mainHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
+        localizedResourcesTag = null
+        localizedResources = null
         super.onDestroy()
     }
 
@@ -120,13 +142,13 @@ class MediaNotificationListener : NotificationListenerService() {
             )
         }
         if (badgesEnabled) {
-            val localizedResources = AppLocale.wrap(this).resources
+            val resources = localizedResources()
             NotificationPreviewStore.update(
                 buildNotificationPreviews(
                     notifications = rawList,
                     selfPackageName = packageName,
                     emptyMessage = { count ->
-                        localizedResources.getQuantityString(
+                        resources.getQuantityString(
                             R.plurals.notification_preview_count,
                             count,
                             count,
