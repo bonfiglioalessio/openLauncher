@@ -4,3 +4,4 @@
 • Traduzione spagnola e scelta della lingua nell'app
 • To-do: data e ora si scelgono esplicitamente (niente più date dedotte dal testo)
 • Opzione per nascondere i nomi delle app preferite
+• Rinomina le app dal menu a pressione lunga

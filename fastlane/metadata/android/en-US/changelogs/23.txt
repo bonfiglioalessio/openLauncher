@@ -4,3 +4,4 @@
 • Spanish translation and in-app language picker
 • To-dos: pick date and time explicitly (no more date guessing from text)
 • Option to hide favorite app names
+• Rename apps from the long-press menu
