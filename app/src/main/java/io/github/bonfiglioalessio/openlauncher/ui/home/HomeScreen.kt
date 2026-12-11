@@ -737,6 +737,12 @@ fun HomeScreen(
                         color = HomeTextColorDim,
                         modifier = Modifier.padding(top = 8.dp),
                     )
+                    Text(
+                        text = stringResource(R.string.home_empty_drawer_hint),
+                        style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                        color = HomeTextColorDim,
+                        modifier = Modifier.padding(top = 4.dp),
+                    )
                 } else {
                     LazyColumn(
                         contentPadding = PaddingValues(bottom = bottomListPadding),

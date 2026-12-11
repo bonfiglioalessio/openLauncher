@@ -15,6 +15,7 @@
 
     <string name="app_not_found">No se encontró la app</string>
     <string name="home_empty_favorites">Desliza por el borde para añadir favoritos</string>
+    <string name="home_empty_drawer_hint">El mismo borde también abre la lista de apps</string>
     <string name="open_keyboard">Abrir teclado</string>
     <string name="action_back">Atrás</string>
     <string name="action_cancel">Cancelar</string>
