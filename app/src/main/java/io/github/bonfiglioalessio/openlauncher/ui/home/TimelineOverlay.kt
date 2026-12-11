@@ -52,7 +52,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -69,6 +68,7 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.TimelineDayItem
 import io.github.bonfiglioalessio.openlauncher.data.calendar.buildDayTimelineItems
 import io.github.bonfiglioalessio.openlauncher.data.calendar.computeMarkedDaysInMonth
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -104,7 +104,7 @@ fun TimelineOverlay(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val todayStartMillis = remember(nowMillis) { ScheduleTime.startOfDayMillis(nowMillis) }
 
     var isMonthMode by remember { mutableStateOf(true) }
@@ -969,7 +969,7 @@ private fun TimelineTaskCard(
 ) {
     val haptic = LocalHapticFeedback.current
     val labels = rememberScheduleLabels()
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val shape = RoundedCornerShape(14.dp)
     val borderColor = if (isHighlighted && !task.isDone) Color.White.copy(alpha = 0.48f) else TimelineCardBorder
     val countdown = if (

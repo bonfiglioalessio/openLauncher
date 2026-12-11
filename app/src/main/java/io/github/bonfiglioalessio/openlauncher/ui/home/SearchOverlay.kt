@@ -43,16 +43,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -71,19 +62,22 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleDatePickerDialog
+import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -114,7 +108,7 @@ fun SearchOverlay(
 ) {
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val scheduleLabels = rememberScheduleLabels()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
@@ -184,96 +178,30 @@ fun SearchOverlay(
     }
 
     if (showQuickAddDatePicker) {
-        val initialUtcMillis = ScheduleTime.localDayStartToUtcDateMillis(
-            quickAddDateStartMillis ?: ScheduleTime.startOfDayMillis(System.currentTimeMillis())
+        ScheduleDatePickerDialog(
+            initialUtcMillis = ScheduleTime.localDayStartToUtcDateMillis(
+                quickAddDateStartMillis ?: ScheduleTime.startOfDayMillis(System.currentTimeMillis()),
+            ),
+            containerColor = QuickAddSurface,
+            onDismiss = { showQuickAddDatePicker = false },
+            onDateSelected = { utcMillis ->
+                quickAddDateStartMillis = ScheduleTime.utcDateMillisToLocalDayStart(utcMillis)
+            },
         )
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtcMillis)
-        DatePickerDialog(
-            onDismissRequest = { showQuickAddDatePicker = false },
-            colors = DatePickerDefaults.colors(containerColor = QuickAddSurface),
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { utcMillis ->
-                            quickAddDateStartMillis = ScheduleTime.utcDateMillisToLocalDayStart(utcMillis)
-                        }
-                        showQuickAddDatePicker = false
-                    },
-                ) {
-                    Text(stringResource(R.string.action_save), color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showQuickAddDatePicker = false }) {
-                    Text(stringResource(R.string.action_cancel), color = Color.White.copy(alpha = 0.72f))
-                }
-            },
-        ) {
-            DatePicker(
-                state = datePickerState,
-                colors = DatePickerDefaults.colors(
-                    containerColor = QuickAddSurface,
-                    titleContentColor = Color.White,
-                    headlineContentColor = Color.White,
-                    weekdayContentColor = Color.White.copy(alpha = 0.65f),
-                    subheadContentColor = Color.White.copy(alpha = 0.78f),
-                    navigationContentColor = Color.White,
-                    yearContentColor = Color.White,
-                    currentYearContentColor = Color.White,
-                    selectedYearContentColor = Color(0xFF141416),
-                    selectedYearContainerColor = Color.White,
-                    dayContentColor = Color.White,
-                    selectedDayContentColor = Color(0xFF141416),
-                    selectedDayContainerColor = Color.White,
-                    todayContentColor = Color.White,
-                    todayDateBorderColor = Color.White.copy(alpha = 0.55f),
-                ),
-            )
-        }
     }
 
     if (showQuickAddTimePicker) {
         val fallbackHour = (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) + 1).coerceAtMost(23)
-        val timePickerState = rememberTimePickerState(
+        ScheduleTimePickerDialog(
             initialHour = quickAddHour ?: fallbackHour,
             initialMinute = quickAddMinute,
-            is24Hour = use24h,
-        )
-        AlertDialog(
-            onDismissRequest = { showQuickAddTimePicker = false },
+            use24h = use24h,
             containerColor = QuickAddSurface,
-            titleContentColor = Color.White,
-            text = {
-                TimePicker(
-                    state = timePickerState,
-                    colors = TimePickerDefaults.colors(
-                        clockDialColor = Color.White.copy(alpha = 0.08f),
-                        selectorColor = Color.White,
-                        containerColor = QuickAddSurface,
-                        periodSelectorBorderColor = Color.White.copy(alpha = 0.14f),
-                        clockDialSelectedContentColor = Color(0xFF141416),
-                        clockDialUnselectedContentColor = Color.White,
-                        periodSelectorSelectedContainerColor = Color.White.copy(alpha = 0.18f),
-                        periodSelectorUnselectedContainerColor = Color.White.copy(alpha = 0.08f),
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        quickAddHour = timePickerState.hour
-                        quickAddMinute = timePickerState.minute
-                        quickAddAllDay = false
-                        showQuickAddTimePicker = false
-                    },
-                ) {
-                    Text(stringResource(R.string.action_save), color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showQuickAddTimePicker = false }) {
-                    Text(stringResource(R.string.action_cancel), color = Color.White.copy(alpha = 0.72f))
-                }
+            onDismiss = { showQuickAddTimePicker = false },
+            onTimeSelected = { hour, minute ->
+                quickAddHour = hour
+                quickAddMinute = minute
+                quickAddAllDay = false
             },
         )
     }
@@ -543,6 +471,7 @@ fun SearchOverlay(
                                             allDay = true,
                                             use24h = use24h,
                                             labels = scheduleLabels,
+                                            locale = locale,
                                         )
                                     } ?: stringResource(R.string.todo_schedule_pick_date),
                                     selected = customDate != null,
@@ -693,19 +622,13 @@ private fun QuickAddChip(
     selected: Boolean,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(10.dp)
     Text(
         text = label,
         style = MaterialTheme.typography.labelMedium,
         color = if (selected) HomeTextColor else HomeTextColorDim,
+        textDecoration = if (selected) TextDecoration.Underline else null,
         modifier = Modifier
-            .clip(shape)
-            .background(if (selected) HomeTextColor.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.06f))
-            .border(
-                width = 1.dp,
-                color = if (selected) HomeTextColor.copy(alpha = 0.65f) else Color.White.copy(alpha = 0.14f),
-                shape = shape,
-            )
+            .clip(RoundedCornerShape(10.dp))
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
     )

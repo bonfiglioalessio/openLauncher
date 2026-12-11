@@ -21,20 +21,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.DatePicker
-import androidx.compose.material3.DatePickerDefaults
-import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TimePicker
-import androidx.compose.material3.TimePickerDefaults
-import androidx.compose.material3.rememberDatePickerState
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -49,7 +41,6 @@ import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -58,6 +49,9 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleDatePickerDialog
+import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -86,7 +80,7 @@ fun TodoEditorSheet(
 ) {
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val nowMillis = remember { System.currentTimeMillis() }
     val todayStartMillis = remember(nowMillis) { ScheduleTime.startOfDayMillis(nowMillis) }
     val tomorrowStartMillis = remember(todayStartMillis) {
@@ -526,109 +520,37 @@ fun TodoEditorSheet(
     }
 
     if (showDatePicker) {
-        val initialUtcMillis = ScheduleTime.localDayStartToUtcDateMillis(
-            effectiveDateStartMillis ?: todayStartMillis
+        ScheduleDatePickerDialog(
+            initialUtcMillis = ScheduleTime.localDayStartToUtcDateMillis(
+                effectiveDateStartMillis ?: todayStartMillis,
+            ),
+            containerColor = SheetSurface,
+            onDismiss = { showDatePicker = false },
+            onDateSelected = { utcMillis ->
+                manualDateStartMillis = ScheduleTime.utcDateMillisToLocalDayStart(utcMillis)
+                if (entryKind == EditorEntryKind.TODO && manualHour == null && !manualAllDay) {
+                    manualAllDay = true
+                }
+            },
         )
-        val datePickerState = rememberDatePickerState(initialSelectedDateMillis = initialUtcMillis)
-        DatePickerDialog(
-            onDismissRequest = { showDatePicker = false },
-            colors = DatePickerDefaults.colors(containerColor = SheetSurface),
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        datePickerState.selectedDateMillis?.let { utcMillis ->
-                            manualDateStartMillis = ScheduleTime.utcDateMillisToLocalDayStart(utcMillis)
-                            if (entryKind == EditorEntryKind.TODO && manualHour == null && !manualAllDay) {
-                                manualAllDay = true
-                            }
-                        }
-                        showDatePicker = false
-                    },
-                ) {
-                    Text(stringResource(R.string.action_save), color = Color.White)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) {
-                    Text(stringResource(R.string.action_cancel), color = Color.White.copy(alpha = 0.72f))
-                }
-            },
-        ) {
-            DatePicker(
-                state = datePickerState,
-                colors = DatePickerDefaults.colors(
-                    containerColor = SheetSurface,
-                    titleContentColor = Color.White,
-                    headlineContentColor = Color.White,
-                    weekdayContentColor = Color.White.copy(alpha = 0.65f),
-                    subheadContentColor = Color.White.copy(alpha = 0.78f),
-                    navigationContentColor = Color.White,
-                    yearContentColor = Color.White,
-                    currentYearContentColor = Color.White,
-                    selectedYearContentColor = Color(0xFF141416),
-                    selectedYearContainerColor = Color.White,
-                    dayContentColor = Color.White,
-                    selectedDayContentColor = Color(0xFF141416),
-                    selectedDayContainerColor = Color.White,
-                    todayContentColor = Color.White,
-                    todayDateBorderColor = Color.White.copy(alpha = 0.55f),
-                ),
-            )
-        }
     }
 
     if (showTimePicker) {
-        val fallbackHour = (Calendar.getInstance().apply { timeInMillis = nowMillis }.get(Calendar.HOUR_OF_DAY) + 1)
-            .coerceAtMost(23)
-        val timePickerState = rememberTimePickerState(
-            initialHour = effectiveHour ?: fallbackHour,
+        val fallbackHour = (Calendar.getInstance().apply { timeInMillis = nowMillis })
+            .get(Calendar.HOUR_OF_DAY) + 1
+        ScheduleTimePickerDialog(
+            initialHour = effectiveHour ?: fallbackHour.coerceAtMost(23),
             initialMinute = effectiveMinute,
-            is24Hour = use24h,
-        )
-        AlertDialog(
-            onDismissRequest = { showTimePicker = false },
+            use24h = use24h,
             containerColor = SheetSurface,
-            titleContentColor = Color.White,
-            text = {
-                TimePicker(
-                    state = timePickerState,
-                    colors = TimePickerDefaults.colors(
-                        clockDialColor = Color.White.copy(alpha = 0.08f),
-                        selectorColor = Color.White,
-                        containerColor = SheetSurface,
-                        periodSelectorBorderColor = SheetBorder,
-                        clockDialSelectedContentColor = Color(0xFF141416),
-                        clockDialUnselectedContentColor = Color.White,
-                        periodSelectorSelectedContainerColor = Color.White.copy(alpha = 0.18f),
-                        periodSelectorUnselectedContainerColor = Color.Transparent,
-                        periodSelectorSelectedContentColor = Color.White,
-                        periodSelectorUnselectedContentColor = Color.White.copy(alpha = 0.65f),
-                        timeSelectorSelectedContainerColor = Color.White.copy(alpha = 0.18f),
-                        timeSelectorUnselectedContainerColor = Color.White.copy(alpha = 0.06f),
-                        timeSelectorSelectedContentColor = Color.White,
-                        timeSelectorUnselectedContentColor = Color.White.copy(alpha = 0.75f),
-                    ),
-                )
-            },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        if (manualDateStartMillis == null) {
-                            manualDateStartMillis = todayStartMillis
-                        }
-                        manualAllDay = false
-                        manualHour = timePickerState.hour
-                        manualMinute = timePickerState.minute
-                        showTimePicker = false
-                    },
-                ) {
-                    Text(stringResource(R.string.action_save), color = Color.White)
+            onDismiss = { showTimePicker = false },
+            onTimeSelected = { hour, minute ->
+                if (manualDateStartMillis == null) {
+                    manualDateStartMillis = todayStartMillis
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { showTimePicker = false }) {
-                    Text(stringResource(R.string.action_cancel), color = Color.White.copy(alpha = 0.72f))
-                }
+                manualAllDay = false
+                manualHour = hour
+                manualMinute = minute
             },
         )
     }

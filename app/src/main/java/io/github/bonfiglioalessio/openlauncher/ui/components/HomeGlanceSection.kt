@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -135,7 +134,7 @@ private fun UpcomingGlanceCard(
     onActionClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val labels = rememberScheduleLabels()
     val shape = RoundedCornerShape(18.dp)
     val borderColor = if (item.isDueNow) GlanceBorderHighlight else GlanceCardBorder
@@ -276,7 +275,7 @@ private fun TodoGlanceCard(
     onClearDoneTasks: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val labels = rememberScheduleLabels()
     val shape = RoundedCornerShape(18.dp)
     val doneCount = tasks.count { it.isDone }

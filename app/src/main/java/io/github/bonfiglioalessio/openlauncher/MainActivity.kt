@@ -32,6 +32,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.PendingWidgetOp
 import io.github.bonfiglioalessio.openlauncher.data.widget.REQUEST_CONFIGURE_WIDGET
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
+import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
@@ -122,8 +123,12 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            val appLocale = remember { AppLocale.uiLocale(this) }
             OpenLauncherTheme(fontScale = fontScale) {
-                CompositionLocalProvider(LocalWidgetActionController provides widgetController) {
+                CompositionLocalProvider(
+                    LocalWidgetActionController provides widgetController,
+                    LocalAppLocale provides appLocale,
+                ) {
                     val navController = rememberNavController()
 
                     LaunchedEffect(Unit) {

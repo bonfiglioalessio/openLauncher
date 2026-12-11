@@ -27,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
@@ -127,7 +126,7 @@ fun ClockBatteryHeader(
     }
 
     val date = remember(currentTimeMs / 60_000L) { Date(currentTimeMs) }
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val hoursFormat = remember(locale) { SimpleDateFormat("HH", locale) }
     val minutesFormat = remember(locale) { SimpleDateFormat("mm", locale) }
     val dateFormat = remember(locale) { SimpleDateFormat("EEE d MMM", locale) }

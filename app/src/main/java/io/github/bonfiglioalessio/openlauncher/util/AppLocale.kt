@@ -58,6 +58,18 @@ object AppLocale {
             .getBoolean(R.bool.language_supported)
     }
 
+    /**
+     * Locale shown by the UI: the saved language, or the system one when the
+     * app follows the device. Unlike [android.content.res.Configuration], it
+     * does not change when the activity handles a `uiMode` update.
+     */
+    fun uiLocale(context: Context): Locale =
+        localeForTag(selectedTag(context), systemLocale())
+
+    /** Pure part of [uiLocale], so the resolution can be unit tested. */
+    fun localeForTag(tag: String, systemLocale: Locale): Locale =
+        if (tag == SYSTEM) systemLocale else Locale.forLanguageTag(tag)
+
     fun languageName(tag: String): String {
         val locale = Locale.forLanguageTag(tag)
         val name = locale.getDisplayLanguage(locale).ifBlank { tag }
