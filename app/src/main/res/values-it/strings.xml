@@ -79,6 +79,10 @@
     <string name="work_paused_label">Lavoro · In pausa</string>
     <string name="hide_from_drawer">Nascondi dal drawer</string>
     <string name="show_in_drawer">Mostra nel drawer</string>
+    <string name="rename_app">Rinomina</string>
+    <string name="rename_app_title">Rinomina app</string>
+    <string name="rename_app_original">Nome originale: %1$s</string>
+    <string name="rename_app_reset">Usa nome originale</string>
     <string name="hidden_app_label">Nascosta</string>
     <string name="settings_section_drawer">Drawer</string>
     <string name="settings_hidden_apps">App nascoste</string>

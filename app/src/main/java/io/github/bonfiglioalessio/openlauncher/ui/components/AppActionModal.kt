@@ -49,6 +49,7 @@ fun AppActionModal(
     onToggleHidden: (() -> Unit)? = null,
     onAddToFolder: (() -> Unit)? = null,
     onRemoveFromFolder: (() -> Unit)? = null,
+    onRename: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -170,6 +171,18 @@ fun AppActionModal(
                         },
                     )
                 }
+            }
+
+            // Private Space apps are never persisted, so they keep their system name.
+            if (!app.isPrivateSpace && onRename != null) {
+                ModalActionRow(
+                    iconRes = R.drawable.ic_edit,
+                    label = stringResource(R.string.rename_app),
+                    onClick = {
+                        onDismiss()
+                        onRename()
+                    },
+                )
             }
 
             // Private Space apps have their own lockable section and are never persisted.

@@ -51,6 +51,7 @@ class HomeViewModelTest {
     private lateinit var historyFlow: MutableStateFlow<List<SearchHistoryEntry>>
     private lateinit var homePrefsFlow: MutableStateFlow<HomePrefs>
     private lateinit var hiddenKeysFlow: MutableStateFlow<Set<String>>
+    private lateinit var customLabelsFlow: MutableStateFlow<Map<String, String>>
 
     private lateinit var appRepository: AppRepository
     private lateinit var favoriteDao: FavoriteDao
@@ -96,6 +97,7 @@ class HomeViewModelTest {
         historyFlow = MutableStateFlow(emptyList())
         homePrefsFlow = MutableStateFlow(HomePrefs())
         hiddenKeysFlow = MutableStateFlow(emptySet())
+        customLabelsFlow = MutableStateFlow(emptyMap())
 
         appRepository = mockk(relaxed = true) {
             every { appList } returns appListFlow
@@ -121,6 +123,12 @@ class HomeViewModelTest {
         prefsRepository = mockk(relaxed = true) {
             every { homePrefs } returns homePrefsFlow
             every { hiddenAppKeys } returns hiddenKeysFlow
+            every { customAppLabels } returns customLabelsFlow
+            coEvery { setCustomAppLabel(any(), any()) } answers {
+                val key = firstArg<String>()
+                val label = secondArg<String?>()
+                customLabelsFlow.value = if (label == null) customLabelsFlow.value - key else customLabelsFlow.value + (key to label)
+            }
             coEvery { setAppHidden(any(), any()) } answers {
                 val key = firstArg<String>()
                 hiddenKeysFlow.value = if (secondArg<Boolean>()) hiddenKeysFlow.value + key else hiddenKeysFlow.value - key
@@ -427,6 +435,36 @@ class HomeViewModelTest {
         viewModel.setAppHidden(spotify, hidden = false)
         assertEquals(listOf(spotify), viewModel.appIndex.value.appsBySection['S'])
         assertEquals(listOf(gmail, spotify), viewModel.filteredApps.first { it.size == 2 })
+    }
+
+    @Test
+    fun `renamed apps follow the new name in the drawer, favorites and search, and keep the old one searchable`() = runTest {
+        val google = app("Authenticator", "com.google.authenticator", serial = 0L)
+        val microsoft = app("Authenticator", "com.microsoft.authenticator", serial = 0L)
+        appListFlow.value = listOf(google, microsoft)
+        favoritesFlow.value = listOf(FavoriteApp(0, "com.microsoft.authenticator", null, "Authenticator", userHandleString = "0"))
+
+        viewModel.setCustomAppLabel(microsoft, "  Microsoft Auth ")
+
+        assertEquals(mapOf("com.microsoft.authenticator|0" to "Microsoft Auth"), viewModel.customAppLabels.value)
+        assertEquals(listOf("com.microsoft.authenticator"), viewModel.appIndex.value.appsBySection['M']?.map { it.packageName })
+        assertEquals(listOf("Microsoft Auth"), viewModel.resolvedFavorites.value.map { it.appLabel })
+        assertEquals("Microsoft Auth", viewModel.resolveAppByKey("com.microsoft.authenticator|0")?.appLabel)
+
+        viewModel.updateSearchQuery("micro")
+        assertEquals(listOf("com.microsoft.authenticator"), viewModel.filteredApps.first { it.isNotEmpty() }.map { it.packageName })
+        viewModel.updateSearchQuery("authenticator")
+        assertEquals(2, viewModel.filteredApps.first { it.size == 2 }.size)
+
+        // Saving the system name back clears the override.
+        viewModel.setCustomAppLabel(viewModel.resolveAppByKey("com.microsoft.authenticator|0")!!, "Authenticator")
+        assertTrue(viewModel.customAppLabels.value.isEmpty())
+    }
+
+    @Test
+    fun `private space apps cannot be renamed since names are persisted`() = runTest {
+        viewModel.setCustomAppLabel(app("Bank", "com.bank", serial = 11L, isPrivate = true), "Secret")
+        coVerify(exactly = 0) { prefsRepository.setCustomAppLabel(any(), any()) }
     }
 
     @Test
