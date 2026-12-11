@@ -1,6 +1,6 @@
 # Translation Guide
 
-OpenLauncher reads every user-facing string from Android resources. Adding a language means adding one XML file and registering the locale for release builds. No Kotlin changes are needed. Scheduling is explicit: the user writes the task and picks a date and time, so there are no date-parser word lists to translate.
+OpenLauncher reads every user-facing string from Android resources. Adding a language means adding one XML file and registering the locale for release builds. No Kotlin changes are needed. Scheduling uses explicit pickers today: the user writes the task and picks a date and time, so there are no date-parser word lists to translate. A future text-based parser may only suggest a date, taking its vocabulary from string resources.
 
 This guide works for humans and coding agents. Follow the steps in order.
 
@@ -66,7 +66,7 @@ Rules:
 - Keep the format specifiers and placeholders of every string.
 - `todo_schedule_none` means "no time" and `todo_schedule_no_date` means "no date". Do not translate them as the same word.
 - `glance_all_day` labels an all-day entry; keep it short enough for a chip.
-- There are no date words to translate. The user picks a date and time from the system pickers, and the selected language formats them.
+- There are no date words to translate today. The user picks a date and time from the system pickers, and the selected language formats them. Any future suggestion parser would add its vocabulary as string resources.
 
 ## 5. Mark the language and register it for release builds
 
