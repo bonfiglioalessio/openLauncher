@@ -17,6 +17,19 @@ object ScheduleTime {
 
     fun startOfDayMillis(timeMillis: Long): Long = startOfDayCal(timeMillis).timeInMillis
 
+    /**
+     * Start of the next local day. Calendar arithmetic keeps the day boundary
+     * right across DST changes, unlike adding 86_400_000 ms to the day start.
+     */
+    fun startOfNextDayMillis(timeMillis: Long): Long = Calendar.getInstance().apply {
+        this.timeInMillis = timeMillis
+        add(Calendar.DAY_OF_MONTH, 1)
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
     fun utcDateMillisToLocalDayStart(
         utcDateMillis: Long,
         localTimeZone: TimeZone = TimeZone.getDefault(),
@@ -85,7 +98,7 @@ object ScheduleTime {
     ): String {
         val todayStart = startOfDayMillis(nowMillis)
         val targetStart = startOfDayMillis(timeMillis)
-        val dayDiff = ((targetStart - todayStart) / 86_400_000L).toInt()
+        val dayDiff = daysBetweenDayStarts(todayStart, targetStart)
         val timePart = formatTimeOnly(timeMillis, use24h, locale)
 
         val nowCal = Calendar.getInstance().apply { this.timeInMillis = nowMillis }
@@ -143,6 +156,26 @@ object ScheduleTime {
         val minutesText = String.format(locale, labels.minutesFormat, minutes)
         return String.format(locale, labels.durationFormat, hoursText, minutesText)
     }
+
+    /**
+     * Whole days between two local day starts. Both dates are compared as UTC
+     * dates, so a 23 or 25 hour DST day still counts as one day.
+     */
+    private fun daysBetweenDayStarts(fromMillis: Long, toMillis: Long): Int {
+        val from = Calendar.getInstance().apply { timeInMillis = fromMillis }
+        val to = Calendar.getInstance().apply { timeInMillis = toMillis }
+        return ((utcDateOf(to) - utcDateOf(from)) / 86_400_000L).toInt()
+    }
+
+    private fun utcDateOf(local: Calendar): Long =
+        Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(
+                local.get(Calendar.YEAR),
+                local.get(Calendar.MONTH),
+                local.get(Calendar.DAY_OF_MONTH),
+            )
+        }.timeInMillis
 
     private fun startOfDayCal(timeMillis: Long): Calendar = Calendar.getInstance().apply {
         this.timeInMillis = timeMillis

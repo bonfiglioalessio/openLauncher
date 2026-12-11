@@ -453,7 +453,7 @@ fun SearchOverlay(
                             )
                         }
                         val nowStart = System.currentTimeMillis()
-                        val tomorrowStart = ScheduleTime.startOfDayMillis(nowStart) + 86_400_000L
+                        val tomorrowStart = ScheduleTime.startOfNextDayMillis(nowStart)
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Row(
                                 modifier = Modifier

@@ -89,7 +89,9 @@ fun TodoEditorSheet(
     val locale = LocalConfiguration.current.locales[0]
     val nowMillis = remember { System.currentTimeMillis() }
     val todayStartMillis = remember(nowMillis) { ScheduleTime.startOfDayMillis(nowMillis) }
-    val tomorrowStartMillis = remember(todayStartMillis) { todayStartMillis + 86_400_000L }
+    val tomorrowStartMillis = remember(todayStartMillis) {
+        ScheduleTime.startOfNextDayMillis(todayStartMillis)
+    }
     val focusRequester = remember { FocusRequester() }
 
     var entryKind by remember(existingTask, initialKind) {
@@ -182,7 +184,7 @@ fun TodoEditorSheet(
                     effectiveScheduledAtMillis ?: (dayStart + 9 * 3_600_000L)
                 }
                 val endMillis = if (effectiveAllDay) {
-                    startMillis + 86_400_000L
+                    ScheduleTime.startOfNextDayMillis(startMillis)
                 } else {
                     startMillis + durationMinutes * 60_000L
                 }
@@ -481,7 +483,11 @@ fun TodoEditorSheet(
                             } else {
                                 effectiveScheduledAtMillis ?: (dayStart + 9 * 3_600_000L)
                             }
-                            val end = if (effectiveAllDay) start + 86_400_000L else start + 3_600_000L
+                            val end = if (effectiveAllDay) {
+                                ScheduleTime.startOfNextDayMillis(start)
+                            } else {
+                                start + 3_600_000L
+                            }
                             onOpenGoogleCalendarInsert(start, end, effectiveAllDay, text.trim())
                             onDismiss()
                         },

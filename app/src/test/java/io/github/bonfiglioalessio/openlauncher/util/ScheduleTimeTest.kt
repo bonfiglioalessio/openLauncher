@@ -100,6 +100,45 @@ class ScheduleTimeTest {
         assertEquals("9:00 AM", badge(at(2026, Calendar.DECEMBER, 11, 9, 0), fixedNow, use24h = false))
     }
 
+    @Test
+    fun `badge keeps tomorrow across a spring forward day`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
+        try {
+            val now = atLocal(2026, Calendar.MARCH, 28, 8, 0)
+            val tomorrowStart = ScheduleTime.startOfNextDayMillis(
+                ScheduleTime.startOfDayMillis(now),
+            )
+            assertEquals(
+                atLocal(2026, Calendar.MARCH, 29, 0, 0),
+                tomorrowStart,
+            )
+            assertEquals(
+                "Tmrw 09:00",
+                badge(atLocal(2026, Calendar.MARCH, 29, 9, 0), now),
+            )
+        } finally {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        }
+    }
+
+    @Test
+    fun `badge keeps tomorrow across a fall back day`() {
+        TimeZone.setDefault(TimeZone.getTimeZone("Europe/Rome"))
+        try {
+            val now = atLocal(2026, Calendar.OCTOBER, 24, 8, 0)
+            val tomorrowStart = ScheduleTime.startOfNextDayMillis(
+                ScheduleTime.startOfDayMillis(now),
+            )
+            assertEquals(atLocal(2026, Calendar.OCTOBER, 25, 0, 0), tomorrowStart)
+            assertEquals(
+                "Tmrw 09:00",
+                badge(atLocal(2026, Calendar.OCTOBER, 25, 9, 0), now),
+            )
+        } finally {
+            TimeZone.setDefault(TimeZone.getTimeZone("UTC"))
+        }
+    }
+
     private fun countdown(target: Long, now: Long): String =
         ScheduleTime.formatCountdown(
             targetMillis = target,
@@ -124,6 +163,12 @@ class ScheduleTimeTest {
 
     private fun at(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
         Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+            clear()
+            set(year, month, day, hour, minute, 0)
+        }.timeInMillis
+
+    private fun atLocal(year: Int, month: Int, day: Int, hour: Int, minute: Int): Long =
+        Calendar.getInstance().apply {
             clear()
             set(year, month, day, hour, minute, 0)
         }.timeInMillis
