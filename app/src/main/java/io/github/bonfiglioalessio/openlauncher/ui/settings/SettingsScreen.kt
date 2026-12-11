@@ -107,6 +107,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 
 @Composable
 fun SettingsScreen(
@@ -154,6 +158,8 @@ fun SettingsScreen(
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
+    var showThemeDialog by remember { mutableStateOf(false) }
+    val themeMode by prefsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
@@ -321,14 +327,20 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    // Restore system bars while inside Settings
-    DisposableEffect(Unit) {
+    // Restore system bars while inside Settings, with icons that contrast with its themed
+    // background; on leave, hand back Home's wallpaper-driven icon color.
+    val lightSettingsBackground = LocalSheetColors.current.isLight
+    val homeDarkText = LocalHomeDarkText.current
+    DisposableEffect(lightSettingsBackground, homeDarkText) {
         val window = (context as? Activity)?.window
-        if (window != null) {
-            val controller = WindowCompat.getInsetsController(window, view)
-            controller.show(WindowInsetsCompat.Type.systemBars())
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        controller?.show(WindowInsetsCompat.Type.systemBars())
+        controller?.isAppearanceLightStatusBars = lightSettingsBackground
+        controller?.isAppearanceLightNavigationBars = lightSettingsBackground
+        onDispose {
+            controller?.isAppearanceLightStatusBars = homeDarkText
+            controller?.isAppearanceLightNavigationBars = homeDarkText
         }
-        onDispose { }
     }
 
     Surface(
@@ -399,6 +411,12 @@ fun SettingsScreen(
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
             SectionHeader(stringResource(R.string.settings_section_appearance))
+
+            SettingsAction(
+                title = stringResource(R.string.settings_theme),
+                subtitle = themeModeLabel(themeMode),
+                onClick = { showThemeDialog = true },
+            )
 
             SettingsToggle(
                 title = stringResource(R.string.settings_hide_status_bar),
@@ -873,20 +891,20 @@ fun SettingsScreen(
                         text = stringResource(R.string.settings_hidden_apps),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White,
+                        color = SheetInk,
                     )
                     Spacer(modifier = Modifier.height(6.dp))
                     Text(
                         text = stringResource(R.string.settings_hidden_apps_desc),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.62f),
+                        color = SheetInk.copy(alpha = 0.62f),
                     )
                     Spacer(modifier = Modifier.height(10.dp))
                     if (hiddenApps.isEmpty()) {
                         Text(
                             text = stringResource(R.string.settings_hidden_apps_none),
                             style = MaterialTheme.typography.bodyLarge,
-                            color = Color.White.copy(alpha = 0.62f),
+                            color = SheetInk.copy(alpha = 0.62f),
                             modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
                         )
                     }
@@ -913,7 +931,7 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_icon_pack),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = SheetInk,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 PickerOptionRow(
@@ -937,7 +955,7 @@ fun SettingsScreen(
                     Text(
                         text = stringResource(R.string.icon_pack_external_hint),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = Color.White.copy(alpha = 0.62f),
+                        color = SheetInk.copy(alpha = 0.62f),
                         modifier = Modifier.padding(vertical = 10.dp),
                     )
                 } else {
@@ -968,7 +986,7 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_clock_style),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = SheetInk,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 ClockStyle.entries.forEach { style ->
@@ -1012,7 +1030,7 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_clock_font),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = SheetInk,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 ClockFontPreset.entries
@@ -1073,14 +1091,14 @@ fun SettingsScreen(
                     )
                 }
                 HorizontalDivider(
-                    color = Color.White.copy(alpha = 0.10f),
+                    color = SheetInk.copy(alpha = 0.10f),
                     modifier = Modifier.padding(vertical = 8.dp),
                 )
                 Text(
                     text = stringResource(R.string.clock_font_import),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
-                    color = Color.White,
+                    color = SheetInk,
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable {
@@ -1106,7 +1124,7 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_bottom_bar),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = SheetInk,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 PickerOptionRow(
@@ -1139,6 +1157,40 @@ fun SettingsScreen(
         }
     }
 
+    if (showThemeDialog) {
+        NiagaraBottomSheet(onDismiss = { showThemeDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_theme),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = SheetInk,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                ThemeMode.entries.forEach { mode ->
+                    PickerOptionRow(
+                        title = themeModeLabel(mode),
+                        selected = themeMode == mode,
+                        onClick = {
+                            scope.launch { prefsRepository.setThemeMode(mode) }
+                            showThemeDialog = false
+                        },
+                    )
+                }
+                Text(
+                    text = stringResource(R.string.settings_theme_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SheetInk.copy(alpha = 0.62f),
+                    modifier = Modifier.padding(top = 12.dp),
+                )
+            }
+        }
+    }
+
     if (showSearchEngineDialog) {
         NiagaraBottomSheet(onDismiss = { showSearchEngineDialog = false }) {
             Column(
@@ -1151,7 +1203,7 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_web_search_engine),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = SheetInk,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 WebSearchEngine.entries.forEach { engine ->
@@ -1211,7 +1263,7 @@ fun SettingsScreen(
                     text = stringResource(R.string.settings_language),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = SheetInk,
                 )
                 Spacer(modifier = Modifier.height(10.dp))
                 PickerOptionRow(
@@ -1263,13 +1315,13 @@ private fun PickerOptionRow(
                 text = title,
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                color = Color.White,
+                color = SheetInk,
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.62f),
+                    color = SheetInk.copy(alpha = 0.62f),
                 )
             }
         }
@@ -1280,7 +1332,7 @@ private fun PickerOptionRow(
         Text(
             text = if (selected) "✓" else "",
             style = MaterialTheme.typography.bodyLarge,
-            color = Color.White,
+            color = SheetInk,
         )
     }
 }
@@ -1304,7 +1356,7 @@ private fun HiddenAppRow(
             Text(
                 text = app.appLabel,
                 style = MaterialTheme.typography.bodyLarge,
-                color = Color.White,
+                color = SheetInk,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -1312,14 +1364,14 @@ private fun HiddenAppRow(
                 Text(
                     text = stringResource(R.string.work_section_title),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.62f),
+                    color = SheetInk.copy(alpha = 0.62f),
                 )
             }
         }
         Icon(
             painter = painterResource(R.drawable.ic_visibility),
             contentDescription = null,
-            tint = Color.White.copy(alpha = 0.8f),
+            tint = SheetInk.copy(alpha = 0.8f),
             modifier = Modifier.size(22.dp),
         )
     }
@@ -1381,4 +1433,11 @@ private fun SettingsAction(
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+}
+
+@Composable
+private fun themeModeLabel(mode: ThemeMode): String = when (mode) {
+    ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
+    ThemeMode.DARK -> stringResource(R.string.theme_dark)
+    ThemeMode.LIGHT -> stringResource(R.string.theme_light)
 }

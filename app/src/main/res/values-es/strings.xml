@@ -46,6 +46,11 @@
     <string name="settings_show_favorite_labels">Mostrar nombres de apps</string>
     <string name="settings_show_favorite_labels_desc">Muestra las etiquetas junto a los iconos de favoritos en Inicio</string>
     <string name="settings_section_appearance">Apariencia</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Predeterminado del sistema</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_light">Claro</string>
+    <string name="settings_theme_desc">Se aplica a Ajustes, menús y paneles. El texto y los iconos de la pantalla de inicio siguen el fondo de pantalla.</string>
     <string name="settings_hide_status_bar">Ocultar barra de estado en Inicio</string>
     <string name="settings_hide_status_bar_desc">Pantalla completa, sin reloj ni iconos del sistema</string>
     <string name="settings_hide_nav_bar">Ocultar barra de navegación en Inicio</string>

@@ -28,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -56,14 +57,19 @@ import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
 
 enum class EditorEntryKind {
     TODO,
     EVENT,
 }
 
-private val SheetSurface = Color(0xFF1E1E22)
-private val SheetBorder = Color.White.copy(alpha = 0.14f)
+private val SheetSurface: Color
+    @Composable @ReadOnlyComposable get() = LocalSheetColors.current.surface
+private val SheetBorder: Color
+    @Composable @ReadOnlyComposable get() = SheetInk.copy(alpha = 0.14f)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -218,11 +224,11 @@ fun TodoEditorSheet(
                 },
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = SheetInk,
             )
             Row(verticalAlignment = Alignment.CenterVertically) {
                 TextButton(onClick = onDismiss) {
-                    Text(stringResource(R.string.action_cancel), color = Color.White.copy(alpha = 0.72f))
+                    Text(stringResource(R.string.action_cancel), color = SheetInk.copy(alpha = 0.72f))
                 }
                 TextButton(
                     onClick = commitSave,
@@ -233,7 +239,7 @@ fun TodoEditorSheet(
                             if (entryKind == EditorEntryKind.EVENT) R.string.todo_open_calendar_save
                             else R.string.action_save
                         ),
-                        color = if (text.isNotBlank()) Color.White else Color.White.copy(alpha = 0.35f),
+                        color = if (text.isNotBlank()) SheetInk else SheetInk.copy(alpha = 0.35f),
                         fontWeight = FontWeight.SemiBold,
                     )
                 }
@@ -246,7 +252,7 @@ fun TodoEditorSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(14.dp))
-                    .background(Color.White.copy(alpha = 0.06f))
+                    .background(SheetInk.copy(alpha = 0.06f))
                     .border(1.dp, SheetBorder, RoundedCornerShape(14.dp))
                     .padding(3.dp),
             ) {
@@ -278,7 +284,7 @@ fun TodoEditorSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
-                .background(Color.White.copy(alpha = 0.08f))
+                .background(SheetInk.copy(alpha = 0.08f))
                 .border(1.dp, SheetBorder, RoundedCornerShape(14.dp))
                 .padding(horizontal = 14.dp, vertical = 12.dp),
         ) {
@@ -289,7 +295,7 @@ fun TodoEditorSheet(
                         else R.string.todo_editor_hint
                     ),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = Color.White.copy(alpha = 0.45f),
+                    color = SheetInk.copy(alpha = 0.45f),
                 )
             }
             BasicTextField(
@@ -297,8 +303,8 @@ fun TodoEditorSheet(
                 onValueChange = { updated -> text = updated },
                 singleLine = false,
                 maxLines = 3,
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = Color.White),
-                cursorBrush = SolidColor(Color.White),
+                textStyle = MaterialTheme.typography.bodyLarge.copy(color = SheetInk),
+                cursorBrush = SolidColor(SheetInk),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { commitSave() }),
                 modifier = Modifier
@@ -313,7 +319,7 @@ fun TodoEditorSheet(
         Text(
             text = stringResource(R.string.todo_schedule_date_label),
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.62f),
+            color = SheetInk.copy(alpha = 0.62f),
         )
         Spacer(modifier = Modifier.height(6.dp))
         Row(
@@ -381,7 +387,7 @@ fun TodoEditorSheet(
         Text(
             text = stringResource(R.string.todo_schedule_time_label),
             style = MaterialTheme.typography.labelMedium,
-            color = Color.White.copy(alpha = 0.62f),
+            color = SheetInk.copy(alpha = 0.62f),
         )
         Spacer(modifier = Modifier.height(6.dp))
         Row(
@@ -433,7 +439,7 @@ fun TodoEditorSheet(
             Text(
                 text = stringResource(R.string.todo_schedule_duration_label),
                 style = MaterialTheme.typography.labelMedium,
-                color = Color.White.copy(alpha = 0.62f),
+                color = SheetInk.copy(alpha = 0.62f),
             )
             Spacer(modifier = Modifier.height(6.dp))
             Row(
@@ -461,7 +467,7 @@ fun TodoEditorSheet(
             (entryKind == EditorEntryKind.TODO && onOpenGoogleCalendarInsert != null)
         if (showFooterActions) {
             Spacer(modifier = Modifier.height(10.dp))
-            HorizontalDivider(color = Color.White.copy(alpha = 0.10f))
+            HorizontalDivider(color = SheetInk.copy(alpha = 0.10f))
             Spacer(modifier = Modifier.height(4.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -489,13 +495,13 @@ fun TodoEditorSheet(
                         Icon(
                             painter = painterResource(R.drawable.ic_calendar),
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.8f),
+                            tint = SheetInk.copy(alpha = 0.8f),
                             modifier = Modifier.size(16.dp),
                         )
                         Spacer(modifier = Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.todo_add_to_google_calendar),
-                            color = Color.White.copy(alpha = 0.85f),
+                            color = SheetInk.copy(alpha = 0.85f),
                         )
                     }
                 } else {
@@ -511,7 +517,7 @@ fun TodoEditorSheet(
                     ) {
                         Text(
                             text = stringResource(R.string.action_delete),
-                            color = Color.White.copy(alpha = 0.75f),
+                            color = SheetInk.copy(alpha = 0.75f),
                         )
                     }
                 }
@@ -566,10 +572,10 @@ private fun KindSegmentButton(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(11.dp))
-            .background(if (selected) Color.White.copy(alpha = 0.16f) else Color.Transparent)
+            .background(if (selected) SheetInk.copy(alpha = 0.16f) else Color.Transparent)
             .then(
                 if (selected) {
-                    Modifier.border(1.dp, Color.White.copy(alpha = 0.34f), RoundedCornerShape(11.dp))
+                    Modifier.border(1.dp, SheetInk.copy(alpha = 0.34f), RoundedCornerShape(11.dp))
                 } else {
                     Modifier
                 }
@@ -582,7 +588,7 @@ private fun KindSegmentButton(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = if (selected) Color.White else Color.White.copy(alpha = 0.65f),
+            color = if (selected) SheetInk else SheetInk.copy(alpha = 0.65f),
         )
     }
 }
@@ -597,14 +603,14 @@ private fun ScheduleOptionChip(
     Text(
         text = label,
         style = MaterialTheme.typography.labelLarge,
-        color = if (selected) Color.White else Color.White.copy(alpha = 0.72f),
+        color = if (selected) SheetInk else SheetInk.copy(alpha = 0.72f),
         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
         modifier = Modifier
             .clip(shape)
-            .background(if (selected) Color.White.copy(alpha = 0.18f) else Color.White.copy(alpha = 0.08f))
+            .background(if (selected) SheetInk.copy(alpha = 0.18f) else SheetInk.copy(alpha = 0.08f))
             .border(
                 width = 1.dp,
-                color = if (selected) Color.White.copy(alpha = 0.72f) else SheetBorder,
+                color = if (selected) SheetInk.copy(alpha = 0.72f) else SheetBorder,
                 shape = shape,
             )
             .clickable(onClick = onClick)

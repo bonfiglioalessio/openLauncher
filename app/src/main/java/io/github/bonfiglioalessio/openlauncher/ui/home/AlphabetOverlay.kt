@@ -68,6 +68,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
@@ -285,7 +286,7 @@ fun AlphabetOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.16f))
+            .background(LocalOverlayText.current.listScrim)
             .pointerInput(leftHandMode, isScrubbing, isActive) {
                 if (isScrubbing || !isActive) return@pointerInput
                 awaitEachGesture {
@@ -411,8 +412,8 @@ fun AlphabetOverlay(
                         is AlphabetListRow.Header -> {
                             Text(
                                 text = row.char.toString(),
-                                style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
-                                color = HomeTextColorDim,
+                                style = MaterialTheme.typography.titleLarge.copy(shadow = LocalOverlayText.current.shadow),
+                                color = LocalOverlayText.current.textDim,
                                 fontWeight = FontWeight.Medium,
                                 modifier = Modifier
                                     .padding(top = 18.dp, bottom = 6.dp)
@@ -515,8 +516,8 @@ private fun LauncherFooterSection(
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
             text = stringResource(R.string.app_name),
-            style = MaterialTheme.typography.titleMedium.copy(shadow = WallpaperTextShadow),
-            color = HomeTextColorDim,
+            style = MaterialTheme.typography.titleMedium.copy(shadow = LocalOverlayText.current.shadow),
+            color = LocalOverlayText.current.textDim,
             modifier = Modifier
                 .padding(bottom = 12.dp)
                 .semantics { heading() },
@@ -561,21 +562,21 @@ private fun FooterActionRow(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = HomeTextColor,
+            tint = LocalOverlayText.current.text,
             modifier = Modifier.size(26.dp),
         )
         Spacer(modifier = Modifier.width(18.dp))
         Column {
             Text(
                 text = label,
-                style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
-                color = HomeTextColor,
+                style = MaterialTheme.typography.bodyLarge.copy(shadow = LocalOverlayText.current.shadow),
+                color = LocalOverlayText.current.text,
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
-                    color = HomeTextColorDim,
+                    style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
+                    color = LocalOverlayText.current.textDim,
                 )
             }
         }
@@ -602,14 +603,14 @@ private fun ProfileSectionHeader(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = null,
-            tint = HomeTextColorDim,
+            tint = LocalOverlayText.current.textDim,
             modifier = Modifier.size(20.dp),
         )
         Spacer(modifier = Modifier.width(10.dp))
         Text(
             text = title,
-            style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
-            color = HomeTextColorDim,
+            style = MaterialTheme.typography.titleLarge.copy(shadow = LocalOverlayText.current.shadow),
+            color = LocalOverlayText.current.textDim,
             fontWeight = FontWeight.Medium,
             modifier = Modifier
                 .weight(1f)

@@ -38,6 +38,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
 
 @Composable
 fun FolderPopupSheet(
@@ -67,7 +69,7 @@ fun FolderPopupSheet(
                     text = folder.name,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White,
+                    color = SheetInk,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
@@ -76,7 +78,7 @@ fun FolderPopupSheet(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(Color.White.copy(alpha = 0.12f))
+                        .background(SheetInk.copy(alpha = 0.12f))
                         .padding(horizontal = 8.dp, vertical = 2.dp),
                 ) {
                     Text(
@@ -86,7 +88,7 @@ fun FolderPopupSheet(
                             folder.apps.size,
                         ),
                         style = MaterialTheme.typography.labelSmall,
-                        color = Color.White.copy(alpha = 0.80f),
+                        color = SheetInk.copy(alpha = 0.80f),
                     )
                 }
             }
@@ -98,14 +100,14 @@ fun FolderPopupSheet(
                 Icon(
                     painter = painterResource(R.drawable.ic_edit),
                     contentDescription = stringResource(R.string.folder_edit_cd),
-                    tint = Color.White.copy(alpha = 0.85f),
+                    tint = SheetInk.copy(alpha = 0.85f),
                     modifier = Modifier.size(20.dp),
                 )
             }
         }
 
         HorizontalDivider(
-            color = Color.White.copy(alpha = 0.10f),
+            color = SheetInk.copy(alpha = 0.10f),
             modifier = Modifier.padding(vertical = 8.dp),
         )
 
@@ -119,13 +121,13 @@ fun FolderPopupSheet(
                 Text(
                     text = stringResource(R.string.folder_empty_hint),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.62f),
+                    color = SheetInk.copy(alpha = 0.62f),
                 )
                 Spacer(modifier = Modifier.height(14.dp))
                 Row(
                     modifier = Modifier
                         .clip(RoundedCornerShape(14.dp))
-                        .background(Color.White)
+                        .background(SheetInk)
                         .clickable { onEditFolder() }
                         .padding(horizontal = 18.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -134,7 +136,7 @@ fun FolderPopupSheet(
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
                         contentDescription = null,
-                        tint = Color.Black,
+                        tint = SheetOnInk,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(6.dp))
@@ -142,7 +144,7 @@ fun FolderPopupSheet(
                         text = stringResource(R.string.folder_add_apps),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color.Black,
+                        color = SheetOnInk,
                     )
                 }
             }

@@ -85,3 +85,14 @@ enum class WebSearchEngine(
             entries.firstOrNull { it.id == id } ?: DUCKDUCKGO
     }
 }
+
+/** Theme for launcher-drawn surfaces (Settings, sheets, dialogs); Home follows the wallpaper. */
+enum class ThemeMode(val id: String) {
+    SYSTEM("system"),
+    DARK("dark"),
+    LIGHT("light");
+
+    companion object {
+        fun fromId(id: String?): ThemeMode = entries.firstOrNull { it.id == id } ?: SYSTEM
+    }
+}

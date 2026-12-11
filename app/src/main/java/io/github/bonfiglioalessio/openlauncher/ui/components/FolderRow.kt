@@ -41,6 +41,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 
@@ -57,8 +58,8 @@ fun FolderPreviewIcon(
         modifier = modifier
             .size(boxSize)
             .clip(shape)
-            .background(Color.White.copy(alpha = 0.08f))
-            .border(width = 1.dp, color = Color.White.copy(alpha = 0.14f), shape = shape),
+            .background(LocalOverlayText.current.text.copy(alpha = 0.08f))
+            .border(width = 1.dp, color = LocalOverlayText.current.text.copy(alpha = 0.14f), shape = shape),
         contentAlignment = Alignment.Center,
     ) {
         val previewApps = apps.take(4)
@@ -66,7 +67,7 @@ fun FolderPreviewIcon(
             Icon(
                 painter = painterResource(R.drawable.ic_folder),
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.72f),
+                tint = LocalOverlayText.current.text.copy(alpha = 0.72f),
                 modifier = Modifier.size(boxSize * 0.52f),
             )
         } else {
@@ -119,10 +120,11 @@ fun FolderRow(
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val rippleIndication = remember { ripple(color = HomeTextColor.copy(alpha = 0.2f)) }
+    val overlayText = LocalOverlayText.current
+    val rippleIndication = remember(overlayText) { ripple(color = overlayText.text.copy(alpha = 0.2f)) }
     val typography = MaterialTheme.typography
-    val labelStyle = remember(typography) {
-        typography.bodyLarge.copy(shadow = WallpaperTextShadow)
+    val labelStyle = remember(typography, overlayText) {
+        typography.bodyLarge.copy(shadow = overlayText.shadow)
     }
     val badgeStyle = remember(typography) {
         typography.labelSmall.copy(
@@ -181,7 +183,7 @@ fun FolderRow(
             Text(
                 text = folder.name,
                 style = labelStyle,
-                color = HomeTextColor,
+                color = LocalOverlayText.current.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),

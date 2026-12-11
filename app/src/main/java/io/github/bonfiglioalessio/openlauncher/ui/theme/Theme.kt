@@ -5,6 +5,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 
 private val LightColorScheme = lightColorScheme(
@@ -57,9 +58,13 @@ fun OpenLauncherTheme(
         OpenLauncherTypography
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = scaledTypography,
-        content = content,
-    )
+    CompositionLocalProvider(
+        LocalSheetColors provides if (darkTheme) DarkSheetColors else LightSheetColors,
+    ) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = scaledTypography,
+            content = content,
+        )
+    }
 }

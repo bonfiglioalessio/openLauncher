@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlin.math.PI
@@ -640,8 +641,9 @@ fun NiagaraWaveRail(
         ) {
             val count = entries.size.coerceAtLeast(1)
             val typography = MaterialTheme.typography
-            val railTextStyle = remember(typography) {
-                typography.labelSmall.copy(shadow = WallpaperTextShadow)
+            val railTextShadow = LocalOverlayText.current.shadow
+            val railTextStyle = remember(typography, railTextShadow) {
+                typography.labelSmall.copy(shadow = railTextShadow)
             }
             entries.forEachIndexed { index, entry ->
                 val waveItemModifier = Modifier.graphicsLayer {
@@ -684,7 +686,7 @@ fun NiagaraWaveRail(
                                 if (entry == RailEntry.Private) R.drawable.ic_lock else R.drawable.ic_work
                             ),
                             contentDescription = null,
-                            tint = HomeTextColor,
+                            tint = LocalOverlayText.current.text,
                             modifier = Modifier.size((metrics.letterFontSizeDp * 0.95f).dp),
                         )
                     }
@@ -704,7 +706,7 @@ fun NiagaraWaveRail(
                         maxLines = 1,
                         softWrap = false,
                         fontWeight = FontWeight.SemiBold,
-                        color = HomeTextColor,
+                        color = LocalOverlayText.current.text,
                         textAlign = TextAlign.Center,
                         style = railTextStyle,
                         modifier = Modifier

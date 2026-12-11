@@ -76,6 +76,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleDatePickerDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
@@ -87,8 +88,6 @@ import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import java.util.Calendar
-
-private val QuickAddSurface = Color(0xFF1E1E22)
 
 @OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
@@ -182,7 +181,6 @@ fun SearchOverlay(
             initialUtcMillis = ScheduleTime.localDayStartToUtcDateMillis(
                 quickAddDateStartMillis ?: ScheduleTime.startOfDayMillis(System.currentTimeMillis()),
             ),
-            containerColor = QuickAddSurface,
             onDismiss = { showQuickAddDatePicker = false },
             onDateSelected = { utcMillis ->
                 quickAddDateStartMillis = ScheduleTime.utcDateMillisToLocalDayStart(utcMillis)
@@ -196,7 +194,6 @@ fun SearchOverlay(
             initialHour = quickAddHour ?: fallbackHour,
             initialMinute = quickAddMinute,
             use24h = use24h,
-            containerColor = QuickAddSurface,
             onDismiss = { showQuickAddTimePicker = false },
             onTimeSelected = { hour, minute ->
                 quickAddHour = hour
@@ -209,7 +206,7 @@ fun SearchOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.28f))
+            .background(Color.Black.copy(alpha = if (LocalHomeDarkText.current) 0.55f else 0.28f))
             .pointerInput(dismissThresholdPx) {
                 val tracker = SwipeThresholdTracker(dismissThresholdPx)
                 detectVerticalDragGestures(

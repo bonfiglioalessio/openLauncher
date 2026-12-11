@@ -50,6 +50,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderPreviewIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 
 private sealed interface EditFavoritesSheetMode {
     data object Overview : EditFavoritesSheetMode
@@ -188,7 +189,7 @@ fun EditFavoritesSheet(
                             text = stringResource(R.string.edit_favorites_title),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White,
+                            color = SheetInk,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f),
@@ -197,13 +198,13 @@ fun EditFavoritesSheet(
                             TextButton(onClick = onDismiss) {
                                 Text(
                                     text = stringResource(R.string.action_cancel),
-                                    color = Color.White.copy(alpha = 0.72f),
+                                    color = SheetInk.copy(alpha = 0.72f),
                                 )
                             }
                             TextButton(onClick = { onSave(draft) }) {
                                 Text(
                                     text = stringResource(R.string.action_save),
-                                    color = Color.White,
+                                    color = SheetInk,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             }
@@ -217,8 +218,8 @@ fun EditFavoritesSheet(
                         modifier = Modifier
                             .fillMaxWidth()
                             .clip(newFolderShape)
-                            .background(Color.White.copy(alpha = 0.08f))
-                            .border(1.dp, Color.White.copy(alpha = 0.14f), newFolderShape)
+                            .background(SheetInk.copy(alpha = 0.08f))
+                            .border(1.dp, SheetInk.copy(alpha = 0.14f), newFolderShape)
                             .clickable { creatingNewDraftFolder = true }
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,
@@ -227,7 +228,7 @@ fun EditFavoritesSheet(
                         Icon(
                             painter = painterResource(R.drawable.ic_folder),
                             contentDescription = null,
-                            tint = Color.White.copy(alpha = 0.85f),
+                            tint = SheetInk.copy(alpha = 0.85f),
                             modifier = Modifier.size(18.dp),
                         )
                         Spacer(modifier = Modifier.width(8.dp))
@@ -235,7 +236,7 @@ fun EditFavoritesSheet(
                             text = stringResource(R.string.new_folder),
                             style = MaterialTheme.typography.bodyMedium,
                             fontWeight = FontWeight.Medium,
-                            color = Color.White,
+                            color = SheetInk,
                         )
                     }
 
@@ -245,7 +246,7 @@ fun EditFavoritesSheet(
                         Text(
                             text = stringResource(R.string.edit_favorites_empty),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color.White.copy(alpha = 0.58f),
+                            color = SheetInk.copy(alpha = 0.58f),
                             modifier = Modifier.padding(vertical = 24.dp),
                         )
                     } else {
@@ -273,7 +274,7 @@ fun EditFavoritesSheet(
                                                 .offset { dragDropState.offsetForItem(index) }
                                                 .clip(rowShape)
                                                 .background(
-                                                    if (isDragging) Color.White.copy(alpha = 0.12f)
+                                                    if (isDragging) SheetInk.copy(alpha = 0.12f)
                                                     else Color.Transparent
                                                 )
                                                 .padding(vertical = 8.dp, horizontal = 4.dp),
@@ -282,7 +283,7 @@ fun EditFavoritesSheet(
                                             Icon(
                                                 painter = painterResource(R.drawable.ic_drag_handle),
                                                 contentDescription = stringResource(R.string.action_reorder),
-                                                tint = Color.White.copy(alpha = 0.6f),
+                                                tint = SheetInk.copy(alpha = 0.6f),
                                                 modifier = Modifier
                                                     .size(28.dp)
                                                     .padding(4.dp)
@@ -299,7 +300,7 @@ fun EditFavoritesSheet(
                                             Text(
                                                 text = app?.appLabel ?: entry.favorite.displayName,
                                                 style = MaterialTheme.typography.bodyLarge,
-                                                color = Color.White.copy(alpha = if (app != null) 1f else 0.68f),
+                                                color = SheetInk.copy(alpha = if (app != null) 1f else 0.68f),
                                                 maxLines = 1,
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f),
@@ -311,7 +312,7 @@ fun EditFavoritesSheet(
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_close),
                                                     contentDescription = stringResource(R.string.action_remove),
-                                                    tint = Color.White.copy(alpha = 0.6f),
+                                                    tint = SheetInk.copy(alpha = 0.6f),
                                                     modifier = Modifier.size(18.dp),
                                                 )
                                             }
@@ -324,14 +325,14 @@ fun EditFavoritesSheet(
                                             rawFolderApps.mapNotNull { allAppsByKey[it.appKey] }
                                         }
                                         val rowBackground = when {
-                                            isDropTarget -> Color.White.copy(alpha = 0.14f)
-                                            isDragging -> Color.White.copy(alpha = 0.12f)
+                                            isDropTarget -> SheetInk.copy(alpha = 0.14f)
+                                            isDragging -> SheetInk.copy(alpha = 0.12f)
                                             else -> Color.Transparent
                                         }
                                         val borderModifier = if (isDropTarget) {
                                             Modifier.border(
                                                 width = 1.dp,
-                                                color = Color.White.copy(alpha = 0.45f),
+                                                color = SheetInk.copy(alpha = 0.45f),
                                                 shape = rowShape,
                                             )
                                         } else {
@@ -352,7 +353,7 @@ fun EditFavoritesSheet(
                                             Icon(
                                                 painter = painterResource(R.drawable.ic_drag_handle),
                                                 contentDescription = stringResource(R.string.action_reorder),
-                                                tint = Color.White.copy(alpha = 0.6f),
+                                                tint = SheetInk.copy(alpha = 0.6f),
                                                 modifier = Modifier
                                                     .size(28.dp)
                                                     .padding(4.dp)
@@ -374,7 +375,7 @@ fun EditFavoritesSheet(
                                                     text = entry.name,
                                                     style = MaterialTheme.typography.bodyLarge,
                                                     fontWeight = FontWeight.Medium,
-                                                    color = Color.White,
+                                                    color = SheetInk,
                                                     maxLines = 1,
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
@@ -389,7 +390,7 @@ fun EditFavoritesSheet(
                                                         )
                                                     },
                                                     style = MaterialTheme.typography.labelSmall,
-                                                    color = Color.White.copy(
+                                                    color = SheetInk.copy(
                                                         alpha = if (isDropTarget) 0.92f else 0.58f
                                                     ),
                                                     maxLines = 1,
@@ -403,7 +404,7 @@ fun EditFavoritesSheet(
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_edit),
                                                     contentDescription = stringResource(R.string.folder_edit_cd),
-                                                    tint = Color.White.copy(alpha = 0.68f),
+                                                    tint = SheetInk.copy(alpha = 0.68f),
                                                     modifier = Modifier.size(18.dp),
                                                 )
                                             }
@@ -414,7 +415,7 @@ fun EditFavoritesSheet(
                                                 Icon(
                                                     painter = painterResource(R.drawable.ic_close),
                                                     contentDescription = stringResource(R.string.action_remove),
-                                                    tint = Color.White.copy(alpha = 0.6f),
+                                                    tint = SheetInk.copy(alpha = 0.6f),
                                                     modifier = Modifier.size(18.dp),
                                                 )
                                             }
