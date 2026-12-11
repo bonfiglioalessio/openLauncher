@@ -162,6 +162,24 @@ class ScheduleTimeTest {
         assertEquals(0, checkNy.get(Calendar.HOUR_OF_DAY))
     }
 
+    @Test
+    fun `all-day event end stays one full UTC day after the start in every timezone`() {
+        for (zone in listOf("Europe/Rome", "America/New_York", "Asia/Tokyo")) {
+            val tz = TimeZone.getTimeZone(zone)
+            TimeZone.setDefault(tz)
+            val localDay = Calendar.getInstance(tz).apply {
+                clear()
+                set(2026, Calendar.DECEMBER, 12)
+            }.timeInMillis
+            val start = ScheduleTime.localDayStartToUtcDateMillis(localDay, tz)
+            val end = ScheduleTime.utcAllDayEndMillis(start)
+            assertEquals(zone, 86_400_000L, end - start)
+            val endUtc = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = end }
+            assertEquals(zone, 13, endUtc.get(Calendar.DAY_OF_MONTH))
+            assertEquals(zone, 0, endUtc.get(Calendar.HOUR_OF_DAY))
+        }
+    }
+
     private fun countdown(target: Long, now: Long): String =
         ScheduleTime.formatCountdown(
             targetMillis = target,

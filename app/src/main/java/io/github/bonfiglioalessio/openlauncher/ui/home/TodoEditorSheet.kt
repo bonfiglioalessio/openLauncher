@@ -178,7 +178,7 @@ fun TodoEditorSheet(
                     effectiveScheduledAtMillis ?: (dayStart + 9 * 3_600_000L)
                 }
                 val endMillis = if (effectiveAllDay) {
-                    ScheduleTime.startOfNextDayMillis(startMillis)
+                    ScheduleTime.utcAllDayEndMillis(startMillis)
                 } else {
                     startMillis + durationMinutes * 60_000L
                 }
@@ -478,7 +478,7 @@ fun TodoEditorSheet(
                                 effectiveScheduledAtMillis ?: (dayStart + 9 * 3_600_000L)
                             }
                             val end = if (effectiveAllDay) {
-                                ScheduleTime.startOfNextDayMillis(start)
+                                ScheduleTime.utcAllDayEndMillis(start)
                             } else {
                                 start + 3_600_000L
                             }

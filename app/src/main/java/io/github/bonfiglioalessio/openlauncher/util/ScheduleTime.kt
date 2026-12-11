@@ -14,6 +14,7 @@ import java.util.TimeZone
 object ScheduleTime {
 
     private const val MINUTE_MS = 60_000L
+    private const val DAY_MS = 86_400_000L
 
     fun startOfDayMillis(timeMillis: Long): Long = startOfDayCal(timeMillis).timeInMillis
 
@@ -50,6 +51,14 @@ object ScheduleTime {
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
     }
+
+    /**
+     * End of an all-day event that starts at [utcDateMillis] (UTC midnight, as
+     * Calendar expects for all-day events). UTC days are always 24 hours, so
+     * the local-calendar math of [startOfNextDayMillis] must not be used here:
+     * in UTC+1 it would end the event after 23 hours, in UTC-5 after 5.
+     */
+    fun utcAllDayEndMillis(utcDateMillis: Long): Long = utcDateMillis + DAY_MS
 
     fun localDayStartToUtcDateMillis(
         localMillis: Long,

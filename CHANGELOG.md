@@ -23,6 +23,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Privacy Policy & GitHub Pages**: Updated `docs/privacy-policy.html` to document `ACCESS_HIDDEN_PROFILES`, `READ_CALENDAR`, in-RAM notification previews/Hub, no `INTERNET` permission, and the Accessibility prominent disclosure, and published `privacy-policy.html` in `fdroid-repo.yml`.
 - **Official F-Droid & Reproducible Build Prep**: Plain `:app:assembleRelease` without `key.properties` now outputs `app-release-unsigned.apk` (pass `-PdebugSignRelease=true` for local debug-signed release builds) and disables `vcsInfo` metadata (`META-INF/version-control-info.textproto`) in release APKs; added official `fdroiddata` recipe template.
 
+### Removed
+- **Natural-Language Scheduling**: Quick add (`- <task>`) and the To-Do editor no longer read dates and times from the typed text (introduced in 1.2.0, e.g. `- dentist tomorrow 3pm`). The title is now kept exactly as typed; pick the date and time with the new chips and pickers instead.
+
+### Fixed
+- **All-Day Events in Google Calendar**: All-day events sent from the editor now end one full day after they start in every timezone, instead of following the local day boundary (23 hours in Italy, 5 hours in New York).
+
 ---
 
 ## [1.2.0] - 2026-12-07
