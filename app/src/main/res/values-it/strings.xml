@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenLauncher</string>
+    <bool name="language_supported">true</bool>
     <string name="search_placeholder">Cerca app</string>
     <string name="last_search_result">Ultimo risultato</string>
     <string name="frequent_searches">Ricerche frequenti</string>
@@ -99,6 +100,10 @@
     <string name="settings_media_widget_desc">Mostra Spotify e i controlli media quando in riproduzione</string>
     <string name="settings_notif_badges">Badge notifiche sui preferiti</string>
     <string name="settings_notif_badges_desc">Mostra solo il numero di notifiche (es. 1) senza testo per privacy</string>
+    <plurals name="notification_preview_count">
+        <item quantity="one">%1$d notifica</item>
+        <item quantity="other">%1$d notifiche</item>
+    </plurals>
     <string name="settings_bottom_bar">Barra inferiore in Home</string>
     <string name="bottom_bar_off">Disattivata</string>
     <string name="bottom_bar_search">Barra di ricerca</string>
@@ -130,6 +135,9 @@
     <string name="toast_apps_refreshed">Lista aggiornata: %1$d app</string>
     <string name="settings_default_launcher">Imposta come launcher predefinito</string>
     <string name="settings_default_launcher_desc">Scegli OpenLauncher come schermata Home di sistema</string>
+    <string name="settings_language">Lingua</string>
+    <string name="settings_language_system">Predefinita del sistema</string>
+    <string name="settings_language_system_desc">Segui la lingua del dispositivo</string>
 
     <string name="clock_style_classic">Classico</string>
     <string name="clock_style_classic_desc">Grande e pulito con due punti morbidi</string>
@@ -181,6 +189,15 @@
     <string name="glance_now_badge">ORA</string>
     <string name="glance_up_next_badge">PROSSIMO</string>
     <string name="glance_all_day">Tutto il giorno</string>
+    <string name="schedule_badge_today">Oggi</string>
+    <string name="schedule_badge_tomorrow">Dom</string>
+    <string name="schedule_badge_yesterday">Ieri</string>
+    <string name="schedule_now">ORA</string>
+    <string name="schedule_in">tra %1$s</string>
+    <string name="schedule_ago">%1$s fa</string>
+    <string name="schedule_unit_hours">%1$dh</string>
+    <string name="schedule_unit_minutes">%1$dm</string>
+    <string name="schedule_unit_join">%1$s %2$s</string>
     <string name="glance_todo_title">TO-DO</string>
     <string name="glance_clear_done">Pulisci (%1$d)</string>
     <string name="glance_mark_done_cd">Segna completato</string>
@@ -202,7 +219,7 @@
     <string name="todo_editor_new_event_title">Nuovo Evento</string>
     <string name="todo_editor_kind_event">Evento</string>
     <string name="todo_editor_kind_todo">To-Do</string>
-    <string name="todo_editor_hint">es. Riunione alle 14:00 oppure domani</string>
+    <string name="todo_editor_hint">es. Chiamare il dentista</string>
     <string name="todo_editor_event_hint">Titolo evento</string>
     <string name="todo_schedule_none">Senza orario</string>
     <string name="todo_schedule_no_date">Senza data</string>
@@ -213,7 +230,6 @@
     <string name="todo_schedule_date_label">Data</string>
     <string name="todo_schedule_time_label">Ora</string>
     <string name="todo_schedule_duration_label">Durata</string>
-    <string name="todo_schedule_detected">Rilevato: %1$s</string>
     <string name="todo_add_to_google_calendar">Aggiungi a Google Calendar</string>
     <string name="todo_open_calendar_save">Crea in Calendar</string>
     <string name="action_delete">Elimina</string>

@@ -68,14 +68,16 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.TimelineDayItem
 import io.github.bonfiglioalessio.openlauncher.data.calendar.buildDayTimelineItems
 import io.github.bonfiglioalessio.openlauncher.data.calendar.computeMarkedDaysInMonth
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
-import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
+import java.util.Locale
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
 private val TimelineCardBg = Color(0xCC16161A)
 private val TimelineCardBorder = Color.White.copy(alpha = 0.14f)
@@ -102,9 +104,8 @@ fun TimelineOverlay(
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val locale = Locale.getDefault()
-    val isItalian = locale.language == "it"
-    val todayStartMillis = remember(nowMillis) { ScheduleParser.startOfDayMillis(nowMillis) }
+    val locale = rememberAppLocale()
+    val todayStartMillis = remember(nowMillis) { ScheduleTime.startOfDayMillis(nowMillis) }
 
     var isMonthMode by remember { mutableStateOf(true) }
     var calendarBannerDismissed by remember { mutableStateOf(false) }
@@ -321,7 +322,7 @@ fun TimelineOverlay(
                         fontWeight = FontWeight.SemiBold,
                         color = HomeTextColor,
                     )
-                    if (!ScheduleParser.isSameDay(selectedDayStartMillis, todayStartMillis)) {
+                    if (!ScheduleTime.isSameDay(selectedDayStartMillis, todayStartMillis)) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
                             text = stringResource(R.string.timeline_today),
@@ -453,7 +454,7 @@ fun TimelineOverlay(
 
         Spacer(modifier = Modifier.height(14.dp))
 
-        val isViewingToday = ScheduleParser.isSameDay(selectedDayStartMillis, todayStartMillis)
+        val isViewingToday = ScheduleTime.isSameDay(selectedDayStartMillis, todayStartMillis)
         val selectedDayHeader = remember(selectedDayStartMillis, isViewingToday, locale) {
             val base = SimpleDateFormat("EEEE, MMM d", locale)
                 .format(Date(selectedDayStartMillis))
@@ -502,7 +503,7 @@ fun TimelineOverlay(
             if (dayItems.isEmpty()) {
                 if (isViewingToday) {
                     item(key = "now_divider_empty") {
-                        NowTimelineDivider(timeText = ScheduleParser.formatTimeOnly(nowMillis, use24h, locale))
+                        NowTimelineDivider(timeText = ScheduleTime.formatTimeOnly(nowMillis, use24h, locale))
                     }
                 }
                 item(key = "empty_day") {
@@ -517,7 +518,7 @@ fun TimelineOverlay(
                 dayItems.forEachIndexed { index, item ->
                     if (isViewingToday && index == nowInsertIndex) {
                         item(key = "now_divider") {
-                            NowTimelineDivider(timeText = ScheduleParser.formatTimeOnly(nowMillis, use24h, locale))
+                            NowTimelineDivider(timeText = ScheduleTime.formatTimeOnly(nowMillis, use24h, locale))
                         }
                     }
 
@@ -533,7 +534,7 @@ fun TimelineOverlay(
                                     timeLabel = if (item.event.allDay) {
                                         stringResource(R.string.glance_all_day)
                                     } else {
-                                        ScheduleParser.formatTimeOnly(item.event.startMillis, use24h, locale)
+                                        ScheduleTime.formatTimeOnly(item.event.startMillis, use24h, locale)
                                     },
                                     dotColor = item.event.displayColor?.let { Color(it) } ?: HomeTextColor,
                                     isHighlighted = isNextUpcoming,
@@ -548,7 +549,6 @@ fun TimelineOverlay(
                                         isHighlighted = isNextUpcoming,
                                         isViewingToday = isViewingToday,
                                         nowMillis = nowMillis,
-                                        isItalian = isItalian,
                                         locale = locale,
                                         onClick = { onOpenCalendarEvent(item.event) },
                                     )
@@ -564,7 +564,7 @@ fun TimelineOverlay(
                                     timeLabel = when {
                                         item.task.scheduledAt == null -> ""
                                         item.task.allDay -> stringResource(R.string.glance_all_day)
-                                        else -> ScheduleParser.formatTimeOnly(item.task.scheduledAt, use24h, locale)
+                                        else -> ScheduleTime.formatTimeOnly(item.task.scheduledAt, use24h, locale)
                                     },
                                     dotColor = HomeTextColor,
                                     isHighlighted = isNextUpcoming,
@@ -578,7 +578,6 @@ fun TimelineOverlay(
                                         isHighlighted = isNextUpcoming,
                                         isViewingToday = isViewingToday,
                                         nowMillis = nowMillis,
-                                        isItalian = isItalian,
                                         onToggle = { onToggleTask(item.task) },
                                         onEdit = { onEditTask(item.task) },
                                     )
@@ -589,7 +588,7 @@ fun TimelineOverlay(
                 }
                 if (isViewingToday && nowInsertIndex == dayItems.size) {
                     item(key = "now_divider_end") {
-                        NowTimelineDivider(timeText = ScheduleParser.formatTimeOnly(nowMillis, use24h, locale))
+                        NowTimelineDivider(timeText = ScheduleTime.formatTimeOnly(nowMillis, use24h, locale))
                     }
                 }
             }
@@ -667,8 +666,8 @@ private fun MonthGrid(
                         }
                         DayCell(
                             dayNumber = dayNum,
-                            isToday = ScheduleParser.isSameDay(dayMillis, todayStartMillis),
-                            isSelected = ScheduleParser.isSameDay(dayMillis, selectedDayStartMillis),
+                            isToday = ScheduleTime.isSameDay(dayMillis, todayStartMillis),
+                            isSelected = ScheduleTime.isSameDay(dayMillis, selectedDayStartMillis),
                             hasDot = dayNum in markedDays,
                             onClick = { onSelectDay(dayMillis) },
                             modifier = Modifier.weight(1f),
@@ -706,8 +705,8 @@ private fun WeekStrip(
             }
             DayCell(
                 dayNumber = dayCal.get(Calendar.DAY_OF_MONTH),
-                isToday = ScheduleParser.isSameDay(dayMillis, todayStartMillis),
-                isSelected = ScheduleParser.isSameDay(dayMillis, selectedDayStartMillis),
+                isToday = ScheduleTime.isSameDay(dayMillis, todayStartMillis),
+                isSelected = ScheduleTime.isSameDay(dayMillis, selectedDayStartMillis),
                 hasDot = hasDot,
                 onClick = { onSelectDay(dayMillis) },
                 modifier = Modifier.weight(1f),
@@ -894,20 +893,20 @@ private fun TimelineEventCard(
     isHighlighted: Boolean,
     isViewingToday: Boolean,
     nowMillis: Long,
-    isItalian: Boolean,
     locale: Locale,
     onClick: () -> Unit,
 ) {
+    val labels = rememberScheduleLabels()
     val shape = RoundedCornerShape(14.dp)
     val contentAlpha = if (isPast) 0.58f else 1f
     val borderColor = if (isHighlighted) Color.White.copy(alpha = 0.48f) else TimelineCardBorder
     val timeRange = if (event.allDay) {
         stringResource(R.string.glance_all_day)
     } else {
-        "${ScheduleParser.formatTimeOnly(event.startMillis, use24h, locale)} – ${ScheduleParser.formatTimeOnly(event.endMillis, use24h, locale)}"
+        "${ScheduleTime.formatTimeOnly(event.startMillis, use24h, locale)} – ${ScheduleTime.formatTimeOnly(event.endMillis, use24h, locale)}"
     }
     val countdown = if (isViewingToday && !event.allDay && event.startMillis >= nowMillis - 15 * 60_000L) {
-        ScheduleParser.formatCountdown(event.startMillis, nowMillis, isItalian)
+        ScheduleTime.formatCountdown(event.startMillis, labels, nowMillis, locale)
     } else {
         null
     }
@@ -965,18 +964,19 @@ private fun TimelineTaskCard(
     isHighlighted: Boolean,
     isViewingToday: Boolean,
     nowMillis: Long,
-    isItalian: Boolean,
     onToggle: () -> Unit,
     onEdit: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val labels = rememberScheduleLabels()
+    val locale = rememberAppLocale()
     val shape = RoundedCornerShape(14.dp)
     val borderColor = if (isHighlighted && !task.isDone) Color.White.copy(alpha = 0.48f) else TimelineCardBorder
     val countdown = if (
         isViewingToday && !task.isDone && !task.allDay &&
         task.scheduledAt != null && task.scheduledAt >= nowMillis - 15 * 60_000L
     ) {
-        ScheduleParser.formatCountdown(task.scheduledAt, nowMillis, isItalian)
+        ScheduleTime.formatCountdown(task.scheduledAt, labels, nowMillis, locale)
     } else {
         null
     }

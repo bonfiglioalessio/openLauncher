@@ -50,7 +50,6 @@ import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockOutlineTypeface
 import java.text.SimpleDateFormat
 import java.util.Date
-import java.util.Locale
 
 @Composable
 fun ClockBatteryHeader(
@@ -128,7 +127,7 @@ fun ClockBatteryHeader(
     }
 
     val date = remember(currentTimeMs / 60_000L) { Date(currentTimeMs) }
-    val locale = Locale.getDefault()
+    val locale = rememberAppLocale()
     val hoursFormat = remember(locale) { SimpleDateFormat("HH", locale) }
     val minutesFormat = remember(locale) { SimpleDateFormat("mm", locale) }
     val dateFormat = remember(locale) { SimpleDateFormat("EEE d MMM", locale) }

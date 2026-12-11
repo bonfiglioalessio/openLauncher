@@ -45,8 +45,7 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.UpcomingGlanceItem
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
-import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
-import java.util.Locale
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 
 private val GlanceCardBackground = Color(0xCC16161A)
 private val GlanceCardBorder = Color.White.copy(alpha = 0.14f)
@@ -79,7 +78,6 @@ fun HomeGlanceSection(
 
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val isItalian = Locale.getDefault().language == "it"
 
     Column(
         modifier = modifier.fillMaxWidth(),
@@ -90,7 +88,6 @@ fun HomeGlanceSection(
                 item = upcomingItem,
                 nowMillis = nowMillis,
                 use24h = use24h,
-                isItalian = isItalian,
                 onCardClick = {
                     when (upcomingItem) {
                         is UpcomingGlanceItem.Event -> onOpenCalendarEvent(upcomingItem)
@@ -116,7 +113,6 @@ fun HomeGlanceSection(
                 tasks = visibleTodoTasks,
                 nowMillis = nowMillis,
                 use24h = use24h,
-                isItalian = isItalian,
                 inCarousel = inCarousel,
                 onToggleTask = onToggleTask,
                 onEditTask = onEditTask,
@@ -133,12 +129,13 @@ private fun UpcomingGlanceCard(
     item: UpcomingGlanceItem,
     nowMillis: Long,
     use24h: Boolean,
-    isItalian: Boolean,
     onCardClick: () -> Unit,
     onCardLongClick: (() -> Unit)?,
     onActionClick: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val locale = rememberAppLocale()
+    val labels = rememberScheduleLabels()
     val shape = RoundedCornerShape(18.dp)
     val borderColor = if (item.isDueNow) GlanceBorderHighlight else GlanceCardBorder
     val borderWidth = if (item.isDueNow) 1.25.dp else 1.dp
@@ -148,17 +145,19 @@ private fun UpcomingGlanceCard(
     } else {
         stringResource(R.string.glance_up_next_badge)
     }
-    val timeBadge = ScheduleParser.formatShortBadge(
+    val timeBadge = ScheduleTime.formatShortBadge(
         timeMillis = item.startMillis,
         allDay = false,
         use24h = use24h,
+        labels = labels,
         nowMillis = nowMillis,
-        isItalian = isItalian,
+        locale = locale,
     )
-    val countdown = ScheduleParser.formatCountdown(
+    val countdown = ScheduleTime.formatCountdown(
         targetMillis = item.startMillis,
+        labels = labels,
         nowMillis = nowMillis,
-        isItalian = isItalian,
+        locale = locale,
     )
 
     Column(
@@ -269,7 +268,6 @@ private fun TodoGlanceCard(
     tasks: List<TodoTask>,
     nowMillis: Long,
     use24h: Boolean,
-    isItalian: Boolean,
     inCarousel: Boolean,
     onToggleTask: (TodoTask) -> Unit,
     onEditTask: (TodoTask) -> Unit,
@@ -277,6 +275,8 @@ private fun TodoGlanceCard(
     onClearDoneTasks: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val locale = rememberAppLocale()
+    val labels = rememberScheduleLabels()
     val shape = RoundedCornerShape(18.dp)
     val doneCount = tasks.count { it.isDone }
     val scrollState = rememberScrollState()
@@ -402,12 +402,13 @@ private fun TodoGlanceCard(
                     if (task.scheduledAt != null) {
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = ScheduleParser.formatShortBadge(
+                            text = ScheduleTime.formatShortBadge(
                                 timeMillis = task.scheduledAt,
                                 allDay = task.allDay,
                                 use24h = use24h,
+                                labels = labels,
                                 nowMillis = nowMillis,
-                                isItalian = isItalian,
+                                locale = locale,
                             ),
                             style = MaterialTheme.typography.labelMedium,
                             color = if (task.isDone) {

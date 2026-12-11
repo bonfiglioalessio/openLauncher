@@ -11,6 +11,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -31,6 +33,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -40,9 +43,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -61,23 +68,28 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
+import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleDatePickerDialog
+import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
-import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
-import java.util.Locale
+import java.util.Calendar
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SearchOverlay(
     query: String,
@@ -90,20 +102,38 @@ fun SearchOverlay(
     modifier: Modifier = Modifier,
     webSearchEngineLabel: String = WebSearchEngine.DUCKDUCKGO.label,
     onWebSearch: (String) -> Unit = {},
-    onQuickAddTodo: (String) -> Unit = {},
+    onQuickAddTodo: (text: String, scheduledAt: Long?, allDay: Boolean) -> Unit = { _, _, _ -> },
     hiddenAppKeys: Set<String> = emptySet(),
 ) {
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
-    val isItalian = Locale.getDefault().language == "it"
+    val locale = rememberAppLocale()
+    val scheduleLabels = rememberScheduleLabels()
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     val isImeVisible = WindowInsets.isImeVisible
     val listState = rememberLazyListState()
     val density = LocalDensity.current
+    var quickAddDateStartMillis by remember { mutableStateOf<Long?>(null) }
+    var quickAddAllDay by remember { mutableStateOf(true) }
+    var quickAddHour by remember { mutableStateOf<Int?>(null) }
+    var quickAddMinute by remember { mutableStateOf(0) }
+    var showQuickAddDatePicker by remember { mutableStateOf(false) }
+    var showQuickAddTimePicker by remember { mutableStateOf(false) }
     val todoPayload = remember(query) {
         val trimmedStart = query.trimStart()
         if (trimmedStart.startsWith("- ")) trimmedStart.drop(2).trim() else ""
+    }
+    fun quickAddScheduledAt(): Long? {
+        val day = quickAddDateStartMillis ?: return null
+        if (quickAddAllDay || quickAddHour == null) return day
+        return Calendar.getInstance().apply {
+            timeInMillis = day
+            set(Calendar.HOUR_OF_DAY, quickAddHour!!)
+            set(Calendar.MINUTE, quickAddMinute)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
     }
     val workLabel = stringResource(R.string.work_section_title)
     val workPausedLabel = stringResource(R.string.work_paused_label)
@@ -144,6 +174,33 @@ fun SearchOverlay(
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
         keyboardController?.show()
+    }
+
+    if (showQuickAddDatePicker) {
+        ScheduleDatePickerDialog(
+            initialUtcMillis = ScheduleTime.localDayStartToUtcDateMillis(
+                quickAddDateStartMillis ?: ScheduleTime.startOfDayMillis(System.currentTimeMillis()),
+            ),
+            onDismiss = { showQuickAddDatePicker = false },
+            onDateSelected = { utcMillis ->
+                quickAddDateStartMillis = ScheduleTime.utcDateMillisToLocalDayStart(utcMillis)
+            },
+        )
+    }
+
+    if (showQuickAddTimePicker) {
+        val fallbackHour = (Calendar.getInstance().get(Calendar.HOUR_OF_DAY) + 1).coerceAtMost(23)
+        ScheduleTimePickerDialog(
+            initialHour = quickAddHour ?: fallbackHour,
+            initialMinute = quickAddMinute,
+            use24h = use24h,
+            onDismiss = { showQuickAddTimePicker = false },
+            onTimeSelected = { hour, minute ->
+                quickAddHour = hour
+                quickAddMinute = minute
+                quickAddAllDay = false
+            },
+        )
     }
 
     Box(
@@ -214,7 +271,11 @@ fun SearchOverlay(
                                 onSearch = {
                                     if (todoPayload.isNotEmpty()) {
                                         keyboardController?.hide()
-                                        onQuickAddTodo(todoPayload)
+                                        onQuickAddTodo(
+                                            todoPayload,
+                                            quickAddScheduledAt(),
+                                            quickAddScheduledAt() != null && quickAddAllDay,
+                                        )
                                     } else {
                                         val trimmed = query.trim()
                                         val target = if (trimmed.isEmpty()) {
@@ -304,52 +365,141 @@ fun SearchOverlay(
                     }
                 } else if (todoPayload.isNotEmpty()) {
                     item(key = "quick_add_todo_action") {
-                        val parsed = remember(todoPayload) { ScheduleParser.parse(todoPayload) }
-                        val sub = parsed.scheduledAtMillis?.let { sched ->
-                            ScheduleParser.formatShortBadge(
-                                timeMillis = sched,
-                                allDay = parsed.allDay,
+                        val scheduledAt = quickAddScheduledAt()
+                        val sub = if (scheduledAt == null) {
+                            stringResource(R.string.search_add_todo_no_time)
+                        } else {
+                            ScheduleTime.formatShortBadge(
+                                timeMillis = scheduledAt,
+                                allDay = quickAddAllDay,
                                 use24h = use24h,
-                                isItalian = isItalian,
+                                labels = scheduleLabels,
+                                locale = locale,
                             )
-                        } ?: stringResource(R.string.search_add_todo_no_time)
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clickable {
-                                    keyboardController?.hide()
-                                    onQuickAddTodo(todoPayload)
-                                }
-                                .padding(horizontal = 6.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Box(
-                                modifier = Modifier.size(32.dp),
-                                contentAlignment = Alignment.Center,
+                        }
+                        val nowStart = System.currentTimeMillis()
+                        val tomorrowStart = ScheduleTime.startOfNextDayMillis(nowStart)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        keyboardController?.hide()
+                                        onQuickAddTodo(
+                                            todoPayload,
+                                            scheduledAt,
+                                            scheduledAt != null && quickAddAllDay,
+                                        )
+                                    }
+                                    .padding(horizontal = 6.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(
-                                    painter = painterResource(R.drawable.ic_checklist),
-                                    contentDescription = null,
-                                    tint = HomeTextColor,
-                                    modifier = Modifier.size(22.dp),
-                                )
+                                Box(
+                                    modifier = Modifier.size(32.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_checklist),
+                                        contentDescription = null,
+                                        tint = HomeTextColor,
+                                        modifier = Modifier.size(22.dp),
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(18.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = stringResource(R.string.search_add_todo, todoPayload),
+                                        style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                                        color = HomeTextColor,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                    Text(
+                                        text = sub,
+                                        style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                                        color = HomeTextColorDim,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
                             }
-                            Spacer(modifier = Modifier.width(18.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = stringResource(R.string.search_add_todo, parsed.cleanText),
-                                    style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
-                                    color = HomeTextColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .horizontalScroll(rememberScrollState())
+                                    .padding(start = 56.dp, end = 6.dp, bottom = 10.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                QuickAddChip(
+                                    label = stringResource(R.string.todo_schedule_no_date),
+                                    selected = quickAddDateStartMillis == null,
+                                    onClick = {
+                                        quickAddDateStartMillis = null
+                                        quickAddHour = null
+                                        quickAddMinute = 0
+                                        quickAddAllDay = true
+                                    },
                                 )
-                                Text(
-                                    text = sub,
-                                    style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
-                                    color = HomeTextColorDim,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
+                                QuickAddChip(
+                                    label = stringResource(R.string.todo_schedule_today),
+                                    selected = quickAddDateStartMillis != null &&
+                                        ScheduleTime.isSameDay(quickAddDateStartMillis!!, nowStart),
+                                    onClick = {
+                                        quickAddDateStartMillis = ScheduleTime.startOfDayMillis(nowStart)
+                                    },
                                 )
+                                QuickAddChip(
+                                    label = stringResource(R.string.todo_schedule_tomorrow),
+                                    selected = quickAddDateStartMillis != null &&
+                                        ScheduleTime.isSameDay(quickAddDateStartMillis!!, tomorrowStart),
+                                    onClick = {
+                                        quickAddDateStartMillis = tomorrowStart
+                                    },
+                                )
+                                val customDate = quickAddDateStartMillis?.takeIf {
+                                    !ScheduleTime.isSameDay(it, nowStart) &&
+                                        !ScheduleTime.isSameDay(it, tomorrowStart)
+                                }
+                                QuickAddChip(
+                                    label = customDate?.let {
+                                        ScheduleTime.formatShortBadge(
+                                            timeMillis = it,
+                                            allDay = true,
+                                            use24h = use24h,
+                                            labels = scheduleLabels,
+                                            locale = locale,
+                                        )
+                                    } ?: stringResource(R.string.todo_schedule_pick_date),
+                                    selected = customDate != null,
+                                    onClick = { showQuickAddDatePicker = true },
+                                )
+                                if (quickAddDateStartMillis != null) {
+                                    val timeLabel = if (!quickAddAllDay && quickAddHour != null) {
+                                        val cal = Calendar.getInstance().apply {
+                                            timeInMillis = quickAddDateStartMillis!!
+                                            set(Calendar.HOUR_OF_DAY, quickAddHour!!)
+                                            set(Calendar.MINUTE, quickAddMinute)
+                                        }
+                                        ScheduleTime.formatTimeOnly(cal.timeInMillis, use24h, locale)
+                                    } else {
+                                        stringResource(R.string.todo_schedule_pick_time)
+                                    }
+                                    QuickAddChip(
+                                        label = timeLabel,
+                                        selected = !quickAddAllDay && quickAddHour != null,
+                                        onClick = { showQuickAddTimePicker = true },
+                                    )
+                                    QuickAddChip(
+                                        label = stringResource(R.string.glance_all_day),
+                                        selected = quickAddAllDay,
+                                        onClick = {
+                                            quickAddAllDay = true
+                                            quickAddHour = null
+                                            quickAddMinute = 0
+                                        },
+                                    )
+                                }
                             }
                         }
                     }
@@ -461,4 +611,22 @@ fun SearchOverlay(
             }
         }
     }
+}
+
+@Composable
+private fun QuickAddChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Text(
+        text = label,
+        style = MaterialTheme.typography.labelMedium,
+        color = if (selected) HomeTextColor else HomeTextColorDim,
+        textDecoration = if (selected) TextDecoration.Underline else null,
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+    )
 }

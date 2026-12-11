@@ -1,0 +1,345 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">OpenLauncher</string>
+    <bool name="language_supported">true</bool>
+    <string name="search_placeholder">Buscar apps</string>
+    <string name="last_search_result">Último resultado</string>
+    <string name="frequent_searches">Búsquedas frecuentes</string>
+    <string name="search_empty_hint">Busca una app: aquí verás tu último resultado y tus búsquedas frecuentes</string>
+    <string name="recent_installs">Instaladas recientemente</string>
+    <string name="settings">Ajustes</string>
+    <string name="add_to_favorites">Añadir a favoritos</string>
+    <string name="remove_from_favorites">Quitar de favoritos</string>
+    <string name="app_info">Información de la app</string>
+    <string name="uninstall">Desinstalar</string>
+
+    <string name="app_not_found">No se encontró la app</string>
+    <string name="home_empty_favorites">Desliza por el borde para añadir favoritos</string>
+    <string name="home_empty_drawer_hint">El mismo borde también abre la lista de apps</string>
+    <string name="open_keyboard">Abrir teclado</string>
+    <string name="action_back">Atrás</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_reorder">Reordenar</string>
+    <string name="action_remove">Quitar</string>
+
+    <string name="media_previous">Anterior</string>
+    <string name="media_pause">Pausar</string>
+    <string name="media_play">Reproducir</string>
+    <string name="media_next">Siguiente</string>
+
+    <string name="gemini_ask">Pregunta a Gemini</string>
+    <string name="gemini_voice_cd">Voz de Gemini</string>
+    <string name="gemini_open_cd">Abrir Gemini</string>
+    <string name="search_bar_hint">Buscar apps y en la web</string>
+    <string name="search_web_for">Buscar \"%1$s\" en la web</string>
+
+    <string name="edit_favorites_title">Gestionar favoritos</string>
+    <string name="edit_favorites_empty">No has elegido ningún favorito.</string>
+
+    <string name="settings_section_favorites">Favoritos</string>
+    <string name="settings_manage_favorites">Gestiona y reordena tus favoritos</string>
+    <plurals name="settings_favorites_count">
+        <item quantity="one">%1$d elemento en Inicio</item>
+        <item quantity="other">%1$d elementos en Inicio</item>
+    </plurals>
+    <string name="settings_show_favorite_labels">Mostrar nombres de apps</string>
+    <string name="settings_show_favorite_labels_desc">Muestra las etiquetas junto a los iconos de favoritos en Inicio</string>
+    <string name="settings_section_appearance">Apariencia</string>
+    <string name="settings_theme">Tema</string>
+    <string name="theme_system">Predeterminado del sistema</string>
+    <string name="theme_dark">Oscuro</string>
+    <string name="theme_light">Claro</string>
+    <string name="settings_theme_desc">Se aplica a Ajustes, menús y paneles. El texto y los iconos de la pantalla de inicio siguen el fondo de pantalla.</string>
+    <string name="settings_hide_status_bar">Ocultar barra de estado en Inicio</string>
+    <string name="settings_hide_status_bar_desc">Pantalla completa, sin reloj ni iconos del sistema</string>
+    <string name="settings_hide_nav_bar">Ocultar barra de navegación en Inicio</string>
+    <string name="settings_hide_nav_bar_desc">Oculta la barra inferior en Inicio</string>
+    <string name="settings_left_hand_mode">Modo para zurdos</string>
+    <string name="settings_left_hand_mode_desc">Mueve el índice alfabético al borde izquierdo</string>
+    <string name="settings_show_alphabet_home">Mostrar barra alfabética en Inicio</string>
+    <string name="settings_show_alphabet_home_desc">Mantiene visible el índice A–Z en la pantalla de Inicio</string>
+    <string name="settings_alphabet_position">Posición de la barra alfabética</string>
+    <string name="settings_alphabet_position_desc">Ajusta su altura de reposo (más abajo resulta más cómoda con una mano)</string>
+    <string name="rail_a11y_label">Índice alfabético</string>
+    <string name="rail_a11y_favorites">Favoritos</string>
+    <string name="rail_a11y_section">Sección %1$s</string>
+    <string name="rail_a11y_work">Apps de trabajo</string>
+    <string name="rail_a11y_private">Espacio privado</string>
+    <string name="rail_a11y_launcher">Opciones del launcher</string>
+    <string name="rail_a11y_open_apps">Abrir lista de apps</string>
+    <string name="rail_a11y_return_home">Volver a Inicio</string>
+    <string name="rail_a11y_next_section">Sección siguiente</string>
+    <string name="rail_a11y_prev_section">Sección anterior</string>
+    <string name="rail_a11y_jump_favorites">Ir a Favoritos</string>
+    <string name="rail_a11y_jump_work">Ir a las apps de trabajo</string>
+    <string name="rail_a11y_jump_private">Ir al espacio privado</string>
+    <string name="rail_a11y_jump_launcher">Ir a las opciones del launcher</string>
+    <string name="work_section_title">Trabajo</string>
+    <string name="work_paused_label">Trabajo · En pausa</string>
+    <string name="hide_from_drawer">Ocultar del cajón</string>
+    <string name="show_in_drawer">Mostrar en el cajón</string>
+    <string name="hidden_app_label">Oculta</string>
+    <string name="settings_section_drawer">Cajón de apps</string>
+    <string name="settings_hidden_apps">Apps ocultas</string>
+    <string name="settings_hidden_apps_none">Ninguna. Mantén pulsada una app para ocultarla</string>
+    <plurals name="settings_hidden_apps_count">
+        <item quantity="one">%1$d app oculta del cajón</item>
+        <item quantity="other">%1$d apps ocultas del cajón</item>
+    </plurals>
+    <string name="settings_hidden_apps_desc">Las apps ocultas no aparecen en el cajón ni en las instalaciones recientes. Para abrir una, busca su nombre completo. Los favoritos fijados siguen en Inicio. Toca una para volver a mostrarla.</string>
+    <string name="private_section_title">Privado</string>
+    <string name="private_unlock">Desbloquear espacio privado</string>
+    <string name="private_lock">Bloquear espacio privado</string>
+    <string name="private_lock_short">Bloquear</string>
+    <string name="private_tap_to_unlock">Toca para desbloquear</string>
+    <string name="private_settings">Ajustes del espacio privado</string>
+    <string name="private_locked_state">Bloqueado</string>
+    <string name="private_unlocked_state">Desbloqueado</string>
+    <string name="settings_media_widget">Widget multimedia en Inicio</string>
+    <string name="settings_media_widget_desc">Muestra Spotify y los controles multimedia mientras suena algo</string>
+    <string name="settings_notif_badges">Distintivos de notificaciones en favoritos</string>
+    <string name="settings_notif_badges_desc">Muestra solo el número de notificaciones (p. ej., 1), sin texto, por privacidad</string>
+    <plurals name="notification_preview_count">
+        <item quantity="one">%1$d notificación</item>
+        <item quantity="other">%1$d notificaciones</item>
+    </plurals>
+    <string name="settings_bottom_bar">Barra inferior en Inicio</string>
+    <string name="bottom_bar_off">Desactivada</string>
+    <string name="bottom_bar_search">Barra de búsqueda</string>
+    <string name="bottom_bar_search_desc">Abre la búsqueda de apps y web directamente desde Inicio</string>
+    <string name="bottom_bar_gemini">Pregunta a Gemini</string>
+    <string name="bottom_bar_gemini_desc">Abre Gemini en texto, voz o Live</string>
+    <string name="settings_web_search_engine">Buscador web</string>
+    <string name="settings_enable_notif_access">Activar acceso a notificaciones</string>
+    <string name="settings_enable_notif_access_desc">Necesario para leer Spotify y los distintivos de notificaciones en Inicio</string>
+    <string name="settings_icon_pack">Paquete de iconos</string>
+    <string name="icon_pack_system_default">Predeterminado del sistema</string>
+    <string name="icon_pack_builtin_outline">Contorno (integrado)</string>
+    <string name="icon_pack_builtin_outline_desc">Iconos minimalistas blancos de contorno</string>
+    <string name="icon_pack_external_hint">También puedes instalar paquetes de iconos compatibles de terceros (Nova/ADW/Apex).</string>
+    <string name="settings_clock_style">Estilo del reloj</string>
+    <string name="settings_clock_font">Fuente del reloj</string>
+    <string name="clock_font_custom">Personalizada</string>
+    <string name="clock_font_custom_named">Personalizada (%1$s)</string>
+    <string name="clock_font_import">Importar .ttf / .otf</string>
+    <string name="clock_font_applied">Fuente aplicada: %1$s</string>
+    <string name="clock_font_invalid">Archivo de fuente no válido (.ttf / .otf)</string>
+    <string name="settings_text_size">Tamaño del texto</string>
+    <string name="settings_wallpaper_dim">Atenuar fondo de pantalla</string>
+    <string name="settings_off">Desactivado</string>
+    <string name="settings_wallpaper_dim_desc">Añade un velo oscuro sobre el fondo para mejorar la legibilidad</string>
+    <string name="settings_section_system">Sistema</string>
+    <string name="settings_refresh_apps">Actualizar lista de apps</string>
+    <string name="settings_refresh_apps_desc">Recarga las apps instaladas y vacía la caché de iconos</string>
+    <string name="toast_apps_refreshed">Se actualizaron %1$d apps</string>
+    <string name="settings_default_launcher">Establecer como launcher predeterminado</string>
+    <string name="settings_default_launcher_desc">Elige OpenLauncher como pantalla de Inicio del sistema</string>
+    <string name="settings_language">Idioma</string>
+    <string name="settings_language_system">Predeterminado del sistema</string>
+    <string name="settings_language_system_desc">Sigue el idioma del dispositivo</string>
+
+    <string name="clock_style_classic">Clásico</string>
+    <string name="clock_style_classic_desc">Grande y limpio, con dos puntos suaves</string>
+    <string name="clock_style_minimal">Minimal claro</string>
+    <string name="clock_style_minimal_desc">Elegante y ligero, al estilo Niagara</string>
+    <string name="clock_style_outline">Contorno</string>
+    <string name="clock_style_outline_desc">Dígitos con contorno blanco a juego con los iconos</string>
+    <string name="clock_style_stacked">Apilado</string>
+    <string name="clock_style_stacked_desc">Horas y minutos en dos líneas al estilo Pixel</string>
+
+    <string name="font_error_open_failed">No se pudo abrir el archivo seleccionado</string>
+    <string name="font_error_too_large">El archivo de fuente es demasiado grande (máx. 10 MB)</string>
+    <string name="font_error_empty">El archivo de fuente está vacío</string>
+    <string name="font_error_invalid">Archivo de fuente no válido</string>
+
+    <string name="toast_no_dialer">No se encontró ninguna app de teléfono</string>
+    <string name="toast_no_camera">No se encontró ninguna app de cámara</string>
+    <string name="toast_no_browser">No se encontró ningún navegador</string>
+    <string name="toast_cannot_open_app_info">No se puede abrir la información de la app</string>
+    <string name="toast_cannot_uninstall">No se puede desinstalar la app</string>
+    <string name="toast_cannot_open_launcher_settings">No se pueden abrir los ajustes del launcher</string>
+    <string name="toast_gemini_not_found">No se encontró Gemini</string>
+    <string name="toast_enable_accessibility_lock">Activa OpenLauncher en Accesibilidad para bloquear la pantalla</string>
+
+    <string name="settings_section_gestures">Gestos</string>
+    <string name="settings_swipe_right">Deslizar a la derecha en Inicio</string>
+    <string name="settings_swipe_left">Deslizar a la izquierda en Inicio</string>
+    <string name="swipe_action_all_apps">Todas las apps</string>
+    <string name="swipe_action_all_apps_desc">Abre la lista de apps de la A a la Z</string>
+    <string name="swipe_action_no_results">Ninguna app coincide</string>
+    <string name="action_clear">Borrar</string>
+
+    <string name="settings_double_tap_lock">Doble toque para bloquear la pantalla</string>
+    <string name="settings_double_tap_lock_desc">Toca dos veces un espacio vacío de Inicio para apagar la pantalla</string>
+    <string name="settings_enable_accessibility">Activar servicio de accesibilidad</string>
+    <string name="settings_enable_accessibility_desc">Solo se usa para bloquear la pantalla con un doble toque (no lee ningún dato de la pantalla)</string>
+    <string name="accessibility_lock_screen_desc">Se usa únicamente para bloquear la pantalla al tocar dos veces un espacio vacío de Inicio. OpenLauncher nunca lee el contenido de la pantalla ni las pulsaciones.</string>
+    <string name="accessibility_disclosure_title">Aviso sobre el servicio de accesibilidad</string>
+    <string name="accessibility_disclosure_body">OpenLauncher usa la API AccessibilityService de Android exclusivamente para bloquear la pantalla cuando tocas dos veces un espacio vacío de Inicio (GLOBAL_ACTION_LOCK_SCREEN).\n\nOpenLauncher no lee el contenido de la pantalla, las pulsaciones ni datos personales, no recopila ni comparte información y no tiene acceso a Internet.</string>
+    <string name="accessibility_disclosure_accept">Continuar</string>
+    <string name="accessibility_disclosure_decline">Ahora no</string>
+
+    <string name="settings_footer_version">%1$s · v%2$s</string>
+    <string name="settings_footer_license">Código abierto (GPL-3.0) · Alessio Bonfiglio</string>
+    <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
+    <string name="settings_footer_privacy">Política de privacidad</string>
+
+    <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
+    <string name="glance_now_badge">AHORA</string>
+    <string name="glance_up_next_badge">SIGUIENTE</string>
+    <string name="glance_all_day">Todo el día</string>
+    <string name="schedule_badge_today">Hoy</string>
+    <string name="schedule_badge_tomorrow">Mañ.</string>
+    <string name="schedule_badge_yesterday">Ayer</string>
+    <string name="schedule_now">AHORA</string>
+    <string name="schedule_in">en %1$s</string>
+    <string name="schedule_ago">hace %1$s</string>
+    <string name="schedule_unit_hours">%1$dh</string>
+    <string name="schedule_unit_minutes">%1$dm</string>
+    <string name="schedule_unit_join">%1$s %2$s</string>
+    <string name="glance_todo_title">TAREAS</string>
+    <string name="glance_clear_done">Borrar completadas (%1$d)</string>
+    <string name="glance_mark_done_cd">Marcar como hecha</string>
+    <string name="glance_add_todo_cd">Añadir tarea</string>
+
+    <string name="chip_all_apps">Todas las apps</string>
+    <string name="chip_timeline">Agenda</string>
+    <string name="chip_hub">Avisos</string>
+    <string name="chip_hub_count">Avisos · %1$d</string>
+    <string name="chip_add_todo">+ Tarea</string>
+    <string name="chip_torch">Linterna</string>
+    <string name="chip_torch_on">Linterna encendida</string>
+    <string name="chip_search">Buscar</string>
+    <string name="chip_settings">Ajustes</string>
+    <string name="chip_customize_cd">Personalizar accesos rápidos</string>
+
+    <string name="todo_editor_new_title">Nueva tarea</string>
+    <string name="todo_editor_edit_title">Editar tarea</string>
+    <string name="todo_editor_new_event_title">Nuevo evento</string>
+    <string name="todo_editor_kind_event">Evento</string>
+    <string name="todo_editor_kind_todo">Tarea</string>
+    <string name="todo_editor_hint">p. ej., Llamar al dentista</string>
+    <string name="todo_editor_event_hint">Título del evento</string>
+    <string name="todo_schedule_none">Sin hora</string>
+    <string name="todo_schedule_no_date">Sin fecha</string>
+    <string name="todo_schedule_today">Hoy</string>
+    <string name="todo_schedule_tomorrow">Mañana</string>
+    <string name="todo_schedule_pick_date">Elegir fecha</string>
+    <string name="todo_schedule_pick_time">Elegir hora</string>
+    <string name="todo_schedule_date_label">Fecha</string>
+    <string name="todo_schedule_time_label">Hora</string>
+    <string name="todo_schedule_duration_label">Duración</string>
+    <string name="todo_add_to_google_calendar">Añadir a Google Calendar</string>
+    <string name="todo_open_calendar_save">Crear en Calendario</string>
+    <string name="action_delete">Eliminar</string>
+    <string name="search_add_todo">Añadir tarea: \"%1$s\"</string>
+    <string name="search_add_todo_no_time">Tarea sin hora</string>
+
+    <string name="timeline_title">Agenda</string>
+    <string name="timeline_week_short">SEM</string>
+    <string name="timeline_month_short">MES</string>
+    <string name="timeline_today">Hoy</string>
+    <string name="timeline_empty_day">No hay nada programado para este día</string>
+    <string name="timeline_calendar_banner_title">Mostrar eventos de Google Calendar</string>
+    <string name="timeline_calendar_banner_short">Conectar Google Calendar</string>
+    <string name="timeline_calendar_banner_desc">Acceso opcional de solo lectura para ver tus citas junto a las tareas</string>
+    <string name="timeline_calendar_grant">Permitir</string>
+    <string name="timeline_now_line">AHORA</string>
+    <string name="timeline_prev_period_cd">Anterior</string>
+    <string name="timeline_next_period_cd">Siguiente</string>
+
+    <string name="hub_title">Centro de notificaciones</string>
+    <string name="hub_clear_all">Borrar todo</string>
+    <string name="hub_empty_title">Estás al día</string>
+    <string name="hub_empty_desc">Las notificaciones nuevas aparecen aquí solo en memoria y nunca se guardan en el dispositivo</string>
+    <string name="hub_permission_title">Activar acceso a notificaciones</string>
+    <string name="hub_permission_desc">Concede acceso a las notificaciones para que el centro pueda mostrarlas y descartarlas</string>
+    <string name="hub_open_settings">Abrir ajustes</string>
+    <string name="hub_muted_apps">Silenciadas en el centro (toca para reactivar)</string>
+    <string name="hub_mute_toast">%1$s silenciada en el centro</string>
+    <string name="hub_time_now">ahora</string>
+    <string name="hub_time_mins">hace %1$d min</string>
+    <string name="hub_time_hours">hace %1$d h</string>
+    <string name="hub_time_days">hace %1$d d</string>
+
+    <string name="edit_chips_title">Accesos rápidos</string>
+    <string name="edit_chips_disabled_hint">Activa la barra de accesos rápidos de arriba para elegir y reordenar acciones o apps.</string>
+    <string name="action_done">Listo</string>
+    <string name="edit_chips_active">Activos en Inicio</string>
+    <string name="edit_chips_empty">No has elegido accesos. Añade acciones o apps abajo.</string>
+    <string name="edit_chips_add_actions">Añadir acción</string>
+    <string name="edit_chips_add_apps">Añadir app</string>
+    <string name="edit_chips_search_apps">Filtrar apps…</string>
+
+    <string name="settings_section_home_widgets">Widgets y barra rápida</string>
+    <string name="settings_show_home_widgets">Mostrar widgets AHORA y Tareas</string>
+    <string name="settings_show_home_widgets_desc">Banner de la próxima cita o tarea y lista compacta de tareas sobre los favoritos</string>
+    <string name="settings_show_quick_chips">Mostrar barra de accesos rápidos</string>
+    <string name="settings_show_quick_chips_desc">Acciones y atajos de apps desplazables sobre la barra inferior</string>
+    <string name="settings_customize_chips">Personalizar accesos rápidos</string>
+    <string name="settings_quick_chips_title">Accesos rápidos</string>
+    <plurals name="settings_quick_chips_count">
+        <item quantity="one">%1$d acceso configurado</item>
+        <item quantity="other">%1$d accesos configurados</item>
+    </plurals>
+    <plurals name="settings_quick_chips_on_summary">
+        <item quantity="one">Activado · %1$d acceso</item>
+        <item quantity="other">Activado · %1$d accesos</item>
+    </plurals>
+    <string name="settings_calendar_access">Acceso a Google Calendar</string>
+    <string name="settings_calendar_granted">Conectado (solo lectura)</string>
+    <string name="settings_calendar_not_granted">Toca para mostrar eventos de Google Calendar en AHORA y Agenda</string>
+    <string name="settings_enable_notif_access_hub_desc">Necesario para Spotify, los distintivos y el centro de notificaciones</string>
+
+    <string name="toast_no_calendar_app">No se encontró ninguna app de calendario</string>
+    <string name="toast_no_torch">Linterna no disponible</string>
+
+    <!-- Home Widget Carousel -->
+    <string name="settings_widget_carousel">Carrusel de widgets</string>
+    <string name="settings_widget_carousel_empty">Ninguno · Toca para añadir widgets de Android</string>
+    <plurals name="settings_widget_carousel_summary">
+        <item quantity="one">%1$d widget · %2$s</item>
+        <item quantity="other">%1$d widgets · %2$s</item>
+    </plurals>
+    <string name="edit_widgets_title">Widgets de Inicio</string>
+    <string name="edit_widgets_height">Altura del carrusel</string>
+    <string name="widget_height_compact">Compacto</string>
+    <string name="widget_height_medium">Mediano</string>
+    <string name="widget_height_large">Grande</string>
+    <string name="edit_widgets_active">Fijados en el carrusel</string>
+    <string name="edit_widgets_empty">Fija widgets de Android en un carrusel limpio bajo el reloj.</string>
+    <string name="edit_widgets_add">Añadir widget</string>
+    <string name="edit_widgets_tip_long_press">Mantén pulsado cualquier widget en Inicio para personalizarlo</string>
+    <string name="edit_widgets_monochrome_theme">Tema monocromo</string>
+    <string name="edit_widgets_monochrome_theme_desc">Muestra los widgets de Inicio con el estilo oscuro monocromo de OpenLauncher</string>
+    <string name="edit_widgets_search_hint">Filtrar widgets…</string>
+    <string name="edit_widgets_loading">Cargando widgets…</string>
+    <string name="edit_widgets_no_matches">Ningún widget coincide</string>
+    <string name="edit_widgets_max_reached">Has alcanzado el máximo de %1$d widgets</string>
+    <string name="edit_widgets_reconfigure_cd">Configurar widget</string>
+    <string name="edit_widgets_carousel_dots_cd">Páginas del carrusel de widgets; mantén pulsado para personalizar</string>
+    <string name="edit_widgets_work_badge">Trabajo</string>
+
+    <!-- Home Folders -->
+    <string name="folder_default_name">Carpeta</string>
+    <string name="new_folder">+ Carpeta</string>
+    <string name="create_folder_title">Nueva carpeta</string>
+    <string name="edit_folder_title">Editar carpeta</string>
+    <string name="folder_name_hint">Nombre de la carpeta</string>
+    <string name="folder_select_apps">Seleccionar apps</string>
+    <string name="folder_add_apps">Añadir apps</string>
+    <string name="folder_empty_hint">Aún no hay apps visibles en esta carpeta.</string>
+    <string name="folder_ungroup">Separar en Inicio</string>
+    <string name="folder_delete">Eliminar carpeta</string>
+    <string name="folder_drop_to_add">Suelta para añadir</string>
+    <string name="add_to_folder">Añadir a la carpeta</string>
+    <string name="remove_from_folder">Quitar de la carpeta</string>
+    <string name="folder_edit_cd">Editar carpeta</string>
+    <string name="folder_app_paused_label">En pausa</string>
+    <string name="folder_search_apps_hint">Filtrar apps…</string>
+    <plurals name="folder_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+</resources>
