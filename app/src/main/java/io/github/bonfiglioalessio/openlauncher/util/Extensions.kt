@@ -25,7 +25,7 @@ fun Context.openDialerApp() {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
     } catch (e: Exception) {
-        showToast(getString(R.string.toast_no_dialer))
+        showToast(AppLocale.localizedString(this, R.string.toast_no_dialer))
     }
 }
 
@@ -36,7 +36,7 @@ fun Context.openCameraApp() {
         }
         startActivity(intent)
     } catch (e: Exception) {
-        showToast(getString(R.string.toast_no_camera))
+        showToast(AppLocale.localizedString(this, R.string.toast_no_camera))
     }
 }
 
@@ -61,7 +61,7 @@ fun Context.openSearch(
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
     } catch (e: Exception) {
-        showToast(getString(R.string.toast_no_browser))
+        showToast(AppLocale.localizedString(this, R.string.toast_no_browser))
     }
 }
 
@@ -89,7 +89,7 @@ fun Context.openAppInfo(
         }
         startActivity(intent)
     } catch (e: Exception) {
-        showToast(getString(R.string.toast_cannot_open_app_info))
+        showToast(AppLocale.localizedString(this, R.string.toast_cannot_open_app_info))
     }
 }
 
@@ -105,7 +105,7 @@ fun Context.uninstallApp(
         }
         startActivity(intent)
     } catch (e: Exception) {
-        showToast(getString(R.string.toast_cannot_uninstall))
+        showToast(AppLocale.localizedString(this, R.string.toast_cannot_uninstall))
     }
 }
 
@@ -119,7 +119,7 @@ fun Context.openDefaultLauncherSettings() {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
     } catch (e: Exception) {
-        showToast(getString(R.string.toast_cannot_open_launcher_settings))
+        showToast(AppLocale.localizedString(this, R.string.toast_cannot_open_launcher_settings))
     }
 }
 
@@ -180,7 +180,7 @@ fun Context.openGeminiText() {
         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (tryStartActivity(genericAssist)) return
 
-    showToast(getString(R.string.toast_gemini_not_found))
+    showToast(AppLocale.localizedString(this, R.string.toast_gemini_not_found))
 }
 
 fun Context.openGeminiVoice() {
@@ -241,7 +241,7 @@ fun Context.insertCalendarEvent(
         addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     }
     if (!tryStartActivity(intent)) {
-        showToast(getString(R.string.toast_no_calendar_app))
+        showToast(AppLocale.localizedString(this, R.string.toast_no_calendar_app))
     }
 }
 

@@ -38,7 +38,6 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
-import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -621,28 +620,16 @@ class HomeViewModel internal constructor(
 
     fun addTodoTask(
         rawInput: String,
-        overrideSchedule: Boolean = false,
-        overrideScheduledAt: Long? = null,
-        overrideAllDay: Boolean = false,
+        scheduledAt: Long? = null,
+        allDay: Boolean = false,
     ) {
         val trimmed = rawInput.trim()
         if (trimmed.isEmpty()) return
-        val task = if (overrideSchedule) {
-            TodoTask(
-                text = trimmed,
-                scheduledAt = overrideScheduledAt,
-                allDay = overrideAllDay,
-            )
-        } else {
-            val parsed = ScheduleParser.parse(trimmed)
-            val clean = parsed.cleanText.trim()
-            if (clean.isEmpty()) return
-            TodoTask(
-                text = clean,
-                scheduledAt = parsed.scheduledAtMillis,
-                allDay = parsed.allDay,
-            )
-        }
+        val task = TodoTask(
+            text = trimmed,
+            scheduledAt = scheduledAt,
+            allDay = scheduledAt != null && allDay,
+        )
         viewModelScope.launch(ioDispatcher) {
             todoTaskDao.insert(task)
         }

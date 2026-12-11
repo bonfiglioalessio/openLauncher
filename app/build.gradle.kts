@@ -32,7 +32,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("it", "en")
+        localeFilters += listOf("it", "en", "es")
     }
 
     signingConfigs {

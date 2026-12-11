@@ -476,12 +476,13 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `addTodoTask parses schedule and inserts into todoTaskDao`() = runTest {
-        viewModel.addTodoTask("Submit audit report at 21:00")
+    fun `addTodoTask stores the explicit schedule and inserts into todoTaskDao`() = runTest {
+        val scheduledAt = 1_800_000_000_000L
+        viewModel.addTodoTask("Submit audit report", scheduledAt, allDay = false)
 
         coVerify {
             todoTaskDao.insert(
-                match { it.text == "Submit audit report" && it.scheduledAt != null && !it.allDay }
+                match { it.text == "Submit audit report" && it.scheduledAt == scheduledAt && !it.allDay }
             )
         }
     }

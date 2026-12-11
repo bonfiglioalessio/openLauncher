@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenLauncher</string>
+    <!-- Non-UI marker: set to true only in translated values-<tag> files. -->
+    <bool name="language_supported">false</bool>
     <string name="search_placeholder">Search apps</string>
     <string name="last_search_result">Last result</string>
     <string name="frequent_searches">Frequent searches</string>
@@ -94,6 +96,10 @@
     <string name="settings_media_widget_desc">Shows Spotify and media controls while playing</string>
     <string name="settings_notif_badges">Notification badges on favorites</string>
     <string name="settings_notif_badges_desc">Shows only the notification count (e.g. 1) without text for privacy</string>
+    <plurals name="notification_preview_count">
+        <item quantity="one">%1$d notification</item>
+        <item quantity="other">%1$d notifications</item>
+    </plurals>
     <string name="settings_bottom_bar">Bottom bar on Home</string>
     <string name="bottom_bar_off">Off</string>
     <string name="bottom_bar_search">Search bar</string>
@@ -125,6 +131,9 @@
     <string name="toast_apps_refreshed">Refreshed %1$d apps</string>
     <string name="settings_default_launcher">Set as default launcher</string>
     <string name="settings_default_launcher_desc">Choose OpenLauncher as your system Home screen</string>
+    <string name="settings_language">Language</string>
+    <string name="settings_language_system">System default</string>
+    <string name="settings_language_system_desc">Follow the device language</string>
 
     <string name="clock_style_classic">Classic</string>
     <string name="clock_style_classic_desc">Large and clean with a soft colon</string>
@@ -176,6 +185,15 @@
     <string name="glance_now_badge">NOW</string>
     <string name="glance_up_next_badge">UP NEXT</string>
     <string name="glance_all_day">All day</string>
+    <string name="schedule_badge_today">Today</string>
+    <string name="schedule_badge_tomorrow">Tmrw</string>
+    <string name="schedule_badge_yesterday">Yest</string>
+    <string name="schedule_now">NOW</string>
+    <string name="schedule_in">in %1$s</string>
+    <string name="schedule_ago">%1$s ago</string>
+    <string name="schedule_unit_hours">%1$dh</string>
+    <string name="schedule_unit_minutes">%1$dm</string>
+    <string name="schedule_unit_join">%1$s %2$s</string>
     <string name="glance_todo_title">TO-DO</string>
     <string name="glance_clear_done">Clear done (%1$d)</string>
     <string name="glance_mark_done_cd">Mark done</string>
@@ -197,7 +215,7 @@
     <string name="todo_editor_new_event_title">New Event</string>
     <string name="todo_editor_kind_event">Event</string>
     <string name="todo_editor_kind_todo">To-Do</string>
-    <string name="todo_editor_hint">e.g. Meet Mr.Wick at 14:00 or tomorrow</string>
+    <string name="todo_editor_hint">e.g. Call the dentist</string>
     <string name="todo_editor_event_hint">Event title</string>
     <string name="todo_schedule_none">No time</string>
     <string name="todo_schedule_no_date">No date</string>
@@ -208,7 +226,6 @@
     <string name="todo_schedule_date_label">Date</string>
     <string name="todo_schedule_time_label">Time</string>
     <string name="todo_schedule_duration_label">Duration</string>
-    <string name="todo_schedule_detected">Detected: %1$s</string>
     <string name="todo_add_to_google_calendar">Add to Google Calendar</string>
     <string name="todo_open_calendar_save">Create in Calendar</string>
     <string name="action_delete">Delete</string>

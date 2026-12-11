@@ -12,7 +12,7 @@ All contributions are reviewed before merging. Only repository maintainers can m
 - **Propose features**: Open a [Feature Request](.github/ISSUE_TEMPLATE/feature_request.md) describing the use case before starting large changes so we keep the launcher fast and focused.
 - **Add or refine translations**:
   - Strings live in [`app/src/main/res/values/strings.xml`](app/src/main/res/values/strings.xml) (English default) and [`app/src/main/res/values-it/strings.xml`](app/src/main/res/values-it/strings.xml) (Italian).
-  - New language folders (`values-<lang>/strings.xml`) are very welcome! Remember to add the locale code to `androidResources.localeFilters` in [`app/build.gradle.kts`](app/build.gradle.kts) so Gradle packages it into release builds.
+  - New language folders (`values-<lang>/strings.xml`) are very welcome! Follow the step-by-step [`translate-guide.md`](translate-guide.md), set `language_supported` to `true` in that file, and add the locale code to `androidResources.localeFilters` in [`app/build.gradle.kts`](app/build.gradle.kts) so Gradle packages it into release builds.
 - **Improve built-in Outline icon coverage**: Add clean vector mappings in [`BuiltInOutlineIcons.kt`](app/src/main/java/io/github/bonfiglioalessio/openlauncher/util/BuiltInOutlineIcons.kt).
 - **Submit code & UI improvements**: Fix bugs, add unit tests, or refine animations while preserving the project's architecture invariants below.
 

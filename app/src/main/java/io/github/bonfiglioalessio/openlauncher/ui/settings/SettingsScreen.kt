@@ -61,6 +61,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
+import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
@@ -90,6 +91,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
@@ -103,6 +105,7 @@ import io.github.bonfiglioalessio.openlauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Locale
 import kotlin.math.roundToInt
 
 @Composable
@@ -151,6 +154,7 @@ fun SettingsScreen(
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
+    var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
     var textScaleSlider by remember(homePrefs.textSizeScale) {
@@ -220,6 +224,32 @@ fun SettingsScreen(
     }
     val selectedWebSearchEngine = remember(homePrefs.webSearchEngine) {
         WebSearchEngine.fromId(homePrefs.webSearchEngine)
+    }
+    val appLanguageTag = remember { AppLocale.selectedTag(context) }
+    val languageSystemLabel = stringResource(R.string.settings_language_system)
+    val languageTags = remember(context) { AppLocale.availableTags(context) }
+    val selectedLanguageLabel = if (appLanguageTag == AppLocale.SYSTEM) {
+        languageSystemLabel
+    } else {
+        AppLocale.languageName(appLanguageTag)
+    }
+    val applyLanguage: (String) -> Unit = { tag ->
+        showLanguageDialog = false
+        if (tag != appLanguageTag) {
+            AppLocale.select(context, tag)
+            // `Activity.recreate()` fails on MIUI: `handleRelaunchActivityLocally`
+            // throws a ClassCastException in onResume, the window is left without
+            // focus and the system retries the relaunch until it reports an ANR.
+            // An explicit start applies the language without that code path.
+            (context as? Activity)?.let { activity ->
+                activity.startActivity(
+                    Intent(activity, MainActivity::class.java).apply {
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+                        putExtra(MainActivity.EXTRA_OPEN_SETTINGS, true)
+                    },
+                )
+            }
+        }
     }
     val resolvedSwipeRight = remember(homePrefs.swipeRightAction, homePrefs.leftHandMode) {
         resolveHomeSwipeAction(
@@ -642,6 +672,11 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_default_launcher),
                 subtitle = stringResource(R.string.settings_default_launcher_desc),
                 onClick = { context.openDefaultLauncherSettings() },
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_language),
+                subtitle = selectedLanguageLabel,
+                onClick = { showLanguageDialog = true },
             )
 
             val appVersion = remember(context) {
@@ -1160,6 +1195,38 @@ fun SettingsScreen(
                         editingSwipeDirection = null
                     },
                 )
+            }
+        }
+    }
+
+    if (showLanguageDialog) {
+        NiagaraBottomSheet(onDismiss = { showLanguageDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_language),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.White,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                PickerOptionRow(
+                    title = languageSystemLabel,
+                    subtitle = stringResource(R.string.settings_language_system_desc),
+                    selected = appLanguageTag == AppLocale.SYSTEM,
+                    onClick = { applyLanguage(AppLocale.SYSTEM) },
+                )
+                languageTags.forEach { tag ->
+                    PickerOptionRow(
+                        title = AppLocale.languageName(tag),
+                        selected = appLanguageTag == tag,
+                        onClick = { applyLanguage(tag) },
+                    )
+                }
             }
         }
     }

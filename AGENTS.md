@@ -8,7 +8,8 @@ Canonical reference for AI coding agents working in this repository. Keep [`CLAU
 
 - **App Name**: `OpenLauncher` (`app/src/main/res/values/strings.xml`).
 - **Application ID**: `applicationId = "io.github.bonfiglioalessio.openlauncher"` (`app/build.gradle.kts`). Keep it stable across releases so wireless/USB installs update in-place without resetting the device's default launcher or Notification Access grant.
-- **UI Copy Language**: All user-facing strings in the app (`res/values/strings.xml` default English, `res/values-it/strings.xml` Italian) are bilingual EN/IT.
+- **UI Copy Language**: Strings live in `res/values/strings.xml` (English), `res/values-it/strings.xml` (Italian) and `res/values-es/strings.xml` (Spanish). The in-app language picker applies the choice to the application and activity contexts.
+- **Adding a Language**: Create `res/values-<tag>/strings.xml` with the same keys, set `language_supported` to `true`, and add the locale to `localeFilters` in `app/build.gradle.kts`. No Kotlin change is needed: `AppLocale` lists marked locales. Scheduling is explicit today, so there are no date-parser arrays to translate. A future text-based parser may only suggest a date and never rewrite the title or schedule by itself; keep its vocabulary in string resources. Never add language booleans (`isItalian`) or hardcoded word lists in code. See [`translate-guide.md`](translate-guide.md).
 - **Design Docs**: See `docs/superpowers/specs/2026-12-01-niagara-style-launcher-design.md` and `docs/superpowers/plans/2026-12-01-niagara-style-launcher.md` for architecture rationale.
 
 ---

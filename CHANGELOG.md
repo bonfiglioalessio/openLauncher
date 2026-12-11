@@ -9,15 +9,25 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
+- **Spanish Localization & In-App Language Picker**: Complete Spanish (`values-es`) translation and a Settings language picker that lists translated languages by autonym, wraps the app context with the saved locale, and needs no Kotlin change to add a language: a new `values-<tag>` folder appears in the picker once it sets `bool/language_supported` to `true`. `es` is registered in `androidResources.localeFilters` so Gradle keeps it in release APKs. Picking a language closes the sheet and starts a fresh activity instead of `recreate()`: MIUI's local relaunch throws `ClassCastException: BinderProxy cannot be cast to ClientTransaction`, leaves the window without focus and retries until Android reports an ANR.
+- **Translation Guide**: Step-by-step [`translate-guide.md`](translate-guide.md) for humans and agents covering locale tags, string translation, `language_supported`, `localeFilters`, verification and docs.
+- **Explicit Scheduling**: Tasks and events no longer guess dates from natural language. Write the title and pick an optional date and time from the shared Material 3 pickers; quick add in Search offers `No date`, `Today`, `Tomorrow`, a custom date and an optional time. The title is stored exactly as typed. Date badges and countdowns use compact string resources (`Tmrw`, `in 1h 59m`), so they follow the selected language.
 - **Home Folders (Option A Interleaved Layout)**: Group Home favorite apps into folders (`home_folders` & `folder_apps`, Room v8 with `MIGRATION_7_8`) interleaved freely alongside single favorite apps, rendered with 2×2 mini-icon previews (`FolderPreviewIcon`), aggregated notification badges, a vertical Niagara-style `FolderPopupSheet`, 2-view `EditFolderSheet` (drag reorder, search-filter multi-select picker, ungroup to Home, delete), `AddToFolderSheet` with inline creation, Work Profile pause isolation + Private Space exclusion, and buffered `EditFavoritesSheet` support (`+ Folder` and drag-app-onto-folder merge).
 - **Niagara-Style Home Widget Carousel**: Pin real Android AppWidgets in a horizontally swipeable carousel below the clock (merging `UP NEXT` / `TO-DO` Glance as Page 0 when active), featuring uniform height presets (`Compact` / `Medium` / `Large`), an optional OpenLauncher dark monochrome theme, a 2-step manager and app-grouped widget picker with large previews (`Settings → Widgets & Quick Bar → Widget carousel`, or long-press directly on any widget or the pill indicator), Work Profile pause isolation, Private Space exclusion, and gesture isolation.
 - **Hide Favorite App Labels**: Optional **Show app names** toggle under `Settings → Favorites` to display icon-only favorites on Home while preserving notification badges, gestures, and TalkBack labels (#1).
 - **Play Store Compliance & AAB Packaging**: Added an EN/IT **Accessibility Service Prominent Disclosure** dialog (`AccessibilityDisclosureDialog`) before opening Android Accessibility Settings from `Settings` or double-tap-to-lock on Home, linked the Privacy Policy in the Settings footer and GitHub Pages landing page, added Play Store `.aab` bundle builds + SHA-256 artifacts to CI (`build-apk.yml`) and `justfile` (`release-all`), and added `docs/play-store-checklist.md`.
 
 ### Changed
+- **Localized Notification Previews**: Empty notification badge summaries now come from pluralized string resources instead of a hardcoded Italian message, so counts follow the selected language.
 - **Empty Home Drawer Hint**: The empty Home screen now adds a short EN/IT hint under the favorites prompt explaining that the same edge (alphabet rail) also opens the app list, improving first-run gesture discovery.
 - **Privacy Policy & GitHub Pages**: Updated `docs/privacy-policy.html` to document `ACCESS_HIDDEN_PROFILES`, `READ_CALENDAR`, in-RAM notification previews/Hub, no `INTERNET` permission, and the Accessibility prominent disclosure, and published `privacy-policy.html` in `fdroid-repo.yml`.
 - **Official F-Droid & Reproducible Build Prep**: Plain `:app:assembleRelease` without `key.properties` now outputs `app-release-unsigned.apk` (pass `-PdebugSignRelease=true` for local debug-signed release builds) and disables `vcsInfo` metadata (`META-INF/version-control-info.textproto`) in release APKs; added official `fdroiddata` recipe template.
+
+### Removed
+- **Natural-Language Scheduling**: Quick add (`- <task>`) and the To-Do editor no longer read dates and times from the typed text (introduced in 1.2.0, e.g. `- dentist tomorrow 3pm`). The title is now kept exactly as typed; pick the date and time with the new chips and pickers instead.
+
+### Fixed
+- **All-Day Events in Google Calendar**: All-day events sent from the editor now end one full day after they start in every timezone, instead of following the local day boundary (23 hours in Italy, 5 hours in New York).
 
 ---
 

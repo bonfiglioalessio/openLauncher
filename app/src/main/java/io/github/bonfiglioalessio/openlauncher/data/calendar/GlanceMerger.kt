@@ -2,10 +2,9 @@ package io.github.bonfiglioalessio.openlauncher.data.calendar
 
 import androidx.compose.runtime.Immutable
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
-import io.github.bonfiglioalessio.openlauncher.util.ScheduleParser
+import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.util.Calendar
 
-private const val DAY_MS = 86_400_000L
 private const val UPCOMING_GRACE_PAST_MS = 20 * 60_000L
 private const val UPCOMING_LOOKAHEAD_MS = 12 * 3_600_000L
 private const val DUE_NOW_BEFORE_MS = 15 * 60_000L
@@ -65,7 +64,7 @@ fun pickUpcomingGlanceItem(
         if (task.isDone || task.allDay) continue
         val diff = sched - nowMillis
         if (diff >= -UPCOMING_GRACE_PAST_MS &&
-            (ScheduleParser.isSameDay(sched, nowMillis) || diff <= UPCOMING_LOOKAHEAD_MS)
+            (ScheduleTime.isSameDay(sched, nowMillis) || diff <= UPCOMING_LOOKAHEAD_MS)
         ) {
             val isDueNow = diff in -UPCOMING_GRACE_PAST_MS..DUE_NOW_BEFORE_MS
             candidates.add(UpcomingGlanceItem.Task(task = task, isDueNow = isDueNow))
@@ -78,7 +77,7 @@ fun pickUpcomingGlanceItem(
         val diff = event.startMillis - nowMillis
         val withinWindow = ongoing || (
             diff >= -UPCOMING_GRACE_PAST_MS &&
-                (ScheduleParser.isSameDay(event.startMillis, nowMillis) || diff <= UPCOMING_LOOKAHEAD_MS)
+                (ScheduleTime.isSameDay(event.startMillis, nowMillis) || diff <= UPCOMING_LOOKAHEAD_MS)
             )
         if (withinWindow) {
             val isDueNow = ongoing || diff in -UPCOMING_GRACE_PAST_MS..DUE_NOW_BEFORE_MS
@@ -111,7 +110,7 @@ fun buildDayTimelineItems(
         val intersects = if (event.endMillis > event.startMillis) {
             event.startMillis < dayEndMillis && event.endMillis > dayStartMillis
         } else {
-            ScheduleParser.isSameDay(event.startMillis, dayStartMillis)
+            ScheduleTime.isSameDay(event.startMillis, dayStartMillis)
         }
         if (intersects) {
             result.add(TimelineDayItem.Event(event))
@@ -120,7 +119,7 @@ fun buildDayTimelineItems(
 
     for (task in tasks) {
         val sched = task.scheduledAt ?: continue
-        if (ScheduleParser.isSameDay(sched, dayStartMillis)) {
+        if (ScheduleTime.isSameDay(sched, dayStartMillis)) {
             result.add(TimelineDayItem.Task(task))
         }
     }
@@ -163,7 +162,7 @@ fun computeMarkedDaysInMonth(
         val clippedEnd = minOf(maxOf(event.endMillis, event.startMillis + 1L), monthEnd)
         if (clippedStart >= clippedEnd) continue
 
-        var cursor = ScheduleParser.startOfDayMillis(clippedStart)
+        var cursor = ScheduleTime.startOfDayMillis(clippedStart)
         while (cursor < clippedEnd) {
             iterCal.timeInMillis = cursor
             if (iterCal.get(Calendar.YEAR) == year && iterCal.get(Calendar.MONTH) == monthZeroBased) {
