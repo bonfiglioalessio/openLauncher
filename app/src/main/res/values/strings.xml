@@ -14,6 +14,7 @@
 
     <string name="app_not_found">App not found</string>
     <string name="home_empty_favorites">Swipe along the edge to add favorites</string>
+    <string name="home_empty_drawer_hint">The same edge also opens the app list</string>
     <string name="open_keyboard">Open keyboard</string>
     <string name="action_back">Back</string>
     <string name="action_cancel">Cancel</string>

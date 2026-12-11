@@ -15,6 +15,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Play Store Compliance & AAB Packaging**: Added an EN/IT **Accessibility Service Prominent Disclosure** dialog (`AccessibilityDisclosureDialog`) before opening Android Accessibility Settings from `Settings` or double-tap-to-lock on Home, linked the Privacy Policy in the Settings footer and GitHub Pages landing page, added Play Store `.aab` bundle builds + SHA-256 artifacts to CI (`build-apk.yml`) and `justfile` (`release-all`), and added `docs/play-store-checklist.md`.
 
 ### Changed
+- **Empty Home Drawer Hint**: The empty Home screen now adds a short EN/IT hint under the favorites prompt explaining that the same edge (alphabet rail) also opens the app list, improving first-run gesture discovery.
 - **Privacy Policy & GitHub Pages**: Updated `docs/privacy-policy.html` to document `ACCESS_HIDDEN_PROFILES`, `READ_CALENDAR`, in-RAM notification previews/Hub, no `INTERNET` permission, and the Accessibility prominent disclosure, and published `privacy-policy.html` in `fdroid-repo.yml`.
 - **Official F-Droid & Reproducible Build Prep**: Plain `:app:assembleRelease` without `key.properties` now outputs `app-release-unsigned.apk` (pass `-PdebugSignRelease=true` for local debug-signed release builds) and disables `vcsInfo` metadata (`META-INF/version-control-info.textproto`) in release APKs; added official `fdroiddata` recipe template.
 
