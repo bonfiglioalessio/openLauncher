@@ -33,6 +33,7 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -395,5 +396,25 @@ class PrefsRepository internal constructor(
 
     suspend fun setWidgetMonochromeTheme(enabled: Boolean) {
         dataStore.edit { it[WIDGET_MONOCHROME_THEME] = enabled }
+    }
+
+    /** The stored values as they are now, for a backup. */
+    suspend fun snapshot(): Preferences = dataStore.data.first()
+
+    /**
+     * Restores a backup in one edit: every key in [ownedKeys] is cleared, then [values] are written,
+     * so settings the backup does not set go back to their defaults.
+     */
+    suspend fun replaceValues(
+        ownedKeys: Collection<Preferences.Key<*>>,
+        values: Map<Preferences.Key<*>, Any>,
+    ) {
+        dataStore.edit { prefs ->
+            ownedKeys.forEach { prefs -= it }
+            values.forEach { (key, value) ->
+                @Suppress("UNCHECKED_CAST")
+                prefs[key as Preferences.Key<Any>] = value
+            }
+        }
     }
 }

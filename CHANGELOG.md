@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **Change App Icons**: Long-press any app and pick **Change icon** to give it its own icon: one of the built-in Outline glyphs, any icon from the active icon pack (searchable, with the pack's own match first), or the app's original icon. **Default** goes back to following the icon pack. Private Space apps keep their default icon, since nothing about them is stored.
+- **Backup & Restore**: `Settings → Backup` exports the launcher setup to a versioned JSON file and imports it back (#12), through Android's file picker: no storage permission, still no internet access. The file holds settings, theme and language, hidden apps, app names and icons, quick chips, gesture bindings, favorites and folders, plus the to-do list when **Include to-dos** is checked. App references store the profile as `personal`/`work` instead of the per-install user serial, so a restore on a new phone maps them to its own profiles. Import validates the file first (format, version, value ranges and ids), asks before replacing the current setup, skips apps that aren't installed and reports how many. Widgets, the imported clock font file, search history, notifications and Private Space apps are never exported.
 
 ---
 

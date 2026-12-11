@@ -354,4 +354,29 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
+
+    <!-- Backup & restore -->
+    <string name="settings_section_backup">Backup</string>
+    <string name="settings_backup_export">Export setup</string>
+    <string name="settings_backup_export_desc">Save settings, Home and folders to a file</string>
+    <string name="settings_backup_import">Import setup</string>
+    <string name="settings_backup_import_desc">Restore a file exported from OpenLauncher</string>
+    <string name="backup_export_body">The file includes settings, hidden apps, app names and icons, favorites and folders. Widgets, the imported clock font and search history are not included.</string>
+    <string name="backup_export_include_todos">Include to-dos</string>
+    <string name="backup_export_choose_file">Choose file</string>
+    <string name="backup_export_done">Setup exported</string>
+    <string name="backup_export_failed">Couldn\'t save the file</string>
+    <string name="backup_import_invalid">This file isn\'t an OpenLauncher backup</string>
+    <string name="backup_import_newer">This backup comes from a newer version of OpenLauncher. Update the app first.</string>
+    <string name="backup_import_read_failed">Couldn\'t read the file</string>
+    <string name="backup_restore_title">Replace current setup?</string>
+    <string name="backup_restore_body">Settings, hidden apps, app names and icons, favorites and folders will be replaced by the ones in the file. Apps that aren\'t installed are skipped, and widgets stay as they are.</string>
+    <string name="backup_restore_todos_note">Your to-dos will be replaced too.</string>
+    <string name="backup_restore_confirm">Replace</string>
+    <string name="backup_restore_done">Setup restored</string>
+    <plurals name="backup_restore_done_skipped">
+        <item quantity="one">Setup restored. %d app isn\'t installed and was skipped.</item>
+        <item quantity="other">Setup restored. %d apps aren\'t installed and were skipped.</item>
+    </plurals>
+    <string name="backup_restore_failed">Couldn\'t restore the setup</string>
 </resources>

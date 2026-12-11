@@ -353,4 +353,30 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
+
+    <!-- Copia de seguridad y restauración -->
+    <string name="settings_section_backup">Copia de seguridad</string>
+    <string name="settings_backup_export">Exportar configuración</string>
+    <string name="settings_backup_export_desc">Guarda los ajustes, el inicio y las carpetas en un archivo</string>
+    <string name="settings_backup_import">Importar configuración</string>
+    <string name="settings_backup_import_desc">Restaura un archivo exportado desde OpenLauncher</string>
+    <string name="backup_export_body">El archivo incluye ajustes, apps ocultas, nombres e iconos de apps, favoritos y carpetas. No incluye widgets, la fuente del reloj importada ni el historial de búsqueda.</string>
+    <string name="backup_export_include_todos">Incluir tareas</string>
+    <string name="backup_export_choose_file">Elegir archivo</string>
+    <string name="backup_export_done">Configuración exportada</string>
+    <string name="backup_export_failed">No se pudo guardar el archivo</string>
+    <string name="backup_import_invalid">Este archivo no es una copia de seguridad de OpenLauncher</string>
+    <string name="backup_import_newer">Esta copia viene de una versión más reciente de OpenLauncher. Actualiza primero la app.</string>
+    <string name="backup_import_read_failed">No se pudo leer el archivo</string>
+    <string name="backup_restore_title">¿Reemplazar la configuración actual?</string>
+    <string name="backup_restore_body">Los ajustes, las apps ocultas, los nombres e iconos de apps, los favoritos y las carpetas se reemplazarán por los del archivo. Las apps no instaladas se omiten y los widgets se mantienen.</string>
+    <string name="backup_restore_todos_note">También se reemplazarán tus tareas.</string>
+    <string name="backup_restore_confirm">Reemplazar</string>
+    <string name="backup_restore_done">Configuración restaurada</string>
+    <plurals name="backup_restore_done_skipped">
+        <item quantity="one">Configuración restaurada. %d app no está instalada y se omitió.</item>
+        <item quantity="many">Configuración restaurada. %d apps no están instaladas y se omitieron.</item>
+        <item quantity="other">Configuración restaurada. %d apps no están instaladas y se omitieron.</item>
+    </plurals>
+    <string name="backup_restore_failed">No se pudo restaurar la configuración</string>
 </resources>

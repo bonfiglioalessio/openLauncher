@@ -353,4 +353,30 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d app</item>
     </plurals>
+
+    <!-- Backup e ripristino -->
+    <string name="settings_section_backup">Backup</string>
+    <string name="settings_backup_export">Esporta configurazione</string>
+    <string name="settings_backup_export_desc">Salva impostazioni, Home e cartelle in un file</string>
+    <string name="settings_backup_import">Importa configurazione</string>
+    <string name="settings_backup_import_desc">Ripristina un file esportato da OpenLauncher</string>
+    <string name="backup_export_body">Il file contiene impostazioni, app nascoste, nomi e icone delle app, preferiti e cartelle. Widget, font dell\'orologio importato e cronologia di ricerca non sono inclusi.</string>
+    <string name="backup_export_include_todos">Includi i To-Do</string>
+    <string name="backup_export_choose_file">Scegli file</string>
+    <string name="backup_export_done">Configurazione esportata</string>
+    <string name="backup_export_failed">Impossibile salvare il file</string>
+    <string name="backup_import_invalid">Questo file non è un backup di OpenLauncher</string>
+    <string name="backup_import_newer">Questo backup viene da una versione più recente di OpenLauncher. Aggiorna prima l\'app.</string>
+    <string name="backup_import_read_failed">Impossibile leggere il file</string>
+    <string name="backup_restore_title">Sostituire la configurazione attuale?</string>
+    <string name="backup_restore_body">Impostazioni, app nascoste, nomi e icone delle app, preferiti e cartelle verranno sostituiti con quelli del file. Le app non installate vengono saltate e i widget restano come sono.</string>
+    <string name="backup_restore_todos_note">Verranno sostituiti anche i tuoi To-Do.</string>
+    <string name="backup_restore_confirm">Sostituisci</string>
+    <string name="backup_restore_done">Configurazione ripristinata</string>
+    <plurals name="backup_restore_done_skipped">
+        <item quantity="one">Configurazione ripristinata. %d app non è installata ed è stata saltata.</item>
+        <item quantity="many">Configurazione ripristinata. %d app non sono installate e sono state saltate.</item>
+        <item quantity="other">Configurazione ripristinata. %d app non sono installate e sono state saltate.</item>
+    </plurals>
+    <string name="backup_restore_failed">Impossibile ripristinare la configurazione</string>
 </resources>
