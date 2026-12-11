@@ -139,6 +139,29 @@ class ScheduleTimeTest {
         }
     }
 
+    @Test
+    fun `utcDateMillis and localDayStart round-trip without timezone day shift`() {
+        val romeTz = TimeZone.getTimeZone("Europe/Rome")
+        val nyTz = TimeZone.getTimeZone("America/New_York")
+
+        val localRome = Calendar.getInstance(romeTz).apply {
+            clear()
+            set(2026, Calendar.DECEMBER, 15, 14, 30, 0)
+        }.timeInMillis
+        val utcRome = ScheduleTime.localDayStartToUtcDateMillis(localRome, romeTz)
+        val backRome = ScheduleTime.utcDateMillisToLocalDayStart(utcRome, romeTz)
+        val checkRome = Calendar.getInstance(romeTz).apply { timeInMillis = backRome }
+        assertEquals(2026, checkRome.get(Calendar.YEAR))
+        assertEquals(Calendar.DECEMBER, checkRome.get(Calendar.MONTH))
+        assertEquals(15, checkRome.get(Calendar.DAY_OF_MONTH))
+        assertEquals(0, checkRome.get(Calendar.HOUR_OF_DAY))
+
+        val backNy = ScheduleTime.utcDateMillisToLocalDayStart(utcRome, nyTz)
+        val checkNy = Calendar.getInstance(nyTz).apply { timeInMillis = backNy }
+        assertEquals(15, checkNy.get(Calendar.DAY_OF_MONTH))
+        assertEquals(0, checkNy.get(Calendar.HOUR_OF_DAY))
+    }
+
     private fun countdown(target: Long, now: Long): String =
         ScheduleTime.formatCountdown(
             targetMillis = target,
