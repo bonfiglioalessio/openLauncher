@@ -11,6 +11,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.util.AppLogger
 import io.github.bonfiglioalessio.openlauncher.util.ShortcutIconCache
 import kotlinx.coroutines.CoroutineScope
@@ -134,6 +135,52 @@ class HomeShortcutRepository @Inject constructor(
         }
         result
     }
+
+    /**
+     * Every enabled shortcut of [apps] that Search can offer: the ones apps publish (manifest and
+     * dynamic) plus the ones on Home. One query per profile; Private Space and apps missing from
+     * [apps] (hidden, uninstalled) are left out. Empty when OpenLauncher is not the default launcher.
+     */
+    suspend fun searchableShortcuts(apps: List<AppInfo>): List<SearchShortcut> = withContext(Dispatchers.IO) {
+        if (apps.isEmpty() || !hasHostPermission()) return@withContext emptyList()
+        val appsByKey = HashMap<String, AppInfo>(apps.size)
+        for (app in apps) {
+            if (!app.isPrivateSpace) appsByKey.putIfAbsent(app.appKey, app)
+        }
+        val privateSerials = appRepository.privateProfileSerials()
+        val profiles = runCatching { launcherApps.profiles }.getOrDefault(emptyList())
+        val result = ArrayList<SearchShortcut>()
+        val seen = HashSet<String>()
+        for (profile in profiles) {
+            val serial = runCatching { userManager.getSerialNumberForUser(profile) }.getOrDefault(-1L)
+            if (serial < 0L || serial in privateSerials) continue
+            // A paused or locked profile throws or returns nothing: skip it.
+            val infos = runCatching {
+                launcherApps.getShortcuts(LauncherApps.ShortcutQuery().setQueryFlags(ALL_SHORTCUT_FLAGS), profile)
+                    .orEmpty()
+            }.getOrNull() ?: continue
+            for (info in infos) {
+                if (!info.isEnabled) continue
+                val app = appsByKey["${info.`package`}|$serial"] ?: continue
+                val label = info.displayLabel() ?: continue
+                val shortcut = SearchShortcut(
+                    shortcutId = info.id,
+                    label = label,
+                    longLabel = info.longLabel?.toString()?.trim()?.takeIf { it.isNotEmpty() && it != label },
+                    app = app,
+                )
+                if (seen.add(shortcut.key)) result.add(shortcut)
+            }
+        }
+        result
+    }
+
+    /** Starts a shortcut found in Search; false when the system refused. */
+    fun launch(shortcut: SearchShortcut): Boolean =
+        runCatching {
+            launcherApps.startShortcut(shortcut.packageName, shortcut.shortcutId, null, null, shortcut.app.userHandle)
+        }.onFailure { AppLogger.e(TAG, "startShortcut failed: ${shortcut.packageName}", it) }
+            .isSuccess
 
     /** Puts a shortcut listed in the long-press menu on Home, or takes it off when it is there. */
     suspend fun toggleOnHome(app: AppInfo, info: ShortcutInfo): PinShortcutResult {

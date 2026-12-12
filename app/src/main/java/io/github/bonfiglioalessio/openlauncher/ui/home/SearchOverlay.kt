@@ -74,8 +74,10 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.SearchShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleDatePickerDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
@@ -104,6 +106,9 @@ fun SearchOverlay(
     onWebSearch: (String) -> Unit = {},
     onQuickAddTodo: (text: String, scheduledAt: Long?, allDay: Boolean) -> Unit = { _, _, _ -> },
     hiddenAppKeys: Set<String> = emptySet(),
+    filteredShortcuts: List<SearchShortcut> = emptyList(),
+    onShortcutClick: (SearchShortcut) -> Unit = {},
+    onShortcutLongClick: (SearchShortcut) -> Unit = {},
 ) {
     val context = LocalContext.current
     val use24h = remember(context) { DateFormat.is24HourFormat(context) }
@@ -283,9 +288,14 @@ fun SearchOverlay(
                                         } else {
                                             filteredApps.firstOrNull()
                                         }
+                                        val shortcutTarget = filteredShortcuts.firstOrNull()
+                                            .takeIf { trimmed.isNotEmpty() }
                                         if (target != null) {
                                             keyboardController?.hide()
                                             onAppClick(target)
+                                        } else if (shortcutTarget != null) {
+                                            keyboardController?.hide()
+                                            onShortcutClick(shortcutTarget)
                                         } else if (trimmed.isNotEmpty()) {
                                             keyboardController?.hide()
                                             onWebSearch(trimmed)
@@ -526,6 +536,30 @@ fun SearchOverlay(
                             },
                             onLongClick = { onAppLongClick(app) },
                             onSwipeAction = { onAppLongClick(app) },
+                            modifier = Modifier.padding(horizontal = 6.dp),
+                        )
+                    }
+                    items(
+                        items = filteredShortcuts,
+                        key = { "shortcut:${it.key}" },
+                    ) { shortcut ->
+                        val owner = shortcut.app
+                        SearchShortcutRow(
+                            shortcut = shortcut,
+                            subtitle = listOfNotNull(
+                                owner.appLabel,
+                                when {
+                                    owner.isWorkProfile && owner.isProfilePaused -> workPausedLabel
+                                    owner.isWorkProfile -> workLabel
+                                    else -> null
+                                },
+                            ).joinToString(" · "),
+                            onClick = {
+                                keyboardController?.hide()
+                                onShortcutClick(shortcut)
+                            },
+                            onLongClick = { onShortcutLongClick(shortcut) },
+                            onSwipeAction = { onShortcutLongClick(shortcut) },
                             modifier = Modifier.padding(horizontal = 6.dp),
                         )
                     }

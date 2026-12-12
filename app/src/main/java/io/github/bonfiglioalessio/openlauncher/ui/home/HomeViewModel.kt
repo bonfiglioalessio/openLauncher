@@ -26,6 +26,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchShortcuts
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
@@ -51,12 +53,15 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -423,6 +428,35 @@ class HomeViewModel internal constructor(
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
+    /**
+     * Shortcuts Search can match. Read only while Search is open (one query per profile), and again
+     * when an app changes its shortcuts; hidden apps' shortcuts are left out.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val searchableShortcuts: StateFlow<List<SearchShortcut>> = _uiMode
+        .map { it is HomeUiMode.Search }
+        .distinctUntilChanged()
+        .flatMapLatest { searchOpen ->
+            val repo = shortcutRepository
+            if (!searchOpen || repo == null) {
+                flowOf(emptyList())
+            } else {
+                combine(repo.changes, labeledApps, hiddenAppKeys) { _, apps, hidden ->
+                    repo.searchableShortcuts(apps.filter { it.appKey !in hidden })
+                }
+            }
+        }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** App shortcuts matching the query, shown under the app results. */
+    val filteredShortcuts: StateFlow<List<SearchShortcut>> = combine(
+        _searchQuery,
+        searchableShortcuts,
+    ) { query, shortcuts -> matchSearchShortcuts(query, shortcuts) }
+        .flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
     init {
         viewModelScope.launch(ioDispatcher) {
             appRepository.refreshApps()
@@ -583,6 +617,14 @@ class HomeViewModel internal constructor(
         val repo = shortcutRepository ?: return false
         if (!entry.isEnabled) return false
         val launched = repo.launch(entry.shortcut, entry.app.userHandle)
+        if (launched) returnHome()
+        return launched
+    }
+
+    /** Starts a shortcut found in Search; false when the system refused (e.g. not the default launcher). */
+    fun launchSearchShortcut(shortcut: SearchShortcut): Boolean {
+        val repo = shortcutRepository ?: return false
+        val launched = repo.launch(shortcut)
         if (launched) returnHome()
         return launched
     }
