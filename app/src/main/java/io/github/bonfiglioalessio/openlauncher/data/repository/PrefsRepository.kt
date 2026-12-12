@@ -10,7 +10,13 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.bonfiglioalessio.openlauncher.data.model.APP_LABEL_BASE_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.areaTextSpForScale
+import io.github.bonfiglioalessio.openlauncher.data.model.clampAreaTextSp
+import io.github.bonfiglioalessio.openlauncher.data.model.clampTextScalePercent
+import io.github.bonfiglioalessio.openlauncher.data.model.textScaleForAreaSp
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
@@ -44,6 +50,10 @@ data class HomePrefs(
     val hideNavBar: Boolean = true,
     val leftHandMode: Boolean = false,
     val textSizeScale: Float = 1f,
+    /** When true, Home and the drawer use [homeTextSizeSp] and [drawerTextSizeSp] instead of [textSizeScale]. */
+    val separateTextSizes: Boolean = false,
+    val homeTextSizeSp: Int = APP_LABEL_BASE_SP,
+    val drawerTextSizeSp: Int = APP_LABEL_BASE_SP,
     val showMediaWidget: Boolean = true,
     val iconPackPackage: String? = null,
     val clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
@@ -67,7 +77,15 @@ data class HomePrefs(
     val homeWidgets: List<StoredHomeWidget> = emptyList(),
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
-)
+) {
+    /** Typography scale for the Home screen. */
+    val homeTextScale: Float
+        get() = if (separateTextSizes) textScaleForAreaSp(homeTextSizeSp) else textSizeScale
+
+    /** Typography scale for the app drawer: A–Z list, recent installs and search. */
+    val drawerTextScale: Float
+        get() = if (separateTextSizes) textScaleForAreaSp(drawerTextSizeSp) else textSizeScale
+}
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "openlauncher_prefs")
 
@@ -83,6 +101,11 @@ class PrefsRepository internal constructor(
         val HIDE_NAV_BAR = booleanPreferencesKey("hide_nav_bar")
         val LEFT_HAND_MODE = booleanPreferencesKey("left_hand_mode")
         val TEXT_SIZE_SCALE = intPreferencesKey("text_size_scale")
+        val SEPARATE_TEXT_SIZES = booleanPreferencesKey("separate_text_sizes")
+        /** App-name size on Home, in sp; unset follows [TEXT_SIZE_SCALE]. */
+        val HOME_TEXT_SIZE_SP = intPreferencesKey("home_text_size_sp")
+        /** App-name size in the drawer, in sp; unset follows [TEXT_SIZE_SCALE]. */
+        val DRAWER_TEXT_SIZE_SP = intPreferencesKey("drawer_text_size_sp")
         val SHOW_MEDIA_WIDGET = booleanPreferencesKey("show_media_widget")
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val CLOCK_FONT_PRESET = stringPreferencesKey("clock_font_preset")
@@ -139,17 +162,24 @@ class PrefsRepository internal constructor(
     }
 
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
-        ((prefs[TEXT_SIZE_SCALE] ?: 100).coerceIn(85, 130)) / 100f
+        textScaleOf(prefs)
     }.distinctUntilChanged()
+
+    private fun textScaleOf(prefs: Preferences): Float =
+        clampTextScalePercent(prefs[TEXT_SIZE_SCALE] ?: DEFAULT_TEXT_SCALE_PERCENT) / 100f
 
     val homePrefs: Flow<HomePrefs> = dataStore.data.map { p ->
         val resolvedBottomBarMode = p[BOTTOM_BAR_MODE]?.let { BottomBarMode.fromId(it).id }
             ?: if (p[SHOW_GEMINI_BAR] == true) BottomBarMode.GEMINI.id else BottomBarMode.NONE.id
+        val textScale = textScaleOf(p)
         HomePrefs(
             hideStatusBar = p[HIDE_STATUS_BAR] ?: true,
             hideNavBar = p[HIDE_NAV_BAR] ?: true,
             leftHandMode = p[LEFT_HAND_MODE] ?: false,
-            textSizeScale = ((p[TEXT_SIZE_SCALE] ?: 100).coerceIn(85, 130)) / 100f,
+            textSizeScale = textScale,
+            separateTextSizes = p[SEPARATE_TEXT_SIZES] ?: false,
+            homeTextSizeSp = p[HOME_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
+            drawerTextSizeSp = p[DRAWER_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
             showMediaWidget = p[SHOW_MEDIA_WIDGET] ?: true,
             iconPackPackage = p[ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
             clockFontPreset = p[CLOCK_FONT_PRESET] ?: ClockFontPreset.JOSEFIN_BOLD.id,
@@ -189,7 +219,30 @@ class PrefsRepository internal constructor(
     }
 
     suspend fun setTextSizeScale(scalePercent: Int) {
-        dataStore.edit { it[TEXT_SIZE_SCALE] = scalePercent.coerceIn(85, 130) }
+        dataStore.edit { it[TEXT_SIZE_SCALE] = clampTextScalePercent(scalePercent) }
+    }
+
+    /**
+     * Turning separate sizes on saves the sizes Home and the drawer show at that moment, so
+     * nothing changes on screen and later app text changes no longer move them.
+     */
+    suspend fun setSeparateTextSizes(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[SEPARATE_TEXT_SIZES] = enabled
+            if (enabled) {
+                val current = areaTextSpForScale(textScaleOf(prefs))
+                if (prefs[HOME_TEXT_SIZE_SP] == null) prefs[HOME_TEXT_SIZE_SP] = current
+                if (prefs[DRAWER_TEXT_SIZE_SP] == null) prefs[DRAWER_TEXT_SIZE_SP] = current
+            }
+        }
+    }
+
+    suspend fun setHomeTextSizeSp(sp: Int) {
+        dataStore.edit { it[HOME_TEXT_SIZE_SP] = clampAreaTextSp(sp) }
+    }
+
+    suspend fun setDrawerTextSizeSp(sp: Int) {
+        dataStore.edit { it[DRAWER_TEXT_SIZE_SP] = clampAreaTextSp(sp) }
     }
 
     suspend fun setShowMediaWidget(show: Boolean) {

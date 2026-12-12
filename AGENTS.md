@@ -37,7 +37,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   └── SearchHistoryEntry.kt        # Room entity ("search_history")
 │   └── repository/
 │       ├── AppRepository.kt             # Synchronized LauncherApps query + PackageManager callback
-│       └── PrefsRepository.kt           # Slim DataStore prefs (HomePrefs: hideStatusBar, hideNavBar, leftHandMode, showMediaWidget, iconPackPackage, clockFontPreset, showNotificationPreviews, textSizeScale)
+│       └── PrefsRepository.kt           # Slim DataStore prefs (HomePrefs: hideStatusBar, hideNavBar, leftHandMode, showMediaWidget, iconPackPackage, clockFontPreset, showNotificationPreviews, textSizeScale, separateTextSizes + home/drawer text sp)
 ├── service/MediaNotificationListener.kt # Ephemeral in-memory NotificationListenerService (media + Home previews, zero disk storage)
 ├── ui/
 │   ├── home/
@@ -54,8 +54,8 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── ClockBatteryHeader.kt        # BroadcastReceiver-driven clock/date/battery (no polling loop)
 │   │   ├── MediaPlayerWidget.kt         # Transparent Spotify/media widget
 │   │   └── DragDropList.kt              # Lightweight drag-reorder list for EditFavoritesSheet
-│   ├── settings/SettingsScreen.kt       # Minimal settings (favorites sheet, system bars, left-hand, media + notif previews, icon packs, clock fonts, text scale, default home)
-│   └── theme/{Color,Theme,Type}.kt      # Monochrome dark-friendly palette & font scaling
+│   ├── settings/SettingsScreen.kt       # Minimal settings (favorites sheet, system bars, left-hand, media + notif previews, icon packs, clock fonts, text scale + separate Home/drawer sizes, default home)
+│   └── theme/{Color,Theme,Type}.kt      # Monochrome dark-friendly palette & font scaling (AreaTextScale: per-area typography for Home / drawer)
 └── util/
     ├── AppIconCache.kt                  # 3 MB byte-bounded LRU ImageBitmap cache + icon pack overlay + single-IPC prewarmAll + profile eviction
     ├── AppLauncher.kt                   # LauncherApps.startMainActivity (Work Profile aware)

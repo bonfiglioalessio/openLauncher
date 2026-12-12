@@ -138,6 +138,11 @@
     <string name="clock_font_applied">Font applied: %1$s</string>
     <string name="clock_font_invalid">Invalid font file (.ttf / .otf)</string>
     <string name="settings_text_size">Text size</string>
+    <string name="settings_separate_text_sizes">Separate Home and drawer sizes</string>
+    <string name="settings_separate_text_sizes_desc">Pick the app name size for Home and the drawer on their own. Text size still sets settings and menus.</string>
+    <string name="settings_home_text_size">Home text</string>
+    <string name="settings_drawer_text_size">Drawer text</string>
+    <string name="settings_text_size_sp_value">%1$d sp</string>
     <string name="settings_wallpaper_dim">Dim wallpaper</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_dim_desc">Adds a dark scrim over the wallpaper to improve legibility</string>
