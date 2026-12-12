@@ -1,8 +1,11 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
 import android.content.Context
+import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.ShortcutInfo
+import android.os.UserHandle
+import android.util.LruCache
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -74,4 +77,87 @@ fun launchAppShortcut(context: Context, shortcutInfo: ShortcutInfo): Boolean {
     return runCatching {
         launcherApps.startShortcut(shortcutInfo, null, null)
     }.isSuccess
+}
+
+/** A screen an app offers to create a shortcut (`ACTION_CREATE_SHORTCUT`), e.g. a macro picker. */
+@Immutable
+data class ShortcutConfigItem(
+    val label: String,
+    val activityInfo: LauncherActivityInfo,
+)
+
+/** Shortcut creation screens of [app]; empty unless OpenLauncher is the default launcher. */
+suspend fun loadShortcutConfigActivities(
+    context: Context,
+    app: AppInfo,
+): List<ShortcutConfigItem> = withContext(Dispatchers.IO) {
+    if (app.isPrivateSpace) return@withContext emptyList()
+    val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+        ?: return@withContext emptyList()
+    if (!runCatching { launcherApps.hasShortcutHostPermission() }.getOrDefault(false)) {
+        return@withContext emptyList()
+    }
+    runCatching { launcherApps.getShortcutConfigActivityList(app.packageName, app.userHandle) }
+        .getOrDefault(emptyList())
+        .mapNotNull { info ->
+            val label = info.label?.toString()?.trim().orEmpty()
+            if (label.isEmpty()) null else ShortcutConfigItem(label = label, activityInfo = info)
+        }
+        .distinctBy { it.activityInfo.componentName }
+}
+
+/**
+ * Small LRU of Home shortcut icons, rasterized at the requested size. Entries of a package are
+ * dropped when it updates its shortcuts, so a renamed or re-iconed shortcut is reloaded.
+ */
+object ShortcutIconCache {
+    private const val MAX_ENTRIES = 48
+    private val cache = LruCache<String, ImageBitmap>(MAX_ENTRIES)
+
+    private fun cacheKey(packageName: String, userSerial: Long, shortcutId: String, sizePx: Int) =
+        "$packageName|$userSerial|$shortcutId|$sizePx"
+
+    fun getIfCached(packageName: String, userSerial: Long, shortcutId: String, sizePx: Int): ImageBitmap? =
+        cache.get(cacheKey(packageName, userSerial, shortcutId, sizePx))
+
+    suspend fun load(
+        context: Context,
+        packageName: String,
+        shortcutId: String,
+        userHandle: UserHandle,
+        userSerial: Long,
+        sizePx: Int,
+    ): ImageBitmap? {
+        val key = cacheKey(packageName, userSerial, shortcutId, sizePx)
+        cache.get(key)?.let { return it }
+        return withContext(Dispatchers.IO) {
+            val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
+                ?: return@withContext null
+            val bitmap = runCatching {
+                val info = launcherApps.getShortcuts(
+                    LauncherApps.ShortcutQuery()
+                        .setPackage(packageName)
+                        .setShortcutIds(listOf(shortcutId))
+                        .setQueryFlags(
+                            LauncherApps.ShortcutQuery.FLAG_MATCH_PINNED or
+                                LauncherApps.ShortcutQuery.FLAG_MATCH_DYNAMIC or
+                                LauncherApps.ShortcutQuery.FLAG_MATCH_MANIFEST
+                        ),
+                    userHandle,
+                )?.firstOrNull() ?: return@runCatching null
+                launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi)
+                    ?.toBitmap(width = sizePx, height = sizePx)
+                    ?.asImageBitmap()
+            }.getOrNull()
+            if (bitmap != null) cache.put(key, bitmap)
+            bitmap
+        }
+    }
+
+    fun evictPackage(packageName: String) {
+        val prefix = "$packageName|"
+        cache.snapshot().keys.filter { it.startsWith(prefix) }.forEach { cache.remove(it) }
+    }
+
+    fun clear() = cache.evictAll()
 }

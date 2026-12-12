@@ -20,12 +20,14 @@ Canonical reference for AI coding agents working in this repository. Keep [`CLAU
 app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 ├── MainActivity.kt                      # Single Activity, edge-to-edge host, NavHost ("home", "settings"), homePressed bus
 ├── OpenLauncherApp.kt                   # Hilt Application + onTrimMemory hook -> AppIconCache.trimMemory
-├── di/AppModule.kt                      # Hilt bindings for Room DB (v6), DAOs, DataStore PrefsRepository
+├── PinShortcutActivity.kt               # ACTION_CONFIRM_PIN_SHORTCUT: confirm sheet for shortcuts apps pin to Home
+├── di/AppModule.kt                      # Hilt bindings for Room DB (v9), DAOs, DataStore PrefsRepository
 ├── data/
 │   ├── backup/                          # Settings → Backup: versioned JSON (LauncherBackup codec, BackupSetting allow-list,
 │   │                                    #   BackupMapping profile remap personal/work + RestorePlan, LauncherBackupRepository via SAF)
 │   ├── db/
-│   │   ├── OpenLauncherDatabase.kt      # Room DB v6 + MIGRATION_5_6
+│   │   ├── OpenLauncherDatabase.kt      # Room DB v9 + MIGRATION_5_6 … MIGRATION_8_9
+│   │   ├── HomeShortcutDao.kt           # home_shortcuts rows (profile-scoped deletes)
 │   │   ├── FavoriteDao.kt               # Transactional replaceAll/delete/observe (profile-isolated)
 │   │   └── SearchHistoryDao.kt          # recordLaunch upsert + observeAll sorted by searchCount/lastSearchedAt
 │   ├── media/MediaPlaybackMonitor.kt    # Active MediaSession tracker (PlaybackState + resilient metadata + 160px artwork)
@@ -34,9 +36,11 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── AppInfo.kt                   # @Immutable metadata-only model + normalizeAppLabel / initials / fuzzy scorer
 │   │   ├── AppIndex.kt                  # Pre-computed A-Z/'#' sections, railEntries, flatRows, recentInstalls
 │   │   ├── FavoriteApp.kt               # Room entity ("favorite_apps", no FK)
+│   │   ├── HomeShortcut.kt              # Room entity ("home_shortcuts", PK package+shortcutId+user) + LiveShortcut
 │   │   └── SearchHistoryEntry.kt        # Room entity ("search_history")
 │   └── repository/
 │       ├── AppRepository.kt             # Synchronized LauncherApps query + PackageManager callback
+│       ├── HomeShortcutRepository.kt    # Live shortcut state, startShortcut, pin requests, pinned-set sync
 │       └── PrefsRepository.kt           # Slim DataStore prefs (HomePrefs: hideStatusBar, hideNavBar, leftHandMode, showMediaWidget, iconPackPackage, clockFontPreset, showNotificationPreviews, textSizeScale)
 ├── service/MediaNotificationListener.kt # Ephemeral in-memory NotificationListenerService (media + Home previews, zero disk storage)
 ├── ui/
@@ -111,13 +115,14 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
    - Classify profiles with `resolveProfileKind` (`AppRepository.kt`): Work and Private Space get dedicated drawer sections (letters → Work → Private → footer), never mixed into A–Z.
    - Private Space apps (`AppInfo.isPrivateSpace`) are **never persisted**: no favorites, `search_history`, recent installs or gesture bindings. While locked they are not loaded at all and their icons are evicted; honor `PRIVATE_SPACE_ENTRYPOINT_HIDDEN` (API 36+) by hiding the section entirely. Requires `ACCESS_HIDDEN_PROFILES` and enumerating profiles via `LauncherApps.getProfiles()`.
    - Hidden apps: `PrefsRepository.hiddenAppKeys` holds `AppInfo.appKey`s (`package|userSerial`, profile-scoped). `buildAppIndex(..., hiddenAppKeys)` drops them from A–Z, Work and recent installs; `HomeViewModel.searchSuggestions` drops them and `filteredApps` shows them only on an exact full-name match (`normalizedLabel == normalizedQuery`). Favorites still resolve them. Never add Private Space keys (`HomeViewModel.setAppHidden` guards it).
-9. **Database (Room v6)**: `favorite_apps` has no foreign keys; `search_history` tracks `searchCount` and `lastSearchedAt`. Any schema change requires an explicit `Migration` + Robolectric migration test (pattern: `Migration5To6Test`).
-10. **Security & Permissions**:
+9. **Database (Room v9)**: `favorite_apps` has no foreign keys; `search_history` tracks `searchCount` and `lastSearchedAt`. Favorites, `home_folders` and `home_shortcuts` share one Home position space (`HomeFolderRepository.nextHomePosition`). Any schema change requires an explicit `Migration` + Robolectric migration test (pattern: `Migration8To9Test`), and the older migration tests' chains must reach the new version.
+10. **Home Shortcuts**: `home_shortcuts` is the source of truth; `HomeShortcutRepository` re-pins/unpins with `LauncherApps.pinShortcuts` whenever the rows change, so never pin or unpin elsewhere. Shortcut icons live in `ShortcutIconCache`, never in models. Private Space shortcuts are never stored, and everything needs `hasShortcutHostPermission()` (default launcher).
+11. **Security & Permissions**:
     - `MediaNotificationListener` and `NotificationPreviewStore` must store **zero** notifications on disk (no Room/DataStore/file persistence, no `Bitmap`/`PendingIntent` retention) — ephemeral single-line summaries in RAM only.
     - Backups (`data/backup/`) go through the system file picker only (no storage permission, no network). Never export search history, notifications, widget ids or Private Space apps; a new persisted setting must be added to `BackupSetting.all` (or the app-key settings in `BackupMapping`) or deliberately left out.
     - Never bypass Android permission checks or grant `enabled_notification_listeners` via `adb shell cmd notification allow_listener` or similar; users grant Notification Access in system Settings.
-11. **Device Deployment**: Always check `adb devices -l`, pass `-s <serial>` explicitly, verify `ro.product.model`, and never run `adb uninstall` automatically on signature mismatch.
-12. **No Proprietary Assets**: Never read, inspect, or copy code/assets from third-party APK dumps.
+12. **Device Deployment**: Always check `adb devices -l`, pass `-s <serial>` explicitly, verify `ro.product.model`, and never run `adb uninstall` automatically on signature mismatch.
+13. **No Proprietary Assets**: Never read, inspect, or copy code/assets from third-party APK dumps.
 
 ---
 

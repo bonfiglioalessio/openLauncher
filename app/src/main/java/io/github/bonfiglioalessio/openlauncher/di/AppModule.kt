@@ -6,6 +6,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
+import io.github.bonfiglioalessio.openlauncher.data.db.HomeShortcutDao
 import io.github.bonfiglioalessio.openlauncher.data.db.OpenLauncherDatabase
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
@@ -125,6 +126,23 @@ val MIGRATION_7_8 = object : Migration(7, 8) {
     }
 }
 
+val MIGRATION_8_9 = object : Migration(8, 9) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS home_shortcuts (
+                position INTEGER NOT NULL,
+                packageName TEXT NOT NULL,
+                shortcutId TEXT NOT NULL,
+                label TEXT NOT NULL,
+                userHandleString TEXT NOT NULL DEFAULT '0',
+                PRIMARY KEY(packageName, shortcutId, userHandleString)
+            )
+            """.trimIndent()
+        )
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
@@ -137,7 +155,7 @@ object AppModule {
             OpenLauncherDatabase::class.java,
             "openlauncher.db"
         )
-            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
@@ -153,4 +171,7 @@ object AppModule {
 
     @Provides
     fun provideFolderDao(database: OpenLauncherDatabase): FolderDao = database.folderDao()
+
+    @Provides
+    fun provideHomeShortcutDao(database: OpenLauncherDatabase): HomeShortcutDao = database.homeShortcutDao()
 }

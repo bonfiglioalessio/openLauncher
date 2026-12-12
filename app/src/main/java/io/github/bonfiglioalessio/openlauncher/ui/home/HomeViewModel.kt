@@ -3,6 +3,8 @@ package io.github.bonfiglioalessio.openlauncher.ui.home
 import android.appwidget.AppWidgetProviderInfo
 import android.content.Context
 import android.content.IntentSender
+import android.content.pm.LauncherApps
+import android.content.pm.ShortcutInfo
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -20,6 +22,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
@@ -35,6 +39,8 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPre
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.PinShortcutResult
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppIcons
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppLabels
@@ -111,6 +117,7 @@ class HomeViewModel internal constructor(
     val widgetHostManager: HomeWidgetHostManager? = null,
     private val folderRepository: HomeFolderRepository? = null,
     private val folderDao: FolderDao? = null,
+    private val shortcutRepository: HomeShortcutRepository? = null,
 ) : ViewModel() {
 
     @Inject
@@ -125,6 +132,7 @@ class HomeViewModel internal constructor(
         widgetHostManager: HomeWidgetHostManager,
         folderRepository: HomeFolderRepository,
         folderDao: FolderDao,
+        shortcutRepository: HomeShortcutRepository,
     ) : this(
         appRepository = appRepository,
         favoriteDao = favoriteDao,
@@ -138,6 +146,7 @@ class HomeViewModel internal constructor(
         widgetHostManager = widgetHostManager,
         folderRepository = folderRepository,
         folderDao = folderDao,
+        shortcutRepository = shortcutRepository,
     )
 
     private val _uiMode = MutableStateFlow<HomeUiMode>(HomeUiMode.Home)
@@ -232,14 +241,31 @@ class HomeViewModel internal constructor(
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
+    /** App shortcuts placed on Home, in stored order. */
+    val homeShortcuts: StateFlow<List<HomeShortcut>> = (shortcutRepository?.shortcuts ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val homeShortcutKeys: StateFlow<Set<String>> = homeShortcuts
+        .map { rows -> rows.mapTo(HashSet()) { it.shortcutKey } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    /** Live label/state of the Home shortcuts; null until read, or when the system cannot be asked. */
+    private val liveShortcuts: StateFlow<Map<String, LiveShortcut>?> = combine(
+        homeShortcuts,
+        shortcutRepository?.changes ?: flowOf(0),
+    ) { rows, _ -> shortcutRepository?.liveShortcuts(rows) }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     val homeEntries: StateFlow<List<HomeEntry>> = combine(
         favorites,
         folders,
         allFolderApps,
         labeledApps,
-    ) { favs, folderList, fApps, apps ->
+        combine(homeShortcuts, liveShortcuts) { rows, live -> rows to live },
+    ) { favs, folderList, fApps, apps, (shortcutRows, live) ->
         if (apps.isEmpty() && folderList.isEmpty()) emptyList()
-        else buildHomeEntries(favs, folderList, fApps, apps)
+        else buildHomeEntries(favs, folderList, fApps, apps, shortcutRows, live)
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -528,6 +554,35 @@ class HomeViewModel internal constructor(
             favoriteDao.replaceAll(updated)
         }
     }
+
+    /** Adds [shortcut] of [app] to Home, or removes it when it is already there. */
+    fun toggleShortcutOnHome(app: AppInfo, shortcut: ShortcutInfo) {
+        // Private Space shortcuts are never persisted to disk.
+        if (app.isPrivateSpace) return
+        val repo = shortcutRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.toggleOnHome(app, shortcut)
+        }
+    }
+
+    fun removeHomeShortcut(shortcut: HomeShortcut) {
+        val repo = shortcutRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.remove(shortcut)
+        }
+    }
+
+    /** Starts a Home shortcut; false when the system refused (e.g. not the default launcher). */
+    fun launchHomeShortcut(entry: HomeEntry.Shortcut): Boolean {
+        val repo = shortcutRepository ?: return false
+        if (!entry.isEnabled) return false
+        val launched = repo.launch(entry.shortcut, entry.app.userHandle)
+        if (launched) returnHome()
+        return launched
+    }
+
+    suspend fun acceptPinRequest(request: LauncherApps.PinItemRequest): PinShortcutResult =
+        shortcutRepository?.acceptPinRequest(request) ?: PinShortcutResult.FAILED
 
     fun createFolder(name: String, initialApps: List<AppInfo>, fallbackName: String) {
         val repo = folderRepository ?: return

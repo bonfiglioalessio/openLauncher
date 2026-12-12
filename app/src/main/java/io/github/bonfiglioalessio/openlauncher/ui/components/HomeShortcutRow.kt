@@ -1,0 +1,155 @@
+package io.github.bonfiglioalessio.openlauncher.ui.components
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.ripple
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
+import io.github.bonfiglioalessio.openlauncher.util.ShortcutIconCache
+
+/**
+ * Icon of an app shortcut. Shows the owning [app]'s icon while loading or when the shortcut has
+ * none; with [showAppBadge] the app icon is also drawn small in the corner, as Android does.
+ */
+@Composable
+fun ShortcutIcon(
+    app: AppInfo,
+    shortcutId: String,
+    size: Dp,
+    modifier: Modifier = Modifier,
+    showAppBadge: Boolean = false,
+) {
+    val context = LocalContext.current
+    val sizePx = with(LocalDensity.current) { size.roundToPx() }
+    var bitmap by remember(app.appKey, shortcutId, sizePx) {
+        mutableStateOf(ShortcutIconCache.getIfCached(app.packageName, app.userSerialNumber, shortcutId, sizePx))
+    }
+    if (bitmap == null) {
+        LaunchedEffect(app.appKey, shortcutId, sizePx) {
+            bitmap = ShortcutIconCache.load(
+                context = context,
+                packageName = app.packageName,
+                shortcutId = shortcutId,
+                userHandle = app.userHandle,
+                userSerial = app.userSerialNumber,
+                sizePx = sizePx,
+            )
+        }
+    }
+    Box(modifier = modifier.size(size)) {
+        val bmp = bitmap
+        if (bmp != null) {
+            Image(bitmap = bmp, contentDescription = null, modifier = Modifier.size(size))
+            if (showAppBadge) {
+                AppIcon(
+                    app = app,
+                    size = size * 0.46f,
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .offset(x = size * 0.1f, y = size * 0.1f),
+                )
+            }
+        } else {
+            AppIcon(app = app, size = size)
+        }
+    }
+}
+
+/** A shortcut on Home, laid out like [AppRow]. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun HomeShortcutRow(
+    entry: HomeEntry.Shortcut,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    iconSize: Dp = 32.dp,
+    showLabel: Boolean = true,
+    onSwipeAction: (() -> Unit)? = null,
+    swipeDirection: Float = 1f,
+    modifier: Modifier = Modifier,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val overlayText = LocalOverlayText.current
+    val rippleIndication = remember(overlayText) { ripple(color = overlayText.text.copy(alpha = 0.2f)) }
+    val typography = MaterialTheme.typography
+    val labelStyle = remember(typography, overlayText) {
+        typography.bodyLarge.copy(shadow = overlayText.shadow)
+    }
+    val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
+    val dimmed = !entry.isEnabled
+
+    Row(
+        modifier = modifier
+            .then(if (showLabel) Modifier.fillMaxWidth() else Modifier.defaultMinSize(minWidth = 48.dp))
+            .graphicsLayer {
+                translationX = swipeOffsetPx.floatValue
+                alpha = if (dimmed) 0.5f else 1f
+            }
+            .then(if (!showLabel) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (!showLabel) Modifier.semantics { contentDescription = entry.label } else Modifier)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = rippleIndication,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .horizontalSwipeNudge(
+                swipeOffsetPx = swipeOffsetPx,
+                onSwipeAction = onSwipeAction,
+                swipeDirection = swipeDirection,
+            )
+            .padding(top = 10.dp, bottom = 10.dp, end = if (showLabel) 0.dp else 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShortcutIcon(
+            app = entry.app,
+            shortcutId = entry.shortcut.shortcutId,
+            size = iconSize,
+            showAppBadge = true,
+        )
+        if (showLabel) {
+            Spacer(modifier = Modifier.width(18.dp))
+            Text(
+                text = entry.label,
+                style = labelStyle,
+                color = overlayText.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}

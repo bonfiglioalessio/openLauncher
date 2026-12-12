@@ -5,6 +5,7 @@ import androidx.room.RoomDatabase
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchHistoryEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 
@@ -15,8 +16,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
         TodoTask::class,
         HomeFolder::class,
         FolderApp::class,
+        HomeShortcut::class,
     ],
-    version = 8,
+    version = 9,
     exportSchema = false,
 )
 abstract class OpenLauncherDatabase : RoomDatabase() {
@@ -24,4 +26,5 @@ abstract class OpenLauncherDatabase : RoomDatabase() {
     abstract fun searchHistoryDao(): SearchHistoryDao
     abstract fun todoTaskDao(): TodoTaskDao
     abstract fun folderDao(): FolderDao
+    abstract fun homeShortcutDao(): HomeShortcutDao
 }

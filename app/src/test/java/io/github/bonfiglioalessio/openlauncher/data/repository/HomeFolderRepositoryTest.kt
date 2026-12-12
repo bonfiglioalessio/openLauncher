@@ -9,6 +9,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeEditDraft
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -199,5 +200,74 @@ class HomeFolderRepositoryTest {
         repo.pruneRemovedApp("com.work", 10L, isProfilePaused = false)
         assertTrue(folderDao.getAppsForFolder(folderId).isEmpty())
         assertTrue(favoriteDao.getAllFavoritesOnce().isEmpty())
+    }
+
+    private fun shortcut(pkg: String, id: String, serial: String = "0") =
+        HomeShortcut(position = 0, packageName = pkg, shortcutId = id, label = id, userHandleString = serial)
+
+    @Test
+    fun `addHomeShortcut appends after favorites and folders and ignores duplicates`() = runTest {
+        repo.toggleTopLevelFavorite(app("A", "com.a"))
+        repo.createFolder("F", listOf(app("B", "com.b")), "Folder")
+
+        assertTrue(repo.addHomeShortcut(shortcut("com.macro", "m1")))
+        assertFalse(repo.addHomeShortcut(shortcut("com.macro", "m1")))
+        // Same id in the Work profile is another shortcut.
+        assertTrue(repo.addHomeShortcut(shortcut("com.macro", "m1", serial = "10")))
+        repo.toggleTopLevelFavorite(app("C", "com.c"))
+
+        val shortcuts = db.homeShortcutDao().getAllOnce()
+        assertEquals(listOf(2, 3), shortcuts.map { it.position })
+        assertEquals(4, favoriteDao.getAllFavoritesOnce().maxOf { it.position })
+
+        repo.removeHomeShortcut("com.macro", "m1", "10")
+        assertEquals(listOf("com.macro|0|m1"), db.homeShortcutDao().getAllOnce().map { it.shortcutKey })
+    }
+
+    @Test
+    fun `saveHomeLayout persists reordered and removed shortcuts`() = runTest {
+        repo.toggleTopLevelFavorite(app("A", "com.a"))
+        repo.addHomeShortcut(shortcut("com.macro", "m1"))
+        repo.addHomeShortcut(shortcut("com.macro", "m2"))
+
+        val draft = HomeEditDraft.fromStored(
+            favorites = favoriteDao.getAllFavoritesOnce(),
+            folders = folderDao.getAllFoldersOnce(),
+            folderApps = folderDao.getAllFolderAppsOnce(),
+            shortcuts = db.homeShortcutDao().getAllOnce(),
+        )
+        assertEquals(
+            listOf("app:com.a|0", "shortcut:com.macro|0|m1", "shortcut:com.macro|0|m2"),
+            draft.entries.map { it.stableKey },
+        )
+        repo.saveHomeLayout(draft.moveEntry(2, 0).removeEntry(2), "Folder")
+
+        assertEquals(
+            listOf(0 to "com.macro|0|m2"),
+            db.homeShortcutDao().getAllOnce().map { it.position to it.shortcutKey },
+        )
+        assertEquals(listOf(1), favoriteDao.getAllFavoritesOnce().map { it.position })
+    }
+
+    @Test
+    fun `ungroupFolder restore and prune keep shortcuts consistent`() = runTest {
+        val folderId = repo.createFolder("F", listOf(app("A", "com.a"), app("B", "com.b")), "Folder")
+        repo.addHomeShortcut(shortcut("com.macro", "m1"))
+
+        repo.ungroupFolder(folderId)
+        assertEquals(listOf(0, 1), favoriteDao.getAllFavoritesOnce().map { it.position })
+        assertEquals(listOf(2), db.homeShortcutDao().getAllOnce().map { it.position })
+
+        // A restored backup has no shortcuts: they move after the restored items.
+        repo.replaceHomeLayout(
+            favorites = (0..3).map {
+                FavoriteApp(position = it, packageName = "com.r$it", displayName = "R$it", userHandleString = "0")
+            },
+            folders = emptyList(),
+        )
+        assertEquals(listOf(4), db.homeShortcutDao().getAllOnce().map { it.position })
+
+        repo.pruneRemovedApp("com.macro", 0L, isProfilePaused = false)
+        assertTrue(db.homeShortcutDao().getAllOnce().isEmpty())
     }
 }

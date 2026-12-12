@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
 
 @Immutable
@@ -20,6 +21,18 @@ sealed interface HomeEditEntry {
     data class Folder(val id: Long, val name: String) : HomeEditEntry {
         override val stableKey: String get() = "folder:$id"
     }
+
+    @Immutable
+    data class Shortcut(val shortcut: HomeShortcut) : HomeEditEntry {
+        override val stableKey: String get() = "shortcut:${shortcut.shortcutKey}"
+    }
+}
+
+/** Tie-break for entries stored at the same position: apps, then shortcuts, then folders. */
+internal fun HomeEditEntry.typeOrder(): Int = when (this) {
+    is HomeEditEntry.App -> 0
+    is HomeEditEntry.Shortcut -> 1
+    is HomeEditEntry.Folder -> 2
 }
 
 @Immutable
@@ -116,6 +129,7 @@ data class HomeEditDraft(
             when (entry) {
                 is HomeEditEntry.Folder -> if (entry.id == folderId) entry.copy(name = normalizedName) else entry
                 is HomeEditEntry.App -> if (entry.topLevelAppKey in addedKeys) null else entry
+                is HomeEditEntry.Shortcut -> entry
             }
         }
         return copy(
@@ -169,17 +183,21 @@ data class HomeEditDraft(
             favorites: List<FavoriteApp>,
             folders: List<HomeFolder>,
             folderAppsByFolderId: Map<Long, List<FolderApp>>,
+            shortcuts: List<HomeShortcut> = emptyList(),
         ): HomeEditDraft {
-            val indexed = ArrayList<Pair<Int, HomeEditEntry>>(favorites.size + folders.size)
+            val indexed = ArrayList<Pair<Int, HomeEditEntry>>(favorites.size + folders.size + shortcuts.size)
             favorites.forEach { fav ->
                 indexed.add(fav.position to HomeEditEntry.App(fav))
             }
             folders.forEach { folder ->
                 indexed.add(folder.position to HomeEditEntry.Folder(id = folder.id, name = folder.name))
             }
+            shortcuts.forEach { shortcut ->
+                indexed.add(shortcut.position to HomeEditEntry.Shortcut(shortcut))
+            }
             indexed.sortWith(
                 compareBy<Pair<Int, HomeEditEntry>> { it.first }
-                    .thenBy { if (it.second is HomeEditEntry.App) 0 else 1 }
+                    .thenBy { it.second.typeOrder() }
                     .thenBy { it.second.stableKey }
             )
             return HomeEditDraft(
@@ -192,12 +210,14 @@ data class HomeEditDraft(
             favorites: List<FavoriteApp>,
             folders: List<HomeFolder>,
             folderApps: List<FolderApp>,
+            shortcuts: List<HomeShortcut> = emptyList(),
         ): HomeEditDraft = fromStored(
             favorites = favorites,
             folders = folders,
             folderAppsByFolderId = folderApps
                 .sortedBy { it.position }
                 .groupBy { it.folderId },
+            shortcuts = shortcuts,
         )
     }
 }

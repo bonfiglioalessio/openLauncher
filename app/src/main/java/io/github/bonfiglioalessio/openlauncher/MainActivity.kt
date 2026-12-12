@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.LauncherApps
 import android.graphics.Color
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -10,6 +11,7 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -27,6 +29,7 @@ import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.PendingWidgetOp
@@ -38,6 +41,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
+import io.github.bonfiglioalessio.openlauncher.util.ShortcutConfigItem
+import io.github.bonfiglioalessio.openlauncher.util.showToast
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -61,6 +66,13 @@ interface WidgetActionController {
 
 val LocalWidgetActionController = staticCompositionLocalOf<WidgetActionController?> { null }
 
+/** Opens an app's shortcut creation screen and puts the shortcut it returns on Home. */
+fun interface ShortcutActionController {
+    fun createShortcut(item: ShortcutConfigItem)
+}
+
+val LocalShortcutActionController = staticCompositionLocalOf<ShortcutActionController?> { null }
+
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
@@ -71,6 +83,7 @@ class MainActivity : ComponentActivity() {
     @Inject lateinit var homeFolderRepository: HomeFolderRepository
     @Inject lateinit var widgetHostManager: HomeWidgetHostManager
     @Inject lateinit var backupRepository: LauncherBackupRepository
+    @Inject lateinit var shortcutRepository: HomeShortcutRepository
 
     companion object {
         const val EXTRA_OPEN_SETTINGS = "open_settings"
@@ -102,6 +115,35 @@ class MainActivity : ComponentActivity() {
             widgetHostManager.consumePendingOp()
             widgetHostManager.deleteAppWidgetId(pending.appWidgetId)
         }
+    }
+
+    private val createShortcutLauncher = registerForActivityResult(
+        ActivityResultContracts.StartIntentSenderForResult(),
+    ) { result ->
+        if (result.resultCode != RESULT_OK) return@registerForActivityResult
+        val launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val request = result.data?.let { data ->
+            runCatching { launcherApps.getPinItemRequest(data) }.getOrNull()
+        }
+        if (request == null) {
+            showToast(getString(R.string.shortcut_add_failed))
+            return@registerForActivityResult
+        }
+        lifecycleScope.launch {
+            val outcome = shortcutRepository.acceptPinRequest(request)
+            pinResultMessage(this@MainActivity, outcome)?.let { showToast(it) }
+        }
+    }
+
+    private fun startCreateShortcutFlow(item: ShortcutConfigItem) {
+        val launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val sender = runCatching { launcherApps.getShortcutConfigActivityIntent(item.activityInfo) }.getOrNull()
+        if (sender == null) {
+            showToast(getString(R.string.shortcut_add_failed))
+            return
+        }
+        runCatching { createShortcutLauncher.launch(IntentSenderRequest.Builder(sender).build()) }
+            .onFailure { showToast(getString(R.string.shortcut_add_failed)) }
     }
 
     override fun attachBaseContext(base: Context) {
@@ -146,10 +188,14 @@ class MainActivity : ComponentActivity() {
                     }
                 }
             }
+            val shortcutController = remember(this) {
+                ShortcutActionController { item -> startCreateShortcutFlow(item) }
+            }
             val appLocale = remember { AppLocale.uiLocale(this) }
             OpenLauncherTheme(darkTheme = darkTheme, fontScale = fontScale) {
                 CompositionLocalProvider(
                     LocalWidgetActionController provides widgetController,
+                    LocalShortcutActionController provides shortcutController,
                     LocalHomeDarkText provides homeDarkText,
                     LocalAppLocale provides appLocale,
                 ) {

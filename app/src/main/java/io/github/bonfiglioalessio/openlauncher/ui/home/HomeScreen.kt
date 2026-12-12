@@ -75,6 +75,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.bonfiglioalessio.openlauncher.LocalShortcutActionController
 import io.github.bonfiglioalessio.openlauncher.LocalWidgetActionController
 import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
@@ -95,6 +96,8 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
@@ -162,6 +165,7 @@ fun HomeScreen(
     val folderIdsByAppKey by viewModel.folderIdsByAppKey.collectAsStateWithLifecycle()
     val favoriteKeys by viewModel.favoriteKeys.collectAsStateWithLifecycle()
     val hiddenAppKeys by viewModel.hiddenAppKeys.collectAsStateWithLifecycle()
+    val homeShortcutKeys by viewModel.homeShortcutKeys.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
     val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
@@ -176,9 +180,11 @@ fun HomeScreen(
     val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
     val resolvedHomeWidgets by viewModel.resolvedHomeWidgets.collectAsStateWithLifecycle()
     val widgetController = LocalWidgetActionController.current
+    val shortcutController = LocalShortcutActionController.current
 
     var modalApp by remember { mutableStateOf<AppInfo?>(null) }
     var modalFolderContextId by remember { mutableStateOf<Long?>(null) }
+    var modalShortcut by remember { mutableStateOf<HomeEntry.Shortcut?>(null) }
     var openFolderId by remember { mutableStateOf<Long?>(null) }
     var editingFolderId by remember { mutableStateOf<Long?>(null) }
     var addToFolderApp by remember { mutableStateOf<AppInfo?>(null) }
@@ -376,6 +382,7 @@ fun HomeScreen(
                     when (entry) {
                         is HomeEntry.App -> add(entry.appInfo)
                         is HomeEntry.Folder -> addAll(entry.apps.take(4))
+                        is HomeEntry.Shortcut -> add(entry.app)
                     }
                 }
             }.distinctBy { it.appKey }
@@ -814,6 +821,24 @@ fun HomeScreen(
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     )
                                 }
+
+                                is HomeEntry.Shortcut -> {
+                                    val unavailableText = stringResource(R.string.shortcut_unavailable)
+                                    HomeShortcutRow(
+                                        entry = entry,
+                                        showLabel = homePrefs.showFavoriteLabels,
+                                        onClick = {
+                                            if (!viewModel.launchHomeShortcut(entry)) {
+                                                context.showToast(
+                                                    entry.disabledMessage ?: unavailableText
+                                                )
+                                            }
+                                        },
+                                        onLongClick = { modalShortcut = entry },
+                                        onSwipeAction = { modalShortcut = entry },
+                                        swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                    )
+                                }
                             }
                         }
                     }
@@ -1166,6 +1191,17 @@ fun HomeScreen(
                 } else {
                     null
                 },
+                homeShortcutKeys = homeShortcutKeys,
+                onToggleShortcutOnHome = if (!activeModalApp.isPrivateSpace) {
+                    { shortcut -> viewModel.toggleShortcutOnHome(activeModalApp, shortcut.shortcutInfo) }
+                } else {
+                    null
+                },
+                onCreateShortcut = if (!activeModalApp.isPrivateSpace && shortcutController != null) {
+                    { item -> shortcutController.createShortcut(item) }
+                } else {
+                    null
+                },
                 onRemoveFromFolder = if (activeContextFolderId != null && !activeModalApp.isPrivateSpace) {
                     { viewModel.removeAppFromFolder(activeContextFolderId, activeModalApp) }
                 } else {
@@ -1188,6 +1224,24 @@ fun HomeScreen(
                     modalApp = null
                     modalFolderContextId = null
                 },
+            )
+        }
+
+        // 6a. Home shortcut long-press menu
+        val activeModalShortcut = modalShortcut
+        if (activeModalShortcut != null) {
+            ShortcutActionModal(
+                entry = activeModalShortcut,
+                onRemoveFromHome = { viewModel.removeHomeShortcut(activeModalShortcut.shortcut) },
+                onOpenApp = { launchApp(activeModalShortcut.app, false) },
+                onAppInfo = {
+                    context.openAppInfo(
+                        packageName = activeModalShortcut.app.packageName,
+                        activityClassName = activeModalShortcut.app.activityClassName,
+                        userHandle = activeModalShortcut.app.userHandle,
+                    )
+                },
+                onDismiss = { modalShortcut = null },
             )
         }
 
