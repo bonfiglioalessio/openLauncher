@@ -175,6 +175,7 @@ fun HomeScreen(
     val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
     val searchSuggestions by viewModel.searchSuggestions.collectAsStateWithLifecycle()
     val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
+    val filteredShortcuts by viewModel.filteredShortcuts.collectAsStateWithLifecycle()
     val allApps by viewModel.allApps.collectAsStateWithLifecycle()
     val todoTasks by viewModel.todoTasks.collectAsStateWithLifecycle()
     val calendarEvents by viewModel.calendarEvents.collectAsStateWithLifecycle()
@@ -1114,6 +1115,14 @@ fun HomeScreen(
                         onQueryChange = { viewModel.updateSearchQuery(it) },
                         onAppClick = { launchApp(it, true) },
                         onAppLongClick = { modalApp = it },
+                        filteredShortcuts = filteredShortcuts,
+                        onShortcutClick = { shortcut ->
+                            if (!viewModel.launchSearchShortcut(shortcut)) {
+                                context.showToast(context.getString(R.string.shortcut_unavailable))
+                            }
+                        },
+                        // The app's long-press menu lists its shortcuts, with + to put one on Home.
+                        onShortcutLongClick = { modalApp = it.app },
                         onClose = { viewModel.closeSearch() },
                         webSearchEngineLabel = webSearchEngine.label,
                         onWebSearch = { q ->

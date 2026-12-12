@@ -5,6 +5,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
@@ -37,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.util.ShortcutIconCache
 
@@ -149,6 +151,77 @@ fun HomeShortcutRow(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+/** A shortcut in Search results, laid out like [AppRow] with the owning app as [subtitle]. */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+fun SearchShortcutRow(
+    shortcut: SearchShortcut,
+    subtitle: String,
+    onClick: () -> Unit,
+    onLongClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconSize: Dp = 32.dp,
+    onSwipeAction: (() -> Unit)? = null,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val overlayText = LocalOverlayText.current
+    val rippleIndication = remember(overlayText) { ripple(color = overlayText.text.copy(alpha = 0.2f)) }
+    val typography = MaterialTheme.typography
+    val labelStyle = remember(typography, overlayText) {
+        typography.bodyLarge.copy(shadow = overlayText.shadow)
+    }
+    val subtitleStyle = remember(typography, overlayText) {
+        typography.bodySmall.copy(shadow = overlayText.shadow)
+    }
+    val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
+
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .graphicsLayer {
+                translationX = swipeOffsetPx.floatValue
+                alpha = if (shortcut.app.isProfilePaused) 0.5f else 1f
+            }
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = rippleIndication,
+                onClick = onClick,
+                onLongClick = onLongClick,
+            )
+            .horizontalSwipeNudge(
+                swipeOffsetPx = swipeOffsetPx,
+                onSwipeAction = onSwipeAction,
+                swipeDirection = 1f,
+            )
+            .padding(vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShortcutIcon(
+            app = shortcut.app,
+            shortcutId = shortcut.shortcutId,
+            size = iconSize,
+            showAppBadge = true,
+        )
+        Spacer(modifier = Modifier.width(18.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = shortcut.label,
+                style = labelStyle,
+                color = overlayText.text,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = subtitleStyle,
+                color = overlayText.textDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }
