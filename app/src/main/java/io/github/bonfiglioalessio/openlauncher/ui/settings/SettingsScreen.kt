@@ -55,6 +55,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
@@ -71,6 +72,10 @@ import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackupReposit
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
@@ -180,6 +185,12 @@ fun SettingsScreen(
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
     var textScaleSlider by remember(homePrefs.textSizeScale) {
         mutableFloatStateOf(homePrefs.textSizeScale)
+    }
+    var homeTextSpSlider by remember(homePrefs.homeTextSizeSp) {
+        mutableFloatStateOf(homePrefs.homeTextSizeSp.toFloat())
+    }
+    var drawerTextSpSlider by remember(homePrefs.drawerTextSizeSp) {
+        mutableFloatStateOf(homePrefs.drawerTextSizeSp.toFloat())
     }
     var alphabetPosSlider by remember(homePrefs.alphabetRailPositionPercent) {
         mutableFloatStateOf(homePrefs.alphabetRailPositionPercent.toFloat())
@@ -646,8 +657,33 @@ fun SettingsScreen(
                             prefsRepository.setTextSizeScale((textScaleSlider * 100).roundToInt())
                         }
                     },
-                    valueRange = 0.85f..1.30f,
-                    steps = 8,
+                    valueRange = MIN_TEXT_SCALE_PERCENT / 100f..MAX_TEXT_SCALE_PERCENT / 100f,
+                    steps = (MAX_TEXT_SCALE_PERCENT - MIN_TEXT_SCALE_PERCENT) / 5 - 1,
+                )
+            }
+
+            SettingsToggle(
+                title = stringResource(R.string.settings_separate_text_sizes),
+                subtitle = stringResource(R.string.settings_separate_text_sizes_desc),
+                checked = homePrefs.separateTextSizes,
+                onCheckedChange = { scope.launch { prefsRepository.setSeparateTextSizes(it) } },
+            )
+            if (homePrefs.separateTextSizes) {
+                TextSizeSpSlider(
+                    title = stringResource(R.string.settings_home_text_size),
+                    value = homeTextSpSlider,
+                    onValueChange = { homeTextSpSlider = it },
+                    onValueChangeFinished = {
+                        scope.launch { prefsRepository.setHomeTextSizeSp(homeTextSpSlider.roundToInt()) }
+                    },
+                )
+                TextSizeSpSlider(
+                    title = stringResource(R.string.settings_drawer_text_size),
+                    value = drawerTextSpSlider,
+                    onValueChange = { drawerTextSpSlider = it },
+                    onValueChangeFinished = {
+                        scope.launch { prefsRepository.setDrawerTextSizeSp(drawerTextSpSlider.roundToInt()) }
+                    },
                 )
             }
 
@@ -1520,6 +1556,41 @@ private fun SettingsToggle(
             )
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}
+
+/** Slider for an app-name size in sp, previewing the size in its own label. */
+@Composable
+private fun TextSizeSpSlider(
+    title: String,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+) {
+    val sp = value.roundToInt()
+    Column(modifier = Modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            Text(
+                text = stringResource(R.string.settings_text_size_sp_value, sp),
+                style = MaterialTheme.typography.bodyMedium.copy(fontSize = sp.sp, lineHeight = (sp + 6).sp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            valueRange = MIN_AREA_TEXT_SP.toFloat()..MAX_AREA_TEXT_SP.toFloat(),
+            steps = MAX_AREA_TEXT_SP - MIN_AREA_TEXT_SP - 1,
+        )
     }
 }
 

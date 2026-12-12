@@ -254,4 +254,49 @@ class PrefsRepositoryTest {
             repo.setWidgetMonochromeTheme(true)
             assertTrue(repo.homePrefs.first().widgetMonochromeTheme)
         }
+
+    @Test
+    fun `Home and drawer follow the app text size until separate sizes are on`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            repo.setTextSizeScale(120)
+
+            val following = repo.homePrefs.first()
+            assertFalse(following.separateTextSizes)
+            assertEquals(1.2f, following.homeTextScale, 0.001f)
+            assertEquals(1.2f, following.drawerTextScale, 0.001f)
+            assertEquals(20, following.homeTextSizeSp)
+
+            repo.setSeparateTextSizes(true)
+            repo.setTextSizeScale(90)
+            val separate = repo.homePrefs.first()
+            assertTrue(separate.separateTextSizes)
+            // Sizes saved when separate sizes were turned on, so the later app change leaves them.
+            assertEquals(20, separate.homeTextSizeSp)
+            assertEquals(20, separate.drawerTextSizeSp)
+            assertEquals(0.9f, separate.textSizeScale, 0.001f)
+
+            repo.setHomeTextSizeSp(28)
+            repo.setDrawerTextSizeSp(99)
+            val custom = repo.homePrefs.first()
+            assertEquals(28, custom.homeTextSizeSp)
+            assertEquals(32, custom.drawerTextSizeSp)
+            assertEquals(28f / 17f, custom.homeTextScale, 0.001f)
+            assertEquals(32f / 17f, custom.drawerTextScale, 0.001f)
+
+            repo.setSeparateTextSizes(false)
+            val backToShared = repo.homePrefs.first()
+            assertEquals(0.9f, backToShared.homeTextScale, 0.001f)
+            assertEquals(0.9f, backToShared.drawerTextScale, 0.001f)
+        }
+
+    @Test
+    fun `app text size accepts up to 150 percent`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            repo.setTextSizeScale(150)
+            assertEquals(1.5f, repo.homePrefs.first().textSizeScale, 0.001f)
+            repo.setTextSizeScale(400)
+            assertEquals(1.5f, repo.textSizeScale.first(), 0.001f)
+        }
 }
