@@ -43,7 +43,7 @@ https://bonfiglioalessio.github.io/openLauncher/fdroid/repo?fingerprint=6A0D9E82
 
 ### Google Play Closed Beta
 
-Help bring OpenLauncher to the Google Play Store (Google requires 12 opted-in testers for 14 consecutive days before public release):
+OpenLauncher has reached the 12 testers Google asks for, who must stay opted in for 14 consecutive days before the public release. Thank you! New testers are still welcome: they keep the count safe if someone leaves, and they get new versions early:
 
 1. **Join the testers Google Group**: [groups.google.com/g/openlauncher-testers](https://groups.google.com/g/openlauncher-testers)
 2. **Opt in on Google Play**: [play.google.com/apps/testing/io.github.bonfiglioalessio.openlauncher](https://play.google.com/apps/testing/io.github.bonfiglioalessio.openlauncher)
