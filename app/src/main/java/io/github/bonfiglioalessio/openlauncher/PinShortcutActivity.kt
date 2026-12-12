@@ -1,0 +1,201 @@
+package io.github.bonfiglioalessio.openlauncher
+
+import android.content.Context
+import android.content.pm.LauncherApps
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.graphics.drawable.toBitmap
+import androidx.lifecycle.lifecycleScope
+import dagger.hilt.android.AndroidEntryPoint
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.PinShortcutResult
+import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.displayLabel
+import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
+import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.util.AppLocale
+import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
+import io.github.bonfiglioalessio.openlauncher.util.showToast
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+/**
+ * Asks the user to confirm a shortcut an app wants on Home (`ShortcutManager.requestPinShortcut`,
+ * delivered by the system as `ACTION_CONFIRM_PIN_SHORTCUT` to the default launcher).
+ */
+@AndroidEntryPoint
+class PinShortcutActivity : ComponentActivity() {
+
+    @Inject lateinit var shortcutRepository: HomeShortcutRepository
+    @Inject lateinit var prefsRepository: PrefsRepository
+
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocale.wrap(base))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val launcherApps = getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
+        val request = runCatching { launcherApps.getPinItemRequest(intent) }.getOrNull()
+        val info = request?.shortcutInfo
+        if (
+            request == null || info == null || !request.isValid ||
+            request.requestType != LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT
+        ) {
+            finish()
+            return
+        }
+        val shortcutLabel = info.displayLabel().orEmpty()
+        val densityDpi = resources.displayMetrics.densityDpi
+        val iconSizePx = (48 * resources.displayMetrics.density).toInt()
+
+        setContent {
+            val fontScale by prefsRepository.textSizeScale.collectAsState(initial = 1f)
+            val themeMode by prefsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val darkTheme = when (themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+            }
+            val icon by produceState<ImageBitmap?>(initialValue = null) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching {
+                        launcherApps.getShortcutIconDrawable(info, densityDpi)
+                            ?.toBitmap(iconSizePx, iconSizePx)
+                            ?.asImageBitmap()
+                    }.getOrNull()
+                }
+            }
+            val appLabel by produceState(initialValue = info.`package`) {
+                value = withContext(Dispatchers.IO) {
+                    runCatching {
+                        launcherApps.getApplicationInfo(info.`package`, 0, info.userHandle)
+                            .loadLabel(packageManager).toString()
+                    }.getOrDefault(info.`package`)
+                }
+            }
+            var busy by remember { mutableStateOf(false) }
+            OpenLauncherTheme(darkTheme = darkTheme, fontScale = fontScale) {
+                PinShortcutSheet(
+                    shortcutLabel = shortcutLabel.ifEmpty { appLabel },
+                    appLabel = appLabel,
+                    icon = icon,
+                    onAdd = {
+                        if (busy) return@PinShortcutSheet
+                        busy = true
+                        lifecycleScope.launch {
+                            val result = shortcutRepository.acceptPinRequest(request)
+                            pinResultMessage(this@PinShortcutActivity, result)?.let { showToast(it) }
+                            finish()
+                        }
+                    },
+                    onDismiss = { if (!busy) finish() },
+                )
+            }
+        }
+    }
+}
+
+/** Toast text for the outcome of adding a shortcut to Home. */
+fun pinResultMessage(context: Context, result: PinShortcutResult): String? = when (result) {
+    PinShortcutResult.ADDED -> context.getString(R.string.shortcut_added_toast)
+    PinShortcutResult.REMOVED -> null
+    PinShortcutResult.ALREADY_ON_HOME -> context.getString(R.string.shortcut_already_on_home)
+    PinShortcutResult.PRIVATE_SPACE -> context.getString(R.string.shortcut_private_space_unsupported)
+    PinShortcutResult.FAILED -> context.getString(R.string.shortcut_add_failed)
+}
+
+@Composable
+private fun PinShortcutSheet(
+    shortcutLabel: String,
+    appLabel: String,
+    icon: ImageBitmap?,
+    onAdd: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
+            Text(
+                text = stringResource(R.string.shortcut_pin_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (icon != null) {
+                    Image(bitmap = icon, contentDescription = null, modifier = Modifier.size(40.dp))
+                } else {
+                    Spacer(modifier = Modifier.size(40.dp))
+                }
+                Spacer(modifier = Modifier.width(14.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = shortcutLabel,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = SheetInk,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    Text(
+                        text = stringResource(R.string.shortcut_pin_from_app, appLabel),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = SheetInk.copy(alpha = 0.62f),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(16.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text(text = stringResource(R.string.action_cancel), color = SheetInk.copy(alpha = 0.72f))
+                }
+                TextButton(onClick = onAdd) {
+                    Text(
+                        text = stringResource(R.string.shortcut_add_to_home),
+                        color = SheetInk,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    }
+}

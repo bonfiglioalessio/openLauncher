@@ -384,4 +384,16 @@
         <item quantity="other">Setup restored. %d apps aren\'t installed and were skipped.</item>
     </plurals>
     <string name="backup_restore_failed">Couldn\'t restore the setup</string>
+
+    <!-- App shortcuts on Home -->
+    <string name="shortcut_add_to_home">Add to Home</string>
+    <string name="shortcut_remove_from_home">Remove from Home</string>
+    <string name="shortcut_open_app">Open %1$s</string>
+    <string name="shortcut_added_toast">Added to Home</string>
+    <string name="shortcut_already_on_home">Already on Home</string>
+    <string name="shortcut_add_failed">Couldn\'t add the shortcut</string>
+    <string name="shortcut_private_space_unsupported">Private Space shortcuts can\'t be added to Home</string>
+    <string name="shortcut_unavailable">This shortcut isn\'t available</string>
+    <string name="shortcut_pin_title">Add shortcut to Home?</string>
+    <string name="shortcut_pin_from_app">From %1$s</string>
 </resources>

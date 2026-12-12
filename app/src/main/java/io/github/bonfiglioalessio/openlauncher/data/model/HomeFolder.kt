@@ -57,6 +57,25 @@ sealed interface HomeEntry {
     ) : HomeEntry {
         override val stableKey: String get() = "folder:$id"
     }
+
+    /** An app shortcut on Home; [app] is the installed app that owns it. */
+    @Immutable
+    data class Shortcut(
+        override val position: Int,
+        val shortcut: HomeShortcut,
+        val app: AppInfo,
+        val label: String,
+        val isEnabled: Boolean = true,
+        val disabledMessage: String? = null,
+    ) : HomeEntry {
+        override val stableKey: String get() = "shortcut:${shortcut.shortcutKey}"
+    }
+}
+
+private fun HomeEntry.typeOrder(): Int = when (this) {
+    is HomeEntry.App -> 0
+    is HomeEntry.Shortcut -> 1
+    is HomeEntry.Folder -> 2
 }
 
 fun normalizeFolderName(raw: String, fallback: String): String =
@@ -82,6 +101,9 @@ fun buildHomeEntries(
     folders: List<HomeFolder>,
     folderApps: List<FolderApp>,
     allApps: List<AppInfo>,
+    shortcuts: List<HomeShortcut> = emptyList(),
+    /** Shortcuts the system still knows, by [HomeShortcut.shortcutKey]; null when it cannot be asked. */
+    liveShortcuts: Map<String, LiveShortcut>? = null,
 ): List<HomeEntry> {
     val appsByKey = HashMap<String, AppInfo>(allApps.size)
     val personalByPackage = HashMap<String, AppInfo>(allApps.size)
@@ -134,9 +156,34 @@ fun buildHomeEntries(
         )
     }
 
-    return (topLevelApps + folderEntries).sortedWith(
+    val seenShortcutKeys = HashSet<String>(shortcuts.size)
+    val shortcutEntries = ArrayList<HomeEntry>(shortcuts.size)
+    for (shortcut in shortcuts) {
+        // The owning app must be installed and usable (not paused, not Private Space).
+        val app = resolveAppForPersistedKey(
+            packageName = shortcut.packageName,
+            userHandleString = shortcut.userHandleString,
+            appsByKey = appsByKey,
+            personalByPackage = personalByPackage,
+        ) ?: continue
+        val key = shortcut.shortcutKey
+        if (!seenShortcutKeys.add(key)) continue
+        val live = if (liveShortcuts != null) liveShortcuts[key] ?: continue else null
+        shortcutEntries.add(
+            HomeEntry.Shortcut(
+                position = shortcut.position,
+                shortcut = shortcut,
+                app = app,
+                label = live?.label?.takeIf { it.isNotBlank() } ?: shortcut.label,
+                isEnabled = live?.isEnabled ?: true,
+                disabledMessage = live?.disabledMessage,
+            )
+        )
+    }
+
+    return (topLevelApps + shortcutEntries + folderEntries).sortedWith(
         compareBy<HomeEntry> { it.position }
-            .thenBy { if (it is HomeEntry.App) 0 else 1 }
+            .thenBy { it.typeOrder() }
             .thenBy { it.stableKey }
     )
 }

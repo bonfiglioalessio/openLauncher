@@ -1,6 +1,6 @@
 # CLAUDE.md — OpenLauncher
 
-This file provides quick-reference instructions for Claude Code and other agents. **Read [`AGENTS.md`](AGENTS.md) first** — it is the canonical engineering guide covering the full architecture map, performance/UX invariants, Work Profile isolation rules, and Room v6 database rules.
+This file provides quick-reference instructions for Claude Code and other agents. **Read [`AGENTS.md`](AGENTS.md) first** — it is the canonical engineering guide covering the full architecture map, performance/UX invariants, Work Profile isolation rules, and Room database rules.
 
 ## Critical Build Rules (Do Not Skip)
 
@@ -37,5 +37,5 @@ Uses pragmatic SemVer (`1.X.0` for feature batches, `1.X.Y` for fixes/packaging,
 
 ## Database & Permissions Notes
 
-- Room DB is at **v6** (`favorite_apps` with no foreign keys + `search_history`, migrated via `MIGRATION_5_6`). Always scope profile queries/deletes by `(packageName, userHandleString)` without cross-profile collisions, and add a Robolectric migration test for any future schema bump.
+- Room DB is at **v9** (`favorite_apps` with no foreign keys, `search_history`, `todo_tasks`, `home_folders` + `folder_apps`, and `home_shortcuts`, migrated up to `MIGRATION_8_9`). Always scope profile queries/deletes by `(packageName, userHandleString)` without cross-profile collisions, and add a Robolectric migration test for any future schema bump.
 - Never grant `NotificationListenerService` access or bypass OS checks via ADB; `MediaNotificationListener` and `NotificationPreviewStore` keep all notification data strictly in-memory with zero disk storage.

@@ -144,6 +144,8 @@ fun SettingsScreen(
     val favorites by favoriteDao.getAllFavorites().collectAsState(initial = emptyList())
     val folders by folderDao.observeAllFolders().collectAsState(initial = emptyList())
     val folderAppsList by folderDao.observeAllFolderApps().collectAsState(initial = emptyList())
+    val homeShortcutsFlow = remember(homeFolderRepository) { homeFolderRepository.observeHomeShortcuts() }
+    val homeShortcuts by homeShortcutsFlow.collectAsState(initial = emptyList())
     val folderAppsByFolderId = remember(folderAppsList) {
         folderAppsList.groupBy { it.folderId }
     }
@@ -433,7 +435,7 @@ fun SettingsScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
             SectionHeader(stringResource(R.string.settings_section_favorites))
-            val homeItemsCount = favorites.size + folders.size
+            val homeItemsCount = favorites.size + folders.size + homeShortcuts.size
             SettingsAction(
                 title = stringResource(R.string.settings_manage_favorites),
                 subtitle = pluralStringResource(
@@ -884,6 +886,7 @@ fun SettingsScreen(
                     favorites = favorites,
                     folders = folders,
                     folderAppsByFolderId = folderAppsByFolderId,
+                    shortcuts = homeShortcuts,
                     allApps = appList,
                     resolveApp = { fav ->
                         val serial = fav.userHandleString.toLongOrNull() ?: 0L

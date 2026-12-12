@@ -384,4 +384,16 @@
         <item quantity="other">Configurazione ripristinata. %d app non sono installate e sono state saltate.</item>
     </plurals>
     <string name="backup_restore_failed">Impossibile ripristinare la configurazione</string>
+
+    <!-- App shortcuts on Home -->
+    <string name="shortcut_add_to_home">Aggiungi alla Home</string>
+    <string name="shortcut_remove_from_home">Rimuovi dalla Home</string>
+    <string name="shortcut_open_app">Apri %1$s</string>
+    <string name="shortcut_added_toast">Aggiunta alla Home</string>
+    <string name="shortcut_already_on_home">Già nella Home</string>
+    <string name="shortcut_add_failed">Impossibile aggiungere la scorciatoia</string>
+    <string name="shortcut_private_space_unsupported">Le scorciatoie dello Spazio privato non possono essere aggiunte alla Home</string>
+    <string name="shortcut_unavailable">Questa scorciatoia non è disponibile</string>
+    <string name="shortcut_pin_title">Aggiungere la scorciatoia alla Home?</string>
+    <string name="shortcut_pin_from_app">Da %1$s</string>
 </resources>

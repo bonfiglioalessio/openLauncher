@@ -46,7 +46,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
+import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderPreviewIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
@@ -68,9 +70,10 @@ fun EditFavoritesSheet(
     onSave: (HomeEditDraft) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    shortcuts: List<HomeShortcut> = emptyList(),
 ) {
     var draft by remember {
-        mutableStateOf(HomeEditDraft.fromStored(favorites, folders, folderAppsByFolderId))
+        mutableStateOf(HomeEditDraft.fromStored(favorites, folders, folderAppsByFolderId, shortcuts))
     }
     var editingDraftFolderId by remember { mutableStateOf<Long?>(null) }
     var creatingNewDraftFolder by remember { mutableStateOf(false) }
@@ -305,6 +308,75 @@ fun EditFavoritesSheet(
                                                 overflow = TextOverflow.Ellipsis,
                                                 modifier = Modifier.weight(1f),
                                             )
+                                            IconButton(
+                                                onClick = { draft = draft.removeEntry(index) },
+                                                modifier = Modifier.size(32.dp),
+                                            ) {
+                                                Icon(
+                                                    painter = painterResource(R.drawable.ic_close),
+                                                    contentDescription = stringResource(R.string.action_remove),
+                                                    tint = SheetInk.copy(alpha = 0.6f),
+                                                    modifier = Modifier.size(18.dp),
+                                                )
+                                            }
+                                        }
+                                    }
+
+                                    is HomeEditEntry.Shortcut -> {
+                                        val owner = allAppsByKey[entry.shortcut.appKey]
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .zIndex(if (isDragging) 1f else 0f)
+                                                .offset { dragDropState.offsetForItem(index) }
+                                                .clip(rowShape)
+                                                .background(
+                                                    if (isDragging) SheetInk.copy(alpha = 0.12f)
+                                                    else Color.Transparent
+                                                )
+                                                .padding(vertical = 8.dp, horizontal = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_drag_handle),
+                                                contentDescription = stringResource(R.string.action_reorder),
+                                                tint = SheetInk.copy(alpha = 0.6f),
+                                                modifier = Modifier
+                                                    .size(28.dp)
+                                                    .padding(4.dp)
+                                                    .dragHandle(dragDropState, index),
+                                            )
+                                            Spacer(modifier = Modifier.width(8.dp))
+                                            if (owner != null) {
+                                                ShortcutIcon(
+                                                    app = owner,
+                                                    shortcutId = entry.shortcut.shortcutId,
+                                                    size = 26.dp,
+                                                )
+                                            } else {
+                                                Spacer(modifier = Modifier.size(26.dp))
+                                            }
+                                            Spacer(modifier = Modifier.width(12.dp))
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = entry.shortcut.label.ifBlank {
+                                                        owner?.appLabel ?: entry.shortcut.packageName
+                                                    },
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    color = SheetInk.copy(alpha = if (owner != null) 1f else 0.68f),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                )
+                                                if (owner != null) {
+                                                    Text(
+                                                        text = owner.appLabel,
+                                                        style = MaterialTheme.typography.labelSmall,
+                                                        color = SheetInk.copy(alpha = 0.58f),
+                                                        maxLines = 1,
+                                                        overflow = TextOverflow.Ellipsis,
+                                                    )
+                                                }
+                                            }
                                             IconButton(
                                                 onClick = { draft = draft.removeEntry(index) },
                                                 modifier = Modifier.size(32.dp),

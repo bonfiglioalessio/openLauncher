@@ -38,6 +38,19 @@
             </intent-filter>
         </activity>
 
+        <!-- Confirms shortcuts that apps ask to put on Home (ShortcutManager.requestPinShortcut). -->
+        <activity
+            android:name=".PinShortcutActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.OpenLauncher.Translucent">
+            <intent-filter>
+                <action android:name="android.content.pm.action.CONFIRM_PIN_SHORTCUT" />
+            </intent-filter>
+        </activity>
+
         <service
             android:name=".service.MediaNotificationListener"
             android:exported="true"

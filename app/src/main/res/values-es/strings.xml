@@ -384,4 +384,16 @@
         <item quantity="other">Configuración restaurada. %d apps no están instaladas y se omitieron.</item>
     </plurals>
     <string name="backup_restore_failed">No se pudo restaurar la configuración</string>
+
+    <!-- App shortcuts on Home -->
+    <string name="shortcut_add_to_home">Añadir a Inicio</string>
+    <string name="shortcut_remove_from_home">Quitar de Inicio</string>
+    <string name="shortcut_open_app">Abrir %1$s</string>
+    <string name="shortcut_added_toast">Añadido a Inicio</string>
+    <string name="shortcut_already_on_home">Ya está en Inicio</string>
+    <string name="shortcut_add_failed">No se pudo añadir el acceso directo</string>
+    <string name="shortcut_private_space_unsupported">Los accesos directos del Espacio privado no se pueden añadir a Inicio</string>
+    <string name="shortcut_unavailable">Este acceso directo no está disponible</string>
+    <string name="shortcut_pin_title">¿Añadir el acceso directo a Inicio?</string>
+    <string name="shortcut_pin_from_app">De %1$s</string>
 </resources>

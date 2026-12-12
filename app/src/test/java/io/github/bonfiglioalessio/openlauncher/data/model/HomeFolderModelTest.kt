@@ -100,4 +100,61 @@ class HomeFolderModelTest {
         assertEquals(7, aggregateFolderNotifications(listOf(a, b), previews, showPreviews = true))
         assertEquals(0, aggregateFolderNotifications(listOf(a, b), previews, showPreviews = false))
     }
+
+    @Test
+    fun `buildHomeEntries places shortcuts by position and drops unusable or deleted ones`() {
+        val macro = app("MacroDroid", "com.arlosoft.macrodroid")
+        val workMail = app("Mail", "com.mail", serial = 10L, isWork = true, isPaused = true)
+        val secret = app("Secret", "com.secret", serial = 15L, isPrivate = true)
+        val chrome = app("Chrome", "com.chrome")
+
+        val favorites = listOf(
+            FavoriteApp(position = 0, packageName = "com.chrome", displayName = "Chrome", userHandleString = "0"),
+        )
+        val shortcuts = listOf(
+            HomeShortcut(position = 2, packageName = "com.arlosoft.macrodroid", shortcutId = "m2", label = "Old name"),
+            HomeShortcut(position = 1, packageName = "com.arlosoft.macrodroid", shortcutId = "m1", label = "Lights on"),
+            // Owning app paused, in Private Space, or not installed: not shown.
+            HomeShortcut(position = 3, packageName = "com.mail", shortcutId = "compose", label = "Compose", userHandleString = "10"),
+            HomeShortcut(position = 4, packageName = "com.secret", shortcutId = "s", label = "S", userHandleString = "15"),
+            HomeShortcut(position = 5, packageName = "com.gone", shortcutId = "g", label = "Gone"),
+            // Deleted by the app: missing from the live map.
+            HomeShortcut(position = 6, packageName = "com.arlosoft.macrodroid", shortcutId = "deleted", label = "Deleted"),
+        )
+        val live = mapOf(
+            homeShortcutKey("com.arlosoft.macrodroid", "0", "m1") to LiveShortcut(label = "Lights on"),
+            homeShortcutKey("com.arlosoft.macrodroid", "0", "m2") to
+                LiveShortcut(label = "Lights off", isEnabled = false, disabledMessage = "Macro disabled"),
+        )
+
+        val entries = buildHomeEntries(
+            favorites = favorites,
+            folders = emptyList(),
+            folderApps = emptyList(),
+            allApps = listOf(macro, workMail, secret, chrome),
+            shortcuts = shortcuts,
+            liveShortcuts = live,
+        )
+
+        assertEquals(
+            listOf("app:com.chrome|0", "shortcut:com.arlosoft.macrodroid|0|m1", "shortcut:com.arlosoft.macrodroid|0|m2"),
+            entries.map { it.stableKey },
+        )
+        val off = entries[2] as HomeEntry.Shortcut
+        assertEquals("Lights off", off.label)
+        assertEquals(false, off.isEnabled)
+        assertEquals("Macro disabled", off.disabledMessage)
+        assertEquals(macro.appKey, off.app.appKey)
+
+        // Without access to the system (not the default launcher) the stored label is used.
+        val offline = buildHomeEntries(
+            favorites = emptyList(),
+            folders = emptyList(),
+            folderApps = emptyList(),
+            allApps = listOf(macro),
+            shortcuts = shortcuts,
+            liveShortcuts = null,
+        )
+        assertEquals(listOf("Lights on", "Old name", "Deleted"), offline.map { (it as HomeEntry.Shortcut).label })
+    }
 }

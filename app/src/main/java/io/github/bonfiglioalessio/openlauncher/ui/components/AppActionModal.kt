@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -32,7 +33,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.homeShortcutKey
 import io.github.bonfiglioalessio.openlauncher.util.AppShortcutItem
+import io.github.bonfiglioalessio.openlauncher.util.ShortcutConfigItem
+import io.github.bonfiglioalessio.openlauncher.util.loadShortcutConfigActivities
 import io.github.bonfiglioalessio.openlauncher.util.launchAppShortcut
 import io.github.bonfiglioalessio.openlauncher.util.loadAppShortcuts
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
@@ -51,12 +55,20 @@ fun AppActionModal(
     onRemoveFromFolder: (() -> Unit)? = null,
     onRename: (() -> Unit)? = null,
     onChangeIcon: (() -> Unit)? = null,
+    /** Keys ([homeShortcutKey]) of the shortcuts already on Home. */
+    homeShortcutKeys: Set<String> = emptySet(),
+    onToggleShortcutOnHome: ((AppShortcutItem) -> Unit)? = null,
+    onCreateShortcut: ((ShortcutConfigItem) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
     val shortcutIconPx = with(density) { 22.dp.roundToPx() }
     val densityDpi = context.resources.displayMetrics.densityDpi
     var shortcuts by remember(app.appKey) { mutableStateOf<List<AppShortcutItem>>(emptyList()) }
+    var configItems by remember(app.appKey) { mutableStateOf<List<ShortcutConfigItem>>(emptyList()) }
+    // Private Space shortcuts are never persisted, so they cannot go on Home.
+    val canPinShortcuts = !app.isPrivateSpace && onToggleShortcutOnHome != null
+    val userSerial = app.userSerialNumber.toString()
 
     LaunchedEffect(app.appKey) {
         shortcuts = loadAppShortcuts(
@@ -65,6 +77,9 @@ fun AppActionModal(
             iconSizePx = shortcutIconPx,
             densityDpi = densityDpi,
         )
+        if (onCreateShortcut != null) {
+            configItems = loadShortcutConfigActivities(context = context, app = app)
+        }
     }
 
     NiagaraBottomSheet(onDismiss = onDismiss) {
@@ -124,15 +139,34 @@ fun AppActionModal(
             HorizontalDivider(color = SheetInk.copy(alpha = 0.10f))
             Spacer(modifier = Modifier.height(4.dp))
 
-            if (shortcuts.isNotEmpty()) {
+            if (shortcuts.isNotEmpty() || configItems.isNotEmpty()) {
                 shortcuts.forEach { shortcut ->
+                    val isOnHome = homeShortcutKey(app.packageName, userSerial, shortcut.id) in homeShortcutKeys
                     ShortcutActionRow(
                         shortcut = shortcut,
                         onClick = {
                             onDismiss()
                             launchAppShortcut(context, shortcut.shortcutInfo)
                         },
+                        isOnHome = isOnHome,
+                        onToggleOnHome = if (canPinShortcuts) {
+                            { onToggleShortcutOnHome?.invoke(shortcut) }
+                        } else {
+                            null
+                        },
                     )
+                }
+                if (onCreateShortcut != null) {
+                    configItems.forEach { item ->
+                        ModalActionRow(
+                            iconRes = R.drawable.ic_add,
+                            label = item.label,
+                            onClick = {
+                                onDismiss()
+                                onCreateShortcut(item)
+                            },
+                        )
+                    }
                 }
                 HorizontalDivider(
                     color = SheetInk.copy(alpha = 0.10f),
@@ -264,12 +298,19 @@ private fun ModalActionRow(
 private fun ShortcutActionRow(
     shortcut: AppShortcutItem,
     onClick: () -> Unit,
+    isOnHome: Boolean = false,
+    onToggleOnHome: (() -> Unit)? = null,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .clickable(onClick = onClick)
-            .padding(horizontal = 24.dp, vertical = 14.dp),
+            .padding(
+                start = 24.dp,
+                end = if (onToggleOnHome != null) 12.dp else 24.dp,
+                top = if (onToggleOnHome != null) 4.dp else 14.dp,
+                bottom = if (onToggleOnHome != null) 4.dp else 14.dp,
+            ),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (shortcut.icon != null) {
@@ -293,6 +334,19 @@ private fun ShortcutActionRow(
             color = SheetInk,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
         )
+        if (onToggleOnHome != null) {
+            IconButton(onClick = onToggleOnHome) {
+                Icon(
+                    painter = painterResource(if (isOnHome) R.drawable.ic_check else R.drawable.ic_add),
+                    contentDescription = stringResource(
+                        if (isOnHome) R.string.shortcut_remove_from_home else R.string.shortcut_add_to_home
+                    ),
+                    tint = SheetInk.copy(alpha = if (isOnHome) 0.9f else 0.68f),
+                    modifier = Modifier.size(20.dp),
+                )
+            }
+        }
     }
 }
