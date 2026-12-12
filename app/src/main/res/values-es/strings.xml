@@ -137,6 +137,11 @@
     <string name="clock_font_applied">Fuente aplicada: %1$s</string>
     <string name="clock_font_invalid">Archivo de fuente no válido (.ttf / .otf)</string>
     <string name="settings_text_size">Tamaño del texto</string>
+    <string name="settings_separate_text_sizes">Tamaños distintos para inicio y cajón</string>
+    <string name="settings_separate_text_sizes_desc">Elige por separado el tamaño de los nombres de apps en el inicio y en el cajón. Tamaño del texto sigue rigiendo ajustes y menús.</string>
+    <string name="settings_home_text_size">Texto de inicio</string>
+    <string name="settings_drawer_text_size">Texto del cajón</string>
+    <string name="settings_text_size_sp_value">%1$d sp</string>
     <string name="settings_wallpaper_dim">Atenuar fondo de pantalla</string>
     <string name="settings_off">Desactivado</string>
     <string name="settings_wallpaper_dim_desc">Añade un velo oscuro sobre el fondo para mejorar la legibilidad</string>

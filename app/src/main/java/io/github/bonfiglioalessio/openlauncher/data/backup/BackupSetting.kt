@@ -1,6 +1,10 @@
 package io.github.bonfiglioalessio.openlauncher.data.backup
 
 import androidx.datastore.preferences.core.Preferences
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
@@ -39,7 +43,10 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SHOW_QUICK_CHIPS),
             Flag(PrefsRepository.SHOW_FAVORITE_LABELS),
             Flag(PrefsRepository.WIDGET_MONOCHROME_THEME),
-            Number(PrefsRepository.TEXT_SIZE_SCALE, 85..130),
+            Flag(PrefsRepository.SEPARATE_TEXT_SIZES),
+            Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),
+            Number(PrefsRepository.HOME_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
+            Number(PrefsRepository.DRAWER_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.WALLPAPER_DIM_PERCENT, 0..70),
             Number(PrefsRepository.ALPHABET_RAIL_POSITION_PERCENT, 0..100),
             Choice(PrefsRepository.THEME_MODE) { id -> ThemeMode.entries.idOrNull(id) { it.id } },

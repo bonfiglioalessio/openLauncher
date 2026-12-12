@@ -109,6 +109,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.AreaTextScale
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
@@ -521,6 +522,7 @@ fun HomeScreen(
                 ),
         ) {
         // 1. Immersive Wallpaper-First Home Layer
+        AreaTextScale(homePrefs.homeTextScale) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -901,6 +903,7 @@ fun HomeScreen(
                 }
             }
         }
+        }
 
         // 2. Alphabet Scrubbing & Scrollable A-Z List Overlay
         val isAlphabetActive = uiMode is HomeUiMode.AlphabetScrubbing || uiMode is HomeUiMode.AlphabetBrowse
@@ -917,25 +920,27 @@ fun HomeScreen(
             exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
                 scaleOut(tween(200, easing = FastOutSlowInEasing), targetScale = 0.96f),
         ) {
-            AlphabetOverlay(
-                mode = if (isAlphabetVisible) uiMode else lastAlphabetMode,
-                isActive = isAlphabetActive,
-                appIndex = appIndex,
-                leftHandMode = homePrefs.leftHandMode,
-                onAppClick = { launchApp(it, false) },
-                onAppLongClick = { modalApp = it },
-                onOpenRecentInstalls = { viewModel.openRecentInstalls() },
-                onOpenSettings = {
-                    viewModel.returnHome()
-                    onNavigateToSettings()
-                },
-                onReturnHome = { viewModel.returnHome() },
-                onOpenSearch = { viewModel.openSearch() },
-                onSetPrivateSpaceLocked = { locked -> viewModel.setPrivateSpaceLocked(locked) },
-                onOpenPrivateSpaceSettings = {
-                    context.startSystemIntentSender(viewModel.privateSpaceSettingsIntent())
-                },
-            )
+            AreaTextScale(homePrefs.drawerTextScale) {
+                AlphabetOverlay(
+                    mode = if (isAlphabetVisible) uiMode else lastAlphabetMode,
+                    isActive = isAlphabetActive,
+                    appIndex = appIndex,
+                    leftHandMode = homePrefs.leftHandMode,
+                    onAppClick = { launchApp(it, false) },
+                    onAppLongClick = { modalApp = it },
+                    onOpenRecentInstalls = { viewModel.openRecentInstalls() },
+                    onOpenSettings = {
+                        viewModel.returnHome()
+                        onNavigateToSettings()
+                    },
+                    onReturnHome = { viewModel.returnHome() },
+                    onOpenSearch = { viewModel.openSearch() },
+                    onSetPrivateSpaceLocked = { locked -> viewModel.setPrivateSpaceLocked(locked) },
+                    onOpenPrivateSpaceSettings = {
+                        context.startSystemIntentSender(viewModel.privateSpaceSettingsIntent())
+                    },
+                )
+            }
         }
 
         // 3. GPU-Driven Wave Alphabet Rail (optionally visible on Home, always touchable on edge)
@@ -997,12 +1002,14 @@ fun HomeScreen(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
             ) {
-                RecentInstallsOverlay(
-                    recentApps = appIndex.recentInstalls,
-                    onAppClick = { launchApp(it, false) },
-                    onAppLongClick = { modalApp = it },
-                    onBack = { viewModel.closeRecentInstalls() },
-                )
+                AreaTextScale(homePrefs.drawerTextScale) {
+                    RecentInstallsOverlay(
+                        recentApps = appIndex.recentInstalls,
+                        onAppClick = { launchApp(it, false) },
+                        onAppLongClick = { modalApp = it },
+                        onBack = { viewModel.closeRecentInstalls() },
+                    )
+                }
             }
         }
 
@@ -1021,25 +1028,27 @@ fun HomeScreen(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
             ) {
-                SearchOverlay(
-                    query = searchQuery,
-                    suggestions = searchSuggestions,
-                    filteredApps = filteredApps,
-                    hiddenAppKeys = hiddenAppKeys,
-                    onQueryChange = { viewModel.updateSearchQuery(it) },
-                    onAppClick = { launchApp(it, true) },
-                    onAppLongClick = { modalApp = it },
-                    onClose = { viewModel.closeSearch() },
-                    webSearchEngineLabel = webSearchEngine.label,
-                    onWebSearch = { q ->
-                        context.openSearch(q, webSearchEngine)
-                        viewModel.closeSearch()
-                    },
-                    onQuickAddTodo = { rawTodo, scheduledAt, allDay ->
-                        viewModel.addTodoTask(rawTodo, scheduledAt, allDay)
-                        viewModel.closeSearch()
-                    },
-                )
+                AreaTextScale(homePrefs.drawerTextScale) {
+                    SearchOverlay(
+                        query = searchQuery,
+                        suggestions = searchSuggestions,
+                        filteredApps = filteredApps,
+                        hiddenAppKeys = hiddenAppKeys,
+                        onQueryChange = { viewModel.updateSearchQuery(it) },
+                        onAppClick = { launchApp(it, true) },
+                        onAppLongClick = { modalApp = it },
+                        onClose = { viewModel.closeSearch() },
+                        webSearchEngineLabel = webSearchEngine.label,
+                        onWebSearch = { q ->
+                            context.openSearch(q, webSearchEngine)
+                            viewModel.closeSearch()
+                        },
+                        onQuickAddTodo = { rawTodo, scheduledAt, allDay ->
+                            viewModel.addTodoTask(rawTodo, scheduledAt, allDay)
+                            viewModel.closeSearch()
+                        },
+                    )
+                }
             }
         }
 

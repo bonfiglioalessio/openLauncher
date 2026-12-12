@@ -62,6 +62,9 @@ class LauncherBackupTest {
         val prefs = mutablePreferencesOf(
             PrefsRepository.LEFT_HAND_MODE to true,
             PrefsRepository.TEXT_SIZE_SCALE to 115,
+            PrefsRepository.SEPARATE_TEXT_SIZES to true,
+            PrefsRepository.HOME_TEXT_SIZE_SP to 28,
+            PrefsRepository.DRAWER_TEXT_SIZE_SP to 19,
             PrefsRepository.CLOCK_STYLE to "classic",
             PrefsRepository.THEME_MODE to "light",
             PrefsRepository.HIDDEN_APP_KEYS to setOf("com.games.app|0", "com.secret.app|99"),
@@ -110,6 +113,9 @@ class LauncherBackupTest {
 
         assertEquals(true, plan.prefValues[PrefsRepository.LEFT_HAND_MODE])
         assertEquals(115, plan.prefValues[PrefsRepository.TEXT_SIZE_SCALE])
+        assertEquals(true, plan.prefValues[PrefsRepository.SEPARATE_TEXT_SIZES])
+        assertEquals(28, plan.prefValues[PrefsRepository.HOME_TEXT_SIZE_SP])
+        assertEquals(19, plan.prefValues[PrefsRepository.DRAWER_TEXT_SIZE_SP])
         assertEquals("classic", plan.prefValues[PrefsRepository.CLOCK_STYLE])
         assertEquals("light", plan.prefValues[PrefsRepository.THEME_MODE])
         assertEquals(setOf("com.games.app|0"), plan.prefValues[PrefsRepository.HIDDEN_APP_KEYS])
@@ -234,6 +240,7 @@ class LauncherBackupTest {
               "version": 1,
               "settings": {
                 "text_size_scale": 400,
+                "home_text_size_sp": 99,
                 "wallpaper_dim_percent": "dark",
                 "left_hand_mode": "yes",
                 "hide_nav_bar": false,
@@ -254,7 +261,8 @@ class LauncherBackupTest {
         val backup = (decodeLauncherBackup(json) as BackupDecodeResult.Success).backup
         val s = backup.settings
 
-        assertEquals(130, s.numbers[PrefsRepository.TEXT_SIZE_SCALE.name])
+        assertEquals(150, s.numbers[PrefsRepository.TEXT_SIZE_SCALE.name])
+        assertEquals(32, s.numbers[PrefsRepository.HOME_TEXT_SIZE_SP.name])
         assertFalse(PrefsRepository.WALLPAPER_DIM_PERCENT.name in s.numbers)
         assertFalse(PrefsRepository.LEFT_HAND_MODE.name in s.flags)
         assertEquals(false, s.flags[PrefsRepository.HIDE_NAV_BAR.name])

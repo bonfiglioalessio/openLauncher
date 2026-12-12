@@ -137,6 +137,11 @@
     <string name="clock_font_applied">Font applicato: %1$s</string>
     <string name="clock_font_invalid">File font non valido (.ttf / .otf)</string>
     <string name="settings_text_size">Dimensione testo</string>
+    <string name="settings_separate_text_sizes">Dimensioni separate per Home e drawer</string>
+    <string name="settings_separate_text_sizes_desc">Scegli a parte la dimensione dei nomi delle app in Home e nel drawer. Dimensione testo resta per impostazioni e menu.</string>
+    <string name="settings_home_text_size">Testo Home</string>
+    <string name="settings_drawer_text_size">Testo drawer</string>
+    <string name="settings_text_size_sp_value">%1$d sp</string>
     <string name="settings_wallpaper_dim">Oscura sfondo</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_dim_desc">Aggiunge un velo scuro sopra lo sfondo per migliorare la leggibilità</string>
