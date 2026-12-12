@@ -67,7 +67,11 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
+import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -147,6 +151,13 @@ fun AlphabetOverlay(
     onOpenSearch: () -> Unit = {},
     onSetPrivateSpaceLocked: (Boolean) -> Unit = {},
     onOpenPrivateSpaceSettings: (() -> Unit)? = null,
+    notificationPreviews: Map<String, AppNotificationPreview> = emptyMap(),
+    showNotificationBadges: Boolean = false,
+    inlineNotifications: Map<String, List<HubNotificationItem>> = emptyMap(),
+    /** Settings → Notifications → App list: badges plus one expandable row at a time. */
+    inlineNotificationsEnabled: Boolean = false,
+    inlineNotificationActions: InlineNotificationActions? = null,
+    nowMillis: Long = 0L,
 ) {
     val density = LocalDensity.current
     val screenHeightDp = LocalConfiguration.current.screenHeightDp
@@ -154,6 +165,13 @@ fun AlphabetOverlay(
     val activeEntry = (mode as? HomeUiMode.AlphabetScrubbing)?.entry
 
     BackHandler(enabled = isActive, onBack = onReturnHome)
+
+    // One row open at a time: the list is long. Scrubbing or leaving the list closes it.
+    var expandedAppKey by remember { mutableStateOf<String?>(null) }
+    val canExpandRows = isActive && !isScrubbing
+    LaunchedEffect(canExpandRows) {
+        if (!canExpandRows) expandedAppKey = null
+    }
 
     val otherSectionsAlphaState = animateFloatAsState(
         targetValue = if (isScrubbing) 0f else 1f,
@@ -429,13 +447,41 @@ fun AlphabetOverlay(
                                 is AlphabetListRow.PrivateApp -> row.app
                                 else -> (row as AlphabetListRow.App).app
                             }
-                            AppRow(
-                                app = appItem,
-                                onClick = { onAppClick(appItem) },
-                                onLongClick = { onAppLongClick(appItem) },
-                                onSwipeAction = { onAppLongClick(appItem) },
-                                swipeDirection = if (leftHandMode) -1f else 1f,
-                            )
+                            if (inlineNotificationsEnabled && inlineNotificationActions != null) {
+                                ExpandableAppRow(
+                                    app = appItem,
+                                    badgeCount = if (showNotificationBadges) {
+                                        notificationPreviews[appItem.appKey]?.count ?: 0
+                                    } else {
+                                        0
+                                    },
+                                    notifications = inlineNotifications[appItem.appKey].orEmpty(),
+                                    inlineEnabled = true,
+                                    expanded = expandedAppKey == appItem.appKey,
+                                    onExpandedChange = { open ->
+                                        expandedAppKey = when {
+                                            open -> appItem.appKey
+                                            expandedAppKey == appItem.appKey -> null
+                                            else -> expandedAppKey
+                                        }
+                                    },
+                                    actions = inlineNotificationActions,
+                                    nowMillis = nowMillis,
+                                    toggleEnabled = canExpandRows,
+                                    onClick = { onAppClick(appItem) },
+                                    onLongClick = { onAppLongClick(appItem) },
+                                    onSwipeAction = { onAppLongClick(appItem) },
+                                    swipeDirection = if (leftHandMode) -1f else 1f,
+                                )
+                            } else {
+                                AppRow(
+                                    app = appItem,
+                                    onClick = { onAppClick(appItem) },
+                                    onLongClick = { onAppLongClick(appItem) },
+                                    onSwipeAction = { onAppLongClick(appItem) },
+                                    swipeDirection = if (leftHandMode) -1f else 1f,
+                                )
+                            }
                         }
 
                         AlphabetListRow.WorkHeader -> {

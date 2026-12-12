@@ -278,6 +278,28 @@
     <string name="hub_time_mins">%1$dm fa</string>
     <string name="hub_time_hours">%1$dh fa</string>
     <string name="hub_time_days">%1$dg fa</string>
+    <string name="settings_section_notifications">Notifiche</string>
+    <string name="settings_inline_notif_where">Dove mostrare le notifiche</string>
+    <string name="settings_inline_notif_where_desc">Tocca la freccia accanto a un\'app per leggerne le ultime notifiche sul posto. Il testo resta in memoria e non viene mai salvato</string>
+    <string name="settings_inline_notif_favorites">Preferiti</string>
+    <string name="settings_inline_notif_favorites_desc">Espandi le notifiche di un preferito nella Home</string>
+    <string name="settings_inline_notif_folders">Cartelle</string>
+    <string name="settings_inline_notif_folders_desc">Espandi le notifiche di un\'app dentro la cartella</string>
+    <string name="settings_inline_notif_app_list">Elenco app</string>
+    <string name="settings_inline_notif_app_list_desc">Badge nell\'elenco A–Z, una sola app espansa alla volta</string>
+    <string name="inline_notif_expand">Mostra notifiche</string>
+    <string name="inline_notif_collapse">Nascondi notifiche</string>
+    <string name="inline_notif_state">%1$s, %2$s</string>
+    <string name="inline_notif_state_expanded">espanso</string>
+    <string name="inline_notif_state_collapsed">compresso</string>
+    <string name="inline_notif_open">Apri app</string>
+    <string name="inline_notif_dismiss">Ignora notifica</string>
+    <string name="inline_notif_clear_app">Cancella tutte</string>
+    <plurals name="inline_notif_more">
+        <item quantity="one">+%1$d altra</item>
+        <item quantity="many">+%1$d altre</item>
+        <item quantity="other">+%1$d altre</item>
+    </plurals>
 
     <string name="edit_chips_title">Chip rapidi</string>
     <string name="edit_chips_disabled_hint">Attiva la barra chip rapidi qui sopra per scegliere e riordinare azioni o app.</string>

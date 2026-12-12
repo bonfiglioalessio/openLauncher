@@ -278,6 +278,28 @@
     <string name="hub_time_mins">hace %1$d min</string>
     <string name="hub_time_hours">hace %1$d h</string>
     <string name="hub_time_days">hace %1$d d</string>
+    <string name="settings_section_notifications">Notificaciones</string>
+    <string name="settings_inline_notif_where">Dónde mostrar las notificaciones</string>
+    <string name="settings_inline_notif_where_desc">Toca la flecha junto a una app para leer sus últimas notificaciones ahí mismo. El texto se queda en memoria y nunca se guarda</string>
+    <string name="settings_inline_notif_favorites">Favoritos</string>
+    <string name="settings_inline_notif_favorites_desc">Despliega las notificaciones de un favorito en la pantalla de inicio</string>
+    <string name="settings_inline_notif_folders">Carpetas</string>
+    <string name="settings_inline_notif_folders_desc">Despliega las notificaciones de una app dentro de la carpeta</string>
+    <string name="settings_inline_notif_app_list">Lista de apps</string>
+    <string name="settings_inline_notif_app_list_desc">Insignias en la lista A–Z, una sola app desplegada a la vez</string>
+    <string name="inline_notif_expand">Mostrar notificaciones</string>
+    <string name="inline_notif_collapse">Ocultar notificaciones</string>
+    <string name="inline_notif_state">%1$s, %2$s</string>
+    <string name="inline_notif_state_expanded">desplegado</string>
+    <string name="inline_notif_state_collapsed">contraído</string>
+    <string name="inline_notif_open">Abrir app</string>
+    <string name="inline_notif_dismiss">Descartar notificación</string>
+    <string name="inline_notif_clear_app">Borrar todas</string>
+    <plurals name="inline_notif_more">
+        <item quantity="one">+%1$d más</item>
+        <item quantity="many">+%1$d más</item>
+        <item quantity="other">+%1$d más</item>
+    </plurals>
 
     <string name="edit_chips_title">Accesos rápidos</string>
     <string name="edit_chips_disabled_hint">Activa la barra de accesos rápidos de arriba para elegir y reordenar acciones o apps.</string>

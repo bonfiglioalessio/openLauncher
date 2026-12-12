@@ -299,4 +299,30 @@ class PrefsRepositoryTest {
             repo.setTextSizeScale(400)
             assertEquals(1.5f, repo.textSizeScale.first(), 0.001f)
         }
+
+    @Test
+    fun `inline notification surfaces are off by default and switch independently`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            val defaults = repo.homePrefs.first()
+            assertFalse(defaults.inlineNotificationsFavorites)
+            assertFalse(defaults.inlineNotificationsFolders)
+            assertFalse(defaults.inlineNotificationsAppList)
+            assertFalse(defaults.anyInlineNotifications)
+
+            repo.setInlineNotificationsFolders(true)
+            val foldersOnly = repo.homePrefs.first()
+            assertFalse(foldersOnly.inlineNotificationsFavorites)
+            assertTrue(foldersOnly.inlineNotificationsFolders)
+            assertFalse(foldersOnly.inlineNotificationsAppList)
+            assertTrue(foldersOnly.anyInlineNotifications)
+
+            repo.setInlineNotificationsFavorites(true)
+            repo.setInlineNotificationsAppList(true)
+            repo.setInlineNotificationsFolders(false)
+            val other = repo.homePrefs.first()
+            assertTrue(other.inlineNotificationsFavorites)
+            assertFalse(other.inlineNotificationsFolders)
+            assertTrue(other.inlineNotificationsAppList)
+        }
 }

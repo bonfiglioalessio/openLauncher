@@ -540,12 +540,6 @@ fun SettingsScreen(
                 checked = homePrefs.showMediaWidget,
                 onCheckedChange = { scope.launch { prefsRepository.setShowMediaWidget(it) } },
             )
-            SettingsToggle(
-                title = stringResource(R.string.settings_notif_badges),
-                subtitle = stringResource(R.string.settings_notif_badges_desc),
-                checked = homePrefs.showNotificationPreviews,
-                onCheckedChange = { scope.launch { prefsRepository.setShowNotificationPreviews(it) } },
-            )
             SettingsAction(
                 title = stringResource(R.string.settings_bottom_bar),
                 subtitle = when (selectedBottomBarMode) {
@@ -560,9 +554,49 @@ fun SettingsScreen(
                 subtitle = selectedWebSearchEngine.label,
                 onClick = { showSearchEngineDialog = true },
             )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.settings_section_notifications))
+            SettingsToggle(
+                title = stringResource(R.string.settings_notif_badges),
+                subtitle = stringResource(R.string.settings_notif_badges_desc),
+                checked = homePrefs.showNotificationPreviews,
+                onCheckedChange = { scope.launch { prefsRepository.setShowNotificationPreviews(it) } },
+            )
+            Column(modifier = Modifier.padding(top = 12.dp, bottom = 2.dp, start = 4.dp, end = 4.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_inline_notif_where),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    text = stringResource(R.string.settings_inline_notif_where_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            SettingsToggle(
+                title = stringResource(R.string.settings_inline_notif_favorites),
+                subtitle = stringResource(R.string.settings_inline_notif_favorites_desc),
+                checked = homePrefs.inlineNotificationsFavorites,
+                onCheckedChange = { scope.launch { prefsRepository.setInlineNotificationsFavorites(it) } },
+            )
+            SettingsToggle(
+                title = stringResource(R.string.settings_inline_notif_folders),
+                subtitle = stringResource(R.string.settings_inline_notif_folders_desc),
+                checked = homePrefs.inlineNotificationsFolders,
+                onCheckedChange = { scope.launch { prefsRepository.setInlineNotificationsFolders(it) } },
+            )
+            SettingsToggle(
+                title = stringResource(R.string.settings_inline_notif_app_list),
+                subtitle = stringResource(R.string.settings_inline_notif_app_list_desc),
+                checked = homePrefs.inlineNotificationsAppList,
+                onCheckedChange = { scope.launch { prefsRepository.setInlineNotificationsAppList(it) } },
+            )
             val hasHubChip = homePrefs.showQuickChips &&
                 homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }
-            if ((homePrefs.showMediaWidget || homePrefs.showNotificationPreviews || hasHubChip) && !isNotifAccessEnabled) {
+            val needsNotifAccess = homePrefs.showMediaWidget || homePrefs.showNotificationPreviews ||
+                hasHubChip || homePrefs.anyInlineNotifications
+            if (needsNotifAccess && !isNotifAccessEnabled) {
                 SettingsAction(
                     title = stringResource(R.string.settings_enable_notif_access),
                     subtitle = stringResource(R.string.settings_enable_notif_access_hub_desc),

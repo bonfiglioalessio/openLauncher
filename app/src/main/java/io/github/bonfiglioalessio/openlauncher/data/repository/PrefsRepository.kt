@@ -59,6 +59,10 @@ data class HomePrefs(
     val clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
     val clockFontCustomName: String? = null,
     val showNotificationPreviews: Boolean = true,
+    /** Tapping an app's badge expands its notifications under the row, per surface. */
+    val inlineNotificationsFavorites: Boolean = false,
+    val inlineNotificationsFolders: Boolean = false,
+    val inlineNotificationsAppList: Boolean = false,
     val wallpaperDimPercent: Int = 0,
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val showGeminiBar: Boolean = false,
@@ -78,6 +82,10 @@ data class HomePrefs(
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
 ) {
+    /** True when at least one surface shows notifications inline, so their texts must be read. */
+    val anyInlineNotifications: Boolean
+        get() = inlineNotificationsFavorites || inlineNotificationsFolders || inlineNotificationsAppList
+
     /** Typography scale for the Home screen. */
     val homeTextScale: Float
         get() = if (separateTextSizes) textScaleForAreaSp(homeTextSizeSp) else textSizeScale
@@ -111,6 +119,9 @@ class PrefsRepository internal constructor(
         val CLOCK_FONT_PRESET = stringPreferencesKey("clock_font_preset")
         val CLOCK_FONT_CUSTOM_NAME = stringPreferencesKey("clock_font_custom_name")
         val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
+        val INLINE_NOTIFICATIONS_FAVORITES = booleanPreferencesKey("inline_notifications_favorites")
+        val INLINE_NOTIFICATIONS_FOLDERS = booleanPreferencesKey("inline_notifications_folders")
+        val INLINE_NOTIFICATIONS_APP_LIST = booleanPreferencesKey("inline_notifications_app_list")
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
@@ -185,6 +196,9 @@ class PrefsRepository internal constructor(
             clockFontPreset = p[CLOCK_FONT_PRESET] ?: ClockFontPreset.JOSEFIN_BOLD.id,
             clockFontCustomName = p[CLOCK_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
             showNotificationPreviews = p[SHOW_NOTIFICATION_PREVIEWS] ?: true,
+            inlineNotificationsFavorites = p[INLINE_NOTIFICATIONS_FAVORITES] ?: false,
+            inlineNotificationsFolders = p[INLINE_NOTIFICATIONS_FOLDERS] ?: false,
+            inlineNotificationsAppList = p[INLINE_NOTIFICATIONS_APP_LIST] ?: false,
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             showGeminiBar = resolvedBottomBarMode == BottomBarMode.GEMINI.id,
@@ -274,6 +288,18 @@ class PrefsRepository internal constructor(
 
     suspend fun setShowNotificationPreviews(show: Boolean) {
         dataStore.edit { it[SHOW_NOTIFICATION_PREVIEWS] = show }
+    }
+
+    suspend fun setInlineNotificationsFavorites(enabled: Boolean) {
+        dataStore.edit { it[INLINE_NOTIFICATIONS_FAVORITES] = enabled }
+    }
+
+    suspend fun setInlineNotificationsFolders(enabled: Boolean) {
+        dataStore.edit { it[INLINE_NOTIFICATIONS_FOLDERS] = enabled }
+    }
+
+    suspend fun setInlineNotificationsAppList(enabled: Boolean) {
+        dataStore.edit { it[INLINE_NOTIFICATIONS_APP_LIST] = enabled }
     }
 
     suspend fun setWallpaperDimPercent(percent: Int) {

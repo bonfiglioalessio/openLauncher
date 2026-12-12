@@ -279,6 +279,27 @@
     <string name="hub_time_mins">%1$dm ago</string>
     <string name="hub_time_hours">%1$dh ago</string>
     <string name="hub_time_days">%1$dd ago</string>
+    <string name="settings_section_notifications">Notifications</string>
+    <string name="settings_inline_notif_where">Where to show notifications</string>
+    <string name="settings_inline_notif_where_desc">Tap the arrow next to an app to read its latest notifications in place. Their text stays in memory and is never saved</string>
+    <string name="settings_inline_notif_favorites">Favorites</string>
+    <string name="settings_inline_notif_favorites_desc">Expand a favorite\'s notifications on Home</string>
+    <string name="settings_inline_notif_folders">Folders</string>
+    <string name="settings_inline_notif_folders_desc">Expand an app\'s notifications inside the folder sheet</string>
+    <string name="settings_inline_notif_app_list">App list</string>
+    <string name="settings_inline_notif_app_list_desc">Badges in the A–Z list, one app expanded at a time</string>
+    <string name="inline_notif_expand">Show notifications</string>
+    <string name="inline_notif_collapse">Hide notifications</string>
+    <string name="inline_notif_state">%1$s, %2$s</string>
+    <string name="inline_notif_state_expanded">expanded</string>
+    <string name="inline_notif_state_collapsed">collapsed</string>
+    <string name="inline_notif_open">Open app</string>
+    <string name="inline_notif_dismiss">Dismiss notification</string>
+    <string name="inline_notif_clear_app">Clear all</string>
+    <plurals name="inline_notif_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
 
     <string name="edit_chips_title">Quick chips</string>
     <string name="edit_chips_disabled_hint">Turn on the quick chips bar above to choose and reorder actions or apps.</string>

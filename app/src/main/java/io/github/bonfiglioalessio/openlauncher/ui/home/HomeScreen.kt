@@ -91,6 +91,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
+import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
@@ -100,7 +101,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
-import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.GeminiBar
@@ -178,6 +180,7 @@ fun HomeScreen(
     val calendarEvents by viewModel.calendarEvents.collectAsStateWithLifecycle()
     val hasCalendarPermission by viewModel.hasCalendarPermission.collectAsStateWithLifecycle()
     val hubNotifications by viewModel.hubNotifications.collectAsStateWithLifecycle()
+    val inlineNotifications by viewModel.inlineNotifications.collectAsStateWithLifecycle()
     val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
     val resolvedHomeWidgets by viewModel.resolvedHomeWidgets.collectAsStateWithLifecycle()
     val widgetController = LocalWidgetActionController.current
@@ -204,6 +207,7 @@ fun HomeScreen(
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var carouselBounds by remember { mutableStateOf(Rect.Zero) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
+    var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
 
     LaunchedEffect(showEditWidgets) {
         if (showEditWidgets) {
@@ -237,6 +241,11 @@ fun HomeScreen(
         uiMode is HomeUiMode.NotificationHub
     LaunchedEffect(needsHubSync) {
         NotificationPreviewStore.setHubEnabled(needsHubSync)
+    }
+
+    // Notification texts are read only while a surface can expand them.
+    LaunchedEffect(homePrefs.anyInlineNotifications) {
+        NotificationPreviewStore.setInlineEnabled(homePrefs.anyInlineNotifications)
     }
 
     DisposableEffect(context, lifecycleOwner) {
@@ -428,6 +437,31 @@ fun HomeScreen(
         } else {
             context.showToast(context.getString(R.string.app_not_found))
         }
+    }
+
+    val openNotificationApp: (HubNotificationItem) -> Unit = { item ->
+        val resolvedApp = viewModel.resolveAppByKey(item.appKey)
+        if (resolvedApp != null) {
+            launchApp(resolvedApp, false)
+        } else {
+            val fallbackIntent = context.packageManager
+                .getLaunchIntentForPackage(item.packageName)
+                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            if (fallbackIntent != null) {
+                runCatching { context.startActivity(fallbackIntent) }
+                viewModel.returnHome()
+            } else {
+                context.showToast(context.getString(R.string.app_not_found))
+            }
+        }
+    }
+    val currentOpenNotificationApp by rememberUpdatedState(openNotificationApp)
+    val inlineNotificationActions = remember(viewModel) {
+        InlineNotificationActions(
+            onOpen = { item -> currentOpenNotificationApp(item) },
+            onDismiss = { item -> viewModel.dismissHubNotification(item.key) },
+            onClearApp = { appKey -> viewModel.dismissAppNotifications(appKey) },
+        )
     }
 
     val showHomeContent = uiMode is HomeUiMode.Home ||
@@ -790,9 +824,21 @@ fun HomeScreen(
                                     } else {
                                         0
                                     }
-                                    AppRow(
+                                    ExpandableAppRow(
                                         app = resolved,
-                                        notificationCount = notifCount,
+                                        badgeCount = notifCount,
+                                        notifications = inlineNotifications[resolved.appKey].orEmpty(),
+                                        inlineEnabled = homePrefs.inlineNotificationsFavorites,
+                                        expanded = resolved.appKey in expandedFavoriteKeys,
+                                        onExpandedChange = { open ->
+                                            expandedFavoriteKeys = if (open) {
+                                                expandedFavoriteKeys + resolved.appKey
+                                            } else {
+                                                expandedFavoriteKeys - resolved.appKey
+                                            }
+                                        },
+                                        actions = inlineNotificationActions,
+                                        nowMillis = nowMillis,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         onClick = { launchApp(resolved, false) },
                                         onLongClick = {
@@ -951,6 +997,12 @@ fun HomeScreen(
                     isActive = isAlphabetActive,
                     appIndex = appIndex,
                     leftHandMode = homePrefs.leftHandMode,
+                    notificationPreviews = notificationPreviews,
+                    showNotificationBadges = homePrefs.showNotificationPreviews,
+                    inlineNotifications = inlineNotifications,
+                    inlineNotificationsEnabled = homePrefs.inlineNotificationsAppList,
+                    inlineNotificationActions = inlineNotificationActions,
+                    nowMillis = nowMillis,
                     onAppClick = { launchApp(it, false) },
                     onAppLongClick = { modalApp = it },
                     onOpenRecentInstalls = { viewModel.openRecentInstalls() },
@@ -1142,22 +1194,7 @@ fun HomeScreen(
                     notifications = hubNotifications,
                     mutedPackages = homePrefs.mutedHubPackages,
                     allApps = allApps,
-                    onOpenNotificationApp = { item ->
-                        val resolvedApp = viewModel.resolveAppByKey(item.appKey)
-                        if (resolvedApp != null) {
-                            launchApp(resolvedApp, false)
-                        } else {
-                            val fallbackIntent = context.packageManager
-                                .getLaunchIntentForPackage(item.packageName)
-                                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            if (fallbackIntent != null) {
-                                runCatching { context.startActivity(fallbackIntent) }
-                                viewModel.returnHome()
-                            } else {
-                                context.showToast(context.getString(R.string.app_not_found))
-                            }
-                        }
-                    },
+                    onOpenNotificationApp = openNotificationApp,
                     onDismissNotification = { key -> viewModel.dismissHubNotification(key) },
                     onClearAll = { viewModel.dismissAllHubNotifications() },
                     onMutePackage = { pkg, appLabel ->
@@ -1270,6 +1307,19 @@ fun HomeScreen(
                         folder = activePopupFolder,
                         notificationPreviews = notificationPreviews,
                         showNotificationPreviews = homePrefs.showNotificationPreviews,
+                        inlineNotifications = inlineNotifications,
+                        inlineEnabled = homePrefs.inlineNotificationsFolders,
+                        nowMillis = nowMillis,
+                        inlineActions = remember(inlineNotificationActions) {
+                            InlineNotificationActions(
+                                onOpen = { item ->
+                                    openFolderId = null
+                                    inlineNotificationActions.onOpen(item)
+                                },
+                                onDismiss = inlineNotificationActions.onDismiss,
+                                onClearApp = inlineNotificationActions.onClearApp,
+                            )
+                        },
                         onAppClick = { app ->
                             openFolderId = null
                             launchApp(app, false)
