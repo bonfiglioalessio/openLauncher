@@ -218,6 +218,8 @@ fun AppRow(
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
     modifier: Modifier = Modifier,
+    /** Optional control at the end of the row (e.g. the inline-notifications toggle); it handles its own taps. */
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val overlayText = LocalOverlayText.current
@@ -300,6 +302,11 @@ fun AppRow(
                     )
                 }
             }
+        }
+
+        if (trailing != null) {
+            if (!showLabel && subtitle.isNullOrBlank()) Spacer(modifier = Modifier.width(4.dp))
+            trailing()
         }
     }
 }

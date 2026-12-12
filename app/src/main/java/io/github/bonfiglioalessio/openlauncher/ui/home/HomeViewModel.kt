@@ -36,6 +36,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.scoreAppSearchMatch
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
+import io.github.bonfiglioalessio.openlauncher.data.notification.groupNotificationsByApp
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
@@ -318,6 +319,11 @@ class HomeViewModel internal constructor(
         if (prefs.mutedHubPackages.isEmpty()) items
         else items.filterNot { it.packageName in prefs.mutedHubPackages }
     }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Readable notifications per `appKey`, newest first, for the inline lists under app rows. Muted apps are left out. */
+    val inlineNotifications: StateFlow<Map<String, List<HubNotificationItem>>> = hubNotifications
+        .map(::groupNotificationsByApp)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val resolvedQuickChips: StateFlow<List<ResolvedQuickChip>> = combine(
         homePrefs,
@@ -806,6 +812,12 @@ class HomeViewModel internal constructor(
 
     fun dismissAllHubNotifications() {
         NotificationPreviewStore.dismissAll(hubNotifications.value.map { it.key })
+    }
+
+    /** Dismisses every readable notification of one app (`package|userSerial`), not only the ones shown. */
+    fun dismissAppNotifications(appKey: String) {
+        val keys = inlineNotifications.value[appKey]?.map { it.key }.orEmpty()
+        NotificationPreviewStore.dismissAll(keys)
     }
 
     fun setHubPackageMuted(packageName: String, muted: Boolean) {

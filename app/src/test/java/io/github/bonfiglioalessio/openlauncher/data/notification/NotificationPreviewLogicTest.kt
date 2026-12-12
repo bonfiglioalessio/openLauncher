@@ -244,4 +244,107 @@ class NotificationPreviewLogicTest {
             NotificationPreviewStore.setHomeActive(false)
         }
     }
+
+    @Test
+    fun `groupNotificationsByApp keeps profiles apart and orders each app newest first`() {
+        fun item(key: String, pkg: String, serial: Long, time: Long) = HubNotificationItem(
+            key = key,
+            packageName = pkg,
+            userSerialNumber = serial,
+            appLabel = pkg,
+            title = "t$key",
+            text = "",
+            postTime = time,
+        )
+        val grouped = groupNotificationsByApp(
+            listOf(
+                item("a1", "com.whatsapp", 0L, 100L),
+                item("w1", "com.whatsapp", 10L, 300L),
+                item("a2", "com.whatsapp", 0L, 400L),
+                item("b1", "org.signal", 0L, 200L),
+            ),
+        )
+
+        assertEquals(setOf("com.whatsapp|0", "com.whatsapp|10", "org.signal|0"), grouped.keys)
+        assertEquals(listOf("a2", "a1"), grouped.getValue("com.whatsapp|0").map { it.key })
+        assertEquals(listOf("w1"), grouped.getValue("com.whatsapp|10").map { it.key })
+        assertTrue(groupNotificationsByApp(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `NotificationPreviewStore reads details for inline lists even with the Hub off`() {
+        var refreshCalls = 0
+        val item = HubNotificationItem(
+            key = "k1",
+            packageName = "com.whatsapp",
+            userSerialNumber = 0L,
+            appLabel = "WhatsApp",
+            title = "Mario",
+            text = "Hey",
+            postTime = 100L,
+        )
+        try {
+            NotificationPreviewStore.setHomeActive(true)
+            NotificationPreviewStore.setEnabled(false)
+            NotificationPreviewStore.setHubEnabled(false)
+            NotificationPreviewStore.registerRefreshHook { refreshCalls++ }
+            assertFalse(NotificationPreviewStore.needsDetails)
+            assertFalse(NotificationPreviewStore.shouldSyncLive)
+
+            NotificationPreviewStore.updateHub(listOf(item))
+            assertTrue(NotificationPreviewStore.hubItems.value.isEmpty())
+
+            NotificationPreviewStore.setInlineEnabled(true)
+            assertTrue(NotificationPreviewStore.needsDetails)
+            assertTrue(NotificationPreviewStore.shouldSyncLive)
+            assertEquals(1, refreshCalls)
+            NotificationPreviewStore.updateHub(listOf(item))
+            assertEquals(listOf(item), NotificationPreviewStore.hubItems.value)
+
+            // Turning the Hub off keeps the texts while an inline surface still needs them.
+            NotificationPreviewStore.setHubEnabled(true)
+            NotificationPreviewStore.setHubEnabled(false)
+            assertEquals(listOf(item), NotificationPreviewStore.hubItems.value)
+
+            NotificationPreviewStore.setInlineEnabled(false)
+            assertTrue(NotificationPreviewStore.hubItems.value.isEmpty())
+            assertFalse(NotificationPreviewStore.shouldSyncLive)
+        } finally {
+            NotificationPreviewStore.registerRefreshHook(null)
+            NotificationPreviewStore.setInlineEnabled(false)
+            NotificationPreviewStore.setHubEnabled(false)
+            NotificationPreviewStore.setHomeActive(false)
+        }
+    }
+
+    @Test
+    fun `dismissAll removes only the given app keys in RAM`() {
+        val dismissed = mutableListOf<String>()
+        fun item(key: String, pkg: String) = HubNotificationItem(
+            key = key,
+            packageName = pkg,
+            userSerialNumber = 0L,
+            appLabel = pkg,
+            title = key,
+            text = "",
+            postTime = 1L,
+        )
+        try {
+            NotificationPreviewStore.setHomeActive(true)
+            NotificationPreviewStore.setInlineEnabled(true)
+            NotificationPreviewStore.registerDismissHook { dismissed.add(it) }
+            NotificationPreviewStore.updateHub(
+                listOf(item("a1", "com.a"), item("a2", "com.a"), item("b1", "com.b")),
+            )
+
+            NotificationPreviewStore.dismissAll(listOf("a1", "a2"))
+
+            assertEquals(listOf("b1"), NotificationPreviewStore.hubItems.value.map { it.key })
+            assertEquals(listOf("a1", "a2"), dismissed)
+        } finally {
+            NotificationPreviewStore.registerDismissHook(null)
+            NotificationPreviewStore.setInlineEnabled(false)
+            NotificationPreviewStore.setHomeActive(false)
+        }
+    }
 }

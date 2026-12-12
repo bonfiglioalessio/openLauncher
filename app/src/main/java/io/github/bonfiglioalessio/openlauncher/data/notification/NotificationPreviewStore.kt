@@ -141,8 +141,24 @@ fun buildHubNotifications(
 }
 
 /**
- * Ephemeral in-memory holder for active notification previews under Home favorites
- * and the in-RAM Notification Hub. Stores zero data to disk and holds zero Bitmaps or PendingIntents.
+ * Groups readable notifications by `appKey` (`package|userSerial`), keeping each app's newest
+ * first, for the inline lists under app rows. Apps without readable text are left out, so their
+ * rows collapse instead of opening an empty list.
+ */
+fun groupNotificationsByApp(
+    items: List<HubNotificationItem>,
+): Map<String, List<HubNotificationItem>> {
+    if (items.isEmpty()) return emptyMap()
+    val grouped = LinkedHashMap<String, MutableList<HubNotificationItem>>()
+    for (item in items) {
+        grouped.getOrPut(item.appKey) { ArrayList(2) }.add(item)
+    }
+    return grouped.mapValues { (_, entries) -> entries.sortedByDescending { it.postTime } }
+}
+
+/**
+ * Ephemeral in-memory holder for active notification previews under Home favorites,
+ * the in-RAM Notification Hub and the inline lists under app rows. Stores zero data to disk and holds zero Bitmaps or PendingIntents.
  */
 object NotificationPreviewStore {
     private val _previews = MutableStateFlow<Map<String, AppNotificationPreview>>(emptyMap())
@@ -159,12 +175,21 @@ object NotificationPreviewStore {
     var isHubEnabled: Boolean = false
         private set
 
+    /** True while at least one surface (favorites, folders, A–Z list) expands notifications inline. */
+    @Volatile
+    var isInlineEnabled: Boolean = false
+        private set
+
     @Volatile
     var isHomeActive: Boolean = false
         private set
 
+    /** Whether notification titles and texts are needed: only for the Hub or inline lists. */
+    val needsDetails: Boolean
+        get() = isHubEnabled || isInlineEnabled
+
     val shouldSyncLive: Boolean
-        get() = (isEnabled || isHubEnabled) && isHomeActive
+        get() = (isEnabled || needsDetails) && isHomeActive
 
     @Volatile
     private var refreshHook: (() -> Unit)? = null
@@ -183,7 +208,16 @@ object NotificationPreviewStore {
 
     fun setHubEnabled(enabled: Boolean) {
         isHubEnabled = enabled
-        if (!enabled) {
+        onDetailsDemandChanged()
+    }
+
+    fun setInlineEnabled(enabled: Boolean) {
+        isInlineEnabled = enabled
+        onDetailsDemandChanged()
+    }
+
+    private fun onDetailsDemandChanged() {
+        if (!needsDetails) {
             _hubItems.value = emptyList()
         } else if (isHomeActive) {
             refreshHook?.invoke()
@@ -192,7 +226,7 @@ object NotificationPreviewStore {
 
     fun setHomeActive(active: Boolean) {
         isHomeActive = active
-        if (active && (isEnabled || isHubEnabled)) {
+        if (active && (isEnabled || needsDetails)) {
             refreshHook?.invoke()
         }
     }
@@ -212,7 +246,7 @@ object NotificationPreviewStore {
     }
 
     fun updateHub(items: List<HubNotificationItem>) {
-        if (isHubEnabled) {
+        if (needsDetails) {
             _hubItems.value = items
         }
     }

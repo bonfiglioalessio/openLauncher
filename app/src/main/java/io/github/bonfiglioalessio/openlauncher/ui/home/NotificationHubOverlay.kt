@@ -70,6 +70,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
+import io.github.bonfiglioalessio.openlauncher.ui.components.formatRelativeNotificationTime
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
@@ -341,7 +342,7 @@ private fun HubNotificationCard(
     val offsetX = remember(item.key) { Animatable(0f) }
 
     val shape = RoundedCornerShape(16.dp)
-    val relTime = formatRelativeHubTime(item.postTime, nowMillis)
+    val relTime = formatRelativeNotificationTime(item.postTime, nowMillis)
 
     Column(
         modifier = Modifier
@@ -455,16 +456,5 @@ private fun HubNotificationCard(
                 overflow = TextOverflow.Ellipsis,
             )
         }
-    }
-}
-
-@Composable
-private fun formatRelativeHubTime(postTimeMillis: Long, nowMillis: Long): String {
-    val diffMins = ((nowMillis - postTimeMillis).coerceAtLeast(0L) / 60_000L).toInt()
-    return when {
-        diffMins < 1 -> stringResource(R.string.hub_time_now)
-        diffMins < 60 -> stringResource(R.string.hub_time_mins, diffMins)
-        diffMins < 1440 -> stringResource(R.string.hub_time_hours, diffMins / 60)
-        else -> stringResource(R.string.hub_time_days, diffMins / 1440)
     }
 }

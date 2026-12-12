@@ -23,6 +23,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +41,9 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
-import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
+import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
 
@@ -46,12 +52,18 @@ fun FolderPopupSheet(
     folder: HomeEntry.Folder,
     notificationPreviews: Map<String, AppNotificationPreview>,
     showNotificationPreviews: Boolean,
+    inlineNotifications: Map<String, List<HubNotificationItem>>,
+    inlineEnabled: Boolean,
+    nowMillis: Long,
+    inlineActions: InlineNotificationActions,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
     onEditFolder: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var expandedAppKeys by remember(folder.id) { mutableStateOf(emptySet<String>()) }
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -168,10 +180,18 @@ fun FolderPopupSheet(
                     } else {
                         null
                     }
-                    AppRow(
+                    ExpandableAppRow(
                         app = app,
                         subtitle = subtitle,
-                        notificationCount = notifCount,
+                        badgeCount = notifCount,
+                        notifications = inlineNotifications[app.appKey].orEmpty(),
+                        inlineEnabled = inlineEnabled,
+                        expanded = app.appKey in expandedAppKeys,
+                        onExpandedChange = { open ->
+                            expandedAppKeys = if (open) expandedAppKeys + app.appKey else expandedAppKeys - app.appKey
+                        },
+                        actions = inlineActions,
+                        nowMillis = nowMillis,
                         iconSize = 36.dp,
                         onClick = {
                             onDismiss()

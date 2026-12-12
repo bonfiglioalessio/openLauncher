@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Minimal NotificationListenerService required by MediaSessionManager, ephemeral Home
- * notification count badges, and the in-RAM Notification Hub. Stores zero data to disk,
+ * notification count badges, the in-RAM Notification Hub and the inline lists under app rows. Stores zero data to disk,
  * and holds zero Bitmaps/PendingIntents.
  */
 class MediaNotificationListener : NotificationListenerService() {
@@ -112,8 +112,9 @@ class MediaNotificationListener : NotificationListenerService() {
 
     private fun syncActiveNotifications() {
         val badgesEnabled = NotificationPreviewStore.isEnabled
-        val hubEnabled = NotificationPreviewStore.isHubEnabled
-        if (!badgesEnabled && !hubEnabled) {
+        // Titles and texts are read only for the Hub or the inline lists under app rows.
+        val detailsEnabled = NotificationPreviewStore.needsDetails
+        if (!badgesEnabled && !detailsEnabled) {
             NotificationPreviewStore.clear()
             return
         }
@@ -125,7 +126,7 @@ class MediaNotificationListener : NotificationListenerService() {
         val rawList = active.map { sbn ->
             val notif = sbn.notification
             val serial = userManager?.getSerialNumberForUser(sbn.user)?.takeIf { it >= 0L } ?: 0L
-            val extras = if (hubEnabled) notif.extras else null
+            val extras = if (detailsEnabled) notif.extras else null
             val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString()
             val text = (extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)
                 ?: extras?.getCharSequence(Notification.EXTRA_TEXT))?.toString()
@@ -138,7 +139,7 @@ class MediaNotificationListener : NotificationListenerService() {
                 category = notif.category,
                 postTime = sbn.postTime,
                 key = sbn.key.orEmpty(),
-                appLabel = if (hubEnabled) resolveAppLabel(sbn.packageName) else "",
+                appLabel = if (detailsEnabled) resolveAppLabel(sbn.packageName) else "",
             )
         }
         if (badgesEnabled) {
@@ -159,7 +160,7 @@ class MediaNotificationListener : NotificationListenerService() {
         } else {
             NotificationPreviewStore.update(emptyMap())
         }
-        if (hubEnabled) {
+        if (detailsEnabled) {
             NotificationPreviewStore.updateHub(buildHubNotifications(rawList, packageName))
         } else {
             NotificationPreviewStore.updateHub(emptyList())
