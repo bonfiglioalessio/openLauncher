@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Clock Format** (#22): `Settings → Clock format` picks how the Home clock shows hours: **Follow system** (the phone's 24-hour setting, the default), **24-hour** or **12-hour** (`1:45`, no AM/PM, like most minimal clocks). The choice also applies to times on Home: the glance row, Timeline, to-do editor and Search quick-add. It is included in backups.
+
 ---
 
 ## [1.4.0] - 2026-12-14

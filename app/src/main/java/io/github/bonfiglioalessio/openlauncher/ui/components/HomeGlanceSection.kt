@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -77,7 +78,7 @@ fun HomeGlanceSection(
     if (upcomingItem == null && visibleTodoTasks.isEmpty()) return
 
     val context = LocalContext.current
-    val use24h = remember(context) { DateFormat.is24HourFormat(context) }
+    val use24h = LocalUse24hClock.current ?: remember(context) { DateFormat.is24HourFormat(context) }
 
     Column(
         modifier = modifier.fillMaxWidth(),

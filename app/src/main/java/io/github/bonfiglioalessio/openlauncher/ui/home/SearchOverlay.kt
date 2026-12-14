@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -111,7 +112,7 @@ fun SearchOverlay(
     onShortcutLongClick: (SearchShortcut) -> Unit = {},
 ) {
     val context = LocalContext.current
-    val use24h = remember(context) { DateFormat.is24HourFormat(context) }
+    val use24h = LocalUse24hClock.current ?: remember(context) { DateFormat.is24HourFormat(context) }
     val locale = rememberAppLocale()
     val scheduleLabels = rememberScheduleLabels()
     val focusRequester = remember { FocusRequester() }

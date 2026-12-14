@@ -32,6 +32,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.serializeQuickChips
 import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWidgets
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -65,6 +66,7 @@ data class HomePrefs(
     val inlineNotificationsAppList: Boolean = false,
     val wallpaperDimPercent: Int = 0,
     val clockStyle: String = ClockStyle.OUTLINE.id,
+    val clockFormat: String = ClockFormat.SYSTEM.id,
     val showGeminiBar: Boolean = false,
     val doubleTapToLock: Boolean = false,
     val showAlphabetOnHome: Boolean = false,
@@ -124,6 +126,7 @@ class PrefsRepository internal constructor(
         val INLINE_NOTIFICATIONS_APP_LIST = booleanPreferencesKey("inline_notifications_app_list")
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
+        val CLOCK_FORMAT = stringPreferencesKey("clock_format")
         val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
         val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
         val SHOW_ALPHABET_ON_HOME = booleanPreferencesKey("show_alphabet_on_home")
@@ -201,6 +204,7 @@ class PrefsRepository internal constructor(
             inlineNotificationsAppList = p[INLINE_NOTIFICATIONS_APP_LIST] ?: false,
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
+            clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
             showGeminiBar = resolvedBottomBarMode == BottomBarMode.GEMINI.id,
             doubleTapToLock = p[DOUBLE_TAP_TO_LOCK] ?: false,
             showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
@@ -308,6 +312,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setClockStyle(styleId: String) {
         dataStore.edit { it[CLOCK_STYLE] = ClockStyle.fromId(styleId).id }
+    }
+
+    suspend fun setClockFormat(formatId: String) {
+        dataStore.edit { it[CLOCK_FORMAT] = ClockFormat.fromId(formatId).id }
     }
 
     suspend fun setShowGeminiBar(show: Boolean) {

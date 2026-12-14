@@ -100,6 +100,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
@@ -175,6 +176,7 @@ fun SettingsScreen(
     var showHiddenApps by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockStyleDialog by remember { mutableStateOf(false) }
+    var showClockFormatDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
@@ -663,6 +665,11 @@ fun SettingsScreen(
                 onClick = { showClockStyleDialog = true },
             )
             SettingsAction(
+                title = stringResource(R.string.settings_clock_format),
+                subtitle = stringResource(ClockFormat.fromId(homePrefs.clockFormat).labelRes),
+                onClick = { showClockFormatDialog = true },
+            )
+            SettingsAction(
                 title = stringResource(R.string.settings_clock_font),
                 subtitle = selectedClockFontLabel,
                 onClick = { showClockFontDialog = true },
@@ -1145,6 +1152,41 @@ fun SettingsScreen(
                         onClick = {
                             scope.launch { prefsRepository.setClockStyle(style.id) }
                             showClockStyleDialog = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+
+    if (showClockFormatDialog) {
+        NiagaraBottomSheet(onDismiss = { showClockFormatDialog = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 22.dp, vertical = 6.dp)
+                    .verticalScroll(rememberScrollState()),
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_clock_format),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = SheetInk,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                ClockFormat.entries.forEach { format ->
+                    val example = if (format.is24Hour(context)) "13:45" else "1:45"
+                    PickerOptionRow(
+                        title = stringResource(format.labelRes),
+                        subtitle = if (format == ClockFormat.SYSTEM) {
+                            stringResource(R.string.clock_format_system_desc, example)
+                        } else {
+                            example
+                        },
+                        selected = homePrefs.clockFormat == format.id,
+                        onClick = {
+                            scope.launch { prefsRepository.setClockFormat(format.id) }
+                            showClockFormatDialog = false
                         },
                     )
                 }

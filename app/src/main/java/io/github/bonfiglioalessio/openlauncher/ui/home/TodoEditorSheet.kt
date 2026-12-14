@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import android.text.format.DateFormat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -85,7 +86,7 @@ fun TodoEditorSheet(
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val use24h = remember(context) { DateFormat.is24HourFormat(context) }
+    val use24h = LocalUse24hClock.current ?: remember(context) { DateFormat.is24HourFormat(context) }
     val locale = rememberAppLocale()
     val nowMillis = remember { System.currentTimeMillis() }
     val todayStartMillis = remember(nowMillis) { ScheduleTime.startOfDayMillis(nowMillis) }

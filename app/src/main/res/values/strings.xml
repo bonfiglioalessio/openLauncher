@@ -164,6 +164,11 @@
     <string name="clock_style_outline_desc">White outlined digits matching the icons</string>
     <string name="clock_style_stacked">Stacked</string>
     <string name="clock_style_stacked_desc">Hours and minutes on two Pixel-style lines</string>
+    <string name="settings_clock_format">Clock format</string>
+    <string name="clock_format_system">Follow system</string>
+    <string name="clock_format_system_desc">Like the phone setting (%1$s)</string>
+    <string name="clock_format_24h">24-hour</string>
+    <string name="clock_format_12h">12-hour</string>
 
     <string name="font_error_open_failed">Unable to open selected file</string>
     <string name="font_error_too_large">Font file too large (max 10 MB)</string>

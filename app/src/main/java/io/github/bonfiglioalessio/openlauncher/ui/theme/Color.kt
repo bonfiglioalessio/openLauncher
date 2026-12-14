@@ -57,6 +57,9 @@ val LocalOverlayText = staticCompositionLocalOf { WallpaperOverlayText }
 /** Whether Home should use dark text/icons because the wallpaper is light (see MainActivity). */
 val LocalHomeDarkText = staticCompositionLocalOf { false }
 
+/** 24-hour times on Home surfaces, from Settings → Clock format; null outside Home (follow the phone). */
+val LocalUse24hClock = staticCompositionLocalOf<Boolean?> { null }
+
 // Light theme
 val LightBackground = Color(0xFFFAFAFC)
 val LightOnBackground = Color(0xFF161618)

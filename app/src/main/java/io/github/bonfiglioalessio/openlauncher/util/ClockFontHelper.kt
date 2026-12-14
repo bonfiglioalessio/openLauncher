@@ -30,6 +30,27 @@ enum class ClockFontPreset(val id: String, val label: String) {
     }
 }
 
+/** How the Home clock and schedule times show hours. [SYSTEM] follows the phone's 24-hour setting. */
+enum class ClockFormat(
+    val id: String,
+    @StringRes val labelRes: Int,
+) {
+    SYSTEM("system", R.string.clock_format_system),
+    H24("24h", R.string.clock_format_24h),
+    H12("12h", R.string.clock_format_12h);
+
+    fun is24Hour(context: Context): Boolean = when (this) {
+        SYSTEM -> android.text.format.DateFormat.is24HourFormat(context)
+        H24 -> true
+        H12 -> false
+    }
+
+    companion object {
+        fun fromId(id: String?): ClockFormat =
+            entries.firstOrNull { it.id == id } ?: SYSTEM
+    }
+}
+
 data class ClockFontSpec(
     val fontFamily: FontFamily,
     val fontWeight: FontWeight,

@@ -163,6 +163,11 @@
     <string name="clock_style_outline_desc">Dígitos con contorno blanco a juego con los iconos</string>
     <string name="clock_style_stacked">Apilado</string>
     <string name="clock_style_stacked_desc">Horas y minutos en dos líneas al estilo Pixel</string>
+    <string name="settings_clock_format">Formato del reloj</string>
+    <string name="clock_format_system">Según el sistema</string>
+    <string name="clock_format_system_desc">Como el ajuste del teléfono (%1$s)</string>
+    <string name="clock_format_24h">24 horas</string>
+    <string name="clock_format_12h">12 horas</string>
 
     <string name="font_error_open_failed">No se pudo abrir el archivo seleccionado</string>
     <string name="font_error_too_large">El archivo de fuente es demasiado grande (máx. 10 MB)</string>

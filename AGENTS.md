@@ -42,7 +42,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   └── repository/
 │       ├── AppRepository.kt             # Synchronized LauncherApps query + PackageManager callback
 │       ├── HomeShortcutRepository.kt    # Live shortcut state, startShortcut, pin requests, pinned-set sync, searchableShortcuts
-│       └── PrefsRepository.kt           # Slim DataStore prefs (HomePrefs: hideStatusBar, hideNavBar, leftHandMode, showMediaWidget, iconPackPackage, clockFontPreset, showNotificationPreviews, textSizeScale, separateTextSizes + home/drawer text sp)
+│       └── PrefsRepository.kt           # Slim DataStore prefs (HomePrefs: hideStatusBar, hideNavBar, leftHandMode, showMediaWidget, iconPackPackage, clockFontPreset, clockFormat, showNotificationPreviews, textSizeScale, separateTextSizes + home/drawer text sp)
 ├── service/MediaNotificationListener.kt # Ephemeral in-memory NotificationListenerService (media + Home previews, zero disk storage)
 ├── ui/
 │   ├── home/

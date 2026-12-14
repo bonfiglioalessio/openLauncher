@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import android.Manifest
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
@@ -103,7 +104,7 @@ fun TimelineOverlay(
 
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val use24h = remember(context) { DateFormat.is24HourFormat(context) }
+    val use24h = LocalUse24hClock.current ?: remember(context) { DateFormat.is24HourFormat(context) }
     val locale = rememberAppLocale()
     val todayStartMillis = remember(nowMillis) { ScheduleTime.startOfDayMillis(nowMillis) }
 

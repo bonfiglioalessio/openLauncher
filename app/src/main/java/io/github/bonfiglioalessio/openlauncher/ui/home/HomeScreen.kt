@@ -146,6 +146,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
+import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineIcons
@@ -551,7 +553,11 @@ fun HomeScreen(
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
     val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
     val homeDarkText = LocalHomeDarkText.current
+    val use24hClock = remember(homePrefs.clockFormat, context) {
+        ClockFormat.fromId(homePrefs.clockFormat).is24Hour(context)
+    }
     CompositionLocalProvider(
+        LocalUse24hClock provides use24hClock,
         LocalIconPackKey provides activeIconPackKey,
         LocalOverlayText provides if (homeDarkText) LightWallpaperOverlayText else WallpaperOverlayText,
         LocalInvertOutlineIcons provides homeDarkText,
@@ -711,6 +717,7 @@ fun HomeScreen(
                     clockFontPreset = homePrefs.clockFontPreset,
                     clockFontCustomName = homePrefs.clockFontCustomName,
                     clockStyle = homePrefs.clockStyle,
+                    clockFormat = homePrefs.clockFormat,
                 )
 
                 if (hasCarouselWidgets) {

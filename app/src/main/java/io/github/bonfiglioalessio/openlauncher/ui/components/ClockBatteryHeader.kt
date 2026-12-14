@@ -44,6 +44,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
@@ -58,6 +59,7 @@ fun ClockBatteryHeader(
     clockFontPreset: String = ClockFontPreset.JOSEFIN_BOLD.id,
     clockFontCustomName: String? = null,
     clockStyle: String = ClockStyle.OUTLINE.id,
+    clockFormat: String = ClockFormat.SYSTEM.id,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -128,7 +130,11 @@ fun ClockBatteryHeader(
 
     val date = remember(currentTimeMs / 60_000L) { Date(currentTimeMs) }
     val locale = rememberAppLocale()
-    val hoursFormat = remember(locale) { SimpleDateFormat("HH", locale) }
+    // Re-read each minute: the phone's 24-hour setting can change while Home is open.
+    val use24h = remember(clockFormat, currentTimeMs / 60_000L) {
+        ClockFormat.fromId(clockFormat).is24Hour(context)
+    }
+    val hoursFormat = remember(locale, use24h) { SimpleDateFormat(if (use24h) "HH" else "h", locale) }
     val minutesFormat = remember(locale) { SimpleDateFormat("mm", locale) }
     val dateFormat = remember(locale) { SimpleDateFormat("EEE d MMM", locale) }
     val overlayTextColor = LocalOverlayText.current.text
