@@ -11,6 +11,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **Clock Format** (#22): `Settings → Clock format` picks how the Home clock shows hours: **Follow system** (the phone's 24-hour setting, the default), **24-hour** or **12-hour** (`1:45`, no AM/PM, like most minimal clocks). The choice also applies to times on Home: the glance row, Timeline, to-do editor and Search quick-add. It is included in backups.
+- **Calculator in Search** (#22): Type arithmetic in Search (`+ - * / ^`, parentheses, `×` `÷`, `.` or `,` for decimals) and the result shows above the app results, in the app language's number style. Tap it, or press the keyboard's Search key, to copy it. Plain numbers and app names never show a result.
+- **Contacts in Search** (#22): Turn on `Settings → Search contacts` to list up to 5 contacts whose name matches the query under the app results; tap one to open it in your contacts app, and the keyboard's Search key opens the first one when no app matches. Off by default and it asks for the contacts permission (`READ_CONTACTS`) only when turned on. Names are read once each time Search opens, kept in memory only and never saved, backed up or sent anywhere; the on/off setting is part of backups.
 
 ---
 

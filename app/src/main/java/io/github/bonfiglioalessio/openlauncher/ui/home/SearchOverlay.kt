@@ -1,6 +1,8 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
-import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.os.Build
 import android.text.format.DateFormat
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
@@ -75,6 +77,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchContact
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
@@ -85,8 +88,11 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerD
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.util.Calculator
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
+import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -110,6 +116,8 @@ fun SearchOverlay(
     filteredShortcuts: List<SearchShortcut> = emptyList(),
     onShortcutClick: (SearchShortcut) -> Unit = {},
     onShortcutLongClick: (SearchShortcut) -> Unit = {},
+    filteredContacts: List<SearchContact> = emptyList(),
+    onContactClick: (SearchContact) -> Unit = {},
 ) {
     val context = LocalContext.current
     val use24h = LocalUse24hClock.current ?: remember(context) { DateFormat.is24HourFormat(context) }
@@ -141,10 +149,21 @@ fun SearchOverlay(
             set(Calendar.MILLISECOND, 0)
         }.timeInMillis
     }
+    val calculatorResult = remember(query, locale) {
+        Calculator.evaluate(query)?.let { Calculator.format(it, locale) }
+    }
+    val copiedMessage = stringResource(R.string.search_calculator_copied)
+    fun copyCalculatorResult(result: String) {
+        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
+        clipboard.setPrimaryClip(ClipData.newPlainText(result, result))
+        // Android 13+ confirms clipboard copies itself.
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) context.showToast(copiedMessage)
+    }
     val workLabel = stringResource(R.string.work_section_title)
     val workPausedLabel = stringResource(R.string.work_paused_label)
     val privateLabel = stringResource(R.string.private_section_title)
     val hiddenLabel = stringResource(R.string.hidden_app_label)
+    val contactLabel = stringResource(R.string.search_contact_label)
     val dismissThresholdPx = with(density) { 48.dp.toPx() }
     val listSwipeTracker = remember(dismissThresholdPx) { SwipeThresholdTracker(dismissThresholdPx) }
     val listNestedScroll = remember(listSwipeTracker) {
@@ -282,6 +301,8 @@ fun SearchOverlay(
                                             quickAddScheduledAt(),
                                             quickAddScheduledAt() != null && quickAddAllDay,
                                         )
+                                    } else if (calculatorResult != null) {
+                                        copyCalculatorResult(calculatorResult)
                                     } else {
                                         val trimmed = query.trim()
                                         val target = if (trimmed.isEmpty()) {
@@ -291,9 +312,14 @@ fun SearchOverlay(
                                         }
                                         val shortcutTarget = filteredShortcuts.firstOrNull()
                                             .takeIf { trimmed.isNotEmpty() }
+                                        val contactTarget = filteredContacts.firstOrNull()
+                                            .takeIf { trimmed.isNotEmpty() }
                                         if (target != null) {
                                             keyboardController?.hide()
                                             onAppClick(target)
+                                        } else if (contactTarget != null) {
+                                            keyboardController?.hide()
+                                            onContactClick(contactTarget)
                                         } else if (shortcutTarget != null) {
                                             keyboardController?.hide()
                                             onShortcutClick(shortcutTarget)
@@ -515,6 +541,16 @@ fun SearchOverlay(
                         }
                     }
                 } else {
+                    if (calculatorResult != null) {
+                        item(key = "calculator_result") {
+                            SearchActionRow(
+                                iconRes = R.drawable.ic_calculate,
+                                title = "= $calculatorResult",
+                                subtitle = stringResource(R.string.search_calculator_tap_to_copy),
+                                onClick = { copyCalculatorResult(calculatorResult) },
+                            )
+                        }
+                    }
                     items(
                         items = filteredApps,
                         key = { it.appKey },
@@ -538,6 +574,20 @@ fun SearchOverlay(
                             onLongClick = { onAppLongClick(app) },
                             onSwipeAction = { onAppLongClick(app) },
                             modifier = Modifier.padding(horizontal = 6.dp),
+                        )
+                    }
+                    items(
+                        items = filteredContacts,
+                        key = { "contact:${it.id}" },
+                    ) { contact ->
+                        SearchActionRow(
+                            iconRes = R.drawable.ic_person,
+                            title = contact.name,
+                            subtitle = contactLabel,
+                            onClick = {
+                                keyboardController?.hide()
+                                onContactClick(contact)
+                            },
                         )
                     }
                     items(
@@ -644,6 +694,52 @@ fun SearchOverlay(
                     modifier = Modifier.size(22.dp),
                 )
             }
+        }
+    }
+}
+
+/** Icon + title + subtitle row, like the web search action (no filled surface). */
+@Composable
+private fun SearchActionRow(
+    iconRes: Int,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 6.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier.size(32.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = HomeTextColor,
+                modifier = Modifier.size(22.dp),
+            )
+        }
+        Spacer(modifier = Modifier.width(18.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                color = HomeTextColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                color = HomeTextColorDim,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

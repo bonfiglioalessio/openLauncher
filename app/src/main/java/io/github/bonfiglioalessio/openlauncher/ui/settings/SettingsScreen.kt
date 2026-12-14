@@ -209,6 +209,18 @@ fun SettingsScreen(
                 PackageManager.PERMISSION_GRANTED
         )
     }
+    var isContactsGranted by remember {
+        mutableStateOf(
+            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CONTACTS) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+    }
+    val contactsPermLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        isContactsGranted = granted
+        if (granted) scope.launch { prefsRepository.setSearchContacts(true) }
+    }
     var isAccessibilityEnabled by remember {
         mutableStateOf(ScreenLockAccessibilityService.isEnabled(context))
     }
@@ -382,6 +394,10 @@ fun SettingsScreen(
                     Manifest.permission.READ_CALENDAR,
                 ) == PackageManager.PERMISSION_GRANTED
                 isAccessibilityEnabled = ScreenLockAccessibilityService.isEnabled(context)
+                isContactsGranted = ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.READ_CONTACTS,
+                ) == PackageManager.PERMISSION_GRANTED
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -555,6 +571,24 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_web_search_engine),
                 subtitle = selectedWebSearchEngine.label,
                 onClick = { showSearchEngineDialog = true },
+            )
+            SettingsToggle(
+                title = stringResource(R.string.settings_search_contacts),
+                subtitle = stringResource(
+                    if (homePrefs.searchContacts && !isContactsGranted) {
+                        R.string.settings_search_contacts_needs_permission
+                    } else {
+                        R.string.settings_search_contacts_desc
+                    }
+                ),
+                checked = homePrefs.searchContacts && isContactsGranted,
+                onCheckedChange = { enabled ->
+                    if (enabled && !isContactsGranted) {
+                        contactsPermLauncher.launch(Manifest.permission.READ_CONTACTS)
+                    } else {
+                        scope.launch { prefsRepository.setSearchContacts(enabled) }
+                    }
+                },
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))

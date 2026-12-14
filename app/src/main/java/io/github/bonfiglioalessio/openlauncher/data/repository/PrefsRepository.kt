@@ -73,6 +73,8 @@ data class HomePrefs(
     val alphabetRailPositionPercent: Int = 50,
     val bottomBarMode: String = BottomBarMode.NONE.id,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
+    /** Search lists matching contacts; also needs READ_CONTACTS. */
+    val searchContacts: Boolean = false,
     val swipeRightAction: String? = null,
     val swipeLeftAction: String? = null,
     val showHomeWidgets: Boolean = true,
@@ -133,6 +135,7 @@ class PrefsRepository internal constructor(
         val ALPHABET_RAIL_POSITION_PERCENT = intPreferencesKey("alphabet_rail_position_percent")
         val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
+        val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
@@ -211,6 +214,7 @@ class PrefsRepository internal constructor(
             alphabetRailPositionPercent = (p[ALPHABET_RAIL_POSITION_PERCENT] ?: 50).coerceIn(0, 100),
             bottomBarMode = resolvedBottomBarMode,
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
+            searchContacts = p[SEARCH_CONTACTS] ?: false,
             swipeRightAction = HomeSwipeAction.fromStorageValue(p[SWIPE_RIGHT_ACTION]).toStorageValue(),
             swipeLeftAction = HomeSwipeAction.fromStorageValue(p[SWIPE_LEFT_ACTION]).toStorageValue(),
             showHomeWidgets = p[SHOW_HOME_WIDGETS] ?: true,
@@ -323,6 +327,10 @@ class PrefsRepository internal constructor(
             it[SHOW_GEMINI_BAR] = show
             it[BOTTOM_BAR_MODE] = if (show) BottomBarMode.GEMINI.id else BottomBarMode.NONE.id
         }
+    }
+
+    suspend fun setSearchContacts(enabled: Boolean) {
+        dataStore.edit { it[SEARCH_CONTACTS] = enabled }
     }
 
     suspend fun setDoubleTapToLock(enabled: Boolean) {

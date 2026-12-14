@@ -26,7 +26,10 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.contacts.ContactsRepository
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchContact
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchContacts
 import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchShortcuts
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
@@ -62,6 +65,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -124,6 +128,7 @@ class HomeViewModel internal constructor(
     private val folderRepository: HomeFolderRepository? = null,
     private val folderDao: FolderDao? = null,
     private val shortcutRepository: HomeShortcutRepository? = null,
+    private val contactsRepository: ContactsRepository? = null,
 ) : ViewModel() {
 
     @Inject
@@ -139,6 +144,7 @@ class HomeViewModel internal constructor(
         folderRepository: HomeFolderRepository,
         folderDao: FolderDao,
         shortcutRepository: HomeShortcutRepository,
+        contactsRepository: ContactsRepository,
     ) : this(
         appRepository = appRepository,
         favoriteDao = favoriteDao,
@@ -153,6 +159,7 @@ class HomeViewModel internal constructor(
         folderRepository = folderRepository,
         folderDao = folderDao,
         shortcutRepository = shortcutRepository,
+        contactsRepository = contactsRepository,
     )
 
     private val _uiMode = MutableStateFlow<HomeUiMode>(HomeUiMode.Home)
@@ -456,6 +463,35 @@ class HomeViewModel internal constructor(
     ) { query, shortcuts -> matchSearchShortcuts(query, shortcuts) }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Contacts Search can match: read once each time Search opens with Settings → Search contacts
+     * on, dropped when it closes. Never stored.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val searchableContacts: StateFlow<List<SearchContact>> = combine(
+        _uiMode.map { it is HomeUiMode.Search }.distinctUntilChanged(),
+        prefsRepository.homePrefs.map { it.searchContacts }.distinctUntilChanged(),
+    ) { searchOpen, enabled -> searchOpen && enabled }
+        .distinctUntilChanged()
+        .flatMapLatest { active ->
+            val repo = contactsRepository
+            if (!active || repo == null) flowOf(emptyList()) else flow { emit(repo.searchableContacts()) }
+        }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Contacts matching the query, shown under the app results. */
+    val filteredContacts: StateFlow<List<SearchContact>> = combine(
+        _searchQuery,
+        searchableContacts,
+    ) { query, contacts -> matchSearchContacts(query, contacts) }
+        .flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Opens a contact found in Search; false when no app can show it. */
+    fun openSearchContact(contact: SearchContact): Boolean =
+        contactsRepository?.open(contact) ?: false
 
     init {
         viewModelScope.launch(ioDispatcher) {

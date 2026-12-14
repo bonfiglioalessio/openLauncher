@@ -33,6 +33,13 @@
     <string name="gemini_open_cd">Abrir Gemini</string>
     <string name="search_bar_hint">Buscar apps y en la web</string>
     <string name="search_web_for">Buscar \"%1$s\" en la web</string>
+    <string name="settings_search_contacts">Buscar contactos</string>
+    <string name="settings_search_contacts_desc">Muestra los contactos que coinciden en la búsqueda. Los nombres se quedan en el teléfono y nunca se guardan</string>
+    <string name="settings_search_contacts_needs_permission">Se necesita acceso a los contactos: toca para permitirlo</string>
+    <string name="search_contact_label">Contacto</string>
+    <string name="search_contact_unavailable">Ninguna app puede abrir este contacto</string>
+    <string name="search_calculator_tap_to_copy">Toca para copiar el resultado</string>
+    <string name="search_calculator_copied">Resultado copiado</string>
 
     <string name="edit_favorites_title">Gestionar favoritos</string>
     <string name="edit_favorites_empty">No has elegido ningún favorito.</string>

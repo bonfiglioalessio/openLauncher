@@ -34,6 +34,13 @@
     <string name="gemini_open_cd">Open Gemini</string>
     <string name="search_bar_hint">Search apps &amp; web</string>
     <string name="search_web_for">Search web for \"%1$s\"</string>
+    <string name="settings_search_contacts">Search contacts</string>
+    <string name="settings_search_contacts_desc">Show matching contacts in Search. Names stay on the phone and are never saved</string>
+    <string name="settings_search_contacts_needs_permission">Contacts permission needed: tap to allow</string>
+    <string name="search_contact_label">Contact</string>
+    <string name="search_contact_unavailable">No app can open this contact</string>
+    <string name="search_calculator_tap_to_copy">Tap to copy the result</string>
+    <string name="search_calculator_copied">Result copied</string>
 
     <string name="edit_favorites_title">Manage favorites</string>
     <string name="edit_favorites_empty">No favorites selected.</string>

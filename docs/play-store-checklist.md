@@ -69,6 +69,9 @@ To keep Play Store updates compatible in-place with GitHub Releases and the self
 ### C. `READ_CALENDAR` (Runtime Permission)
 - Optional, requested only if the user taps **Allow** on the Calendar banner inside Timeline / Glance. Used read-only to display upcoming events alongside local To-Dos.
 
+### D. `READ_CONTACTS` (Runtime Permission)
+- Optional, requested only when the user turns on **Settings → Search contacts**. Names are read while Search is open to list matching contacts, held in memory only, never stored or transmitted. Declare it in the Data safety form (Contacts: collected = no, processed on device only).
+
 ---
 
 ## 5. Store Listing & Assets
