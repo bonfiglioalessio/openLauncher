@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Alphabet Scroll on Both Sides** (#28): Added `Settings → Alphabet scroll on both sides` to keep A–Z edge scrolling active on both the left and right edges simultaneously so either thumb can open and scrub the app list; scrubbing shows and clears padding on the side being used, while single-hand settings and backups preserve the toggle state.
 - **Favorites Display Mode** (#27): Replaced the **Show app names** toggle under `Settings → Favorites` with a 3-option **Favorites display mode** selector (**Default**, **Icons only**, **Names only**), migrating existing preferences cleanly and including the setting in backups.
 
 ### Changed

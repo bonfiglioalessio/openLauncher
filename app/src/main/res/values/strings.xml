@@ -70,6 +70,8 @@
     <string name="settings_hide_nav_bar_desc">Hides the bottom bar on Home</string>
     <string name="settings_left_hand_mode">Left-hand mode</string>
     <string name="settings_left_hand_mode_desc">Moves the alphabet rail to the left edge</string>
+    <string name="settings_alphabet_both_sides">Alphabet scroll on both sides</string>
+    <string name="settings_alphabet_both_sides_desc">Enable A–Z edge scrolling on both the left and right edges</string>
     <string name="settings_show_alphabet_home">Show alphabet bar on Home</string>
     <string name="settings_show_alphabet_home_desc">Keeps the A–Z edge index visible on the Home screen</string>
     <string name="settings_alphabet_position">Alphabet bar position</string>

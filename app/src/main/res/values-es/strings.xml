@@ -70,6 +70,8 @@
     <string name="settings_hide_nav_bar_desc">Oculta la barra inferior en Inicio</string>
     <string name="settings_left_hand_mode">Modo para zurdos</string>
     <string name="settings_left_hand_mode_desc">Mueve el índice alfabético al borde izquierdo</string>
+    <string name="settings_alphabet_both_sides">Barra alfabética en ambos lados</string>
+    <string name="settings_alphabet_both_sides_desc">Activa el desplazamiento A–Z en ambos bordes de la pantalla</string>
     <string name="settings_show_alphabet_home">Mostrar barra alfabética en Inicio</string>
     <string name="settings_show_alphabet_home_desc">Mantiene visible el índice A–Z en la pantalla de Inicio</string>
     <string name="settings_alphabet_position">Posición de la barra alfabética</string>

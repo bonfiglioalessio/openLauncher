@@ -2,6 +2,7 @@ package io.github.bonfiglioalessio.openlauncher.ui.components
 
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -288,5 +289,135 @@ class NiagaraWaveMathTest {
         assertEquals(RailEntry.Letter('M'), resolveRailEntryForProgress(entries, 1.6f))
         assertEquals(RailEntry.Work, resolveRailEntryForProgress(entries, 3.0f))
         assertEquals(RailEntry.Launcher, resolveRailEntryForProgress(entries, 10f))
+    }
+
+    @Test
+    fun `resolveDualRailVisibility handles single-side mode across Home, Scrubbing and Browse`() {
+        val rightHomeHidden = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = false,
+            showAlphabetOnHome = false,
+            isScrubbing = false,
+            isAlphabetBrowse = false,
+            activeScrubSide = RailSide.LEFT,
+        )
+        assertEquals(
+            DualRailVisibility(
+                leftVisible = false,
+                rightVisible = false,
+                leftScrubbing = false,
+                rightScrubbing = false,
+                activeSide = RailSide.RIGHT,
+            ),
+            rightHomeHidden,
+        )
+
+        val leftScrubbing = resolveDualRailVisibility(
+            leftHandMode = true,
+            alphabetOnBothSides = false,
+            showAlphabetOnHome = false,
+            isScrubbing = true,
+            isAlphabetBrowse = false,
+            activeScrubSide = RailSide.RIGHT,
+        )
+        assertEquals(
+            DualRailVisibility(
+                leftVisible = true,
+                rightVisible = false,
+                leftScrubbing = true,
+                rightScrubbing = false,
+                activeSide = RailSide.LEFT,
+            ),
+            leftScrubbing,
+        )
+
+        val rightBrowse = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = false,
+            showAlphabetOnHome = false,
+            isScrubbing = false,
+            isAlphabetBrowse = true,
+            activeScrubSide = null,
+        )
+        assertFalse(rightBrowse.leftVisible)
+        assertTrue(rightBrowse.rightVisible)
+        assertEquals(RailSide.RIGHT, rightBrowse.activeSide)
+    }
+
+    @Test
+    fun `resolveDualRailVisibility handles dual-side Home, active scrub and browse side handoff`() {
+        val bothHiddenOnHome = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = false,
+            isScrubbing = false,
+            isAlphabetBrowse = false,
+            activeScrubSide = null,
+        )
+        assertFalse(bothHiddenOnHome.leftVisible)
+        assertFalse(bothHiddenOnHome.rightVisible)
+
+        val bothVisibleOnHome = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = true,
+            isScrubbing = false,
+            isAlphabetBrowse = false,
+            activeScrubSide = null,
+        )
+        assertTrue(bothVisibleOnHome.leftVisible)
+        assertTrue(bothVisibleOnHome.rightVisible)
+        assertFalse(bothVisibleOnHome.leftScrubbing)
+        assertFalse(bothVisibleOnHome.rightScrubbing)
+
+        val scrubbingLeft = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = true,
+            isScrubbing = true,
+            isAlphabetBrowse = false,
+            activeScrubSide = RailSide.LEFT,
+        )
+        assertEquals(
+            DualRailVisibility(
+                leftVisible = true,
+                rightVisible = false,
+                leftScrubbing = true,
+                rightScrubbing = false,
+                activeSide = RailSide.LEFT,
+            ),
+            scrubbingLeft,
+        )
+
+        val browseAfterLeftScrub = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = true,
+            isScrubbing = false,
+            isAlphabetBrowse = true,
+            activeScrubSide = RailSide.LEFT,
+        )
+        assertEquals(
+            DualRailVisibility(
+                leftVisible = true,
+                rightVisible = false,
+                leftScrubbing = false,
+                rightScrubbing = false,
+                activeSide = RailSide.LEFT,
+            ),
+            browseAfterLeftScrub,
+        )
+
+        val browseFallbackToPreferred = resolveDualRailVisibility(
+            leftHandMode = true,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = false,
+            isScrubbing = false,
+            isAlphabetBrowse = true,
+            activeScrubSide = null,
+        )
+        assertEquals(RailSide.LEFT, browseFallbackToPreferred.activeSide)
+        assertTrue(browseFallbackToPreferred.leftVisible)
+        assertFalse(browseFallbackToPreferred.rightVisible)
     }
 }

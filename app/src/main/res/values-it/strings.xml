@@ -70,6 +70,8 @@
     <string name="settings_hide_nav_bar_desc">Rende invisibile la barra inferiore in Home</string>
     <string name="settings_left_hand_mode">Modalità mano sinistra</string>
     <string name="settings_left_hand_mode_desc">Sposta la barra alfabetica sul bordo sinistro</string>
+    <string name="settings_alphabet_both_sides">Barra alfabeto su entrambi i lati</string>
+    <string name="settings_alphabet_both_sides_desc">Attiva lo scorrimento alfabetico sia sul bordo sinistro che su quello destro</string>
     <string name="settings_show_alphabet_home">Mostra barra alfabeto in Home</string>
     <string name="settings_show_alphabet_home_desc">Mantiene visibile l\'indice A–Z nella schermata Home</string>
     <string name="settings_alphabet_position">Posizione barra alfabeto</string>

@@ -516,6 +516,12 @@ fun SettingsScreen(
                 onCheckedChange = { scope.launch { prefsRepository.setLeftHandMode(it) } },
             )
             SettingsToggle(
+                title = stringResource(R.string.settings_alphabet_both_sides),
+                subtitle = stringResource(R.string.settings_alphabet_both_sides_desc),
+                checked = homePrefs.alphabetOnBothSides,
+                onCheckedChange = { scope.launch { prefsRepository.setAlphabetOnBothSides(it) } },
+            )
+            SettingsToggle(
                 title = stringResource(R.string.settings_show_alphabet_home),
                 subtitle = stringResource(R.string.settings_show_alphabet_home_desc),
                 checked = homePrefs.showAlphabetOnHome,

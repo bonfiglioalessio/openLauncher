@@ -181,6 +181,65 @@ data class RailMetrics(
     val bubbleIconSizeDp: Float,
 )
 
+enum class RailSide {
+    LEFT,
+    RIGHT,
+}
+
+data class DualRailVisibility(
+    val leftVisible: Boolean,
+    val rightVisible: Boolean,
+    val leftScrubbing: Boolean,
+    val rightScrubbing: Boolean,
+    val activeSide: RailSide,
+)
+
+fun resolveDualRailVisibility(
+    leftHandMode: Boolean,
+    alphabetOnBothSides: Boolean,
+    showAlphabetOnHome: Boolean,
+    isScrubbing: Boolean,
+    isAlphabetBrowse: Boolean,
+    activeScrubSide: RailSide?,
+): DualRailVisibility {
+    val preferredSide = if (leftHandMode) RailSide.LEFT else RailSide.RIGHT
+    if (!alphabetOnBothSides) {
+        val visible = showAlphabetOnHome || isAlphabetBrowse || isScrubbing
+        return DualRailVisibility(
+            leftVisible = leftHandMode && visible,
+            rightVisible = !leftHandMode && visible,
+            leftScrubbing = leftHandMode && isScrubbing,
+            rightScrubbing = !leftHandMode && isScrubbing,
+            activeSide = preferredSide,
+        )
+    }
+
+    val activeSide = activeScrubSide ?: preferredSide
+    return when {
+        isScrubbing -> DualRailVisibility(
+            leftVisible = activeSide == RailSide.LEFT,
+            rightVisible = activeSide == RailSide.RIGHT,
+            leftScrubbing = activeSide == RailSide.LEFT,
+            rightScrubbing = activeSide == RailSide.RIGHT,
+            activeSide = activeSide,
+        )
+        isAlphabetBrowse -> DualRailVisibility(
+            leftVisible = activeSide == RailSide.LEFT,
+            rightVisible = activeSide == RailSide.RIGHT,
+            leftScrubbing = false,
+            rightScrubbing = false,
+            activeSide = activeSide,
+        )
+        else -> DualRailVisibility(
+            leftVisible = showAlphabetOnHome,
+            rightVisible = showAlphabetOnHome,
+            leftScrubbing = false,
+            rightScrubbing = false,
+            activeSide = activeSide,
+        )
+    }
+}
+
 fun computeRailMetrics(
     entryCount: Int,
     screenHeightDp: Float,
@@ -251,6 +310,7 @@ fun NiagaraWaveRail(
     isOnHome: Boolean = !isVisible && !isScrubbing,
     restingPositionPercent: Int = 50,
     currentEntry: RailEntry? = activeEntry,
+    exposeSemantics: Boolean = true,
     onAccessibilitySelect: (RailEntry) -> Unit = {},
 ) {
     val density = LocalDensity.current
@@ -408,7 +468,7 @@ fun NiagaraWaveRail(
         null -> ""
     }
 
-    val semanticsModifier = if (entries.isEmpty()) {
+    val semanticsModifier = if (entries.isEmpty() || !exposeSemantics) {
         Modifier.clearAndSetSemantics { hideFromAccessibility() }
     } else {
         Modifier.clearAndSetSemantics {

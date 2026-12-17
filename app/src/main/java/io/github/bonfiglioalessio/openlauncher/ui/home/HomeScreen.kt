@@ -119,6 +119,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.RailSide
+import io.github.bonfiglioalessio.openlauncher.ui.components.resolveDualRailVisibility
 import io.github.bonfiglioalessio.openlauncher.ui.theme.AreaTextScale
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
@@ -196,6 +198,22 @@ fun HomeScreen(
     val homeListState = rememberLazyListState()
     val homeOverscroll = rememberOverscrollEffect()
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
+    var activeScrubSide by remember { mutableStateOf<RailSide?>(null) }
+
+    val isHomeUiMode = uiMode is HomeUiMode.Home
+    LaunchedEffect(isHomeUiMode, homePrefs.alphabetOnBothSides) {
+        if (isHomeUiMode || !homePrefs.alphabetOnBothSides) {
+            activeScrubSide = null
+        }
+    }
+    val railVisibility = resolveDualRailVisibility(
+        leftHandMode = homePrefs.leftHandMode,
+        alphabetOnBothSides = homePrefs.alphabetOnBothSides,
+        showAlphabetOnHome = homePrefs.showAlphabetOnHome,
+        isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing,
+        isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse,
+        activeScrubSide = activeScrubSide,
+    )
 
     LaunchedEffect(homePrefs.iconPackPackage) {
         val requested = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
@@ -727,8 +745,8 @@ fun HomeScreen(
                 else -> 0.24f
             }
 
-            val startPad = if (homePrefs.showAlphabetOnHome && homePrefs.leftHandMode) 40.dp else 24.dp
-            val endPad = if (homePrefs.showAlphabetOnHome && !homePrefs.leftHandMode) 40.dp else 24.dp
+            val startPad = if (homePrefs.showAlphabetOnHome && (homePrefs.leftHandMode || homePrefs.alphabetOnBothSides)) 40.dp else 24.dp
+            val endPad = if (homePrefs.showAlphabetOnHome && (!homePrefs.leftHandMode || homePrefs.alphabetOnBothSides)) 40.dp else 24.dp
             val containerHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
@@ -1069,7 +1087,7 @@ fun HomeScreen(
                     mode = if (isAlphabetVisible) uiMode else lastAlphabetMode,
                     isActive = isAlphabetActive,
                     appIndex = appIndex,
-                    leftHandMode = homePrefs.leftHandMode,
+                    leftHandMode = railVisibility.activeSide == RailSide.LEFT,
                     notificationPreviews = notificationPreviews,
                     showNotificationBadges = homePrefs.showNotificationPreviews,
                     inlineNotifications = inlineNotifications,
@@ -1102,7 +1120,6 @@ fun HomeScreen(
             val isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing
             val isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse
             val activeEntry = (uiMode as? HomeUiMode.AlphabetScrubbing)?.entry
-            val isRailVisible = homePrefs.showAlphabetOnHome || isAlphabetBrowse || isScrubbing
             val currentRailEntry = when (val mode = uiMode) {
                 HomeUiMode.Home -> RailEntry.Favorites
                 is HomeUiMode.AlphabetScrubbing -> mode.entry
@@ -1118,25 +1135,88 @@ fun HomeScreen(
                 }
                 else -> null
             }
+            val restingAlpha = if (!isAlphabetBrowse && !isScrubbing) 0.58f else 0.78f
 
-            NiagaraWaveRail(
-                entries = appIndex.railEntries,
-                isVisible = isRailVisible,
-                isScrubbing = isScrubbing,
-                activeEntry = activeEntry,
-                leftHandMode = homePrefs.leftHandMode,
-                onScrubStart = { viewModel.startScrubbing(it) },
-                onScrubMove = { viewModel.updateScrubbing(it) },
-                onScrubEnd = { viewModel.endScrubbing() },
-                allowSystemBackGesture = isAlphabetBrowse,
-                restingAlpha = if (!isAlphabetBrowse && !isScrubbing) 0.58f else 0.78f,
-                isOnHome = uiMode is HomeUiMode.Home,
-                restingPositionPercent = homePrefs.alphabetRailPositionPercent,
-                currentEntry = currentRailEntry,
-                onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
-                modifier = Modifier
-                    .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd),
-            )
+            if (!homePrefs.alphabetOnBothSides) {
+                val isSingleVisible = railVisibility.leftVisible || railVisibility.rightVisible
+                NiagaraWaveRail(
+                    entries = appIndex.railEntries,
+                    isVisible = isSingleVisible,
+                    isScrubbing = isScrubbing,
+                    activeEntry = activeEntry,
+                    leftHandMode = homePrefs.leftHandMode,
+                    onScrubStart = { viewModel.startScrubbing(it) },
+                    onScrubMove = { viewModel.updateScrubbing(it) },
+                    onScrubEnd = { viewModel.endScrubbing() },
+                    allowSystemBackGesture = isAlphabetBrowse,
+                    restingAlpha = restingAlpha,
+                    isOnHome = isHomeUiMode,
+                    restingPositionPercent = homePrefs.alphabetRailPositionPercent,
+                    currentEntry = currentRailEntry,
+                    onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
+                    modifier = Modifier
+                        .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd),
+                )
+            } else {
+                NiagaraWaveRail(
+                    entries = appIndex.railEntries,
+                    isVisible = railVisibility.leftVisible,
+                    isScrubbing = railVisibility.leftScrubbing,
+                    activeEntry = if (railVisibility.leftScrubbing) activeEntry else null,
+                    leftHandMode = true,
+                    onScrubStart = { entry ->
+                        activeScrubSide = RailSide.LEFT
+                        viewModel.startScrubbing(entry)
+                    },
+                    onScrubMove = { entry ->
+                        if (activeScrubSide == RailSide.LEFT) {
+                            viewModel.updateScrubbing(entry)
+                        }
+                    },
+                    onScrubEnd = {
+                        if (activeScrubSide == RailSide.LEFT) {
+                            viewModel.endScrubbing()
+                        }
+                    },
+                    allowSystemBackGesture = isAlphabetBrowse,
+                    restingAlpha = restingAlpha,
+                    isOnHome = isHomeUiMode,
+                    restingPositionPercent = homePrefs.alphabetRailPositionPercent,
+                    currentEntry = currentRailEntry,
+                    exposeSemantics = railVisibility.activeSide == RailSide.LEFT,
+                    onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
+                    modifier = Modifier.align(Alignment.CenterStart),
+                )
+                NiagaraWaveRail(
+                    entries = appIndex.railEntries,
+                    isVisible = railVisibility.rightVisible,
+                    isScrubbing = railVisibility.rightScrubbing,
+                    activeEntry = if (railVisibility.rightScrubbing) activeEntry else null,
+                    leftHandMode = false,
+                    onScrubStart = { entry ->
+                        activeScrubSide = RailSide.RIGHT
+                        viewModel.startScrubbing(entry)
+                    },
+                    onScrubMove = { entry ->
+                        if (activeScrubSide == RailSide.RIGHT) {
+                            viewModel.updateScrubbing(entry)
+                        }
+                    },
+                    onScrubEnd = {
+                        if (activeScrubSide == RailSide.RIGHT) {
+                            viewModel.endScrubbing()
+                        }
+                    },
+                    allowSystemBackGesture = isAlphabetBrowse,
+                    restingAlpha = restingAlpha,
+                    isOnHome = isHomeUiMode,
+                    restingPositionPercent = homePrefs.alphabetRailPositionPercent,
+                    currentEntry = currentRailEntry,
+                    exposeSemantics = railVisibility.activeSide == RailSide.RIGHT,
+                    onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
+                    modifier = Modifier.align(Alignment.CenterEnd),
+                )
+            }
         }
 
         // 4. Recent Installs Overlay

@@ -53,6 +53,7 @@ data class HomePrefs(
     val hideStatusBar: Boolean = true,
     val hideNavBar: Boolean = true,
     val leftHandMode: Boolean = false,
+    val alphabetOnBothSides: Boolean = false,
     val textSizeScale: Float = 1f,
     /** When true, Home and the drawer use [homeTextSizeSp] and [drawerTextSizeSp] instead of [textSizeScale]. */
     val separateTextSizes: Boolean = false,
@@ -123,6 +124,7 @@ class PrefsRepository internal constructor(
         val HIDE_STATUS_BAR = booleanPreferencesKey("hide_status_bar")
         val HIDE_NAV_BAR = booleanPreferencesKey("hide_nav_bar")
         val LEFT_HAND_MODE = booleanPreferencesKey("left_hand_mode")
+        val ALPHABET_ON_BOTH_SIDES = booleanPreferencesKey("alphabet_on_both_sides")
         val TEXT_SIZE_SCALE = intPreferencesKey("text_size_scale")
         val SEPARATE_TEXT_SIZES = booleanPreferencesKey("separate_text_sizes")
         /** App-name size on Home, in sp; unset follows [TEXT_SIZE_SCALE]. */
@@ -208,6 +210,7 @@ class PrefsRepository internal constructor(
             hideStatusBar = p[HIDE_STATUS_BAR] ?: true,
             hideNavBar = p[HIDE_NAV_BAR] ?: true,
             leftHandMode = p[LEFT_HAND_MODE] ?: false,
+            alphabetOnBothSides = p[ALPHABET_ON_BOTH_SIDES] ?: false,
             textSizeScale = textScale,
             separateTextSizes = p[SEPARATE_TEXT_SIZES] ?: false,
             homeTextSizeSp = p[HOME_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
@@ -256,6 +259,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setLeftHandMode(enabled: Boolean) {
         dataStore.edit { it[LEFT_HAND_MODE] = enabled }
+    }
+
+    suspend fun setAlphabetOnBothSides(enabled: Boolean) {
+        dataStore.edit { it[ALPHABET_ON_BOTH_SIDES] = enabled }
     }
 
     suspend fun setTextSizeScale(scalePercent: Int) {

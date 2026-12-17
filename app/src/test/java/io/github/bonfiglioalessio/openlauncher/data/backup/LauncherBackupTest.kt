@@ -62,6 +62,7 @@ class LauncherBackupTest {
     fun `export then import keeps settings, Home order and app references across profiles`() {
         val prefs = mutablePreferencesOf(
             PrefsRepository.LEFT_HAND_MODE to true,
+            PrefsRepository.ALPHABET_ON_BOTH_SIDES to true,
             PrefsRepository.TEXT_SIZE_SCALE to 115,
             PrefsRepository.SEPARATE_TEXT_SIZES to true,
             PrefsRepository.HOME_TEXT_SIZE_SP to 28,
@@ -115,6 +116,7 @@ class LauncherBackupTest {
         val plan = planRestore(backup, target(installed))
 
         assertEquals(true, plan.prefValues[PrefsRepository.LEFT_HAND_MODE])
+        assertEquals(true, plan.prefValues[PrefsRepository.ALPHABET_ON_BOTH_SIDES])
         assertEquals(115, plan.prefValues[PrefsRepository.TEXT_SIZE_SCALE])
         assertEquals(true, plan.prefValues[PrefsRepository.SEPARATE_TEXT_SIZES])
         assertEquals(28, plan.prefValues[PrefsRepository.HOME_TEXT_SIZE_SP])
