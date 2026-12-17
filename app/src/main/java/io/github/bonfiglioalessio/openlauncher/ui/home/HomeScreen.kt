@@ -38,6 +38,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.overscroll
+import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -192,6 +194,7 @@ fun HomeScreen(
     var isTorchOn by remember { mutableStateOf(false) }
     val carouselBoundsHolder = remember { object { var rect: Rect = Rect.Zero } }
     val homeListState = rememberLazyListState()
+    val homeOverscroll = rememberOverscrollEffect()
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
 
     LaunchedEffect(homePrefs.iconPackPackage) {
@@ -511,13 +514,19 @@ fun HomeScreen(
     LaunchedEffect(uiMode) {
         homeSwipeController.reset()
     }
-    val homeNestedScroll = remember(homeSwipeController, homeListState) {
+    val homeNestedScroll = remember(homeSwipeController, homeListState, homeOverscroll) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 if (currentUiMode is HomeUiMode.Home && source == NestedScrollSource.UserInput) {
                     homeSwipeController.onPreScrollDelta(available.y)
                 }
-                return Offset.Zero
+                if (homeOverscroll?.isInProgress != true) return Offset.Zero
+                var forwarded = Offset.Zero
+                val consumed = homeOverscroll.applyToScroll(Offset(0f, available.y), source) { delta ->
+                    forwarded = delta
+                    delta
+                }
+                return consumed - forwarded
             }
 
             override fun onPostScroll(
@@ -536,27 +545,24 @@ fun HomeScreen(
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
                 }
-                return Offset.Zero
+                return homeOverscroll?.applyToScroll(Offset(0f, available.y), source) { Offset.Zero }
+                    ?: Offset.Zero
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 if (currentUiMode is HomeUiMode.Home) {
-                    return when (
-                        homeSwipeController.onPreFling(
-                            velocityY = available.y,
-                            canScrollForward = homeListState.canScrollForward,
-                            canScrollBackward = homeListState.canScrollBackward,
-                        )
-                    ) {
-                        SwipeDirection.UP -> {
-                            viewModel.openSearch()
-                            available
+                    val direction = homeSwipeController.onPreFling(
+                        velocityY = available.y,
+                        canScrollForward = homeListState.canScrollForward,
+                        canScrollBackward = homeListState.canScrollBackward,
+                    )
+                    if (direction != null) {
+                        when (direction) {
+                            SwipeDirection.UP -> viewModel.openSearch()
+                            SwipeDirection.DOWN -> context.expandNotificationDrawer()
                         }
-                        SwipeDirection.DOWN -> {
-                            context.expandNotificationDrawer()
-                            available
-                        }
-                        null -> Velocity.Zero
+                        homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
+                        return Velocity(0f, available.y)
                     }
                 }
                 return Velocity.Zero
@@ -564,7 +570,8 @@ fun HomeScreen(
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                 homeSwipeController.onPostFling()
-                return Velocity.Zero
+                homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
+                return if (homeOverscroll == null) Velocity.Zero else Velocity(0f, available.y)
             }
         }
     }
@@ -734,6 +741,7 @@ fun HomeScreen(
             CompositionLocalProvider(LocalIsHomeSurface provides true) {
                 LazyColumn(
                     state = homeListState,
+                    overscrollEffect = null,
                 contentPadding = PaddingValues(
                     start = startPad,
                     end = endPad,
@@ -768,6 +776,7 @@ fun HomeScreen(
                             homeSwipeController.onGestureCancel()
                         }
                     }
+                    .overscroll(homeOverscroll)
                     .nestedScroll(homeNestedScroll),
             ) {
                 item(key = "home_clock_header") {
