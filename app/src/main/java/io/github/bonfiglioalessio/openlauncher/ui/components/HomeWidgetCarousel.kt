@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.data.model.CarouselSlot
+import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.buildCarouselSlots
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
@@ -76,6 +77,7 @@ fun HomeWidgetCarousel(
     onBoundsChanged: (Rect) -> Unit,
     modifier: Modifier = Modifier,
     monochromeTheme: Boolean = true,
+    cornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
     dotsContentDescription: String? = null,
 ) {
     val slots = remember(hasGlanceContent, widgets) {
@@ -212,6 +214,7 @@ fun HomeWidgetCarousel(
                                     hostManager.attachHostViewToContainer(container, hostView)
                                     (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = null
                                     hostManager.applyHostViewTheme(hostView, monochromeTheme)
+                                    hostManager.applyHostViewCornerRadius(hostView, cornerRadiusDp)
                                     if (widthDp > 0) {
                                         hostManager.updateHostViewSize(
                                             view = hostView,

@@ -363,6 +363,9 @@
     <string name="edit_widgets_tip_long_press">Mantén pulsado cualquier widget en Inicio para personalizarlo</string>
     <string name="edit_widgets_monochrome_theme">Tema monocromo</string>
     <string name="edit_widgets_monochrome_theme_desc">Muestra los widgets de Inicio con el estilo oscuro monocromo de OpenLauncher</string>
+    <string name="edit_widgets_corner_radius">Radio de esquinas</string>
+    <string name="edit_widgets_corner_radius_auto">Auto</string>
+    <string name="edit_widgets_corner_radius_dp_value">%1$d dp</string>
     <string name="edit_widgets_search_hint">Filtrar widgets…</string>
     <string name="edit_widgets_loading">Cargando widgets…</string>
     <string name="edit_widgets_no_matches">Ningún widget coincide</string>

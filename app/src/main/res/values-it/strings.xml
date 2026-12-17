@@ -363,6 +363,9 @@
     <string name="edit_widgets_tip_long_press">Tieni premuto su un widget in Home per personalizzare</string>
     <string name="edit_widgets_monochrome_theme">Tema monocromatico</string>
     <string name="edit_widgets_monochrome_theme_desc">Mostra i widget in Home nello stile scuro monocromatico di OpenLauncher</string>
+    <string name="edit_widgets_corner_radius">Raggio angoli</string>
+    <string name="edit_widgets_corner_radius_auto">Auto</string>
+    <string name="edit_widgets_corner_radius_dp_value">%1$d dp</string>
     <string name="edit_widgets_search_hint">Filtra widget…</string>
     <string name="edit_widgets_loading">Caricamento widget…</string>
     <string name="edit_widgets_no_matches">Nessun widget trovato</string>

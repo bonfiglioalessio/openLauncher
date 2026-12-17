@@ -68,6 +68,8 @@ class LauncherBackupTest {
             PrefsRepository.DRAWER_TEXT_SIZE_SP to 19,
             PrefsRepository.CLOCK_STYLE to "classic",
             PrefsRepository.THEME_MODE to "light",
+            PrefsRepository.WALLPAPER_DIM_PERCENT to 20,
+            PrefsRepository.WIDGET_CORNER_RADIUS_DP to 16,
             PrefsRepository.HIDDEN_APP_KEYS to setOf("com.games.app|0", "com.secret.app|99"),
             PrefsRepository.CUSTOM_APP_LABELS to encodeCustomAppLabels(
                 mapOf("com.mail.app|10" to "Work mail", "com.secret.app|99" to "Hidden"),
@@ -119,6 +121,8 @@ class LauncherBackupTest {
         assertEquals(19, plan.prefValues[PrefsRepository.DRAWER_TEXT_SIZE_SP])
         assertEquals("classic", plan.prefValues[PrefsRepository.CLOCK_STYLE])
         assertEquals("light", plan.prefValues[PrefsRepository.THEME_MODE])
+        assertEquals(20, plan.prefValues[PrefsRepository.WALLPAPER_DIM_PERCENT])
+        assertEquals(16, plan.prefValues[PrefsRepository.WIDGET_CORNER_RADIUS_DP])
         assertEquals(setOf("com.games.app|0"), plan.prefValues[PrefsRepository.HIDDEN_APP_KEYS])
         @Suppress("UNCHECKED_CAST")
         val labels = decodeCustomAppLabels(plan.prefValues[PrefsRepository.CUSTOM_APP_LABELS] as Set<String>)
@@ -243,6 +247,7 @@ class LauncherBackupTest {
                 "text_size_scale": 400,
                 "home_text_size_sp": 99,
                 "wallpaper_dim_percent": "dark",
+                "widget_corner_radius_dp": -1,
                 "left_hand_mode": "yes",
                 "hide_nav_bar": false,
                 "clock_style": "comic_sans",
@@ -265,6 +270,7 @@ class LauncherBackupTest {
         assertEquals(150, s.numbers[PrefsRepository.TEXT_SIZE_SCALE.name])
         assertEquals(32, s.numbers[PrefsRepository.HOME_TEXT_SIZE_SP.name])
         assertFalse(PrefsRepository.WALLPAPER_DIM_PERCENT.name in s.numbers)
+        assertEquals(-1, s.numbers[PrefsRepository.WIDGET_CORNER_RADIUS_DP.name])
         assertFalse(PrefsRepository.LEFT_HAND_MODE.name in s.flags)
         assertEquals(false, s.flags[PrefsRepository.HIDE_NAV_BAR.name])
         assertFalse(PrefsRepository.CLOCK_STYLE.name in s.choices)

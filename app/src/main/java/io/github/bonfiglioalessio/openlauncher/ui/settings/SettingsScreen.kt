@@ -1012,6 +1012,10 @@ fun SettingsScreen(
                     onMonochromeThemeChange = { enabled ->
                         scope.launch { prefsRepository.setWidgetMonochromeTheme(enabled) }
                     },
+                    cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
+                    onCornerRadiusChange = { radiusDp ->
+                        scope.launch { prefsRepository.setWidgetCornerRadiusDp(radiusDp) }
+                    },
                     hostManager = widgetHostManager,
                     allApps = appList,
                     providers = widgetProviders,

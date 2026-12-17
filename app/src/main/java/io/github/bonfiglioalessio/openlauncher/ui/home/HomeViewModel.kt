@@ -967,6 +967,12 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun setWidgetCornerRadiusDp(radiusDp: Int) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setWidgetCornerRadiusDp(radiusDp)
+        }
+    }
+
     suspend fun loadWidgetProviders(): List<WidgetProviderItem> = withContext(ioDispatcher) {
         val host = widgetHostManager ?: return@withContext emptyList()
         host.loadInstalledProviders(

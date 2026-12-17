@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -35,12 +34,14 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,16 +63,22 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderAppGroup
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.data.widget.filterWidgetProviders
 import io.github.bonfiglioalessio.openlauncher.data.widget.groupWidgetProvidersByApp
+import io.github.bonfiglioalessio.openlauncher.data.widget.readSystemWidgetCornerRadiusPx
+import io.github.bonfiglioalessio.openlauncher.data.widget.resolveWidgetCornerRadiusDp
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.DragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
@@ -98,6 +105,8 @@ fun EditWidgetsSheet(
     modifier: Modifier = Modifier,
     monochromeTheme: Boolean = true,
     onMonochromeThemeChange: (Boolean) -> Unit = {},
+    cornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
+    onCornerRadiusChange: (Int) -> Unit = {},
 ) {
     val editList = remember { activeWidgets.toMutableStateList() }
     var didReorder by remember { mutableStateOf(false) }
@@ -150,6 +159,16 @@ fun EditWidgetsSheet(
         }
     }
 
+    val context = LocalContext.current
+    val density = LocalDensity.current
+    val resolvedCornerRadiusDp = remember(cornerRadiusDp, density.density) {
+        resolveWidgetCornerRadiusDp(
+            configuredDp = cornerRadiusDp,
+            systemRadiusPx = readSystemWidgetCornerRadiusPx(context),
+            density = density.density,
+        )
+    }
+
     AnimatedContent(
         targetState = showingPicker,
         label = "widgetSheetView",
@@ -167,6 +186,9 @@ fun EditWidgetsSheet(
                 canAddMore = canAddMore,
                 monochromeTheme = monochromeTheme,
                 onMonochromeThemeChange = onMonochromeThemeChange,
+                cornerRadiusDp = cornerRadiusDp,
+                resolvedCornerRadiusDp = resolvedCornerRadiusDp,
+                onCornerRadiusChange = onCornerRadiusChange,
                 onHeightChange = onHeightChange,
                 onReconfigure = onReconfigure,
                 onRemove = onRemove,
@@ -185,6 +207,7 @@ fun EditWidgetsSheet(
                 hostManager = hostManager,
                 appsByPkgSerial = appsByPkgSerial,
                 appsByPkg = appsByPkg,
+                previewCornerRadiusDp = resolvedCornerRadiusDp,
                 onBack = { showingPicker = false },
                 onSelectWidget = { providerItem ->
                     onAddWidget(providerItem)
@@ -207,6 +230,9 @@ private fun WidgetManagerContent(
     canAddMore: Boolean,
     monochromeTheme: Boolean,
     onMonochromeThemeChange: (Boolean) -> Unit,
+    cornerRadiusDp: Int,
+    resolvedCornerRadiusDp: Int,
+    onCornerRadiusChange: (Int) -> Unit,
     onHeightChange: (WidgetCarouselHeight) -> Unit,
     onReconfigure: (Int) -> Unit,
     onRemove: (Int) -> Unit,
@@ -454,6 +480,71 @@ private fun WidgetManagerContent(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            var cornerSliderValue by remember(resolvedCornerRadiusDp, cornerRadiusDp) {
+                mutableFloatStateOf(resolvedCornerRadiusDp.toFloat())
+            }
+            val sliderDp = ((cornerSliderValue / 2f).roundToInt() * 2)
+                .coerceIn(MIN_WIDGET_CORNER_RADIUS_DP, MAX_WIDGET_CORNER_RADIUS_DP)
+            val isAutoRadius = cornerRadiusDp == WIDGET_CORNER_RADIUS_AUTO
+            val autoChipShape = RoundedCornerShape(10.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = stringResource(R.string.edit_widgets_corner_radius),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = SheetInk.copy(alpha = 0.65f),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.edit_widgets_corner_radius_dp_value, sliderDp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = SheetInk.copy(alpha = 0.72f),
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(autoChipShape)
+                            .background(
+                                if (isAutoRadius) SheetInk.copy(alpha = 0.22f)
+                                else SheetInk.copy(alpha = 0.07f),
+                            )
+                            .border(
+                                width = 1.dp,
+                                color = if (isAutoRadius) SheetInk.copy(alpha = 0.55f) else SheetInk.copy(alpha = 0.14f),
+                                shape = autoChipShape,
+                            )
+                            .clickable { onCornerRadiusChange(WIDGET_CORNER_RADIUS_AUTO) }
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    ) {
+                        Text(
+                            text = stringResource(R.string.edit_widgets_corner_radius_auto),
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = if (isAutoRadius) FontWeight.SemiBold else FontWeight.Normal,
+                            color = SheetInk,
+                        )
+                    }
+                }
+            }
+            Slider(
+                value = cornerSliderValue,
+                onValueChange = { cornerSliderValue = it },
+                onValueChangeFinished = {
+                    val snappedDp = ((cornerSliderValue / 2f).roundToInt() * 2)
+                        .coerceIn(MIN_WIDGET_CORNER_RADIUS_DP, MAX_WIDGET_CORNER_RADIUS_DP)
+                    cornerSliderValue = snappedDp.toFloat()
+                    onCornerRadiusChange(snappedDp)
+                },
+                valueRange = MIN_WIDGET_CORNER_RADIUS_DP.toFloat()..MAX_WIDGET_CORNER_RADIUS_DP.toFloat(),
+                steps = 15,
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -554,6 +645,7 @@ private fun WidgetPickerContent(
     hostManager: HomeWidgetHostManager,
     appsByPkgSerial: Map<String, AppInfo>,
     appsByPkg: Map<String, AppInfo>,
+    previewCornerRadiusDp: Int,
     onBack: () -> Unit,
     onSelectWidget: (WidgetProviderItem) -> Unit,
 ) {
@@ -698,6 +790,7 @@ private fun WidgetPickerContent(
                             groupApp = groupApp,
                             hostManager = hostManager,
                             canAddMore = canAddMore,
+                            previewCornerRadiusDp = previewCornerRadiusDp,
                             onSelectWidget = onSelectWidget,
                         )
                     }
@@ -713,6 +806,7 @@ private fun WidgetGroupSection(
     groupApp: AppInfo?,
     hostManager: HomeWidgetHostManager,
     canAddMore: Boolean,
+    previewCornerRadiusDp: Int,
     onSelectWidget: (WidgetProviderItem) -> Unit,
 ) {
     Column(
@@ -770,6 +864,7 @@ private fun WidgetGroupSection(
                 item = providerItem,
                 hostManager = hostManager,
                 enabled = canAddMore,
+                previewCornerRadiusDp = previewCornerRadiusDp,
                 onClick = { if (canAddMore) onSelectWidget(providerItem) },
             )
         }
@@ -781,6 +876,7 @@ private fun WidgetProviderPreviewCard(
     item: WidgetProviderItem,
     hostManager: HomeWidgetHostManager,
     enabled: Boolean,
+    previewCornerRadiusDp: Int,
     onClick: () -> Unit,
 ) {
     val density = LocalDensity.current
@@ -850,12 +946,14 @@ private fun WidgetProviderPreviewCard(
         Spacer(modifier = Modifier.height(10.dp))
 
         val previewShape = RoundedCornerShape(12.dp)
+        val previewImageShape = RoundedCornerShape((previewCornerRadiusDp * 0.65f).coerceIn(0f, 20f).dp)
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(108.dp)
                 .clip(previewShape)
-                .background(LocalSheetColors.current.well),
+                .background(LocalSheetColors.current.well)
+                .padding(8.dp),
             contentAlignment = Alignment.Center,
         ) {
             val bmp = previewBitmap
@@ -864,9 +962,7 @@ private fun WidgetProviderPreviewCard(
                     bitmap = bmp,
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(8.dp),
+                    modifier = Modifier.clip(previewImageShape),
                 )
             }
         }

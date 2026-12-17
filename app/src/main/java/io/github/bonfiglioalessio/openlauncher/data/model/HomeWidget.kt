@@ -3,6 +3,13 @@ package io.github.bonfiglioalessio.openlauncher.data.model
 import androidx.compose.runtime.Immutable
 
 const val MAX_HOME_WIDGETS = 8
+const val WIDGET_CORNER_RADIUS_AUTO = -1
+const val DEFAULT_WIDGET_CORNER_RADIUS_DP = 24
+const val MIN_WIDGET_CORNER_RADIUS_DP = 0
+const val MAX_WIDGET_CORNER_RADIUS_DP = 32
+
+fun clampWidgetCornerRadiusDp(raw: Int): Int =
+    if (raw < 0) WIDGET_CORNER_RADIUS_AUTO else raw.coerceIn(MIN_WIDGET_CORNER_RADIUS_DP, MAX_WIDGET_CORNER_RADIUS_DP)
 
 enum class WidgetCarouselHeight(val id: String, val heightDp: Int) {
     COMPACT("compact", 128),

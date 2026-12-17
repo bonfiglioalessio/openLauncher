@@ -16,7 +16,9 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
+import android.graphics.Outline
 import android.graphics.Paint
+import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
@@ -31,10 +33,17 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import android.widget.RemoteViews
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WIDGET_CORNER_RADIUS_DP
+import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
+import io.github.bonfiglioalessio.openlauncher.data.model.clampWidgetCornerRadiusDp
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.repository.ProfileKind
 import io.github.bonfiglioalessio.openlauncher.data.repository.resolveProfileKind
@@ -233,6 +242,131 @@ internal fun detachFromParent(view: View) {
     (view.parent as? ViewGroup)?.removeView(view)
 }
 
+internal fun readSystemWidgetCornerRadiusPx(context: Context): Float? {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return null
+    return runCatching {
+        context.resources.getDimension(android.R.dimen.system_app_widget_background_radius)
+    }.getOrNull()?.takeIf { it > 0f }
+}
+
+internal fun resolveWidgetCornerRadiusDp(
+    configuredDp: Int,
+    systemRadiusPx: Float?,
+    density: Float,
+): Int {
+    val clampedConfigured = clampWidgetCornerRadiusDp(configuredDp)
+    return if (clampedConfigured == WIDGET_CORNER_RADIUS_AUTO) {
+        (systemRadiusPx?.takeIf { it > 0f }?.div(density.coerceAtLeast(0.5f))?.roundToInt()
+            ?: DEFAULT_WIDGET_CORNER_RADIUS_DP)
+            .coerceIn(MIN_WIDGET_CORNER_RADIUS_DP, MAX_WIDGET_CORNER_RADIUS_DP)
+    } else {
+        clampedConfigured.coerceIn(MIN_WIDGET_CORNER_RADIUS_DP, MAX_WIDGET_CORNER_RADIUS_DP)
+    }
+}
+
+internal fun resolveWidgetCornerRadiusPx(
+    configuredDp: Int,
+    systemRadiusPx: Float?,
+    density: Float,
+    maxRadiusPx: Float = Float.MAX_VALUE,
+): Float {
+    val clampedConfigured = clampWidgetCornerRadiusDp(configuredDp)
+    val safeDensity = density.coerceAtLeast(0.5f)
+    val raw = if (clampedConfigured == WIDGET_CORNER_RADIUS_AUTO) {
+        systemRadiusPx?.takeIf { it > 0f } ?: (DEFAULT_WIDGET_CORNER_RADIUS_DP * safeDensity)
+    } else {
+        clampedConfigured.coerceIn(MIN_WIDGET_CORNER_RADIUS_DP, MAX_WIDGET_CORNER_RADIUS_DP) * safeDensity
+    }
+    return raw.coerceIn(0f, maxRadiusPx.coerceAtLeast(0f))
+}
+
+internal fun findWidgetBackgroundView(hostView: ViewGroup): View? {
+    val backgroundMatches = ArrayList<View>(2)
+    collectVisibleViewsById(hostView, android.R.id.background, backgroundMatches)
+    if (backgroundMatches.size == 1) {
+        val candidate = backgroundMatches[0]
+        if (candidate.width > 0 && candidate.height > 0 &&
+            coversParentOrSingleVisibleChild(candidate)
+        ) {
+            return candidate
+        }
+    }
+
+    var current: View = hostView
+    while (current is ViewGroup && (current === hostView || current.background == null)) {
+        var visibleCount = 0
+        var singleVisibleChild: View? = null
+        for (i in 0 until current.childCount) {
+            val child = current.getChildAt(i)
+            if (child.visibility == View.VISIBLE) {
+                visibleCount += 1
+                if (visibleCount == 1) {
+                    singleVisibleChild = child
+                } else {
+                    break
+                }
+            }
+        }
+        if (visibleCount == 1 && singleVisibleChild != null) {
+            current = singleVisibleChild
+        } else {
+            break
+        }
+    }
+    return current.takeIf { it !== hostView && it.width > 0 && it.height > 0 }
+}
+
+private fun collectVisibleViewsById(group: ViewGroup, targetId: Int, out: MutableList<View>) {
+    for (i in 0 until group.childCount) {
+        val child = group.getChildAt(i)
+        if (child.visibility != View.VISIBLE) continue
+        if (child.id == targetId) {
+            out.add(child)
+        }
+        if (child is ViewGroup) {
+            collectVisibleViewsById(child, targetId, out)
+        }
+    }
+}
+
+private fun coversParentOrSingleVisibleChild(view: View): Boolean {
+    val parent = view.parent as? ViewGroup ?: return true
+    var visibleSiblings = 0
+    for (i in 0 until parent.childCount) {
+        if (parent.getChildAt(i).visibility == View.VISIBLE) {
+            visibleSiblings += 1
+            if (visibleSiblings > 1) break
+        }
+    }
+    if (visibleSiblings <= 1) return true
+    val availW = parent.width - parent.paddingLeft - parent.paddingRight
+    val availH = parent.height - parent.paddingTop - parent.paddingBottom
+    return view.width >= availW - 2 && view.height >= availH - 2
+}
+
+internal fun computeWidgetRoundedRect(hostView: ViewGroup, targetView: View?, outRect: Rect) {
+    outRect.set(0, 0, hostView.width, hostView.height)
+    if (targetView == null || targetView === hostView || targetView.width <= 0 || targetView.height <= 0) {
+        return
+    }
+    var left = 0
+    var top = 0
+    var cursor: View? = targetView
+    while (cursor != null && cursor !== hostView) {
+        left += cursor.left
+        top += cursor.top
+        cursor = cursor.parent as? View
+    }
+    if (cursor !== hostView) return
+    val clampedLeft = left.coerceIn(0, hostView.width)
+    val clampedTop = top.coerceIn(0, hostView.height)
+    val clampedRight = (left + targetView.width).coerceIn(0, hostView.width)
+    val clampedBottom = (top + targetView.height).coerceIn(0, hostView.height)
+    if (clampedRight > clampedLeft && clampedBottom > clampedTop) {
+        outRect.set(clampedLeft, clampedTop, clampedRight, clampedBottom)
+    }
+}
+
 private fun hasScrollableVerticalChild(view: View): Boolean {
     if (view.canScrollVertically(1) || view.canScrollVertically(-1)) return true
     if (view is ViewGroup) {
@@ -256,6 +390,56 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
 
     @Volatile
     var onLongPressWidget: (() -> Unit)? = null
+
+    private val enforcedRect = Rect()
+    private var configuredCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO
+    private var enforcedCornerRadiusPx: Float = 0f
+    private val cornerOutlineProvider = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            if (enforcedRect.isEmpty || enforcedCornerRadiusPx <= 0f) {
+                outline.setEmpty()
+                return
+            }
+            val maxRadius = min(enforcedRect.width(), enforcedRect.height()) / 2f
+            outline.setRoundRect(enforcedRect, enforcedCornerRadiusPx.coerceAtMost(maxRadius))
+        }
+    }
+
+    init {
+        enforceRoundedCorners()
+    }
+
+    fun setCornerRadiusDp(radiusDp: Int) {
+        configuredCornerRadiusDp = clampWidgetCornerRadiusDp(radiusDp)
+        enforceRoundedCorners()
+    }
+
+    internal fun enforceRoundedCorners() {
+        val radiusPx = resolveWidgetCornerRadiusPx(
+            configuredDp = configuredCornerRadiusDp,
+            systemRadiusPx = readSystemWidgetCornerRadiusPx(context),
+            density = resources.displayMetrics.density,
+        )
+        if (radiusPx <= 0f) {
+            enforcedCornerRadiusPx = 0f
+            enforcedRect.setEmpty()
+            clipToOutline = false
+            outlineProvider = ViewOutlineProvider.BACKGROUND
+            invalidateOutline()
+            return
+        }
+        if (width <= 0 || height <= 0) {
+            enforcedCornerRadiusPx = radiusPx
+            return
+        }
+        val target = findWidgetBackgroundView(this)
+        computeWidgetRoundedRect(this, target, enforcedRect)
+        val maxRadius = min(enforcedRect.width(), enforcedRect.height()) / 2f
+        enforcedCornerRadiusPx = radiusPx.coerceAtMost(maxRadius.coerceAtLeast(0f))
+        outlineProvider = cornerOutlineProvider
+        clipToOutline = enforcedCornerRadiusPx > 0f && !enforcedRect.isEmpty
+        invalidateOutline()
+    }
 
     private val longPressRunnable = Runnable {
         longPressTriggered = true
@@ -352,6 +536,17 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
     override fun setAppWidget(appWidgetId: Int, info: AppWidgetProviderInfo?) {
         super.setAppWidget(appWidgetId, info)
         setPadding(0, 0, 0, 0)
+        enforceRoundedCorners()
+    }
+
+    override fun updateAppWidget(remoteViews: RemoteViews?) {
+        super.updateAppWidget(remoteViews)
+        enforceRoundedCorners()
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        enforceRoundedCorners()
     }
 
     override fun performClick(): Boolean = super.performClick()
@@ -393,6 +588,7 @@ open class HomeWidgetHostManager @Inject constructor(
     private val viewCache = ConcurrentHashMap<Int, AppWidgetHostView>()
     private val lastAppliedSizes = ConcurrentHashMap<Int, Pair<Int, Int>>()
     private val appliedMonochromeThemes = ConcurrentHashMap<Int, Boolean>()
+    private val appliedCornerRadii = ConcurrentHashMap<Int, Int>()
     private val persistingWidgetIds: MutableSet<Int> = ConcurrentHashMap.newKeySet()
     private val monochromeRenderEffect: RenderEffect? by lazy {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -464,6 +660,7 @@ open class HomeWidgetHostManager @Inject constructor(
         viewCache.remove(appWidgetId)
         lastAppliedSizes.remove(appWidgetId)
         appliedMonochromeThemes.remove(appWidgetId)
+        appliedCornerRadii.remove(appWidgetId)
         persistingWidgetIds.remove(appWidgetId)
         runCatching { host.deleteAppWidgetId(appWidgetId) }
     }
@@ -518,6 +715,7 @@ open class HomeWidgetHostManager @Inject constructor(
         } else {
             clearAppliedSize(appWidgetId)
             appliedMonochromeThemes.remove(appWidgetId)
+            appliedCornerRadii.remove(appWidgetId)
             host.createView(context.applicationContext, appWidgetId, info).also { created ->
                 if (created.appWidgetId != appWidgetId) {
                     created.setAppWidget(appWidgetId, info)
@@ -575,6 +773,18 @@ open class HomeWidgetHostManager @Inject constructor(
     open fun shouldApplyHostViewTheme(appWidgetId: Int, monochrome: Boolean): Boolean {
         val previous = appliedMonochromeThemes.put(appWidgetId, monochrome)
         return previous != monochrome
+    }
+
+    open fun shouldApplyHostViewCornerRadius(appWidgetId: Int, radiusDp: Int): Boolean {
+        val clamped = clampWidgetCornerRadiusDp(radiusDp)
+        val previous = appliedCornerRadii.put(appWidgetId, clamped)
+        return previous != clamped
+    }
+
+    open fun applyHostViewCornerRadius(view: AppWidgetHostView, radiusDp: Int) {
+        val clamped = clampWidgetCornerRadiusDp(radiusDp)
+        if (!shouldApplyHostViewCornerRadius(view.appWidgetId, clamped)) return
+        (view as? OpenLauncherAppWidgetHostView)?.setCornerRadiusDp(clamped)
     }
 
     open fun applyHostViewTheme(view: AppWidgetHostView, monochrome: Boolean) {

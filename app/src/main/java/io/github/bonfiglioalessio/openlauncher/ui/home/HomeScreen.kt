@@ -830,6 +830,7 @@ fun HomeScreen(
                                 hostManager = hostManager,
                                 carouselHeight = carouselHeight,
                                 monochromeTheme = homePrefs.widgetMonochromeTheme,
+                                cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
                                 onOpenWidgetManager = { modals.showEditWidgets = true },
                                 onBoundsChanged = { carouselBoundsHolder.rect = it },
                                 dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),

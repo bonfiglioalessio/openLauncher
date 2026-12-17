@@ -437,6 +437,8 @@ internal fun BoxScope.HomeModalsHost(
                     carouselHeight = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight),
                     monochromeTheme = homePrefs.widgetMonochromeTheme,
                     onMonochromeThemeChange = { viewModel.setWidgetMonochromeTheme(it) },
+                    cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
+                    onCornerRadiusChange = { viewModel.setWidgetCornerRadiusDp(it) },
                     hostManager = hostMgr,
                     allApps = allApps,
                     providers = widgetProviders,

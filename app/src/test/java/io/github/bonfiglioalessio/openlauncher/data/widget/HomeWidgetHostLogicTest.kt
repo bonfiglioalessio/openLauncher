@@ -3,6 +3,10 @@ package io.github.bonfiglioalessio.openlauncher.data.widget
 import android.appwidget.AppWidgetManager
 import android.appwidget.AppWidgetProviderInfo
 import android.content.ComponentName
+import android.graphics.Color
+import android.graphics.Outline
+import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Looper
 import android.os.Process
@@ -12,7 +16,10 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import androidx.activity.ComponentActivity
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
+import io.github.bonfiglioalessio.openlauncher.data.model.clampWidgetCornerRadiusDp
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -478,5 +485,113 @@ class HomeWidgetHostLogicTest {
         assertEquals(0, hostView.paddingTop)
         assertEquals(0, hostView.paddingRight)
         assertEquals(0, hostView.paddingBottom)
+    }
+
+    @Test
+    fun `clampWidgetCornerRadiusDp preserves Auto and clamps custom values`() {
+        assertEquals(WIDGET_CORNER_RADIUS_AUTO, clampWidgetCornerRadiusDp(-1))
+        assertEquals(WIDGET_CORNER_RADIUS_AUTO, clampWidgetCornerRadiusDp(-12))
+        assertEquals(0, clampWidgetCornerRadiusDp(0))
+        assertEquals(24, clampWidgetCornerRadiusDp(24))
+        assertEquals(32, clampWidgetCornerRadiusDp(48))
+    }
+
+    @Test
+    fun `resolveWidgetCornerRadius follows system radius in Auto and clamps custom dp`() {
+        assertEquals(28, resolveWidgetCornerRadiusDp(WIDGET_CORNER_RADIUS_AUTO, systemRadiusPx = 56f, density = 2f))
+        assertEquals(DEFAULT_WIDGET_CORNER_RADIUS_DP, resolveWidgetCornerRadiusDp(WIDGET_CORNER_RADIUS_AUTO, systemRadiusPx = null, density = 2f))
+        assertEquals(16, resolveWidgetCornerRadiusDp(16, systemRadiusPx = 56f, density = 2f))
+
+        assertEquals(56f, resolveWidgetCornerRadiusPx(WIDGET_CORNER_RADIUS_AUTO, systemRadiusPx = 56f, density = 2f), 0.01f)
+        assertEquals(48f, resolveWidgetCornerRadiusPx(WIDGET_CORNER_RADIUS_AUTO, systemRadiusPx = null, density = 2f), 0.01f)
+        assertEquals(0f, resolveWidgetCornerRadiusPx(0, systemRadiusPx = 56f, density = 2f), 0.01f)
+        assertEquals(20f, resolveWidgetCornerRadiusPx(16, systemRadiusPx = 56f, density = 2f, maxRadiusPx = 20f), 0.01f)
+    }
+
+    @Test
+    fun `findWidgetBackgroundView and computeWidgetRoundedRect handle inset background, single wrapper, siblings and empty host`() {
+        val context = RuntimeEnvironment.getApplication()
+
+        // 1. Padded parent containing android.R.id.background view -> returns inset rect
+        val hostWithBg = OpenLauncherAppWidgetHostView(context)
+        val insetBg = View(context).apply { id = android.R.id.background }
+        hostWithBg.addView(insetBg)
+        hostWithBg.layout(0, 0, 400, 200)
+        insetBg.layout(16, 12, 384, 188)
+
+        val bgView = findWidgetBackgroundView(hostWithBg)
+        assertSame(insetBg, bgView)
+        val insetRect = Rect()
+        computeWidgetRoundedRect(hostWithBg, bgView, insetRect)
+        assertEquals(Rect(16, 12, 384, 188), insetRect)
+
+        // 2. Transparent wrapper descending to single visible child
+        val hostWithWrapper = OpenLauncherAppWidgetHostView(context)
+        val wrapper = FrameLayout(context)
+        val innerCard = FrameLayout(context).apply { background = ColorDrawable(Color.DKGRAY) }
+        wrapper.addView(innerCard)
+        hostWithWrapper.addView(wrapper)
+        hostWithWrapper.layout(0, 0, 400, 200)
+        wrapper.layout(0, 0, 400, 200)
+        innerCard.layout(20, 10, 380, 190)
+
+        val foundCard = findWidgetBackgroundView(hostWithWrapper)
+        assertSame(innerCard, foundCard)
+        val cardRect = Rect()
+        computeWidgetRoundedRect(hostWithWrapper, foundCard, cardRect)
+        assertEquals(Rect(20, 10, 380, 190), cardRect)
+
+        // 3. Multiple visible siblings inside host -> does not crop siblings, uses full host rect
+        val hostWithSiblings = OpenLauncherAppWidgetHostView(context)
+        val leftTile = View(context)
+        val rightTile = View(context)
+        hostWithSiblings.addView(leftTile)
+        hostWithSiblings.addView(rightTile)
+        hostWithSiblings.layout(0, 0, 400, 200)
+        leftTile.layout(0, 0, 190, 200)
+        rightTile.layout(210, 0, 400, 200)
+
+        assertNull(findWidgetBackgroundView(hostWithSiblings))
+        val siblingRect = Rect()
+        computeWidgetRoundedRect(hostWithSiblings, null, siblingRect)
+        assertEquals(Rect(0, 0, 400, 200), siblingRect)
+
+        // 4. Empty host -> falls back to full host bounds
+        val emptyHost = OpenLauncherAppWidgetHostView(context)
+        emptyHost.layout(0, 0, 320, 160)
+        assertNull(findWidgetBackgroundView(emptyHost))
+        val emptyRect = Rect()
+        computeWidgetRoundedRect(emptyHost, null, emptyRect)
+        assertEquals(Rect(0, 0, 320, 160), emptyRect)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun `OpenLauncherAppWidgetHostView setCornerRadiusDp toggles clipToOutline and rounded outline`() {
+        val context = RuntimeEnvironment.getApplication()
+        val hostView = OpenLauncherAppWidgetHostView(context)
+        hostView.layout(0, 0, 400, 200)
+
+        hostView.setCornerRadiusDp(18)
+        assertTrue(hostView.clipToOutline)
+        val outline = Outline()
+        hostView.outlineProvider.getOutline(hostView, outline)
+        val outRect = Rect()
+        assertTrue(outline.getRect(outRect))
+        assertEquals(Rect(0, 0, 400, 200), outRect)
+        assertTrue(outline.radius > 0f)
+
+        hostView.setCornerRadiusDp(0)
+        assertFalse(hostView.clipToOutline)
+    }
+
+    @Test
+    fun `shouldApplyHostViewCornerRadius deduplicates repeated values and detects changes`() {
+        val manager = HomeWidgetHostManager(RuntimeEnvironment.getApplication())
+        assertTrue(manager.shouldApplyHostViewCornerRadius(44, WIDGET_CORNER_RADIUS_AUTO))
+        assertFalse(manager.shouldApplyHostViewCornerRadius(44, -99))
+        assertTrue(manager.shouldApplyHostViewCornerRadius(44, 16))
+        assertFalse(manager.shouldApplyHostViewCornerRadius(44, 16))
+        assertTrue(manager.shouldApplyHostViewCornerRadius(44, 0))
     }
 }

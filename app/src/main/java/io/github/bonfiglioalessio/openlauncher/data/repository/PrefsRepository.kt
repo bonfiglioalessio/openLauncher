@@ -13,9 +13,11 @@ import androidx.datastore.preferences.preferencesDataStore
 import io.github.bonfiglioalessio.openlauncher.data.model.APP_LABEL_BASE_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.areaTextSpForScale
 import io.github.bonfiglioalessio.openlauncher.data.model.clampAreaTextSp
 import io.github.bonfiglioalessio.openlauncher.data.model.clampTextScalePercent
+import io.github.bonfiglioalessio.openlauncher.data.model.clampWidgetCornerRadiusDp
 import io.github.bonfiglioalessio.openlauncher.data.model.textScaleForAreaSp
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
@@ -87,6 +89,7 @@ data class HomePrefs(
     val homeWidgets: List<StoredHomeWidget> = emptyList(),
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
+    val widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
 ) {
     val resolvedFavoritesDisplayMode: FavoritesDisplayMode
         get() = FavoritesDisplayMode.fromId(favoritesDisplayMode)
@@ -162,6 +165,7 @@ class PrefsRepository internal constructor(
         val HOME_WIDGETS_RAW = stringPreferencesKey("home_widgets_raw")
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
         val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
+        val WIDGET_CORNER_RADIUS_DP = intPreferencesKey("widget_corner_radius_dp")
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
@@ -237,6 +241,8 @@ class PrefsRepository internal constructor(
             homeWidgets = parseStoredHomeWidgets(p[HOME_WIDGETS_RAW]),
             widgetCarouselHeight = WidgetCarouselHeight.fromId(p[WIDGET_CAROUSEL_HEIGHT]).id,
             widgetMonochromeTheme = p[WIDGET_MONOCHROME_THEME] ?: true,
+            widgetCornerRadiusDp = p[WIDGET_CORNER_RADIUS_DP]?.let(::clampWidgetCornerRadiusDp)
+                ?: WIDGET_CORNER_RADIUS_AUTO,
         )
     }.distinctUntilChanged()
 
@@ -510,6 +516,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setWidgetMonochromeTheme(enabled: Boolean) {
         dataStore.edit { it[WIDGET_MONOCHROME_THEME] = enabled }
+    }
+
+    suspend fun setWidgetCornerRadiusDp(radiusDp: Int) {
+        dataStore.edit { it[WIDGET_CORNER_RADIUS_DP] = clampWidgetCornerRadiusDp(radiusDp) }
     }
 
     /** The stored values as they are now, for a backup. */
