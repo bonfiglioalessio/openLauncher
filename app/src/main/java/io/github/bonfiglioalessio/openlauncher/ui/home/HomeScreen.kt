@@ -18,6 +18,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -25,14 +27,20 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -55,13 +63,17 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlin.math.abs
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.hideFromAccessibility
@@ -113,13 +125,13 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
+import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIsHomeSurface
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
-import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
 import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
@@ -173,11 +185,13 @@ fun HomeScreen(
     val resolvedHomeWidgets by viewModel.resolvedHomeWidgets.collectAsStateWithLifecycle()
     val widgetController = LocalWidgetActionController.current
 
+    val haptic = LocalHapticFeedback.current
     val modals = rememberHomeModalState()
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isTorchOn by remember { mutableStateOf(false) }
-    var carouselBounds by remember { mutableStateOf(Rect.Zero) }
+    val carouselBoundsHolder = remember { object { var rect: Rect = Rect.Zero } }
+    val homeListState = rememberLazyListState()
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
 
     LaunchedEffect(homePrefs.iconPackPackage) {
@@ -306,6 +320,9 @@ fun HomeScreen(
             modals.dismissAll()
             keyboardController?.hide()
             viewModel.returnHome()
+            if (homeListState.firstVisibleItemIndex > 0 || homeListState.firstVisibleItemScrollOffset > 0) {
+                homeListState.animateScrollToItem(0)
+            }
         }
     }
 
@@ -474,37 +491,79 @@ fun HomeScreen(
         }
     }
     val swipeThresholdPx = with(density) { 40.dp.toPx() }
-    val nestedSwipeTracker = remember(swipeThresholdPx) { SwipeThresholdTracker(swipeThresholdPx) }
-    LaunchedEffect(uiMode) {
-        if (uiMode is HomeUiMode.Home) {
-            nestedSwipeTracker.reset()
-        }
+    val staticPullThresholdPx = with(density) { 48.dp.toPx() }
+    val scrollablePullThresholdPx = with(density) { 80.dp.toPx() }
+    val flingVelocityThresholdPx = with(density) { 1500.dp.toPx() }
+    val minFlickPullPx = with(density) { 12.dp.toPx() }
+    val homeSwipeController = remember(
+        staticPullThresholdPx,
+        scrollablePullThresholdPx,
+        flingVelocityThresholdPx,
+        minFlickPullPx,
+    ) {
+        HomeBoundarySwipeController(
+            staticPullThresholdPx = staticPullThresholdPx,
+            scrollablePullThresholdPx = scrollablePullThresholdPx,
+            flingVelocityThresholdPx = flingVelocityThresholdPx,
+            minFlickPullPx = minFlickPullPx,
+        )
     }
-    val homeNestedScroll = remember(nestedSwipeTracker) {
+    LaunchedEffect(uiMode) {
+        homeSwipeController.reset()
+    }
+    val homeNestedScroll = remember(homeSwipeController, homeListState) {
         object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (currentUiMode is HomeUiMode.Home && source == NestedScrollSource.UserInput) {
+                    homeSwipeController.onPreScrollDelta(available.y)
+                }
+                return Offset.Zero
+            }
+
             override fun onPostScroll(
                 consumed: Offset,
                 available: Offset,
                 source: NestedScrollSource,
             ): Offset {
                 if (currentUiMode is HomeUiMode.Home && source == NestedScrollSource.UserInput) {
-                    when (nestedSwipeTracker.onDelta(available.y)) {
-                        SwipeDirection.UP -> {
-                            viewModel.openSearch()
-                            return available
-                        }
-                        SwipeDirection.DOWN -> {
-                            context.expandNotificationDrawer()
-                            return available
-                        }
-                        null -> Unit
+                    if (homeSwipeController.onPostScroll(
+                            consumedY = consumed.y,
+                            availableY = available.y,
+                            canScrollForward = homeListState.canScrollForward,
+                            canScrollBackward = homeListState.canScrollBackward,
+                        )
+                    ) {
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
                 }
                 return Offset.Zero
             }
 
+            override suspend fun onPreFling(available: Velocity): Velocity {
+                if (currentUiMode is HomeUiMode.Home) {
+                    return when (
+                        homeSwipeController.onPreFling(
+                            velocityY = available.y,
+                            canScrollForward = homeListState.canScrollForward,
+                            canScrollBackward = homeListState.canScrollBackward,
+                        )
+                    ) {
+                        SwipeDirection.UP -> {
+                            viewModel.openSearch()
+                            available
+                        }
+                        SwipeDirection.DOWN -> {
+                            context.expandNotificationDrawer()
+                            available
+                        }
+                        null -> Velocity.Zero
+                    }
+                }
+                return Velocity.Zero
+            }
+
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                nestedSwipeTracker.reset()
+                homeSwipeController.onPostFling()
                 return Velocity.Zero
             }
         }
@@ -570,7 +629,8 @@ fun HomeScreen(
                             totalDx = 0f
                             totalDy = 0f
                             triggered = false
-                            startedInCarousel = carouselBounds != Rect.Zero && carouselBounds.contains(startOffset)
+                            startedInCarousel = carouselBoundsHolder.rect != Rect.Zero &&
+                                carouselBoundsHolder.rect.contains(startOffset)
                         },
                         onDrag = { change, dragAmount ->
                             if (triggered || startedInCarousel || change.isConsumed || currentUiMode !is HomeUiMode.Home) {
@@ -603,7 +663,7 @@ fun HomeScreen(
                         detectTapGestures(
                             onDoubleTap = { tapOffset ->
                                 if (currentUiMode is HomeUiMode.Home &&
-                                    (carouselBounds == Rect.Zero || !carouselBounds.contains(tapOffset))
+                                    (carouselBoundsHolder.rect == Rect.Zero || !carouselBoundsHolder.rect.contains(tapOffset))
                                 ) {
                                     if (!ScreenLockAccessibilityService.lockScreen()) {
                                         modals.showAccessibilityDisclosure = true
@@ -621,7 +681,9 @@ fun HomeScreen(
             if (mediaState != null) {
                 lastMediaState = mediaState
             }
+            val navBarBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
             val bottomListPadding = 32.dp +
+                navBarBottomDp +
                 (if (showMedia) 84.dp else 0.dp) +
                 (if (showChipsBar) 48.dp else 0.dp) +
                 (if (showBottomBar) 68.dp else 0.dp)
@@ -642,6 +704,11 @@ fun HomeScreen(
             }
             val hostManager = viewModel.widgetHostManager
             val hasCarouselWidgets = resolvedHomeWidgets.isNotEmpty() && hostManager != null
+            LaunchedEffect(hasCarouselWidgets) {
+                if (!hasCarouselWidgets) {
+                    carouselBoundsHolder.rect = Rect.Zero
+                }
+            }
             val topSpacerFraction = when {
                 hasCarouselWidgets -> when (carouselHeight) {
                     WidgetCarouselHeight.COMPACT -> 0.17f
@@ -655,42 +722,120 @@ fun HomeScreen(
 
             val startPad = if (homePrefs.showAlphabetOnHome && homePrefs.leftHandMode) 40.dp else 24.dp
             val endPad = if (homePrefs.showAlphabetOnHome && !homePrefs.leftHandMode) 40.dp else 24.dp
+            val containerHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+            val safeTopInsets = if (homePrefs.hideStatusBar) {
+                WindowInsets.displayCutout
+            } else {
+                WindowInsets.statusBars.union(WindowInsets.displayCutout)
+            }
+            val safeTopDp = safeTopInsets.asPaddingValues().calculateTopPadding()
+            val contentTopPaddingDp = (containerHeightDp * topSpacerFraction - safeTopDp).coerceAtLeast(16.dp)
 
-            Column(
+            CompositionLocalProvider(LocalIsHomeSurface provides true) {
+                LazyColumn(
+                    state = homeListState,
+                contentPadding = PaddingValues(
+                    start = startPad,
+                    end = endPad,
+                    top = contentTopPaddingDp,
+                    bottom = bottomListPadding,
+                ),
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(start = startPad, end = endPad),
-            ) {
-                Spacer(modifier = Modifier.fillMaxHeight(topSpacerFraction))
-
-                ClockBatteryHeader(
-                    onClockClick = {
-                        runCatching {
-                            context.startActivity(
-                                Intent(AlarmClock.ACTION_SHOW_ALARMS)
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                            )
+                    .padding(top = safeTopDp)
+                    .pointerInput(homeListState, homeSwipeController) {
+                        try {
+                            awaitEachGesture {
+                                awaitFirstDown(
+                                    requireUnconsumed = false,
+                                    pass = PointerEventPass.Initial,
+                                )
+                                homeSwipeController.onGestureStart(
+                                    isScrollInProgress = homeListState.isScrollInProgress,
+                                    canScrollForward = homeListState.canScrollForward,
+                                    canScrollBackward = homeListState.canScrollBackward,
+                                )
+                                do {
+                                    val event = awaitPointerEvent(PointerEventPass.Initial)
+                                    if (event.changes.size > 1 ||
+                                        event.changes.any { it.changedToUpIgnoreConsumed() && it.isConsumed }
+                                    ) {
+                                        homeSwipeController.onGestureCancel()
+                                    }
+                                } while (event.changes.any { it.pressed })
+                            }
+                        } finally {
+                            homeSwipeController.onGestureCancel()
                         }
-                    },
-                    onDateClick = {
-                        viewModel.openTimeline()
-                    },
-                    clockFontPreset = homePrefs.clockFontPreset,
-                    clockFontCustomName = homePrefs.clockFontCustomName,
-                    clockStyle = homePrefs.clockStyle,
-                    clockFormat = homePrefs.clockFormat,
-                )
+                    }
+                    .nestedScroll(homeNestedScroll),
+            ) {
+                item(key = "home_clock_header") {
+                    ClockBatteryHeader(
+                        onClockClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(AlarmClock.ACTION_SHOW_ALARMS)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        },
+                        onDateClick = {
+                            viewModel.openTimeline()
+                        },
+                        clockFontPreset = homePrefs.clockFontPreset,
+                        clockFontCustomName = homePrefs.clockFontCustomName,
+                        clockStyle = homePrefs.clockStyle,
+                        clockFormat = homePrefs.clockFormat,
+                    )
+                }
 
                 if (hasCarouselWidgets) {
-                    Spacer(modifier = Modifier.height(14.dp))
-                    HomeWidgetCarousel(
-                        hasGlanceContent = hasGlanceContent,
-                        glanceContent = {
+                    item(key = "home_widget_carousel") {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Spacer(modifier = Modifier.height(14.dp))
+                            HomeWidgetCarousel(
+                                hasGlanceContent = hasGlanceContent,
+                                glanceContent = {
+                                    HomeGlanceSection(
+                                        upcomingItem = upcomingItem,
+                                        todoTasks = todoTasks,
+                                        nowMillis = nowMillis,
+                                        inCarousel = true,
+                                        onOpenTimeline = { viewModel.openTimeline() },
+                                        onOpenCalendarEvent = { item ->
+                                            context.openCalendarEvent(
+                                                eventId = item.event.eventId,
+                                                startMillis = item.event.startMillis,
+                                                endMillis = item.event.endMillis,
+                                            )
+                                        },
+                                        onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
+                                        onToggleTask = { task -> viewModel.toggleTodoTask(task) },
+                                        onEditTask = { task -> modals.openEditTodo(task) },
+                                        onAddTask = { modals.openNewTodo() },
+                                        onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
+                                    )
+                                },
+                                widgets = resolvedHomeWidgets,
+                                hostManager = hostManager,
+                                carouselHeight = carouselHeight,
+                                monochromeTheme = homePrefs.widgetMonochromeTheme,
+                                onOpenWidgetManager = { modals.showEditWidgets = true },
+                                onBoundsChanged = { carouselBoundsHolder.rect = it },
+                                dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                        }
+                    }
+                } else if (hasGlanceContent) {
+                    item(key = "home_glance_section") {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Spacer(modifier = Modifier.height(14.dp))
                             HomeGlanceSection(
                                 upcomingItem = upcomingItem,
                                 todoTasks = todoTasks,
                                 nowMillis = nowMillis,
-                                inCarousel = true,
                                 onOpenTimeline = { viewModel.openTimeline() },
                                 onOpenCalendarEvent = { item ->
                                     context.openCalendarEvent(
@@ -705,144 +850,112 @@ fun HomeScreen(
                                 onAddTask = { modals.openNewTodo() },
                                 onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
                             )
-                        },
-                        widgets = resolvedHomeWidgets,
-                        hostManager = hostManager,
-                        carouselHeight = carouselHeight,
-                        monochromeTheme = homePrefs.widgetMonochromeTheme,
-                        onOpenWidgetManager = { modals.showEditWidgets = true },
-                        onBoundsChanged = { carouselBounds = it },
-                        dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
-                } else if (hasGlanceContent) {
-                    LaunchedEffect(Unit) { carouselBounds = Rect.Zero }
-                    Spacer(modifier = Modifier.height(14.dp))
-                    HomeGlanceSection(
-                        upcomingItem = upcomingItem,
-                        todoTasks = todoTasks,
-                        nowMillis = nowMillis,
-                        onOpenTimeline = { viewModel.openTimeline() },
-                        onOpenCalendarEvent = { item ->
-                            context.openCalendarEvent(
-                                eventId = item.event.eventId,
-                                startMillis = item.event.startMillis,
-                                endMillis = item.event.endMillis,
-                            )
-                        },
-                        onCompleteUpcomingTask = { task -> viewModel.toggleTodoTask(task) },
-                        onToggleTask = { task -> viewModel.toggleTodoTask(task) },
-                        onEditTask = { task -> modals.openEditTodo(task) },
-                        onAddTask = { modals.openNewTodo() },
-                        onClearDoneTasks = { viewModel.clearDoneTodoTasks() },
-                    )
-                    Spacer(modifier = Modifier.height(14.dp))
+                            Spacer(modifier = Modifier.height(14.dp))
+                        }
+                    }
                 } else {
-                    LaunchedEffect(Unit) { carouselBounds = Rect.Zero }
-                    Spacer(modifier = Modifier.height(24.dp))
+                    item(key = "home_header_spacer") {
+                        Spacer(modifier = Modifier.height(24.dp))
+                    }
                 }
 
                 if (homeEntries.isEmpty()) {
-                    Text(
-                        text = stringResource(R.string.home_empty_favorites),
-                        style = MaterialTheme.typography.bodyMedium.copy(shadow = LocalOverlayText.current.shadow),
-                        color = LocalOverlayText.current.textDim,
-                        modifier = Modifier.padding(top = 8.dp),
-                    )
-                    Text(
-                        text = stringResource(R.string.home_empty_drawer_hint),
-                        style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
-                        color = LocalOverlayText.current.textDim,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                } else {
-                    CompositionLocalProvider(LocalIsHomeSurface provides true) {
-                        LazyColumn(
-                            contentPadding = PaddingValues(bottom = bottomListPadding),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .nestedScroll(homeNestedScroll),
-                        ) {
-                        items(
-                            items = homeEntries,
-                            key = { it.stableKey },
-                        ) { entry ->
-                            when (entry) {
-                                is HomeEntry.App -> {
-                                    val resolved = entry.appInfo
-                                    val notifCount = if (homePrefs.showNotificationPreviews) {
-                                        notificationPreviews[resolved.appKey]?.count ?: 0
-                                    } else {
-                                        0
-                                    }
-                                    ExpandableAppRow(
-                                        app = resolved,
-                                        badgeCount = notifCount,
-                                        notifications = inlineNotifications[resolved.appKey].orEmpty(),
-                                        inlineEnabled = homePrefs.inlineNotificationsFavorites,
-                                        expanded = resolved.appKey in expandedFavoriteKeys,
-                                        onExpandedChange = { open ->
-                                            expandedFavoriteKeys = if (open) {
-                                                expandedFavoriteKeys + resolved.appKey
-                                            } else {
-                                                expandedFavoriteKeys - resolved.appKey
-                                            }
-                                        },
-                                        actions = inlineNotificationActions,
-                                        nowMillis = nowMillis,
-                                        showLabel = homePrefs.showFavoriteLabels,
-                                        onClick = { launchApp(resolved, false) },
-                                        onLongClick = {
-                                            modals.modalFolderContextId = null
-                                            modals.modalApp = resolved
-                                        },
-                                        onSwipeAction = {
-                                            modals.modalFolderContextId = null
-                                            modals.modalApp = resolved
-                                        },
-                                        swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                                    )
-                                }
-
-                                is HomeEntry.Folder -> {
-                                    val folderNotifCount = aggregateFolderNotifications(
-                                        folderApps = entry.apps,
-                                        previews = notificationPreviews,
-                                        showPreviews = homePrefs.showNotificationPreviews,
-                                    )
-                                    FolderRow(
-                                        folder = entry,
-                                        notificationCount = folderNotifCount,
-                                        showLabel = homePrefs.showFavoriteLabels,
-                                        onClick = { modals.openFolderId = entry.id },
-                                        onLongClick = { modals.editingFolderId = entry.id },
-                                        onSwipeAction = { modals.editingFolderId = entry.id },
-                                        swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                                    )
-                                }
-
-                                is HomeEntry.Shortcut -> {
-                                    val unavailableText = stringResource(R.string.shortcut_unavailable)
-                                    HomeShortcutRow(
-                                        entry = entry,
-                                        showLabel = homePrefs.showFavoriteLabels,
-                                        onClick = {
-                                            if (!viewModel.launchHomeShortcut(entry)) {
-                                                context.showToast(
-                                                    entry.disabledMessage ?: unavailableText
-                                                )
-                                            }
-                                        },
-                                        onLongClick = { modals.modalShortcut = entry },
-                                        onSwipeAction = { modals.modalShortcut = entry },
-                                        swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                                    )
-                                }
-                            }
+                    item(key = "home_empty_favorites") {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            Text(
+                                text = stringResource(R.string.home_empty_favorites),
+                                style = MaterialTheme.typography.bodyMedium.copy(shadow = LocalOverlayText.current.shadow),
+                                color = LocalOverlayText.current.textDim,
+                                modifier = Modifier.padding(top = 8.dp),
+                            )
+                            Text(
+                                text = stringResource(R.string.home_empty_drawer_hint),
+                                style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
+                                color = LocalOverlayText.current.textDim,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
                         }
+                    }
+                } else {
+                    items(
+                        items = homeEntries,
+                        key = { it.stableKey },
+                    ) { entry ->
+                        when (entry) {
+                            is HomeEntry.App -> {
+                                val resolved = entry.appInfo
+                                val notifCount = if (homePrefs.showNotificationPreviews) {
+                                    notificationPreviews[resolved.appKey]?.count ?: 0
+                                } else {
+                                    0
+                                }
+                                ExpandableAppRow(
+                                    app = resolved,
+                                    badgeCount = notifCount,
+                                    notifications = inlineNotifications[resolved.appKey].orEmpty(),
+                                    inlineEnabled = homePrefs.inlineNotificationsFavorites,
+                                    expanded = resolved.appKey in expandedFavoriteKeys,
+                                    onExpandedChange = { open ->
+                                        expandedFavoriteKeys = if (open) {
+                                            expandedFavoriteKeys + resolved.appKey
+                                        } else {
+                                            expandedFavoriteKeys - resolved.appKey
+                                        }
+                                    },
+                                    actions = inlineNotificationActions,
+                                    nowMillis = nowMillis,
+                                    showLabel = homePrefs.showFavoriteLabels,
+                                    onClick = { launchApp(resolved, false) },
+                                    onLongClick = {
+                                        modals.modalFolderContextId = null
+                                        modals.modalApp = resolved
+                                    },
+                                    onSwipeAction = {
+                                        modals.modalFolderContextId = null
+                                        modals.modalApp = resolved
+                                    },
+                                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                )
+                            }
+
+                            is HomeEntry.Folder -> {
+                                val folderNotifCount = aggregateFolderNotifications(
+                                    folderApps = entry.apps,
+                                    previews = notificationPreviews,
+                                    showPreviews = homePrefs.showNotificationPreviews,
+                                )
+                                FolderRow(
+                                    folder = entry,
+                                    notificationCount = folderNotifCount,
+                                    showLabel = homePrefs.showFavoriteLabels,
+                                    onClick = { modals.openFolderId = entry.id },
+                                    onLongClick = { modals.editingFolderId = entry.id },
+                                    onSwipeAction = { modals.editingFolderId = entry.id },
+                                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                )
+                            }
+
+                            is HomeEntry.Shortcut -> {
+                                val unavailableText = stringResource(R.string.shortcut_unavailable)
+                                HomeShortcutRow(
+                                    entry = entry,
+                                    showLabel = homePrefs.showFavoriteLabels,
+                                    onClick = {
+                                        if (!viewModel.launchHomeShortcut(entry)) {
+                                            context.showToast(
+                                                entry.disabledMessage ?: unavailableText
+                                            )
+                                        }
+                                    },
+                                    onLongClick = { modals.modalShortcut = entry },
+                                    onSwipeAction = { modals.modalShortcut = entry },
+                                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                )
+                            }
                         }
                     }
                 }
+            }
             }
 
             if (homePrefs.showMediaWidget || showChipsBar || showBottomBar) {

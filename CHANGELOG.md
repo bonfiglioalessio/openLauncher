@@ -17,6 +17,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Home Scrolling & Boundary Swipes** (#25): Unified the Home clock, widgets/glance cards, and favorites into a single scrollable list so favorite rows no longer slide behind widgets or the status bar, and added boundary-aware swipe protection so scrolling to the top or bottom of a long favorites list does not accidentally open Search or pull down the notification drawer.
 - **Android 14–16 Widget Configuration & Sizing**: Added `MODE_BACKGROUND_ACTIVITY_START_*` launch options when starting widget configuration activities, updated widget sizes directly via `AppWidgetManager.updateAppWidgetOptions` without platform default padding subtraction, and cleared padding whenever `AppWidgetHostView.setAppWidget` runs.
 
 ---
