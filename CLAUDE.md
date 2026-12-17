@@ -35,6 +35,7 @@ Uses pragmatic SemVer (`1.X.0` for feature batches, `1.X.Y` for fixes/packaging,
 4. Commit as `Bump version to <versionName> (versionCode <code>)`.
 5. Push `main`, then `git tag v<versionName> && git push origin v<versionName>`.
 6. Release notes come from `scripts/release-notes.sh <tag>`: the `## [<versionName>]` CHANGELOG section plus a Contributors list (maintainer included) built from the PRs merged since the previous tag, and an "Ideas & reports" list crediting the authors of the issues those PRs close (`Closes #N`; maintainer and bots left out). Fix a published release with `just release-notes-publish v<versionName>`.
+7. **Pre-releases (`v<version>-rc.1` / `v<version>-beta.1`)**: Any `v`-tag containing `-` publishes a GitHub **Pre-release** (`make_latest: false`), skips `update-fdroid-repo`, and falls back to `## [Unreleased]` notes in `scripts/release-notes.sh` (stable releases ignore pre-release tags when picking the previous tag). Always bump `versionCode` again for the final stable release so pre-release APK testers upgrade in-place.
 
 ## Database & Permissions Notes
 

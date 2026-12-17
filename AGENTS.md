@@ -141,6 +141,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
   - `1.X.Y` (**patch**): bug fixes or packaging/metadata updates.
   - `2.0.0` (**major**): breaking changes or major overhauls.
 - **Keep `[Unreleased]` updated**: Maintain `## [Unreleased]` at the top of `CHANGELOG.md` as changes land on `main`.
+- **Pre-release testing (`-rc.N` / `-beta.N`)**: Any `v`-tag containing `-` (e.g. `just bump 1.6.0-rc.1`, commit, and tag `v1.6.0-rc.1`) publishes a GitHub **Pre-release** with signed APK/AAB artifacts while skipping F-Droid and falling back to `## [Unreleased]` notes. Leave `## [Unreleased]` intact for the `-rc`, then bump `versionCode` again for the final stable tag (`v1.6.0`) so testers upgrade in-place and F-Droid builds only the stable release.
 
 Steps to cut a release:
 1. Promote `## [Unreleased]` in `CHANGELOG.md` to `## [<versionName>] - YYYY-MM-DD` (leaving an empty `## [Unreleased]` header above), and add `fastlane/metadata/android/{en-US,it-IT}/changelogs/<code>.txt`.

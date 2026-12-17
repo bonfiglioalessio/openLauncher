@@ -13,19 +13,39 @@ set -euo pipefail
 
 tag="${1:?usage: scripts/release-notes.sh <tag> [previous-tag]}"
 version="${tag#v}"
-prev="${2:-$(git describe --tags --abbrev=0 "${tag}^" 2>/dev/null || true)}"
+is_prerelease=false
+if [[ "$version" == *-* ]]; then
+  is_prerelease=true
+fi
+prev="${2:-$(git describe --tags --abbrev=0 --exclude '*-*' "${tag}^" 2>/dev/null || true)}"
 repo="$(gh repo view --json nameWithOwner --jq .nameWithOwner)"
 
-section="$(awk -v v="$version" '
-  index($0, "## [" v "]") == 1 { on = 1; next }
-  on && (/^## \[/ || /^---$/) { exit }
-  on { print }
-' CHANGELOG.md | sed -e '/./,$!d')"
-if [[ -z "${section//[[:space:]]/}" ]]; then
+extract_changelog_section() {
+  local heading="$1"
+  awk -v v="$heading" '
+    index($0, "## [" v "]") == 1 { on = 1; next }
+    on && (/^## \[/ || /^---$/) { exit }
+    on { print }
+  ' CHANGELOG.md | sed -e '/./,$!d'
+}
+
+section="$(extract_changelog_section "$version")"
+if [[ -z "${section//[[:space:]]/}" ]] && [[ "$is_prerelease" == "true" ]]; then
+  section="$(extract_changelog_section "Unreleased")"
+fi
+if [[ -z "${section//[[:space:]]/}" ]] && [[ "$is_prerelease" != "true" ]]; then
   echo "No '## [$version]' section in CHANGELOG.md" >&2
   exit 1
 fi
-printf '%s\n' "$section" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+if [[ "$is_prerelease" == "true" ]]; then
+  printf '> Pre-release build for testing before the stable release.\n'
+  if [[ -n "${section//[[:space:]]/}" ]]; then
+    printf '\n'
+    printf '%s\n' "$section" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+  fi
+else
+  printf '%s\n' "$section" | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}'
+fi
 
 if [[ -n "$prev" ]]; then
   range="$prev..$tag"
