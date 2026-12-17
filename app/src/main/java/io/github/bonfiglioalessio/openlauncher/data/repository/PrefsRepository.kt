@@ -34,6 +34,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -82,10 +83,17 @@ data class HomePrefs(
     val quickChips: List<QuickChip> = DEFAULT_QUICK_CHIPS,
     val mutedHubPackages: Set<String> = emptySet(),
     val showFavoriteLabels: Boolean = true,
+    val favoritesDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
     val homeWidgets: List<StoredHomeWidget> = emptyList(),
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
 ) {
+    val resolvedFavoritesDisplayMode: FavoritesDisplayMode
+        get() = FavoritesDisplayMode.fromId(favoritesDisplayMode)
+
+    val showFavoriteIcons: Boolean
+        get() = resolvedFavoritesDisplayMode.showIcon
+
     /** True when at least one surface shows notifications inline, so their texts must be read. */
     val anyInlineNotifications: Boolean
         get() = inlineNotificationsFavorites || inlineNotificationsFolders || inlineNotificationsAppList
@@ -150,6 +158,7 @@ class PrefsRepository internal constructor(
         val QUICK_CHIPS_RAW = stringPreferencesKey("quick_chips_raw")
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
+        val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
         val HOME_WIDGETS_RAW = stringPreferencesKey("home_widgets_raw")
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
         val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
@@ -188,6 +197,8 @@ class PrefsRepository internal constructor(
     val homePrefs: Flow<HomePrefs> = dataStore.data.map { p ->
         val resolvedBottomBarMode = p[BOTTOM_BAR_MODE]?.let { BottomBarMode.fromId(it).id }
             ?: if (p[SHOW_GEMINI_BAR] == true) BottomBarMode.GEMINI.id else BottomBarMode.NONE.id
+        val resolvedFavoritesDisplayMode = p[FAVORITES_DISPLAY_MODE]?.let { FavoritesDisplayMode.fromId(it) }
+            ?: if (p[SHOW_FAVORITE_LABELS] == false) FavoritesDisplayMode.ICONS_ONLY else FavoritesDisplayMode.DEFAULT
         val textScale = textScaleOf(p)
         HomePrefs(
             hideStatusBar = p[HIDE_STATUS_BAR] ?: true,
@@ -221,7 +232,8 @@ class PrefsRepository internal constructor(
             showQuickChips = p[SHOW_QUICK_CHIPS] ?: false,
             quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
-            showFavoriteLabels = p[SHOW_FAVORITE_LABELS] ?: true,
+            showFavoriteLabels = resolvedFavoritesDisplayMode.showLabel,
+            favoritesDisplayMode = resolvedFavoritesDisplayMode.id,
             homeWidgets = parseStoredHomeWidgets(p[HOME_WIDGETS_RAW]),
             widgetCarouselHeight = WidgetCarouselHeight.fromId(p[WIDGET_CAROUSEL_HEIGHT]).id,
             widgetMonochromeTheme = p[WIDGET_MONOCHROME_THEME] ?: true,
@@ -446,8 +458,15 @@ class PrefsRepository internal constructor(
         }
     }
 
+    suspend fun setFavoritesDisplayMode(mode: FavoritesDisplayMode) {
+        dataStore.edit { prefs ->
+            prefs[FAVORITES_DISPLAY_MODE] = mode.id
+            prefs[SHOW_FAVORITE_LABELS] = mode.showLabel
+        }
+    }
+
     suspend fun setShowFavoriteLabels(show: Boolean) {
-        dataStore.edit { it[SHOW_FAVORITE_LABELS] = show }
+        setFavoritesDisplayMode(if (show) FavoritesDisplayMode.DEFAULT else FavoritesDisplayMode.ICONS_ONLY)
     }
 
     suspend fun setHomeWidgets(widgets: List<StoredHomeWidget>) {

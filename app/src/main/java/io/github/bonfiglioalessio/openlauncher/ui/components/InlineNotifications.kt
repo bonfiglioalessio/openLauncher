@@ -97,6 +97,7 @@ fun ExpandableAppRow(
     toggleEnabled: Boolean = true,
     subtitle: String? = null,
     iconSize: Dp = 32.dp,
+    showIcon: Boolean = true,
     showLabel: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
@@ -121,6 +122,7 @@ fun ExpandableAppRow(
                 badgeCount
             },
             iconSize = iconSize,
+            showIcon = showIcon,
             showLabel = showLabel,
             onClick = onClick,
             onLongClick = onLongClick,
@@ -153,7 +155,7 @@ fun ExpandableAppRow(
                 notifications = notifications,
                 nowMillis = nowMillis,
                 actions = actions,
-                startIndent = if (showLabel) iconSize + 18.dp else 4.dp,
+                startIndent = if (showIcon && showLabel) iconSize + 18.dp else 4.dp,
             )
         }
     }

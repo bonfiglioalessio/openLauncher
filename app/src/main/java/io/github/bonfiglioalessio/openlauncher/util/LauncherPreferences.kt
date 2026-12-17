@@ -96,3 +96,18 @@ enum class ThemeMode(val id: String) {
         fun fromId(id: String?): ThemeMode = entries.firstOrNull { it.id == id } ?: SYSTEM
     }
 }
+
+/** How favorite items (apps, folders, shortcuts) are displayed on Home. */
+enum class FavoritesDisplayMode(val id: String) {
+    DEFAULT("default"),
+    ICONS_ONLY("icons_only"),
+    NAMES_ONLY("names_only");
+
+    val showIcon: Boolean get() = this != NAMES_ONLY
+    val showLabel: Boolean get() = this != ICONS_ONLY
+
+    companion object {
+        fun fromId(id: String?): FavoritesDisplayMode =
+            entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}

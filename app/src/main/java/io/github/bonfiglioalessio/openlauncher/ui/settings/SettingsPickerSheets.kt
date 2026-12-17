@@ -32,6 +32,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -350,6 +351,37 @@ internal fun BottomBarPickerSheet(
                 selected = selectedMode == BottomBarMode.GEMINI,
                 onClick = { onSelect(BottomBarMode.GEMINI) },
             )
+        }
+    }
+}
+
+@Composable
+internal fun FavoritesDisplayModePickerSheet(
+    selectedMode: FavoritesDisplayMode,
+    onSelect: (FavoritesDisplayMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_favorites_display_mode),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            FavoritesDisplayMode.entries.forEach { mode ->
+                PickerOptionRow(
+                    title = favoritesDisplayModeLabel(mode),
+                    subtitle = favoritesDisplayModeDesc(mode),
+                    selected = selectedMode == mode,
+                    onClick = { onSelect(mode) },
+                )
+            }
         }
     }
 }

@@ -29,6 +29,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import kotlin.math.roundToInt
 
@@ -221,4 +222,18 @@ internal fun themeModeLabel(mode: ThemeMode): String = when (mode) {
     ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
     ThemeMode.DARK -> stringResource(R.string.theme_dark)
     ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+}
+
+@Composable
+internal fun favoritesDisplayModeLabel(mode: FavoritesDisplayMode): String = when (mode) {
+    FavoritesDisplayMode.DEFAULT -> stringResource(R.string.favorites_display_default)
+    FavoritesDisplayMode.ICONS_ONLY -> stringResource(R.string.favorites_display_icons_only)
+    FavoritesDisplayMode.NAMES_ONLY -> stringResource(R.string.favorites_display_names_only)
+}
+
+@Composable
+internal fun favoritesDisplayModeDesc(mode: FavoritesDisplayMode): String = when (mode) {
+    FavoritesDisplayMode.DEFAULT -> stringResource(R.string.favorites_display_default_desc)
+    FavoritesDisplayMode.ICONS_ONLY -> stringResource(R.string.favorites_display_icons_only_desc)
+    FavoritesDisplayMode.NAMES_ONLY -> stringResource(R.string.favorites_display_names_only_desc)
 }

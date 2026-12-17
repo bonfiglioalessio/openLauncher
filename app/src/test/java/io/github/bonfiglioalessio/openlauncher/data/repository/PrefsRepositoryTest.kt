@@ -11,6 +11,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlinx.coroutines.CoroutineScope
@@ -74,6 +75,8 @@ class PrefsRepositoryTest {
             assertEquals(DEFAULT_QUICK_CHIPS, prefs.quickChips)
             assertTrue(prefs.mutedHubPackages.isEmpty())
             assertTrue(prefs.showFavoriteLabels)
+            assertTrue(prefs.showFavoriteIcons)
+            assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.favoritesDisplayMode)
             assertTrue(prefs.homeWidgets.isEmpty())
             assertEquals(WidgetCarouselHeight.MEDIUM.id, prefs.widgetCarouselHeight)
         }
@@ -324,5 +327,50 @@ class PrefsRepositoryTest {
             assertTrue(other.inlineNotificationsFavorites)
             assertFalse(other.inlineNotificationsFolders)
             assertTrue(other.inlineNotificationsAppList)
+        }
+
+    @Test
+    fun `favoritesDisplayMode switches across default, icons only, and names only`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setFavoritesDisplayMode(FavoritesDisplayMode.NAMES_ONLY)
+            val namesOnly = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.NAMES_ONLY, namesOnly.resolvedFavoritesDisplayMode)
+            assertFalse(namesOnly.showFavoriteIcons)
+            assertTrue(namesOnly.showFavoriteLabels)
+
+            repo.setFavoritesDisplayMode(FavoritesDisplayMode.ICONS_ONLY)
+            val iconsOnly = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.ICONS_ONLY, iconsOnly.resolvedFavoritesDisplayMode)
+            assertTrue(iconsOnly.showFavoriteIcons)
+            assertFalse(iconsOnly.showFavoriteLabels)
+
+            repo.setFavoritesDisplayMode(FavoritesDisplayMode.DEFAULT)
+            val defaultMode = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.DEFAULT, defaultMode.resolvedFavoritesDisplayMode)
+            assertTrue(defaultMode.showFavoriteIcons)
+            assertTrue(defaultMode.showFavoriteLabels)
+
+            assertEquals(FavoritesDisplayMode.DEFAULT, FavoritesDisplayMode.fromId(null))
+            assertEquals(FavoritesDisplayMode.DEFAULT, FavoritesDisplayMode.fromId("unknown"))
+            assertEquals(FavoritesDisplayMode.NAMES_ONLY, FavoritesDisplayMode.fromId("names_only"))
+        }
+
+    @Test
+    fun `legacy showFavoriteLabels false migrates to ICONS_ONLY when favoritesDisplayMode unset`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("legacy_fav_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            dataStore.edit { it[PrefsRepository.SHOW_FAVORITE_LABELS] = false }
+            val repo = PrefsRepository(dataStore)
+
+            val prefs = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.ICONS_ONLY, prefs.resolvedFavoritesDisplayMode)
+            assertTrue(prefs.showFavoriteIcons)
+            assertFalse(prefs.showFavoriteLabels)
         }
 }

@@ -98,6 +98,7 @@ fun HomeShortcutRow(
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     iconSize: Dp = 32.dp,
+    showIcon: Boolean = true,
     showLabel: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
@@ -112,16 +113,24 @@ fun HomeShortcutRow(
     }
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val dimmed = !entry.isEnabled
+    val effectiveShowLabel = showLabel || !showIcon
+    val iconOnly = showIcon && !effectiveShowLabel
 
     Row(
         modifier = modifier
-            .then(if (showLabel) Modifier.fillMaxWidth() else Modifier.defaultMinSize(minWidth = 48.dp))
+            .then(
+                when {
+                    iconOnly -> Modifier.defaultMinSize(minWidth = 48.dp)
+                    !showIcon -> Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
+                    else -> Modifier.fillMaxWidth()
+                },
+            )
             .graphicsLayer {
                 translationX = swipeOffsetPx.floatValue
                 alpha = if (dimmed) 0.5f else 1f
             }
-            .then(if (!showLabel) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
-            .then(if (!showLabel) Modifier.semantics { contentDescription = entry.label } else Modifier)
+            .then(if (iconOnly) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = entry.label } else Modifier)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = rippleIndication,
@@ -133,17 +142,21 @@ fun HomeShortcutRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
             )
-            .padding(top = 10.dp, bottom = 10.dp, end = if (showLabel) 0.dp else 16.dp),
+            .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ShortcutIcon(
-            app = entry.app,
-            shortcutId = entry.shortcut.shortcutId,
-            size = iconSize,
-            showAppBadge = true,
-        )
-        if (showLabel) {
-            Spacer(modifier = Modifier.width(18.dp))
+        if (showIcon) {
+            ShortcutIcon(
+                app = entry.app,
+                shortcutId = entry.shortcut.shortcutId,
+                size = iconSize,
+                showAppBadge = true,
+            )
+        }
+        if (effectiveShowLabel) {
+            if (showIcon) {
+                Spacer(modifier = Modifier.width(18.dp))
+            }
             Text(
                 text = entry.label,
                 style = labelStyle,

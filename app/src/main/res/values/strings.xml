@@ -51,8 +51,13 @@
         <item quantity="one">%1$d item on Home</item>
         <item quantity="other">%1$d items on Home</item>
     </plurals>
-    <string name="settings_show_favorite_labels">Show app names</string>
-    <string name="settings_show_favorite_labels_desc">Display labels next to favorite icons on Home</string>
+    <string name="settings_favorites_display_mode">Favorites display mode</string>
+    <string name="favorites_display_default">Default</string>
+    <string name="favorites_display_default_desc">Show both icons and names</string>
+    <string name="favorites_display_icons_only">Icons only</string>
+    <string name="favorites_display_icons_only_desc">Hide app names</string>
+    <string name="favorites_display_names_only">Names only</string>
+    <string name="favorites_display_names_only_desc">Hide app icons</string>
     <string name="settings_section_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="theme_system">System default</string>

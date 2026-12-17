@@ -12,6 +12,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 
@@ -62,6 +63,9 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.WEB_SEARCH_ENGINE) { id -> WebSearchEngine.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WIDGET_CAROUSEL_HEIGHT) { id ->
                 WidgetCarouselHeight.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.FAVORITES_DISPLAY_MODE) { id ->
+                FavoritesDisplayMode.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.ICON_PACK_PACKAGE) { id ->
                 id.trim().takeIf { it == BUILTIN_OUTLINE_ICON_PACK || isPlausiblePackageName(it) }

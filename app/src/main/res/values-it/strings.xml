@@ -51,8 +51,13 @@
         <item quantity="many">%1$d elementi nella Home</item>
         <item quantity="other">%1$d elementi nella Home</item>
     </plurals>
-    <string name="settings_show_favorite_labels">Mostra nomi app</string>
-    <string name="settings_show_favorite_labels_desc">Mostra le etichette accanto alle icone dei preferiti in Home</string>
+    <string name="settings_favorites_display_mode">Visualizzazione preferiti</string>
+    <string name="favorites_display_default">Predefinita</string>
+    <string name="favorites_display_default_desc">Mostra sia icone che nomi</string>
+    <string name="favorites_display_icons_only">Solo icone</string>
+    <string name="favorites_display_icons_only_desc">Nascondi i nomi delle app</string>
+    <string name="favorites_display_names_only">Solo nomi</string>
+    <string name="favorites_display_names_only_desc">Nascondi le icone delle app</string>
     <string name="settings_section_appearance">Aspetto</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Predefinito di sistema</string>

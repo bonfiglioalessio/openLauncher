@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **Favorites Display Mode** (#27): Replaced the **Show app names** toggle under `Settings → Favorites` with a 3-option **Favorites display mode** selector (**Default**, **Icons only**, **Names only**), migrating existing preferences cleanly and including the setting in backups.
+
 ### Changed
 
 - **Pre-release APK Workflow**: SemVer pre-release tags (`vX.Y.Z-rc.N` / `-beta.N`) now publish GitHub **Pre-releases** with signed APK/AAB artifacts using `## [Unreleased]` notes while skipping F-Droid updates and preserving full stable release changelogs.

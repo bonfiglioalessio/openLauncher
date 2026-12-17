@@ -145,6 +145,7 @@ fun SettingsScreen(
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
+    var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
@@ -464,11 +465,11 @@ fun SettingsScreen(
                 ),
                 onClick = { showEditFavorites = true },
             )
-            SettingsToggle(
-                title = stringResource(R.string.settings_show_favorite_labels),
-                subtitle = stringResource(R.string.settings_show_favorite_labels_desc),
-                checked = homePrefs.showFavoriteLabels,
-                onCheckedChange = { scope.launch { prefsRepository.setShowFavoriteLabels(it) } },
+            val favoritesDisplayMode = homePrefs.resolvedFavoritesDisplayMode
+            SettingsAction(
+                title = stringResource(R.string.settings_favorites_display_mode),
+                subtitle = favoritesDisplayModeLabel(favoritesDisplayMode),
+                onClick = { showFavoritesDisplayModeDialog = true },
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
@@ -1111,6 +1112,17 @@ fun SettingsScreen(
                 showBottomBarDialog = false
             },
             onDismiss = { showBottomBarDialog = false },
+        )
+    }
+
+    if (showFavoritesDisplayModeDialog) {
+        FavoritesDisplayModePickerSheet(
+            selectedMode = homePrefs.resolvedFavoritesDisplayMode,
+            onSelect = { mode ->
+                scope.launch { prefsRepository.setFavoritesDisplayMode(mode) }
+                showFavoritesDisplayModeDialog = false
+            },
+            onDismiss = { showFavoritesDisplayModeDialog = false },
         )
     }
 

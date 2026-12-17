@@ -122,6 +122,7 @@ private fun MiniFolderSlot(
 fun FolderRow(
     folder: HomeEntry.Folder,
     notificationCount: Int = 0,
+    showIcon: Boolean = true,
     showLabel: Boolean = true,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
@@ -146,7 +147,8 @@ fun FolderRow(
     }
     val badgeLabel = formatNotificationBadge(notificationCount)
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
-    val iconOnly = !showLabel
+    val effectiveShowLabel = showLabel || !showIcon
+    val iconOnly = showIcon && !effectiveShowLabel
     val transitionHost = LocalIconTransitionHost.current
     val isHomeSurface = LocalIsHomeSurface.current
     val hostView = LocalView.current
@@ -174,14 +176,35 @@ fun FolderRow(
         }
     }
 
+    val boundsModifier = if (folderTarget != null) {
+        Modifier.onGloballyPositioned { coords ->
+            val rect = coords.boundsInWindow()
+            folderTarget.boundsInWindow.set(
+                rect.left.roundToInt(),
+                rect.top.roundToInt(),
+                rect.right.roundToInt(),
+                rect.bottom.roundToInt(),
+            )
+        }
+    } else {
+        Modifier
+    }
+
     Row(
         modifier = modifier
-            .then(if (iconOnly) Modifier.defaultMinSize(minWidth = 48.dp) else Modifier.fillMaxWidth())
+            .then(
+                when {
+                    iconOnly -> Modifier.defaultMinSize(minWidth = 48.dp)
+                    !showIcon -> Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
+                    else -> Modifier.fillMaxWidth()
+                },
+            )
+            .then(if (!showIcon) boundsModifier else Modifier)
             .graphicsLayer {
                 translationX = swipeOffsetPx.floatValue
             }
             .then(if (iconOnly) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
-            .then(if (!showLabel) Modifier.semantics { contentDescription = folder.name } else Modifier)
+            .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = folder.name } else Modifier)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = rippleIndication,
@@ -196,49 +219,53 @@ fun FolderRow(
             .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = if (folderTarget != null) {
-                Modifier.onGloballyPositioned { coords ->
-                    val rect = coords.boundsInWindow()
-                    folderTarget.boundsInWindow.set(
-                        rect.left.roundToInt(),
-                        rect.top.roundToInt(),
-                        rect.right.roundToInt(),
-                        rect.bottom.roundToInt(),
+        if (showIcon) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = boundsModifier,
+            ) {
+                FolderPreviewIcon(
+                    apps = folder.apps,
+                    boxSize = 38.dp,
+                    iconSize = 14.dp,
+                    cornerRadius = 10.dp,
+                )
+                if (badgeLabel != null) {
+                    NotificationCountBadge(
+                        badgeLabel = badgeLabel,
+                        badgeStyle = badgeStyle,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 5.dp, y = (-4).dp),
                     )
                 }
-            } else {
-                Modifier
-            },
-        ) {
-            FolderPreviewIcon(
-                apps = folder.apps,
-                boxSize = 38.dp,
-                iconSize = 14.dp,
-                cornerRadius = 10.dp,
-            )
-            if (badgeLabel != null) {
-                NotificationCountBadge(
-                    badgeLabel = badgeLabel,
-                    badgeStyle = badgeStyle,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 5.dp, y = (-4).dp),
-                )
             }
         }
 
-        if (showLabel) {
-            Spacer(modifier = Modifier.width(18.dp))
-            Text(
-                text = folder.name,
-                style = labelStyle,
-                color = LocalOverlayText.current.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        if (effectiveShowLabel) {
+            if (showIcon) {
+                Spacer(modifier = Modifier.width(18.dp))
+            }
+            Row(
                 modifier = Modifier.weight(1f),
-            )
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = folder.name,
+                    style = labelStyle,
+                    color = LocalOverlayText.current.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                if (!showIcon && badgeLabel != null) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    NotificationCountBadge(
+                        badgeLabel = badgeLabel,
+                        badgeStyle = badgeStyle,
+                    )
+                }
+            }
         }
     }
 }

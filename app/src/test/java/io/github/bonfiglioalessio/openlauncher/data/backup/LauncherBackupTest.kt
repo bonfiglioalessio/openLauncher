@@ -15,6 +15,7 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -274,5 +275,30 @@ class LauncherBackupTest {
         assertNull(s.swipeLeft)
         assertEquals(1, backup.home.size)
         assertNull(backup.todos)
+    }
+
+    @Test
+    fun `favoritesDisplayMode round-trips through backup codec and restore plan`() {
+        val original = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.FAVORITES_DISPLAY_MODE.name to FavoritesDisplayMode.NAMES_ONLY.id,
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val decoded = roundTrip(original)
+        assertEquals(
+            FavoritesDisplayMode.NAMES_ONLY.id,
+            decoded.settings.choices[PrefsRepository.FAVORITES_DISPLAY_MODE.name],
+        )
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(
+            FavoritesDisplayMode.NAMES_ONLY.id,
+            plan.prefValues[PrefsRepository.FAVORITES_DISPLAY_MODE],
+        )
     }
 }

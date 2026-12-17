@@ -224,6 +224,7 @@ fun AppRow(
     notificationCount: Int = 0,
     iconSize: Dp = 32.dp,
     dimmed: Boolean = false,
+    showIcon: Boolean = true,
     showLabel: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
@@ -251,20 +252,25 @@ fun AppRow(
     }
     val badgeLabel = formatNotificationBadge(notificationCount)
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
-    val iconOnly = !showLabel && subtitle.isNullOrBlank()
+    val effectiveShowLabel = showLabel || !showIcon
+    val iconOnly = showIcon && !effectiveShowLabel && subtitle.isNullOrBlank()
     val transitionHost = LocalIconTransitionHost.current
     val isHomeSurface = LocalIsHomeSurface.current
     val hostView = LocalView.current
     val density = LocalDensity.current
     val iconOverrideId = app.iconOverrideId
     val currentThumbnailProvider by rememberUpdatedState {
-        val sizePx = with(density) { iconSize.roundToPx() }
-        AppIconCache.getIfCached(
-            packageName = app.packageName,
-            userSerialNumber = app.userSerialNumber,
-            sizePx = sizePx,
-            iconOverrideId = AppIconOverride.parse(iconOverrideId)?.id,
-        )?.asAndroidBitmap()
+        if (!showIcon) {
+            null
+        } else {
+            val sizePx = with(density) { iconSize.roundToPx() }
+            AppIconCache.getIfCached(
+                packageName = app.packageName,
+                userSerialNumber = app.userSerialNumber,
+                sizePx = sizePx,
+                iconOverrideId = AppIconOverride.parse(iconOverrideId)?.id,
+            )?.asAndroidBitmap()
+        }
     }
     val iconTarget = remember(transitionHost, app.appKey, isHomeSurface, hostView) {
         if (transitionHost == null || app.isPrivateSpace) {
@@ -289,16 +295,36 @@ fun AppRow(
             onDispose { transitionHost.unregister(iconTarget) }
         }
     }
+    val boundsModifier = if (iconTarget != null) {
+        Modifier.onGloballyPositioned { coords ->
+            val rect = coords.boundsInWindow()
+            iconTarget.boundsInWindow.set(
+                rect.left.roundToInt(),
+                rect.top.roundToInt(),
+                rect.right.roundToInt(),
+                rect.bottom.roundToInt(),
+            )
+        }
+    } else {
+        Modifier
+    }
 
     Row(
         modifier = modifier
-            .then(if (iconOnly) Modifier.defaultMinSize(minWidth = 48.dp) else Modifier.fillMaxWidth())
+            .then(
+                when {
+                    iconOnly -> Modifier.defaultMinSize(minWidth = 48.dp)
+                    !showIcon -> Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
+                    else -> Modifier.fillMaxWidth()
+                },
+            )
+            .then(if (!showIcon) boundsModifier else Modifier)
             .graphicsLayer {
                 translationX = swipeOffsetPx.floatValue
                 alpha = if (dimmed) 0.5f else 1f
             }
             .then(if (iconOnly) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
-            .then(if (!showLabel) Modifier.semantics { contentDescription = app.appLabel } else Modifier)
+            .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = app.appLabel } else Modifier)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = rippleIndication,
@@ -313,46 +339,48 @@ fun AppRow(
             .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = if (iconTarget != null) {
-                Modifier.onGloballyPositioned { coords ->
-                    val rect = coords.boundsInWindow()
-                    iconTarget.boundsInWindow.set(
-                        rect.left.roundToInt(),
-                        rect.top.roundToInt(),
-                        rect.right.roundToInt(),
-                        rect.bottom.roundToInt(),
+        if (showIcon) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = boundsModifier,
+            ) {
+                AppIcon(app = app, size = iconSize)
+                if (badgeLabel != null) {
+                    NotificationCountBadge(
+                        badgeLabel = badgeLabel,
+                        badgeStyle = badgeStyle,
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .offset(x = 5.dp, y = (-4).dp),
                     )
                 }
-            } else {
-                Modifier
-            },
-        ) {
-            AppIcon(app = app, size = iconSize)
-            if (badgeLabel != null) {
-                NotificationCountBadge(
-                    badgeLabel = badgeLabel,
-                    badgeStyle = badgeStyle,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .offset(x = 5.dp, y = (-4).dp),
-                )
             }
         }
 
-        if (showLabel || !subtitle.isNullOrBlank()) {
-            Spacer(modifier = Modifier.width(18.dp))
+        if (effectiveShowLabel || !subtitle.isNullOrBlank()) {
+            if (showIcon) {
+                Spacer(modifier = Modifier.width(18.dp))
+            }
 
             Column(modifier = Modifier.weight(1f)) {
-                if (showLabel) {
-                    Text(
-                        text = app.appLabel,
-                        style = labelStyle,
-                        color = overlayText.text,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                if (effectiveShowLabel) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = app.appLabel,
+                            style = labelStyle,
+                            color = overlayText.text,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        if (!showIcon && badgeLabel != null) {
+                            Spacer(modifier = Modifier.width(8.dp))
+                            NotificationCountBadge(
+                                badgeLabel = badgeLabel,
+                                badgeStyle = badgeStyle,
+                            )
+                        }
+                    }
                 }
                 if (!subtitle.isNullOrBlank()) {
                     Text(
@@ -367,7 +395,7 @@ fun AppRow(
         }
 
         if (trailing != null) {
-            if (!showLabel && subtitle.isNullOrBlank()) Spacer(modifier = Modifier.width(4.dp))
+            if (!effectiveShowLabel && subtitle.isNullOrBlank()) Spacer(modifier = Modifier.width(4.dp))
             trailing()
         }
     }

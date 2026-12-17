@@ -51,8 +51,13 @@
         <item quantity="many">%1$d elementos en Inicio</item>
         <item quantity="other">%1$d elementos en Inicio</item>
     </plurals>
-    <string name="settings_show_favorite_labels">Mostrar nombres de apps</string>
-    <string name="settings_show_favorite_labels_desc">Muestra las etiquetas junto a los iconos de favoritos en Inicio</string>
+    <string name="settings_favorites_display_mode">Modo de visualización de favoritos</string>
+    <string name="favorites_display_default">Predeterminado</string>
+    <string name="favorites_display_default_desc">Muestra tanto iconos como nombres</string>
+    <string name="favorites_display_icons_only">Solo iconos</string>
+    <string name="favorites_display_icons_only_desc">Oculta los nombres de las apps</string>
+    <string name="favorites_display_names_only">Solo nombres</string>
+    <string name="favorites_display_names_only_desc">Oculta los iconos de las apps</string>
     <string name="settings_section_appearance">Apariencia</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Predeterminado del sistema</string>
