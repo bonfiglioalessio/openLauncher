@@ -37,6 +37,9 @@ interface FolderDao {
     @Query("UPDATE home_folders SET position = :position WHERE id = :folderId")
     suspend fun updateFolderPosition(folderId: Long, position: Int)
 
+    @Query("UPDATE home_folders SET placement = :placement WHERE id = :folderId")
+    suspend fun updateFolderPlacement(folderId: Long, placement: String)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertFolderApps(apps: List<FolderApp>)
 

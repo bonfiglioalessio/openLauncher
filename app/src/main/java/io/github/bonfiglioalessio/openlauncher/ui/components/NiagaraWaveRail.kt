@@ -375,8 +375,8 @@ fun NiagaraWaveRail(
     val hitWidth = metrics.hitWidthDp.dp
 
     fun triggerHaptic(entry: RailEntry) {
-        val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Work ||
-            entry == RailEntry.Private || entry == RailEntry.Launcher
+        val isBoundary = entry == RailEntry.Favorites || entry == RailEntry.Folders ||
+            entry == RailEntry.Work || entry == RailEntry.Private || entry == RailEntry.Launcher
         val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             if (isBoundary) {
                 HapticFeedbackConstants.SEGMENT_TICK
@@ -453,6 +453,7 @@ fun NiagaraWaveRail(
     val nextSectionLabel = stringResource(R.string.rail_a11y_next_section)
     val prevSectionLabel = stringResource(R.string.rail_a11y_prev_section)
     val jumpFavoritesLabel = stringResource(R.string.rail_a11y_jump_favorites)
+    val jumpFoldersLabel = stringResource(R.string.rail_a11y_jump_folders)
     val jumpWorkLabel = stringResource(R.string.rail_a11y_jump_work)
     val jumpPrivateLabel = stringResource(R.string.rail_a11y_jump_private)
     val jumpLauncherLabel = stringResource(R.string.rail_a11y_jump_launcher)
@@ -461,6 +462,7 @@ fun NiagaraWaveRail(
     val resolvedA11yEntry = entries.getOrNull(a11yIndex)
     val a11yStateDesc = when (resolvedA11yEntry) {
         RailEntry.Favorites -> stringResource(R.string.rail_a11y_favorites)
+        RailEntry.Folders -> stringResource(R.string.rail_a11y_folders)
         RailEntry.Work -> stringResource(R.string.rail_a11y_work)
         RailEntry.Private -> stringResource(R.string.rail_a11y_private)
         RailEntry.Launcher -> stringResource(R.string.rail_a11y_launcher)
@@ -492,7 +494,8 @@ fun NiagaraWaveRail(
             onClick(label = if (isOnHome) openAppsLabel else returnHomeLabel) {
                 val target = if (isOnHome) {
                     entries.firstOrNull {
-                        it is RailEntry.Letter || it is RailEntry.Work || it is RailEntry.Private
+                        it is RailEntry.Letter || it == RailEntry.Folders ||
+                            it is RailEntry.Work || it is RailEntry.Private
                     } ?: entries.lastOrNull()
                 } else {
                     RailEntry.Favorites
@@ -527,6 +530,15 @@ fun NiagaraWaveRail(
                         CustomAccessibilityAction(jumpFavoritesLabel) {
                             triggerHaptic(RailEntry.Favorites)
                             currentOnAccessibilitySelect(RailEntry.Favorites)
+                            true
+                        },
+                    )
+                }
+                if (resolvedA11yEntry != RailEntry.Folders && RailEntry.Folders in entries) {
+                    add(
+                        CustomAccessibilityAction(jumpFoldersLabel) {
+                            triggerHaptic(RailEntry.Folders)
+                            currentOnAccessibilitySelect(RailEntry.Folders)
                             true
                         },
                     )
@@ -733,7 +745,7 @@ fun NiagaraWaveRail(
                     alpha = currentRailAlpha * (if (progress > 0.01f) wave.alpha else currentRestingAlpha)
                 }
 
-                if (entry == RailEntry.Work || entry == RailEntry.Private) {
+                if (entry == RailEntry.Work || entry == RailEntry.Private || entry == RailEntry.Folders) {
                     Box(
                         modifier = Modifier
                             .width(metrics.letterWidthDp.dp)
@@ -743,7 +755,11 @@ fun NiagaraWaveRail(
                     ) {
                         Icon(
                             painter = painterResource(
-                                if (entry == RailEntry.Private) R.drawable.ic_lock else R.drawable.ic_work
+                                when (entry) {
+                                    RailEntry.Private -> R.drawable.ic_lock
+                                    RailEntry.Folders -> R.drawable.ic_folder
+                                    else -> R.drawable.ic_work
+                                }
                             ),
                             contentDescription = null,
                             tint = LocalOverlayText.current.text,
@@ -755,6 +771,7 @@ fun NiagaraWaveRail(
                         RailEntry.Favorites -> "☆"
                         is RailEntry.Letter -> entry.char.toString()
                         RailEntry.Launcher -> "°"
+                        RailEntry.Folders,
                         RailEntry.Work,
                         RailEntry.Private -> ""
                     }
@@ -823,6 +840,14 @@ fun NiagaraWaveRail(
                                 maxLines = 1,
                                 softWrap = false,
                                 color = HomeTextColor,
+                            )
+                        }
+                        RailEntry.Folders -> {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_folder),
+                                contentDescription = null,
+                                tint = HomeTextColor,
+                                modifier = Modifier.size(metrics.bubbleIconSizeDp.dp),
                             )
                         }
                         RailEntry.Work -> {

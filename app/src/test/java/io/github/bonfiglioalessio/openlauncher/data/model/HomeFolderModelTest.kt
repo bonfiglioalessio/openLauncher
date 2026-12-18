@@ -157,4 +157,37 @@ class HomeFolderModelTest {
         )
         assertEquals(listOf("Lights on", "Old name", "Deleted"), offline.map { (it as HomeEntry.Shortcut).label })
     }
+
+    @Test
+    fun `buildHomeEntries leaves drawer-only folders out of Home`() {
+        val homeFolder = HomeFolder(id = 1L, name = "Home", position = 0, placement = FolderPlacement.HOME.id)
+        val bothFolder = HomeFolder(id = 2L, name = "Both", position = 1, placement = FolderPlacement.BOTH.id)
+        val drawerFolder = HomeFolder(id = 3L, name = "Drawer", position = 2, placement = FolderPlacement.DRAWER.id)
+
+        val entries = buildHomeEntries(
+            favorites = emptyList(),
+            folders = listOf(homeFolder, bothFolder, drawerFolder),
+            folderApps = emptyList(),
+            allApps = emptyList(),
+        )
+
+        assertEquals(listOf("Home", "Both"), entries.map { (it as HomeEntry.Folder).name })
+    }
+
+    @Test
+    fun `buildFolderEntries resolves folders regardless of their placement`() {
+        val chat = app("Chat", "com.chat")
+        val folders = listOf(
+            HomeFolder(id = 1L, name = "Home", position = 0, placement = FolderPlacement.HOME.id),
+            HomeFolder(id = 2L, name = "Drawer", position = 1, placement = FolderPlacement.DRAWER.id),
+        )
+        val folderApps = listOf(
+            FolderApp(folderId = 2L, position = 0, packageName = "com.chat", displayName = "Chat", userHandleString = "0"),
+        )
+
+        val entries = buildFolderEntries(folders, folderApps, listOf(chat))
+
+        assertEquals(listOf("Home", "Drawer"), entries.map { it.name })
+        assertEquals(listOf(chat), entries[1].apps)
+    }
 }

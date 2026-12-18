@@ -8,6 +8,7 @@ import io.github.bonfiglioalessio.openlauncher.data.db.OpenLauncherDatabase
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeEditDraft
@@ -269,5 +270,49 @@ class HomeFolderRepositoryTest {
 
         repo.pruneRemovedApp("com.macro", 0L, isProfilePaused = false)
         assertTrue(db.homeShortcutDao().getAllOnce().isEmpty())
+    }
+
+    @Test
+    fun `folder placement defaults to home and can be changed later`() = runTest {
+        val homeId = repo.createFolder("Home", emptyList(), "Folder")
+        val drawerId = repo.createFolder("Drawer", emptyList(), "Folder", placement = FolderPlacement.DRAWER)
+
+        assertEquals(FolderPlacement.HOME.id, folderDao.getFolderById(homeId)!!.placement)
+        assertEquals(FolderPlacement.DRAWER.id, folderDao.getFolderById(drawerId)!!.placement)
+
+        repo.updateFolder(homeId, "Home", emptyList(), "Folder", placement = FolderPlacement.BOTH)
+        assertEquals(FolderPlacement.BOTH.id, folderDao.getFolderById(homeId)!!.placement)
+
+        repo.updateFolder(drawerId, "Drawer", emptyList(), "Folder")
+        assertEquals(FolderPlacement.DRAWER.id, folderDao.getFolderById(drawerId)!!.placement)
+    }
+
+    @Test
+    fun `saveHomeLayout keeps drawer-only folders and applies placement changes from the draft`() = runTest {
+        val homeId = repo.createFolder("Home", emptyList(), "Folder")
+        val drawerId = repo.createFolder("Drawer", emptyList(), "Folder", placement = FolderPlacement.DRAWER)
+        val draft = HomeEditDraft.fromStored(
+            favorites = emptyList(),
+            folders = listOf(folderDao.getFolderById(homeId)!!),
+            folderAppsByFolderId = emptyMap(),
+        )
+
+        repo.saveHomeLayout(draft, "Folder")
+
+        assertEquals("Drawer", folderDao.getFolderById(drawerId)?.name)
+        assertEquals(FolderPlacement.DRAWER.id, folderDao.getFolderById(drawerId)!!.placement)
+        assertEquals(listOf("Home"), folderDao.getAllFoldersOnce().filter { it.isOnHome }.map { it.name })
+
+        val moved = draft.updateDraftFolder(
+            folderId = homeId,
+            name = "Home",
+            apps = emptyList(),
+            fallbackName = "Folder",
+            placement = FolderPlacement.DRAWER,
+        )
+        repo.saveHomeLayout(moved, "Folder")
+
+        assertEquals(FolderPlacement.DRAWER.id, folderDao.getFolderById(homeId)!!.placement)
+        assertTrue(folderDao.getAllFoldersOnce().none { it.isOnHome })
     }
 }
