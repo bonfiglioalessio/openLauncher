@@ -4,6 +4,7 @@ import android.os.Process
 import androidx.datastore.preferences.core.mutablePreferencesOf
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
@@ -307,6 +308,42 @@ class LauncherBackupTest {
         assertEquals(
             FavoritesDisplayMode.NAMES_ONLY.id,
             plan.prefValues[PrefsRepository.FAVORITES_DISPLAY_MODE],
+        )
+    }
+
+    @Test
+    fun `drawer folder placement round-trips through backup codec and restore plan`() {
+        val home = exportHome(
+            favorites = emptyList(),
+            folders = listOf(
+                HomeFolder(id = 1, name = "Drawer", position = 0, placement = FolderPlacement.DRAWER.id),
+                HomeFolder(id = 2, name = "Home", position = 1),
+            ),
+            folderApps = emptyList(),
+            profiles = oldPhone,
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = null,
+                language = null,
+                settings = BackupSettingValues(),
+                home = home,
+                todos = null,
+            ),
+        )
+
+        assertEquals(
+            FolderPlacement.DRAWER.id,
+            (decoded.home.filterIsInstance<BackupHomeEntry.Folder>().first { it.name == "Drawer" }).placement,
+        )
+        assertEquals(
+            FolderPlacement.HOME.id,
+            (decoded.home.filterIsInstance<BackupHomeEntry.Folder>().first { it.name == "Home" }).placement,
+        )
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(
+            FolderPlacement.DRAWER.id,
+            plan.folders.first { it.name == "Drawer" }.placement,
         )
     }
 }

@@ -55,6 +55,7 @@ import androidx.compose.ui.zIndex
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
@@ -70,13 +71,15 @@ fun EditFolderSheet(
     initialName: String,
     initialApps: List<FolderApp>,
     allApps: List<AppInfo>,
-    onSave: (name: String, apps: List<FolderApp>) -> Unit,
+    onSave: (name: String, apps: List<FolderApp>, placement: FolderPlacement) -> Unit,
     onUngroup: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    initialPlacement: FolderPlacement = FolderPlacement.HOME,
 ) {
     var folderName by remember { mutableStateOf(initialName.take(MAX_FOLDER_NAME_LENGTH)) }
+    var placement by remember { mutableStateOf(initialPlacement) }
     val folderAppsList = remember { initialApps.toMutableStateList() }
     var showingPicker by remember { mutableStateOf(false) }
 
@@ -142,7 +145,7 @@ fun EditFolderSheet(
                                 val normalized = folderAppsList.mapIndexed { idx, app ->
                                     app.copy(position = idx)
                                 }
-                                onSave(folderName, normalized)
+                                onSave(folderName, normalized, placement)
                             },
                         ) {
                             Text(
@@ -180,6 +183,45 @@ fun EditFolderSheet(
                         cursorBrush = SolidColor(SheetInk),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = stringResource(R.string.folder_placement_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = SheetInk.copy(alpha = 0.62f),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FolderPlacement.entries.forEach { option ->
+                        val selected = placement == option
+                        val optionShape = RoundedCornerShape(12.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(optionShape)
+                                .background(if (selected) SheetInk else SheetInk.copy(alpha = 0.08f))
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) SheetInk else SheetInk.copy(alpha = 0.14f),
+                                    shape = optionShape,
+                                )
+                                .clickable { placement = option }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(folderPlacementLabelRes(option)),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selected) SheetOnInk else SheetInk.copy(alpha = 0.78f),
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -546,4 +588,10 @@ fun EditFolderSheet(
             }
         }
     }
+}
+
+private fun folderPlacementLabelRes(placement: FolderPlacement): Int = when (placement) {
+    FolderPlacement.HOME -> R.string.folder_placement_home
+    FolderPlacement.DRAWER -> R.string.folder_placement_drawer
+    FolderPlacement.BOTH -> R.string.folder_placement_both
 }

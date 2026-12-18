@@ -32,6 +32,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.parseQuickChips
 import io.github.bonfiglioalessio.openlauncher.data.model.parseStoredHomeWidgets
 import io.github.bonfiglioalessio.openlauncher.data.model.serializeQuickChips
 import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWidgets
+import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
@@ -87,6 +88,10 @@ data class HomePrefs(
     val mutedHubPackages: Set<String> = emptySet(),
     val showFavoriteLabels: Boolean = true,
     val favoritesDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
+    /** When false, Home shows no favorites, folders or shortcuts; the drawer still has them. */
+    val showFavoritesOnHome: Boolean = true,
+    /** How folders placed in the drawer are listed: sorted into A–Z or in their own section. */
+    val drawerFoldersMode: String = DrawerFoldersMode.SORTED.id,
     val homeWidgets: List<StoredHomeWidget> = emptyList(),
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
@@ -97,6 +102,9 @@ data class HomePrefs(
 
     val showFavoriteIcons: Boolean
         get() = resolvedFavoritesDisplayMode.showIcon
+
+    val resolvedDrawerFoldersMode: DrawerFoldersMode
+        get() = DrawerFoldersMode.fromId(drawerFoldersMode)
 
     /** True when at least one surface shows notifications inline, so their texts must be read. */
     val anyInlineNotifications: Boolean
@@ -164,6 +172,8 @@ class PrefsRepository internal constructor(
         val MUTED_HUB_PACKAGES = stringSetPreferencesKey("muted_hub_packages")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
+        val SHOW_FAVORITES_ON_HOME = booleanPreferencesKey("show_favorites_on_home")
+        val DRAWER_FOLDERS_MODE = stringPreferencesKey("drawer_folders_mode")
         val HOME_WIDGETS_RAW = stringPreferencesKey("home_widgets_raw")
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
         val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
@@ -241,6 +251,8 @@ class PrefsRepository internal constructor(
             mutedHubPackages = p[MUTED_HUB_PACKAGES] ?: emptySet(),
             showFavoriteLabels = resolvedFavoritesDisplayMode.showLabel,
             favoritesDisplayMode = resolvedFavoritesDisplayMode.id,
+            showFavoritesOnHome = p[SHOW_FAVORITES_ON_HOME] ?: true,
+            drawerFoldersMode = DrawerFoldersMode.fromId(p[DRAWER_FOLDERS_MODE]).id,
             homeWidgets = parseStoredHomeWidgets(p[HOME_WIDGETS_RAW]),
             widgetCarouselHeight = WidgetCarouselHeight.fromId(p[WIDGET_CAROUSEL_HEIGHT]).id,
             widgetMonochromeTheme = p[WIDGET_MONOCHROME_THEME] ?: true,
@@ -476,6 +488,14 @@ class PrefsRepository internal constructor(
             prefs[FAVORITES_DISPLAY_MODE] = mode.id
             prefs[SHOW_FAVORITE_LABELS] = mode.showLabel
         }
+    }
+
+    suspend fun setShowFavoritesOnHome(show: Boolean) {
+        dataStore.edit { it[SHOW_FAVORITES_ON_HOME] = show }
+    }
+
+    suspend fun setDrawerFoldersMode(mode: DrawerFoldersMode) {
+        dataStore.edit { it[DRAWER_FOLDERS_MODE] = mode.id }
     }
 
     suspend fun setShowFavoriteLabels(show: Boolean) {

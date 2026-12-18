@@ -44,6 +44,7 @@ import androidx.compose.ui.zIndex
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
@@ -109,12 +110,13 @@ fun EditFavoritesSheet(
                     initialName = "",
                     initialApps = emptyList(),
                     allApps = allApps,
-                    onSave = { name, apps ->
+                    onSave = { name, apps, placement ->
                         draft = draft.createDraftFolder(
                             name = name,
                             apps = apps,
                             fallbackName = folderFallbackName,
                             privateKeys = privateKeys,
+                            placement = placement,
                         )
                         creatingNewDraftFolder = false
                     },
@@ -134,14 +136,16 @@ fun EditFavoritesSheet(
                     isNewFolder = false,
                     initialName = targetFolder?.name.orEmpty(),
                     initialApps = targetApps,
+                    initialPlacement = targetFolder?.resolvedPlacement ?: FolderPlacement.HOME,
                     allApps = allApps,
-                    onSave = { name, apps ->
+                    onSave = { name, apps, placement ->
                         draft = draft.updateDraftFolder(
                             folderId = mode.folderId,
                             name = name,
                             apps = apps,
                             fallbackName = folderFallbackName,
                             privateKeys = privateKeys,
+                            placement = placement,
                         )
                         editingDraftFolderId = null
                     },

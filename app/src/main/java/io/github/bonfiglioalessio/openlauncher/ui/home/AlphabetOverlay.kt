@@ -67,10 +67,13 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
+import io.github.bonfiglioalessio.openlauncher.data.model.computeSectionChar
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.FolderRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
@@ -95,6 +98,7 @@ internal fun resolveDisplayedScrubEntry(
 
     val targetRowIndex = when (activeEntry) {
         is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
+        RailEntry.Folders -> appIndex.foldersHeaderRowIndex
         RailEntry.Work -> appIndex.workHeaderRowIndex
         RailEntry.Private -> appIndex.privateHeaderRowIndex
         RailEntry.Launcher -> appIndex.launcherFooterRowIndex
@@ -107,6 +111,8 @@ internal fun resolveDisplayedScrubEntry(
     return when (val row = appIndex.flatRows.getOrNull(firstVisibleItemIndex)) {
         is AlphabetListRow.Header -> RailEntry.Letter(row.char)
         is AlphabetListRow.App -> RailEntry.Letter(row.app.sectionChar)
+        is AlphabetListRow.Folder -> row.sectionChar?.let { RailEntry.Letter(it) } ?: RailEntry.Folders
+        AlphabetListRow.FoldersHeader -> RailEntry.Folders
         AlphabetListRow.WorkHeader,
         is AlphabetListRow.WorkApp -> RailEntry.Work
         is AlphabetListRow.PrivateHeader,
@@ -148,6 +154,8 @@ fun AlphabetOverlay(
     onReturnHome: () -> Unit,
     modifier: Modifier = Modifier,
     isActive: Boolean = true,
+    onFolderClick: (Long) -> Unit = {},
+    onFolderLongClick: (Long) -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onSetPrivateSpaceLocked: (Boolean) -> Unit = {},
     onOpenPrivateSpaceSettings: (() -> Unit)? = null,
@@ -183,6 +191,7 @@ fun AlphabetOverlay(
         when (mode) {
             is HomeUiMode.AlphabetScrubbing -> when (val e = mode.entry) {
                 is RailEntry.Letter -> appIndex.sectionRowIndices[e.char] ?: 0
+                RailEntry.Folders -> appIndex.foldersHeaderRowIndex ?: 0
                 RailEntry.Work -> appIndex.workHeaderRowIndex ?: 0
                 RailEntry.Private -> appIndex.privateHeaderRowIndex ?: 0
                 RailEntry.Launcher -> appIndex.launcherFooterRowIndex
@@ -190,6 +199,7 @@ fun AlphabetOverlay(
             }
             is HomeUiMode.AlphabetBrowse -> when {
                 mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
+                mode.scrollToFoldersSection -> appIndex.foldersHeaderRowIndex ?: 0
                 mode.scrollToWorkSection -> appIndex.workHeaderRowIndex ?: 0
                 mode.scrollToPrivateSection -> appIndex.privateHeaderRowIndex ?: 0
                 mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
@@ -230,6 +240,7 @@ fun AlphabetOverlay(
         } else {
             val targetIndex = when (activeEntry) {
                 is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
+                RailEntry.Folders -> appIndex.foldersHeaderRowIndex
                 RailEntry.Work -> appIndex.workHeaderRowIndex
                 RailEntry.Private -> appIndex.privateHeaderRowIndex
                 RailEntry.Launcher -> appIndex.launcherFooterRowIndex
@@ -267,6 +278,7 @@ fun AlphabetOverlay(
             lastRailOrder = -1
             val targetIndex = when {
                 mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
+                mode.scrollToFoldersSection -> appIndex.foldersHeaderRowIndex
                 mode.scrollToWorkSection -> appIndex.workHeaderRowIndex
                 mode.scrollToPrivateSection -> appIndex.privateHeaderRowIndex
                 mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
@@ -354,6 +366,8 @@ fun AlphabetOverlay(
                     when (row) {
                         is AlphabetListRow.Header -> "header_${row.char}"
                         is AlphabetListRow.App -> "app_${row.app.appKey}"
+                        is AlphabetListRow.Folder -> "folder_${row.folder.id}"
+                        AlphabetListRow.FoldersHeader -> "folders_header"
                         AlphabetListRow.WorkHeader -> "work_header"
                         is AlphabetListRow.WorkApp -> "work_app_${row.app.appKey}"
                         is AlphabetListRow.PrivateHeader -> "private_header"
@@ -366,10 +380,12 @@ fun AlphabetOverlay(
                     when (row) {
                         is AlphabetListRow.Header -> 0
                         is AlphabetListRow.App,
+                        is AlphabetListRow.Folder,
                         is AlphabetListRow.WorkApp,
                         is AlphabetListRow.PrivateApp -> 1
                         AlphabetListRow.LauncherFooter -> 2
-                        AlphabetListRow.WorkHeader -> 3
+                        AlphabetListRow.WorkHeader,
+                        AlphabetListRow.FoldersHeader -> 3
                         is AlphabetListRow.PrivateHeader -> 4
                         AlphabetListRow.PrivateLockAction -> 5
                     }
@@ -378,6 +394,7 @@ fun AlphabetOverlay(
                 val isPrivateRow = row is AlphabetListRow.PrivateHeader ||
                     row is AlphabetListRow.PrivateApp ||
                     row is AlphabetListRow.PrivateLockAction
+                val isFolderRow = row is AlphabetListRow.Folder || row == AlphabetListRow.FoldersHeader
 
                 // Read inside graphicsLayer blocks only, so scrolling never recomposes rows.
                 fun rowBaseAlpha(): Float {
@@ -385,6 +402,8 @@ fun AlphabetOverlay(
                         is RailEntry.Letter -> when (row) {
                             is AlphabetListRow.Header -> row.char == entry.char
                             is AlphabetListRow.App -> row.app.sectionChar == entry.char
+                            is AlphabetListRow.Folder -> row.sectionChar == entry.char
+                            AlphabetListRow.FoldersHeader,
                             AlphabetListRow.WorkHeader,
                             is AlphabetListRow.WorkApp,
                             is AlphabetListRow.PrivateHeader,
@@ -392,6 +411,7 @@ fun AlphabetOverlay(
                             AlphabetListRow.PrivateLockAction,
                             AlphabetListRow.LauncherFooter -> false
                         }
+                        RailEntry.Folders -> isFolderRow
                         RailEntry.Work -> row is AlphabetListRow.WorkHeader || row is AlphabetListRow.WorkApp
                         RailEntry.Private -> isPrivateRow
                         RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter
@@ -420,7 +440,7 @@ fun AlphabetOverlay(
 
                 Box(
                     modifier = Modifier
-                        .then(if (isPrivateRow) Modifier.animateItem() else Modifier)
+                        .then(if (isPrivateRow || isFolderRow) Modifier.animateItem() else Modifier)
                         .graphicsLayer {
                             val baseAlpha = rowBaseAlpha()
                             alpha = baseAlpha * rowEdgeAlpha(baseAlpha)
@@ -482,6 +502,30 @@ fun AlphabetOverlay(
                                     swipeDirection = if (leftHandMode) -1f else 1f,
                                 )
                             }
+                        }
+
+                        is AlphabetListRow.Folder -> {
+                            val folder = row.folder
+                            val folderNotifCount = aggregateFolderNotifications(
+                                folderApps = folder.apps,
+                                previews = notificationPreviews,
+                                showPreviews = showNotificationBadges,
+                            )
+                            FolderRow(
+                                folder = folder,
+                                notificationCount = folderNotifCount,
+                                onClick = { onFolderClick(folder.id) },
+                                onLongClick = { onFolderLongClick(folder.id) },
+                                onSwipeAction = { onFolderLongClick(folder.id) },
+                                swipeDirection = if (leftHandMode) -1f else 1f,
+                            )
+                        }
+
+                        AlphabetListRow.FoldersHeader -> {
+                            ProfileSectionHeader(
+                                iconRes = R.drawable.ic_folder,
+                                title = stringResource(R.string.drawer_folders_section_title),
+                            )
                         }
 
                         AlphabetListRow.WorkHeader -> {

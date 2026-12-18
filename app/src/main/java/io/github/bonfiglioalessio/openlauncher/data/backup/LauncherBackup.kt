@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.data.backup
 
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_CUSTOM_APP_LABEL_LENGTH
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
@@ -60,7 +61,12 @@ data class BackupApp(
 
 sealed interface BackupHomeEntry {
     data class App(val app: BackupApp) : BackupHomeEntry
-    data class Folder(val name: String, val apps: List<BackupApp>) : BackupHomeEntry
+    /** [placement] is a [FolderPlacement.id]; backups without it restore on Home. */
+    data class Folder(
+        val name: String,
+        val apps: List<BackupApp>,
+        val placement: String = FolderPlacement.HOME.id,
+    ) : BackupHomeEntry
 }
 
 data class BackupTodo(
@@ -172,6 +178,9 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
                 JSONObject()
                     .put("type", "folder")
                     .put("name", entry.name)
+                    .apply {
+                        if (entry.placement != FolderPlacement.HOME.id) put("placement", entry.placement)
+                    }
                     .put("apps", JSONArray(entry.apps.map { appToJson(it) })),
             )
         }
@@ -326,7 +335,8 @@ private fun decodeHome(array: JSONArray?): List<BackupHomeEntry> {
                     (0 until minOf(appsJson.length(), MAX_BACKUP_HOME_ENTRIES))
                         .mapNotNull { idx -> appsJson.optJSONObject(idx)?.let(::decodeApp) }
                 }.orEmpty()
-                result.add(BackupHomeEntry.Folder(name = name, apps = apps))
+                val placement = FolderPlacement.fromId(item.optStringOrNull("placement")).id
+                result.add(BackupHomeEntry.Folder(name = name, apps = apps, placement = placement))
             }
         }
     }

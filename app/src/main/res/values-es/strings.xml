@@ -451,4 +451,18 @@
     <string name="settings_subsection_text">Texto</string>
     <string name="settings_subsection_screen">Pantalla</string>
     <string name="settings_subsection_search">Búsqueda</string>
+    <string name="settings_show_favorites_on_home">Mostrar favoritos en inicio</string>
+    <string name="settings_show_favorites_on_home_desc">Oculta favoritos, carpetas y accesos directos de la pantalla de inicio; siguen disponibles en el cajón de apps</string>
+    <string name="settings_drawer_folders">Carpetas en el cajón de apps</string>
+    <string name="drawer_folders_sorted">Ordenadas con las apps</string>
+    <string name="drawer_folders_sorted_desc">Cada carpeta aparece en la lista A–Z con su nombre</string>
+    <string name="drawer_folders_section">Sección propia</string>
+    <string name="drawer_folders_section_desc">Las carpetas se agrupan en una sección Carpetas al final de la lista</string>
+    <string name="drawer_folders_section_title">Carpetas</string>
+    <string name="rail_a11y_folders">Carpetas</string>
+    <string name="rail_a11y_jump_folders">Ir a carpetas</string>
+    <string name="folder_placement_title">Mostrar en</string>
+    <string name="folder_placement_home">Inicio</string>
+    <string name="folder_placement_drawer">Cajón</string>
+    <string name="folder_placement_both">Ambos</string>
 </resources>

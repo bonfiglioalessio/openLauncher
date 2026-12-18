@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -386,6 +387,37 @@ internal fun BottomBarPickerSheet(
                 selected = selectedMode == BottomBarMode.GEMINI,
                 onClick = { onSelect(BottomBarMode.GEMINI) },
             )
+        }
+    }
+}
+
+@Composable
+internal fun DrawerFoldersModePickerSheet(
+    selectedMode: DrawerFoldersMode,
+    onSelect: (DrawerFoldersMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_drawer_folders),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            DrawerFoldersMode.entries.forEach { mode ->
+                PickerOptionRow(
+                    title = drawerFoldersModeLabel(mode),
+                    subtitle = drawerFoldersModeDesc(mode),
+                    selected = selectedMode == mode,
+                    onClick = { onSelect(mode) },
+                )
+            }
         }
     }
 }

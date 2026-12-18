@@ -451,4 +451,18 @@
     <string name="settings_subsection_text">Testo</string>
     <string name="settings_subsection_screen">Schermo</string>
     <string name="settings_subsection_search">Ricerca</string>
+    <string name="settings_show_favorites_on_home">Mostra preferiti nella schermata Home</string>
+    <string name="settings_show_favorites_on_home_desc">Nasconde preferiti, cartelle e scorciatoie dalla Home; restano raggiungibili nel menu app</string>
+    <string name="settings_drawer_folders">Cartelle nel menu app</string>
+    <string name="drawer_folders_sorted">Ordinate con le app</string>
+    <string name="drawer_folders_sorted_desc">Ogni cartella compare nella lista A–Z con il proprio nome</string>
+    <string name="drawer_folders_section">Sezione dedicata</string>
+    <string name="drawer_folders_section_desc">Le cartelle sono raccolte in una sezione Cartelle in fondo alla lista</string>
+    <string name="drawer_folders_section_title">Cartelle</string>
+    <string name="rail_a11y_folders">Cartelle</string>
+    <string name="rail_a11y_jump_folders">Vai alle cartelle</string>
+    <string name="folder_placement_title">Mostra in</string>
+    <string name="folder_placement_home">Home</string>
+    <string name="folder_placement_drawer">Menu app</string>
+    <string name="folder_placement_both">Entrambi</string>
 </resources>
