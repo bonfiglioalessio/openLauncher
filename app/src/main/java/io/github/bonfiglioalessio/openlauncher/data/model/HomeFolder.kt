@@ -37,6 +37,17 @@ enum class DrawerFoldersMode(val id: String) {
     }
 }
 
+/** How folder icons are drawn: on the rounded card or as a bare icon with no backdrop or border. */
+enum class FolderIconStyle(val id: String) {
+    CARD("card"),
+    BARE("bare");
+
+    companion object {
+        fun fromId(id: String?): FolderIconStyle =
+            entries.firstOrNull { it.id == id?.trim() } ?: CARD
+    }
+}
+
 @Immutable
 @Entity(tableName = "home_folders")
 data class HomeFolder(
@@ -45,6 +56,8 @@ data class HomeFolder(
     val name: String,
     val position: Int,
     val placement: String = FolderPlacement.HOME.id,
+    /** Optional [AppIconOverride] id for the folder icon; null shows the app preview. */
+    val customIcon: String? = null,
 ) {
     val resolvedPlacement: FolderPlacement get() = FolderPlacement.fromId(placement)
 
@@ -90,6 +103,7 @@ sealed interface HomeEntry {
         override val position: Int,
         val apps: List<AppInfo>,
         val totalStoredCount: Int,
+        val customIcon: String? = null,
     ) : HomeEntry {
         override val stableKey: String get() = "folder:$id"
     }
@@ -176,6 +190,7 @@ fun buildFolderEntries(
             position = folder.position,
             apps = resolvedInFolder,
             totalStoredCount = rawFolderApps.size,
+            customIcon = folder.customIcon,
         )
     }
 }

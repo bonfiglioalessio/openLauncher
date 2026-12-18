@@ -66,6 +66,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
 import io.github.bonfiglioalessio.openlauncher.data.model.computeSectionChar
@@ -166,6 +167,7 @@ fun AlphabetOverlay(
     inlineNotificationsEnabled: Boolean = false,
     inlineNotificationActions: InlineNotificationActions? = null,
     nowMillis: Long = 0L,
+    folderIconStyle: FolderIconStyle = FolderIconStyle.CARD,
 ) {
     val density = LocalDensity.current
     val screenHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp().value }
@@ -518,6 +520,7 @@ fun AlphabetOverlay(
                                 onLongClick = { onFolderLongClick(folder.id) },
                                 onSwipeAction = { onFolderLongClick(folder.id) },
                                 swipeDirection = if (leftHandMode) -1f else 1f,
+                                folderIconStyle = folderIconStyle,
                             )
                         }
 

@@ -110,13 +110,14 @@ fun EditFavoritesSheet(
                     initialName = "",
                     initialApps = emptyList(),
                     allApps = allApps,
-                    onSave = { name, apps, placement ->
+                    onSave = { name, apps, placement, customIcon ->
                         draft = draft.createDraftFolder(
                             name = name,
                             apps = apps,
                             fallbackName = folderFallbackName,
                             privateKeys = privateKeys,
                             placement = placement,
+                            customIcon = customIcon,
                         )
                         creatingNewDraftFolder = false
                     },
@@ -137,8 +138,9 @@ fun EditFavoritesSheet(
                     initialName = targetFolder?.name.orEmpty(),
                     initialApps = targetApps,
                     initialPlacement = targetFolder?.resolvedPlacement ?: FolderPlacement.HOME,
+                    initialCustomIcon = targetFolder?.customIcon,
                     allApps = allApps,
-                    onSave = { name, apps, placement ->
+                    onSave = { name, apps, placement, customIcon ->
                         draft = draft.updateDraftFolder(
                             folderId = mode.folderId,
                             name = name,
@@ -146,6 +148,7 @@ fun EditFavoritesSheet(
                             fallbackName = folderFallbackName,
                             privateKeys = privateKeys,
                             placement = placement,
+                            customIcon = customIcon,
                         )
                         editingDraftFolderId = null
                     },
@@ -441,6 +444,7 @@ fun EditFavoritesSheet(
                                                 boxSize = 26.dp,
                                                 iconSize = 10.dp,
                                                 cornerRadius = 7.dp,
+                                                customIcon = entry.customIcon,
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Column(

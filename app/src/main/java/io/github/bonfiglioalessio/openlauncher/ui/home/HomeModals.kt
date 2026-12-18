@@ -300,14 +300,16 @@ internal fun BoxScope.HomeModalsHost(
                         initialName = activeEditingFolder.name,
                         initialApps = rawFolderApps,
                         initialPlacement = activeEditingFolder.resolvedPlacement,
+                        initialCustomIcon = activeEditingFolder.customIcon,
                         allApps = allApps,
-                        onSave = { name, apps, placement ->
+                        onSave = { name, apps, placement, customIcon ->
                             viewModel.updateFolder(
                                 folderId = activeEditingFolder.id,
                                 name = name,
                                 apps = apps,
                                 fallbackName = folderFallbackName,
                                 placement = placement,
+                                customIcon = customIcon,
                             )
                             modals.editingFolderId = null
                         },

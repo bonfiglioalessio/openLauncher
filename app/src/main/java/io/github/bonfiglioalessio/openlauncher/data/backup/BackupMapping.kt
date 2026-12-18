@@ -148,6 +148,7 @@ internal fun exportHome(
                         }
                     },
                     placement = item.resolvedPlacement.id,
+                    customIcon = item.customIcon,
                 )
                 else -> null
             }
@@ -181,6 +182,7 @@ data class RestoredFolder(
     val position: Int,
     val apps: List<FolderApp>,
     val placement: String = FolderPlacement.HOME.id,
+    val customIcon: String? = null,
 )
 
 /** A validated restore, ready to be written. Nothing is written while it is being built. */
@@ -297,6 +299,7 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
                         name = normalizeFolderName(entry.name, target.folderFallbackName),
                         position = position++,
                         placement = FolderPlacement.fromId(entry.placement).id,
+                        customIcon = entry.customIcon,
                         apps = apps.mapIndexed { index, app ->
                             FolderApp(
                                 folderId = 0L,
