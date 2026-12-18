@@ -66,6 +66,8 @@ sealed interface BackupHomeEntry {
         val name: String,
         val apps: List<BackupApp>,
         val placement: String = FolderPlacement.HOME.id,
+        /** Optional [AppIconOverride] id (outline glyph or icon pack drawable). */
+        val customIcon: String? = null,
     ) : BackupHomeEntry
 }
 
@@ -180,6 +182,7 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
                     .put("name", entry.name)
                     .apply {
                         if (entry.placement != FolderPlacement.HOME.id) put("placement", entry.placement)
+                        if (entry.customIcon != null) put("customIcon", entry.customIcon)
                     }
                     .put("apps", JSONArray(entry.apps.map { appToJson(it) })),
             )
@@ -336,7 +339,15 @@ private fun decodeHome(array: JSONArray?): List<BackupHomeEntry> {
                         .mapNotNull { idx -> appsJson.optJSONObject(idx)?.let(::decodeApp) }
                 }.orEmpty()
                 val placement = FolderPlacement.fromId(item.optStringOrNull("placement")).id
-                result.add(BackupHomeEntry.Folder(name = name, apps = apps, placement = placement))
+                val customIcon = item.optStringOrNull("customIcon")?.trim()?.takeIf { id ->
+                    when (AppIconOverride.parse(id)) {
+                        is AppIconOverride.Outline, is AppIconOverride.Pack -> true
+                        else -> false
+                    }
+                }
+                result.add(
+                    BackupHomeEntry.Folder(name = name, apps = apps, placement = placement, customIcon = customIcon)
+                )
             }
         }
     }

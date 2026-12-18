@@ -81,6 +81,7 @@ class HomeFolderRepository @Inject constructor(
         initialApps: List<AppInfo>,
         fallbackName: String,
         placement: FolderPlacement = FolderPlacement.HOME,
+        customIcon: String? = null,
     ): Long {
         val validApps = initialApps
             .asSequence()
@@ -94,6 +95,7 @@ class HomeFolderRepository @Inject constructor(
                     name = normalizeFolderName(name, fallbackName),
                     position = nextPos,
                     placement = placement.id,
+                    customIcon = customIcon,
                 )
             )
             if (validApps.isNotEmpty()) {
@@ -186,11 +188,13 @@ class HomeFolderRepository @Inject constructor(
         fallbackName: String,
         privateKeys: Set<String> = emptySet(),
         placement: FolderPlacement? = null,
+        customIcon: String? = null,
     ) {
         database.withTransaction {
             if (folderDao.getFolderById(folderId) == null) return@withTransaction
             folderDao.updateFolderName(folderId, normalizeFolderName(name, fallbackName))
             if (placement != null) folderDao.updateFolderPlacement(folderId, placement.id)
+            folderDao.updateFolderCustomIcon(folderId, customIcon)
 
             val seenKeys = HashSet<String>(apps.size)
             val normalized = ArrayList<FolderApp>(apps.size)
@@ -351,12 +355,14 @@ class HomeFolderRepository @Inject constructor(
                                     name = cleanName,
                                     position = index,
                                     placement = placement.id,
+                                    customIcon = entry.customIcon,
                                 )
                             )
                         } else {
                             folderDao.updateFolderName(entry.id, cleanName)
                             folderDao.updateFolderPosition(entry.id, index)
                             folderDao.updateFolderPlacement(entry.id, placement.id)
+                            folderDao.updateFolderCustomIcon(entry.id, entry.customIcon)
                             entry.id
                         }
                         val rawApps = draft.folderApps[entry.id].orEmpty()
@@ -417,6 +423,7 @@ class HomeFolderRepository @Inject constructor(
                         name = folder.name,
                         position = folder.position,
                         placement = folder.placement,
+                        customIcon = folder.customIcon,
                     )
                 )
                 if (folder.apps.isNotEmpty()) {

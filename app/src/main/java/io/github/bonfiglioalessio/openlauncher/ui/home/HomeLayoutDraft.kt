@@ -23,6 +23,7 @@ sealed interface HomeEditEntry {
         val id: Long,
         val name: String,
         val placement: String = FolderPlacement.HOME.id,
+        val customIcon: String? = null,
     ) : HomeEditEntry {
         override val stableKey: String get() = "folder:$id"
 
@@ -107,6 +108,7 @@ data class HomeEditDraft(
         fallbackName: String,
         privateKeys: Set<String> = emptySet(),
         placement: FolderPlacement = FolderPlacement.HOME,
+        customIcon: String? = null,
     ): HomeEditDraft {
         val tempId = nextTempFolderId
         val normalizedName = normalizeFolderName(name, fallbackName)
@@ -120,6 +122,7 @@ data class HomeEditDraft(
                 id = tempId,
                 name = normalizedName,
                 placement = placement.id,
+                customIcon = customIcon,
             ),
             folderApps = folderApps + (tempId to cleanApps),
             nextTempFolderId = tempId - 1L,
@@ -133,6 +136,7 @@ data class HomeEditDraft(
         fallbackName: String,
         privateKeys: Set<String> = emptySet(),
         placement: FolderPlacement? = null,
+        customIcon: String? = null,
     ): HomeEditDraft {
         if (entries.none { it is HomeEditEntry.Folder && it.id == folderId }) return this
         val normalizedName = normalizeFolderName(name, fallbackName)
@@ -141,7 +145,11 @@ data class HomeEditDraft(
         val updatedEntries = entries.mapNotNull { entry ->
             when (entry) {
                 is HomeEditEntry.Folder -> if (entry.id == folderId) {
-                    entry.copy(name = normalizedName, placement = placement?.id ?: entry.placement)
+                    entry.copy(
+                        name = normalizedName,
+                        placement = placement?.id ?: entry.placement,
+                        customIcon = customIcon,
+                    )
                 } else {
                     entry
                 }
@@ -212,6 +220,7 @@ data class HomeEditDraft(
                         id = folder.id,
                         name = folder.name,
                         placement = folder.resolvedPlacement.id,
+                        customIcon = folder.customIcon,
                     )
                 )
             }

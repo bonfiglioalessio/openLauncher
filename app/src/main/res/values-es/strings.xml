@@ -458,6 +458,16 @@
     <string name="drawer_folders_sorted_desc">Cada carpeta aparece en la lista A–Z con su nombre</string>
     <string name="drawer_folders_section">Sección propia</string>
     <string name="drawer_folders_section_desc">Las carpetas se agrupan en una sección Carpetas al final de la lista</string>
+    <string name="settings_folder_icon_style">Estilo de icono de carpeta</string>
+    <string name="folder_icon_style_card">Tarjeta</string>
+    <string name="folder_icon_style_card_desc">La vista previa de la carpeta va sobre un recuadro redondeado</string>
+    <string name="folder_icon_style_bare">Solo icono</string>
+    <string name="folder_icon_style_bare_desc">Sin fondo ni borde alrededor de los iconos de carpeta</string>
+    <string name="folder_icon_title">Icono de carpeta</string>
+    <string name="folder_icon_default_subtitle">Vista previa de apps</string>
+    <string name="folder_icon_custom_subtitle">Icono personalizado</string>
+    <string name="change_folder_icon_title">Cambiar icono de carpeta</string>
+    <string name="change_folder_icon_default_desc">Muestra las apps dentro de la carpeta</string>
     <string name="drawer_folders_section_title">Carpetas</string>
     <string name="rail_a11y_folders">Carpetas</string>
     <string name="rail_a11y_jump_folders">Ir a carpetas</string>

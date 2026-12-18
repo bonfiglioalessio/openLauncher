@@ -458,6 +458,16 @@
     <string name="drawer_folders_sorted_desc">Ogni cartella compare nella lista A–Z con il proprio nome</string>
     <string name="drawer_folders_section">Sezione dedicata</string>
     <string name="drawer_folders_section_desc">Le cartelle sono raccolte in una sezione Cartelle in fondo alla lista</string>
+    <string name="settings_folder_icon_style">Stile icona cartelle</string>
+    <string name="folder_icon_style_card">Riquadro</string>
+    <string name="folder_icon_style_card_desc">L\'anteprima della cartella è su un riquadro arrotondato</string>
+    <string name="folder_icon_style_bare">Solo icona</string>
+    <string name="folder_icon_style_bare_desc">Nessuno sfondo né bordo attorno alle icone delle cartelle</string>
+    <string name="folder_icon_title">Icona cartella</string>
+    <string name="folder_icon_default_subtitle">Anteprima app</string>
+    <string name="folder_icon_custom_subtitle">Icona personalizzata</string>
+    <string name="change_folder_icon_title">Cambia icona cartella</string>
+    <string name="change_folder_icon_default_desc">Mostra le app contenute nella cartella</string>
     <string name="drawer_folders_section_title">Cartelle</string>
     <string name="rail_a11y_folders">Cartelle</string>
     <string name="rail_a11y_jump_folders">Vai alle cartelle</string>

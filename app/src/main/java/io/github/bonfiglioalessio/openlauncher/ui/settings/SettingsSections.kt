@@ -181,6 +181,7 @@ internal fun HomeSettingsContent(
     onOpenFavoritesDisplayModeDialog: () -> Unit,
     onShowFavoritesOnHomeChange: (Boolean) -> Unit,
     onOpenDrawerFoldersModeDialog: () -> Unit,
+    onOpenFolderIconStyleDialog: () -> Unit,
     onShowHomeWidgetsChange: (Boolean) -> Unit,
     onOpenEditWidgets: () -> Unit,
     onOpenEditQuickChips: () -> Unit,
@@ -215,6 +216,11 @@ internal fun HomeSettingsContent(
         title = stringResource(R.string.settings_drawer_folders),
         subtitle = drawerFoldersModeLabel(homePrefs.resolvedDrawerFoldersMode),
         onClick = onOpenDrawerFoldersModeDialog,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_folder_icon_style),
+        subtitle = folderIconStyleLabel(homePrefs.resolvedFolderIconStyle),
+        onClick = onOpenFolderIconStyleDialog,
     )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))

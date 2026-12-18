@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.sp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
@@ -377,6 +378,18 @@ internal fun favoritesDisplayModeDesc(mode: FavoritesDisplayMode): String = when
     FavoritesDisplayMode.DEFAULT -> stringResource(R.string.favorites_display_default_desc)
     FavoritesDisplayMode.ICONS_ONLY -> stringResource(R.string.favorites_display_icons_only_desc)
     FavoritesDisplayMode.NAMES_ONLY -> stringResource(R.string.favorites_display_names_only_desc)
+}
+
+@Composable
+internal fun folderIconStyleLabel(style: FolderIconStyle): String = when (style) {
+    FolderIconStyle.CARD -> stringResource(R.string.folder_icon_style_card)
+    FolderIconStyle.BARE -> stringResource(R.string.folder_icon_style_bare)
+}
+
+@Composable
+internal fun folderIconStyleDesc(style: FolderIconStyle): String = when (style) {
+    FolderIconStyle.CARD -> stringResource(R.string.folder_icon_style_card_desc)
+    FolderIconStyle.BARE -> stringResource(R.string.folder_icon_style_bare_desc)
 }
 
 @Composable

@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.data.repository
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.edit
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
@@ -78,6 +79,8 @@ class PrefsRepositoryTest {
             assertTrue(prefs.showFavoriteLabels)
             assertTrue(prefs.showFavoriteIcons)
             assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.favoritesDisplayMode)
+            assertEquals(FolderIconStyle.CARD.id, prefs.folderIconStyle)
+            assertEquals(FolderIconStyle.CARD, prefs.resolvedFolderIconStyle)
             assertTrue(prefs.homeWidgets.isEmpty())
             assertEquals(WidgetCarouselHeight.MEDIUM.id, prefs.widgetCarouselHeight)
         }
@@ -376,4 +379,15 @@ class PrefsRepositoryTest {
             assertTrue(prefs.showFavoriteIcons)
             assertFalse(prefs.showFavoriteLabels)
         }
+    @Test
+    fun `folderIconStyle round-trips and falls back to card for unknown values`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            repo.setFolderIconStyle(FolderIconStyle.BARE)
+            assertEquals(FolderIconStyle.BARE, repo.homePrefs.first().resolvedFolderIconStyle)
+            repo.setFolderIconStyle(FolderIconStyle.CARD)
+            assertEquals(FolderIconStyle.CARD.id, repo.homePrefs.first().folderIconStyle)
+            assertEquals(FolderIconStyle.CARD, FolderIconStyle.fromId("bogus"))
+        }
+
 }

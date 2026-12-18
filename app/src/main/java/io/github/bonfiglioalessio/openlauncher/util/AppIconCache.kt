@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
 import android.content.ComponentCallbacks2
+import android.content.Context
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.PackageManager
@@ -14,6 +15,26 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.yield
+
+/** Renders a folder's picked icon (outline glyph or icon pack drawable); null falls back to the preview. */
+suspend fun loadFolderCustomIconBitmap(
+    context: Context,
+    override: AppIconOverride,
+    sizePx: Int,
+): ImageBitmap? = withContext(Dispatchers.IO) {
+    runCatching {
+        when (override) {
+            is AppIconOverride.Outline -> renderOutlineGlyphBitmap(override.glyph, sizePx).asImageBitmap()
+            is AppIconOverride.Pack -> IconPackManager.loadPackDrawable(
+                context.packageManager,
+                override.packPackage,
+                override.drawableName,
+                context.resources.displayMetrics.densityDpi,
+            )?.toBitmap(width = sizePx, height = sizePx)?.asImageBitmap()
+            AppIconOverride.Original -> null
+        }
+    }.getOrNull()
+}
 
 internal fun iconBitmapSizeKb(bitmap: ImageBitmap): Int {
     val bytes = runCatching { bitmap.asAndroidBitmap().allocationByteCount }

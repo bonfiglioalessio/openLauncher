@@ -138,6 +138,7 @@ fun SettingsScreen(
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
     var showDrawerFoldersModeDialog by remember { mutableStateOf(false) }
+    var showFolderIconStyleDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
@@ -509,6 +510,7 @@ fun SettingsScreen(
                                 scope.launch { prefsRepository.setShowFavoritesOnHome(enabled) }
                             },
                             onOpenDrawerFoldersModeDialog = { showDrawerFoldersModeDialog = true },
+                            onOpenFolderIconStyleDialog = { showFolderIconStyleDialog = true },
                             onShowHomeWidgetsChange = { enabled ->
                                 scope.launch { prefsRepository.setShowHomeWidgets(enabled) }
                             },
@@ -787,6 +789,17 @@ fun SettingsScreen(
                 showDrawerFoldersModeDialog = false
             },
             onDismiss = { showDrawerFoldersModeDialog = false },
+        )
+    }
+
+    if (showFolderIconStyleDialog) {
+        FolderIconStylePickerSheet(
+            selectedStyle = homePrefs.resolvedFolderIconStyle,
+            onSelect = { style ->
+                scope.launch { prefsRepository.setFolderIconStyle(style) }
+                showFolderIconStyleDialog = false
+            },
+            onDismiss = { showFolderIconStyleDialog = false },
         )
     }
 

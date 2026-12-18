@@ -964,6 +964,7 @@ fun HomeScreen(
                                         onLongClick = { modals.editingFolderId = entry.id },
                                         onSwipeAction = { modals.editingFolderId = entry.id },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                        folderIconStyle = homePrefs.resolvedFolderIconStyle,
                                     )
                                 }
 
@@ -1102,6 +1103,7 @@ fun HomeScreen(
                     onFolderClick = { modals.openFolderId = it },
                     onFolderLongClick = { modals.editingFolderId = it },
                     onOpenRecentInstalls = { viewModel.openRecentInstalls() },
+                    folderIconStyle = homePrefs.resolvedFolderIconStyle,
                     onOpenSettings = {
                         viewModel.returnHome()
                         onNavigateToSettings()

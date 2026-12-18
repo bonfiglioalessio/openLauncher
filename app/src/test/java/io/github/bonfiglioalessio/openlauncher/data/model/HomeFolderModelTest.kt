@@ -179,7 +179,7 @@ class HomeFolderModelTest {
         val chat = app("Chat", "com.chat")
         val folders = listOf(
             HomeFolder(id = 1L, name = "Home", position = 0, placement = FolderPlacement.HOME.id),
-            HomeFolder(id = 2L, name = "Drawer", position = 1, placement = FolderPlacement.DRAWER.id),
+            HomeFolder(id = 2L, name = "Drawer", position = 1, placement = FolderPlacement.DRAWER.id, customIcon = "outline:FOLDER_FILES"),
         )
         val folderApps = listOf(
             FolderApp(folderId = 2L, position = 0, packageName = "com.chat", displayName = "Chat", userHandleString = "0"),
@@ -189,5 +189,7 @@ class HomeFolderModelTest {
 
         assertEquals(listOf("Home", "Drawer"), entries.map { it.name })
         assertEquals(listOf(chat), entries[1].apps)
+        assertEquals(null, entries[0].customIcon)
+        assertEquals("outline:FOLDER_FILES", entries[1].customIcon)
     }
 }
