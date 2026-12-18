@@ -67,9 +67,9 @@ import kotlin.math.roundToInt
 @Composable
 fun FolderPreviewIcon(
     apps: List<AppInfo>,
-    boxSize: Dp = 38.dp,
-    iconSize: Dp = 14.dp,
-    cornerRadius: Dp = 10.dp,
+    boxSize: Dp = 32.dp,
+    iconSize: Dp = 12.dp,
+    cornerRadius: Dp = 8.dp,
     modifier: Modifier = Modifier,
     customIcon: String? = null,
     iconStyle: FolderIconStyle = FolderIconStyle.CARD,
@@ -269,9 +269,9 @@ fun FolderRow(
             ) {
                 FolderPreviewIcon(
                     apps = folder.apps,
-                    boxSize = 38.dp,
-                    iconSize = 14.dp,
-                    cornerRadius = 10.dp,
+                    boxSize = 32.dp,
+                    iconSize = 12.dp,
+                    cornerRadius = 8.dp,
                     customIcon = folder.customIcon,
                     iconStyle = folderIconStyle,
                 )
