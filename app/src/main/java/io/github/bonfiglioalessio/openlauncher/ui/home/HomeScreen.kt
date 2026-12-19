@@ -443,18 +443,22 @@ fun HomeScreen(
     }
 
     val openNotificationApp: (HubNotificationItem) -> Unit = { item ->
-        val resolvedApp = viewModel.resolveAppByKey(item.appKey)
-        if (resolvedApp != null) {
-            launchApp(resolvedApp, false)
+        if (NotificationPreviewStore.openNotification(context, item.key)) {
+            viewModel.returnHome()
         } else {
-            val fallbackIntent = context.packageManager
-                .getLaunchIntentForPackage(item.packageName)
-                ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            if (fallbackIntent != null) {
-                runCatching { context.startActivity(fallbackIntent) }
-                viewModel.returnHome()
+            val resolvedApp = viewModel.resolveAppByKey(item.appKey)
+            if (resolvedApp != null) {
+                launchApp(resolvedApp, false)
             } else {
-                context.showToast(resources.getString(R.string.app_not_found))
+                val fallbackIntent = context.packageManager
+                    .getLaunchIntentForPackage(item.packageName)
+                    ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                if (fallbackIntent != null) {
+                    runCatching { context.startActivity(fallbackIntent) }
+                    viewModel.returnHome()
+                } else {
+                    context.showToast(resources.getString(R.string.app_not_found))
+                }
             }
         }
     }

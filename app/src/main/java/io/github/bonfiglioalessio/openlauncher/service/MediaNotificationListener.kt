@@ -18,6 +18,7 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.buildHubNotific
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.notification.buildNotificationPreviews
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
+import io.github.bonfiglioalessio.openlauncher.util.sendPendingIntent
 import java.util.concurrent.ConcurrentHashMap
 
 /**
@@ -66,6 +67,9 @@ class MediaNotificationListener : NotificationListenerService() {
         NotificationPreviewStore.registerDismissHook { key ->
             runCatching { cancelNotification(key) }
         }
+        NotificationPreviewStore.registerOpenHook { context, key ->
+            openNotification(context, key)
+        }
         if (NotificationPreviewStore.shouldSyncLive) {
             scheduleSync(immediate = true)
         }
@@ -90,6 +94,7 @@ class MediaNotificationListener : NotificationListenerService() {
         localizedResourcesCache = null
         NotificationPreviewStore.registerRefreshHook(null)
         NotificationPreviewStore.registerDismissHook(null)
+        NotificationPreviewStore.registerOpenHook(null)
         NotificationPreviewStore.clear()
     }
 
@@ -97,8 +102,21 @@ class MediaNotificationListener : NotificationListenerService() {
         syncHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
         localizedResourcesCache = null
+        NotificationPreviewStore.registerRefreshHook(null)
+        NotificationPreviewStore.registerDismissHook(null)
+        NotificationPreviewStore.registerOpenHook(null)
         syncThread.quitSafely()
         super.onDestroy()
+    }
+
+    private fun openNotification(context: Context, key: String): Boolean {
+        val notifications = runCatching { activeNotifications }.getOrNull()?.toList().orEmpty()
+        val notification = notifications.firstOrNull { it.key == key }?.notification ?: return false
+        if (!context.sendPendingIntent(notification.contentIntent)) return false
+        if (shouldCancelAfterOpen(notification)) {
+            runCatching { cancelNotification(key) }
+        }
+        return true
     }
 
     private fun resolveAppLabel(pkg: String): String {
@@ -194,4 +212,17 @@ class MediaNotificationListener : NotificationListenerService() {
             }
         }
     }
+}
+
+/**
+ * Whether opening [notification] should also dismiss it, mirroring a SystemUI tap:
+ * only notifications the app marked auto-cancel and left clearable.
+ */
+internal fun shouldCancelAfterOpen(notification: Notification): Boolean {
+    val flags = notification.flags
+    if ((flags and Notification.FLAG_AUTO_CANCEL) == 0) return false
+    if ((flags and Notification.FLAG_NO_CLEAR) != 0) return false
+    if ((flags and Notification.FLAG_ONGOING_EVENT) != 0) return false
+    if ((flags and Notification.FLAG_FOREGROUND_SERVICE) != 0) return false
+    return true
 }

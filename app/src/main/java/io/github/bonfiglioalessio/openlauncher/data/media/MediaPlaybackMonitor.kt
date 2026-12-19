@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
-import io.github.bonfiglioalessio.openlauncher.util.pendingIntentStartOptions
+import io.github.bonfiglioalessio.openlauncher.util.sendPendingIntent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -146,26 +146,12 @@ class MediaPlaybackMonitor @Inject constructor(
 
     /**
      * Opens the app behind the media widget on the screen its session launch intent targets.
-     * Sends with [pendingIntentStartOptions] (API 34+ blocks it otherwise) and falls back to
-     * launching the package's main activity.
+     * Sends with [sendPendingIntent] (API 34+ blocks it otherwise) and falls back to launching
+     * the package's main activity.
      */
     fun openMediaApp(launchContext: Context) {
         val controller = activeController
-        val pendingIntent = controller?.sessionActivity
-        if (pendingIntent != null) {
-            try {
-                pendingIntent.send(
-                    launchContext,
-                    0,
-                    null,
-                    null,
-                    null,
-                    null,
-                    pendingIntentStartOptions(),
-                )
-                return
-            } catch (_: Exception) { }
-        }
+        if (launchContext.sendPendingIntent(controller?.sessionActivity)) return
         val pkg = controller?.packageName ?: _playbackState.value?.packageName ?: return
         AppLauncher.launch(launchContext, pkg)
     }

@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.data.notification
 
 import android.app.Notification
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -158,7 +159,9 @@ fun groupNotificationsByApp(
 
 /**
  * Ephemeral in-memory holder for active notification previews under Home favorites,
- * the in-RAM Notification Hub and the inline lists under app rows. Stores zero data to disk and holds zero Bitmaps or PendingIntents.
+ * the in-RAM Notification Hub and the inline lists under app rows. Stores zero data to disk
+ * and holds zero Bitmaps or PendingIntents (a live `contentIntent` is read from the connected
+ * listener only when a notification is tapped).
  */
 object NotificationPreviewStore {
     private val _previews = MutableStateFlow<Map<String, AppNotificationPreview>>(emptyMap())
@@ -196,6 +199,9 @@ object NotificationPreviewStore {
 
     @Volatile
     private var dismissHook: ((String) -> Unit)? = null
+
+    @Volatile
+    private var openHook: ((Context, String) -> Boolean)? = null
 
     fun setEnabled(enabled: Boolean) {
         isEnabled = enabled
@@ -237,6 +243,15 @@ object NotificationPreviewStore {
 
     fun registerDismissHook(hook: ((String) -> Unit)?) {
         dismissHook = hook
+    }
+
+    fun registerOpenHook(hook: ((Context, String) -> Boolean)?) {
+        openHook = hook
+    }
+
+    fun openNotification(context: Context, key: String): Boolean {
+        if (key.isBlank()) return false
+        return openHook?.invoke(context, key) ?: false
     }
 
     fun update(previews: Map<String, AppNotificationPreview>) {

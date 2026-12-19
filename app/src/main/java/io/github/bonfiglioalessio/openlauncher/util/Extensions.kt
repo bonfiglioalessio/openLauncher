@@ -2,6 +2,7 @@ package io.github.bonfiglioalessio.openlauncher.util
 
 import android.annotation.SuppressLint
 import android.app.ActivityOptions
+import android.app.PendingIntent
 import android.content.ComponentName
 import android.content.ContentUris
 import android.content.Context
@@ -145,6 +146,30 @@ internal fun pendingIntentStartOptions(sdkInt: Int = Build.VERSION.SDK_INT): Bun
         )
     }
     return options.toBundle()
+}
+
+/**
+ * Sends [pendingIntent] (e.g. a notification's `contentIntent` or a media session's
+ * `sessionActivity`) from [this] context with [pendingIntentStartOptions], which API 34+ requires
+ * for another app's PendingIntent. Returns false when there is no PendingIntent or when `send`
+ * throws, so callers can fall back to launching the app directly.
+ */
+internal fun Context.sendPendingIntent(pendingIntent: PendingIntent?): Boolean {
+    if (pendingIntent == null) return false
+    return try {
+        pendingIntent.send(
+            this,
+            0,
+            null,
+            null,
+            null,
+            null,
+            pendingIntentStartOptions(),
+        )
+        true
+    } catch (_: Exception) {
+        false
+    }
 }
 
 /**

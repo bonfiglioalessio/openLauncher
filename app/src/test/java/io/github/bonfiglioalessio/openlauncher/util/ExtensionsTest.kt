@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
+import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.ActivityInfo
 import android.content.pm.PackageInfo
@@ -8,6 +9,7 @@ import android.os.Build
 import android.os.Process
 import android.os.UserHandle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -26,6 +28,23 @@ class ExtensionsTest {
         assertNull(pendingIntentStartOptions(sdkInt = Build.VERSION_CODES.TIRAMISU))
         assertTrue(pendingIntentStartOptions(sdkInt = Build.VERSION_CODES.UPSIDE_DOWN_CAKE) != null)
         assertTrue(pendingIntentStartOptions(sdkInt = Build.VERSION_CODES.BAKLAVA) != null)
+    }
+
+    @Test
+    fun `sendPendingIntent sends active PendingIntents and returns false for null or canceled ones`() {
+        val app = RuntimeEnvironment.getApplication()
+        assertFalse(app.sendPendingIntent(null))
+
+        val pendingIntent = PendingIntent.getActivity(
+            app,
+            0,
+            Intent(Intent.ACTION_VIEW, android.net.Uri.parse("https://example.com/item")),
+            PendingIntent.FLAG_IMMUTABLE,
+        )
+        assertTrue(app.sendPendingIntent(pendingIntent))
+
+        pendingIntent.cancel()
+        assertFalse(app.sendPendingIntent(pendingIntent))
     }
 
     @Test
