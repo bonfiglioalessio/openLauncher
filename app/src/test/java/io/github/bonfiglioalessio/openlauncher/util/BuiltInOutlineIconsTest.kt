@@ -31,6 +31,14 @@ class BuiltInOutlineIconsTest {
     }
 
     @Test
+    fun `resolveOutlineGlyph maps Steam to gamepad and Subaru to generic car`() {
+        assertEquals(OutlineGlyph.GAME_DISCORD, resolveOutlineGlyph("com.valvesoftware.android.steam.community", "Steam"))
+        assertEquals(OutlineGlyph.CAR, resolveOutlineGlyph("ca.subaru.telematics.remote", "MySubaru"))
+        assertEquals(OutlineGlyph.CAR, resolveOutlineGlyph("com.subaru.oneapp", "Subaru Connect"))
+        assertEquals(OutlineGlyph.CAR, resolveOutlineGlyph("com.example.other", "Subaru Starlink"))
+    }
+
+    @Test
     fun `extractAlphaOutline hollows solid interiors and preserves thin strokes`() {
         // 9x9 filled square [2..6, 2..6] -> center pixel (4, 4) becomes 0 while border stays 255
         val w = 9

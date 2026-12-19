@@ -51,6 +51,7 @@ enum class OutlineGlyph {
     MUSIC_NOTE,
     HEADPHONES,
     GAME_DISCORD,
+    CAR,
     VIDEO_STREAM,
     SHOPPING,
     WALLET_BANK,
@@ -121,6 +122,9 @@ private val PACKAGE_GLYPH_MAP: Map<String, OutlineGlyph> = mapOf(
     "com.twitter.android" to OutlineGlyph.SOCIAL_X,
     "com.zhiliaoapp.musically" to OutlineGlyph.MUSIC_NOTE,
     "com.discord" to OutlineGlyph.GAME_DISCORD,
+    "com.valvesoftware.android.steam.community" to OutlineGlyph.GAME_DISCORD,
+    "ca.subaru.telematics.remote" to OutlineGlyph.CAR,
+    "com.subaru.oneapp" to OutlineGlyph.CAR,
     "tv.twitch.android.app" to OutlineGlyph.VIDEO_STREAM,
     "com.netflix.mediaclient" to OutlineGlyph.VIDEO_STREAM,
     "com.amazon.avod.thirdpartyclient" to OutlineGlyph.VIDEO_STREAM,
@@ -166,6 +170,7 @@ private val KEYWORD_RULES: List<Pair<List<String>, OutlineGlyph>> = listOf(
     listOf("clock", "orologio") to OutlineGlyph.CLOCK,
     listOf("calendar", "calendario") to OutlineGlyph.CALENDAR,
     listOf("browser") to OutlineGlyph.BROWSER_GLOBE,
+    listOf("subaru") to OutlineGlyph.CAR,
 )
 
 fun resolveOutlineGlyph(packageName: String, appLabel: String? = null): OutlineGlyph? {
@@ -578,6 +583,19 @@ private fun drawGlyph(
             canvas.drawLine(8.1f, 10.5f, 8.1f, 13.9f, stroke)
             canvas.drawCircle(15.0f, 11.4f, 0.9f, fill)
             canvas.drawCircle(17.4f, 13.2f, 0.9f, fill)
+        }
+
+        OutlineGlyph.CAR -> {
+            canvas.drawRoundRect(RectF(2.6f, 12.4f, 21.4f, 17.0f), 2.2f, 2.2f, stroke)
+            val cabin = Path().apply {
+                moveTo(6.0f, 12.4f)
+                lineTo(7.8f, 8.2f)
+                lineTo(14.6f, 8.2f)
+                lineTo(17.2f, 12.4f)
+            }
+            canvas.drawPath(cabin, stroke)
+            canvas.drawCircle(7.4f, 17.4f, 1.9f, stroke)
+            canvas.drawCircle(16.6f, 17.4f, 1.9f, stroke)
         }
 
         OutlineGlyph.VIDEO_STREAM -> {
