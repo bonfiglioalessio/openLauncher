@@ -445,4 +445,29 @@
     <string name="settings_subsection_text">Texto</string>
     <string name="settings_subsection_screen">Tela</string>
     <string name="settings_subsection_search">Busca</string>
+
+    <string name="settings_show_favorites_on_home">Mostrar favoritos na tela inicial</string>
+    <string name="settings_show_favorites_on_home_desc">Oculta favoritos, pastas e atalhos da tela inicial; eles continuam acessíveis na gaveta de apps</string>
+    <string name="settings_drawer_folders">Pastas na gaveta</string>
+    <string name="drawer_folders_sorted">Ordenadas com os apps</string>
+    <string name="drawer_folders_sorted_desc">Cada pasta entra na lista de A a Z com o próprio nome</string>
+    <string name="drawer_folders_section">Seção própria</string>
+    <string name="drawer_folders_section_desc">As pastas são reunidas em uma seção Pastas no final da lista</string>
+    <string name="settings_folder_icon_style">Estilo do ícone das pastas</string>
+    <string name="folder_icon_style_card">Cartão</string>
+    <string name="folder_icon_style_card_desc">A prévia da pasta fica sobre um fundo arredondado</string>
+    <string name="folder_icon_style_bare">Somente ícone</string>
+    <string name="folder_icon_style_bare_desc">Sem fundo ou borda ao redor dos ícones das pastas</string>
+    <string name="folder_icon_title">Ícone da pasta</string>
+    <string name="folder_icon_default_subtitle">Prévia dos apps</string>
+    <string name="folder_icon_custom_subtitle">Ícone personalizado</string>
+    <string name="change_folder_icon_title">Alterar ícone da pasta</string>
+    <string name="change_folder_icon_default_desc">Mostra os apps dentro da pasta</string>
+    <string name="drawer_folders_section_title">Pastas</string>
+    <string name="rail_a11y_folders">Pastas</string>
+    <string name="rail_a11y_jump_folders">Ir para as pastas</string>
+    <string name="folder_placement_title">Mostrar em</string>
+    <string name="folder_placement_home">Tela inicial</string>
+    <string name="folder_placement_drawer">Gaveta</string>
+    <string name="folder_placement_both">Ambos</string>
 </resources>

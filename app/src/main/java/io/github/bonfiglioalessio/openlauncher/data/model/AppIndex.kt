@@ -38,6 +38,8 @@ data class AppIndex(
     val privateApps: List<AppInfo> = emptyList(),
     val privateHeaderRowIndex: Int? = null,
     val foldersHeaderRowIndex: Int? = null,
+    /** True when drawer folders are collected in a dedicated Folders section instead of the A–Z list. */
+    val foldersHaveOwnSection: Boolean = false,
     val flatRows: List<AlphabetListRow> = listOf(AlphabetListRow.LauncherFooter),
     val sectionRowIndices: Map<Char, Int> = emptyMap(),
     val launcherFooterRowIndex: Int = 0,
@@ -210,6 +212,7 @@ fun buildAppIndex(
         privateApps = sortedPrivateApps,
         privateHeaderRowIndex = privateHeaderRowIndex,
         foldersHeaderRowIndex = foldersHeaderRowIndex,
+        foldersHaveOwnSection = drawerFoldersMode == DrawerFoldersMode.SECTION,
         flatRows = flatRows,
         sectionRowIndices = sectionRowIndices,
         launcherFooterRowIndex = launcherFooterIndex,

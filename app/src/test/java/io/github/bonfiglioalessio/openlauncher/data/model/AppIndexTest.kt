@@ -2,6 +2,7 @@ package io.github.bonfiglioalessio.openlauncher.data.model
 
 import android.os.Process
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -300,6 +301,7 @@ class AppIndexTest {
         val gHeader = index.sectionRowIndices.getValue('G')
         assertEquals(AlphabetListRow.Folder(folderGames, 'G'), index.flatRows[gHeader + 1])
         assertNull(index.foldersHeaderRowIndex)
+        assertFalse(index.foldersHaveOwnSection)
     }
 
     @Test
@@ -323,6 +325,7 @@ class AppIndexTest {
             ),
             index.railEntries,
         )
+        assertTrue(index.foldersHaveOwnSection)
         val headerIdx = index.foldersHeaderRowIndex!!
         assertEquals(AlphabetListRow.FoldersHeader, index.flatRows[headerIdx])
         assertEquals(AlphabetListRow.Folder(folderArcade, null), index.flatRows[headerIdx + 1])

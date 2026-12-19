@@ -442,7 +442,15 @@ fun AlphabetOverlay(
 
                 Box(
                     modifier = Modifier
-                        .then(if (isPrivateRow || isFolderRow) Modifier.animateItem() else Modifier)
+                        // Inline folders sit inside the A–Z list: no placement animations, so fast
+                        // scrubbing never animates them. Folders in the dedicated section keep them.
+                        .then(
+                            if (isPrivateRow || (isFolderRow && appIndex.foldersHaveOwnSection)) {
+                                Modifier.animateItem()
+                            } else {
+                                Modifier
+                            }
+                        )
                         .graphicsLayer {
                             val baseAlpha = rowBaseAlpha()
                             alpha = baseAlpha * rowEdgeAlpha(baseAlpha)
