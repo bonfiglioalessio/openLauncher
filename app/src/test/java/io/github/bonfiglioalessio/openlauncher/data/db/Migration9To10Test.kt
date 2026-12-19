@@ -4,7 +4,6 @@ import androidx.room.Room
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
-import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_10_11
 import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_9_10
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
@@ -17,7 +16,7 @@ import org.robolectric.RuntimeEnvironment
 class Migration9To10Test {
 
     @Test
-    fun `migrate 9 to 10 keeps folders and defaults their placement to home`() = runTest {
+    fun `migrate 9 to 10 keeps folders, defaults placement to home and customIcon to null`() = runTest {
         val context = RuntimeEnvironment.getApplication()
         val dbName = "migration_9_10_${System.nanoTime()}.db"
         val helper = FrameworkSQLiteOpenHelperFactory().create(
@@ -88,7 +87,7 @@ class Migration9To10Test {
         helper.close()
 
         val roomDb = Room.databaseBuilder(context, OpenLauncherDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_9_10, MIGRATION_10_11)
+            .addMigrations(MIGRATION_9_10)
             .allowMainThreadQueries()
             .build()
 
@@ -96,11 +95,23 @@ class Migration9To10Test {
             val folders = roomDb.folderDao().getAllFoldersOnce()
             assertEquals(listOf("Social", "Games"), folders.map { it.name })
             assertEquals(listOf("home", "home"), folders.map { it.placement })
+            assertEquals(listOf(null, null), folders.map { it.customIcon })
 
             roomDb.folderDao().updateFolderPlacement(2L, "drawer")
             assertEquals(
                 listOf("home", "drawer"),
                 roomDb.folderDao().getAllFoldersOnce().map { it.placement },
+            )
+
+            roomDb.folderDao().updateFolderCustomIcon(2L, "outline:FOLDER_FILES")
+            assertEquals(
+                listOf(null, "outline:FOLDER_FILES"),
+                roomDb.folderDao().getAllFoldersOnce().map { it.customIcon },
+            )
+            roomDb.folderDao().updateFolderCustomIcon(2L, null)
+            assertEquals(
+                listOf(null, null),
+                roomDb.folderDao().getAllFoldersOnce().map { it.customIcon },
             )
         } finally {
             roomDb.close()

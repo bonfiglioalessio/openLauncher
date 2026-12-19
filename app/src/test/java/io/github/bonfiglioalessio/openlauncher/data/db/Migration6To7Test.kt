@@ -9,7 +9,6 @@ import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_5_6
 import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_6_7
 import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_7_8
 import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_8_9
-import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_10_11
 import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_9_10
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -74,7 +73,7 @@ class Migration6To7Test {
         helper.close()
 
         val roomDb = Room.databaseBuilder(context, OpenLauncherDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
             .allowMainThreadQueries()
             .build()
 

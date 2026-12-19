@@ -148,11 +148,6 @@ val MIGRATION_9_10 = object : Migration(9, 10) {
         db.execSQL(
             "ALTER TABLE home_folders ADD COLUMN placement TEXT NOT NULL DEFAULT 'home'"
         )
-    }
-}
-
-val MIGRATION_10_11 = object : Migration(10, 11) {
-    override fun migrate(db: SupportSQLiteDatabase) {
         db.execSQL("ALTER TABLE home_folders ADD COLUMN customIcon TEXT")
     }
 }
@@ -169,7 +164,7 @@ object AppModule {
             OpenLauncherDatabase::class.java,
             "openlauncher.db"
         )
-            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }
