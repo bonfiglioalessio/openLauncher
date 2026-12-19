@@ -4,6 +4,7 @@ import androidx.datastore.preferences.core.Preferences
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeAppKeyValues
@@ -146,6 +147,8 @@ internal fun exportHome(
                             BackupApp(key, app.activityClassName, app.displayName)
                         }
                     },
+                    placement = item.resolvedPlacement.id,
+                    customIcon = item.customIcon,
                 )
                 else -> null
             }
@@ -178,6 +181,8 @@ data class RestoredFolder(
     val name: String,
     val position: Int,
     val apps: List<FolderApp>,
+    val placement: String = FolderPlacement.HOME.id,
+    val customIcon: String? = null,
 )
 
 /** A validated restore, ready to be written. Nothing is written while it is being built. */
@@ -293,6 +298,8 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
                     RestoredFolder(
                         name = normalizeFolderName(entry.name, target.folderFallbackName),
                         position = position++,
+                        placement = FolderPlacement.fromId(entry.placement).id,
+                        customIcon = entry.customIcon,
                         apps = apps.mapIndexed { index, app ->
                             FolderApp(
                                 folderId = 0L,

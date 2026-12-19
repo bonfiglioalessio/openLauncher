@@ -20,6 +20,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
@@ -34,6 +35,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchShortcuts
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
+import io.github.bonfiglioalessio.openlauncher.data.model.buildFolderEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.buildHomeEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.reconcileStoredWidgets
@@ -80,6 +82,7 @@ sealed interface HomeUiMode {
     data class AlphabetScrubbing(val entry: RailEntry) : HomeUiMode
     data class AlphabetBrowse(
         val targetSection: Char? = null,
+        val scrollToFoldersSection: Boolean = false,
         val scrollToWorkSection: Boolean = false,
         val scrollToPrivateSection: Boolean = false,
         val scrollToLauncherFooter: Boolean = false,
@@ -201,14 +204,6 @@ class HomeViewModel internal constructor(
         customAppIcons.value,
     )
 
-    val appIndex: StateFlow<AppIndex> = combine(
-        labeledApps,
-        appRepository.privateSpaceState,
-        hiddenAppKeys,
-    ) { apps, privateSpace, hidden -> buildAppIndex(apps, privateSpace, hidden) }
-        .flowOn(defaultDispatcher)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, AppIndex())
-
     val favorites: StateFlow<List<FavoriteApp>> = favoriteDao.getAllFavorites()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
@@ -254,6 +249,45 @@ class HomeViewModel internal constructor(
             map
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Every folder resolved against the installed apps, for both Home and the drawer. */
+    val resolvedFolders: StateFlow<List<HomeEntry.Folder>> = combine(
+        folders,
+        allFolderApps,
+        labeledApps,
+    ) { folderList, fApps, apps ->
+        if (folderList.isEmpty()) emptyList() else buildFolderEntries(folderList, fApps, apps)
+    }
+        .flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Drawer folders and how they are listed: sorted into A–Z or gathered in a Folders section. */
+    private val drawerFoldersConfig = combine(
+        folders.map { list ->
+            if (list.isEmpty()) emptySet()
+            else list.filter { it.isInDrawer }.mapTo(HashSet()) { it.id }
+        }.distinctUntilChanged(),
+        prefsRepository.homePrefs.map { it.resolvedDrawerFoldersMode }.distinctUntilChanged(),
+    ) { drawerIds, mode -> drawerIds to mode }
+
+    val appIndex: StateFlow<AppIndex> = combine(
+        labeledApps,
+        appRepository.privateSpaceState,
+        hiddenAppKeys,
+        resolvedFolders,
+        drawerFoldersConfig,
+    ) { apps, privateSpace, hidden, folderEntries, (drawerIds, mode) ->
+        val drawerFolders = if (drawerIds.isEmpty()) emptyList() else folderEntries.filter { it.id in drawerIds }
+        buildAppIndex(
+            apps = apps,
+            privateSpace = privateSpace,
+            hiddenAppKeys = hidden,
+            folders = drawerFolders,
+            drawerFoldersMode = mode,
+        )
+    }
+        .flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, AppIndex())
 
     /** App shortcuts placed on Home, in stored order. */
     val homeShortcuts: StateFlow<List<HomeShortcut>> = (shortcutRepository?.shortcuts ?: flowOf(emptyList()))
@@ -535,6 +569,7 @@ class HomeViewModel internal constructor(
         _uiMode.value = when (val entry = current.entry) {
             RailEntry.Favorites -> HomeUiMode.Home
             is RailEntry.Letter -> HomeUiMode.AlphabetBrowse(targetSection = entry.char)
+            RailEntry.Folders -> HomeUiMode.AlphabetBrowse(scrollToFoldersSection = true)
             RailEntry.Work -> HomeUiMode.AlphabetBrowse(scrollToWorkSection = true)
             RailEntry.Private -> HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true)
             RailEntry.Launcher -> HomeUiMode.AlphabetBrowse(scrollToLauncherFooter = true)
@@ -545,6 +580,7 @@ class HomeViewModel internal constructor(
         _uiMode.value = when (entry) {
             RailEntry.Favorites -> HomeUiMode.Home
             is RailEntry.Letter -> HomeUiMode.AlphabetBrowse(targetSection = entry.char)
+            RailEntry.Folders -> HomeUiMode.AlphabetBrowse(scrollToFoldersSection = true)
             RailEntry.Work -> HomeUiMode.AlphabetBrowse(scrollToWorkSection = true)
             RailEntry.Private -> HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true)
             RailEntry.Launcher -> HomeUiMode.AlphabetBrowse(scrollToLauncherFooter = true)
@@ -670,10 +706,15 @@ class HomeViewModel internal constructor(
     suspend fun acceptPinRequest(request: LauncherApps.PinItemRequest): PinShortcutResult =
         shortcutRepository?.acceptPinRequest(request) ?: PinShortcutResult.FAILED
 
-    fun createFolder(name: String, initialApps: List<AppInfo>, fallbackName: String) {
+    fun createFolder(
+        name: String,
+        initialApps: List<AppInfo>,
+        fallbackName: String,
+        placement: FolderPlacement = FolderPlacement.HOME,
+    ) {
         val repo = folderRepository ?: return
         viewModelScope.launch(ioDispatcher) {
-            repo.createFolder(name, initialApps, fallbackName)
+            repo.createFolder(name, initialApps, fallbackName, placement)
         }
     }
 
@@ -698,7 +739,14 @@ class HomeViewModel internal constructor(
         }
     }
 
-    fun updateFolder(folderId: Long, name: String, apps: List<FolderApp>, fallbackName: String) {
+    fun updateFolder(
+        folderId: Long,
+        name: String,
+        apps: List<FolderApp>,
+        fallbackName: String,
+        placement: FolderPlacement? = null,
+        customIcon: String? = null,
+    ) {
         val repo = folderRepository ?: return
         viewModelScope.launch(ioDispatcher) {
             repo.updateFolder(
@@ -707,6 +755,8 @@ class HomeViewModel internal constructor(
                 apps = apps,
                 fallbackName = fallbackName,
                 privateKeys = currentPrivateAppKeys(),
+                placement = placement,
+                customIcon = customIcon,
             )
         }
     }

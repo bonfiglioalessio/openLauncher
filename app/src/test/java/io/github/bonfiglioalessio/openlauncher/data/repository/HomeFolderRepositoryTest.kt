@@ -8,9 +8,11 @@ import io.github.bonfiglioalessio.openlauncher.data.db.OpenLauncherDatabase
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeEditDraft
+import io.github.bonfiglioalessio.openlauncher.ui.home.HomeEditEntry
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -270,4 +272,99 @@ class HomeFolderRepositoryTest {
         repo.pruneRemovedApp("com.macro", 0L, isProfilePaused = false)
         assertTrue(db.homeShortcutDao().getAllOnce().isEmpty())
     }
+
+    @Test
+    fun `folder placement defaults to home and can be changed later`() = runTest {
+        val homeId = repo.createFolder("Home", emptyList(), "Folder")
+        val drawerId = repo.createFolder("Drawer", emptyList(), "Folder", placement = FolderPlacement.DRAWER)
+
+        assertEquals(FolderPlacement.HOME.id, folderDao.getFolderById(homeId)!!.placement)
+        assertEquals(FolderPlacement.DRAWER.id, folderDao.getFolderById(drawerId)!!.placement)
+
+        repo.updateFolder(homeId, "Home", emptyList(), "Folder", placement = FolderPlacement.BOTH)
+        assertEquals(FolderPlacement.BOTH.id, folderDao.getFolderById(homeId)!!.placement)
+
+        repo.updateFolder(drawerId, "Drawer", emptyList(), "Folder")
+        assertEquals(FolderPlacement.DRAWER.id, folderDao.getFolderById(drawerId)!!.placement)
+    }
+
+    @Test
+    fun `saveHomeLayout keeps drawer-only folders and applies placement changes from the draft`() = runTest {
+        val homeId = repo.createFolder("Home", emptyList(), "Folder")
+        val drawerId = repo.createFolder("Drawer", emptyList(), "Folder", placement = FolderPlacement.DRAWER)
+        val draft = HomeEditDraft.fromStored(
+            favorites = emptyList(),
+            folders = listOf(folderDao.getFolderById(homeId)!!),
+            folderAppsByFolderId = emptyMap(),
+        )
+
+        repo.saveHomeLayout(draft, "Folder")
+
+        assertEquals("Drawer", folderDao.getFolderById(drawerId)?.name)
+        assertEquals(FolderPlacement.DRAWER.id, folderDao.getFolderById(drawerId)!!.placement)
+        assertEquals(listOf("Home"), folderDao.getAllFoldersOnce().filter { it.isOnHome }.map { it.name })
+
+        val moved = draft.updateDraftFolder(
+            folderId = homeId,
+            name = "Home",
+            apps = emptyList(),
+            fallbackName = "Folder",
+            placement = FolderPlacement.DRAWER,
+        )
+        repo.saveHomeLayout(moved, "Folder")
+
+        assertEquals(FolderPlacement.DRAWER.id, folderDao.getFolderById(homeId)!!.placement)
+        assertTrue(folderDao.getAllFoldersOnce().none { it.isOnHome })
+    }
+    @Test
+    fun `folder custom icon defaults to null and can be set and cleared`() = runTest {
+        val homeId = repo.createFolder("Icons", emptyList(), "Folder")
+        val drawerId = repo.createFolder("Custom", emptyList(), "Folder", placement = FolderPlacement.DRAWER, customIcon = "outline:FOLDER_FILES")
+
+        assertEquals(null, folderDao.getFolderById(homeId)!!.customIcon)
+        assertEquals("outline:FOLDER_FILES", folderDao.getFolderById(drawerId)!!.customIcon)
+
+        repo.updateFolder(homeId, "Icons", emptyList(), "Folder", customIcon = "outline:PHOTOS")
+        assertEquals("outline:PHOTOS", folderDao.getFolderById(homeId)!!.customIcon)
+        assertEquals(FolderPlacement.HOME.id, folderDao.getFolderById(homeId)!!.placement)
+
+        repo.updateFolder(homeId, "Icons", emptyList(), "Folder", customIcon = null)
+        assertEquals(null, folderDao.getFolderById(homeId)!!.customIcon)
+    }
+
+    @Test
+    fun `saveHomeLayout carries folder custom icons from the draft`() = runTest {
+        val homeId = repo.createFolder("Icons", emptyList(), "Folder", customIcon = "outline:PHOTOS")
+        val draft = HomeEditDraft.fromStored(
+            favorites = emptyList(),
+            folders = listOf(folderDao.getFolderById(homeId)!!),
+            folderAppsByFolderId = emptyMap(),
+        )
+        assertEquals("outline:PHOTOS", draft.entries.filterIsInstance<HomeEditEntry.Folder>().single().customIcon)
+
+        repo.saveHomeLayout(
+            draft.updateDraftFolder(
+                folderId = homeId,
+                name = "Icons",
+                apps = emptyList(),
+                fallbackName = "Folder",
+                customIcon = "outline:FOLDER_FILES",
+            ),
+            "Folder",
+        )
+        assertEquals("outline:FOLDER_FILES", folderDao.getFolderById(homeId)!!.customIcon)
+
+        repo.saveHomeLayout(
+            draft.updateDraftFolder(
+                folderId = homeId,
+                name = "Icons",
+                apps = emptyList(),
+                fallbackName = "Folder",
+                customIcon = null,
+            ),
+            "Folder",
+        )
+        assertEquals(null, folderDao.getFolderById(homeId)!!.customIcon)
+    }
+
 }

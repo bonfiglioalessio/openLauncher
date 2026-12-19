@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.data.backup
 
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_CUSTOM_APP_LABEL_LENGTH
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
@@ -60,7 +61,14 @@ data class BackupApp(
 
 sealed interface BackupHomeEntry {
     data class App(val app: BackupApp) : BackupHomeEntry
-    data class Folder(val name: String, val apps: List<BackupApp>) : BackupHomeEntry
+    /** [placement] is a [FolderPlacement.id]; backups without it restore on Home. */
+    data class Folder(
+        val name: String,
+        val apps: List<BackupApp>,
+        val placement: String = FolderPlacement.HOME.id,
+        /** Optional [AppIconOverride] id (outline glyph or icon pack drawable). */
+        val customIcon: String? = null,
+    ) : BackupHomeEntry
 }
 
 data class BackupTodo(
@@ -172,6 +180,10 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
                 JSONObject()
                     .put("type", "folder")
                     .put("name", entry.name)
+                    .apply {
+                        if (entry.placement != FolderPlacement.HOME.id) put("placement", entry.placement)
+                        if (entry.customIcon != null) put("customIcon", entry.customIcon)
+                    }
                     .put("apps", JSONArray(entry.apps.map { appToJson(it) })),
             )
         }
@@ -326,7 +338,16 @@ private fun decodeHome(array: JSONArray?): List<BackupHomeEntry> {
                     (0 until minOf(appsJson.length(), MAX_BACKUP_HOME_ENTRIES))
                         .mapNotNull { idx -> appsJson.optJSONObject(idx)?.let(::decodeApp) }
                 }.orEmpty()
-                result.add(BackupHomeEntry.Folder(name = name, apps = apps))
+                val placement = FolderPlacement.fromId(item.optStringOrNull("placement")).id
+                val customIcon = item.optStringOrNull("customIcon")?.trim()?.takeIf { id ->
+                    when (AppIconOverride.parse(id)) {
+                        is AppIconOverride.Outline, is AppIconOverride.Pack -> true
+                        else -> false
+                    }
+                }
+                result.add(
+                    BackupHomeEntry.Folder(name = name, apps = apps, placement = placement, customIcon = customIcon)
+                )
             }
         }
     }

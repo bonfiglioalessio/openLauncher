@@ -172,6 +172,7 @@ fun HomeScreen(
     val appIndex by viewModel.appIndex.collectAsStateWithLifecycle()
     val homeEntries by viewModel.homeEntries.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
+    val resolvedFolders by viewModel.resolvedFolders.collectAsStateWithLifecycle()
     val folderAppsByFolderId by viewModel.folderAppsByFolderId.collectAsStateWithLifecycle()
     val folderIdsByAppKey by viewModel.folderIdsByAppKey.collectAsStateWithLifecycle()
     val favoriteKeys by viewModel.favoriteKeys.collectAsStateWithLifecycle()
@@ -887,101 +888,104 @@ fun HomeScreen(
                     }
                 }
 
-                if (homeEntries.isEmpty()) {
-                    item(key = "home_empty_favorites") {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            Text(
-                                text = stringResource(R.string.home_empty_favorites),
-                                style = MaterialTheme.typography.bodyMedium.copy(shadow = LocalOverlayText.current.shadow),
-                                color = LocalOverlayText.current.textDim,
-                                modifier = Modifier.padding(top = 8.dp),
-                            )
-                            Text(
-                                text = stringResource(R.string.home_empty_drawer_hint),
-                                style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
-                                color = LocalOverlayText.current.textDim,
-                                modifier = Modifier.padding(top = 4.dp),
-                            )
+                if (homePrefs.showFavoritesOnHome) {
+                    if (homeEntries.isEmpty()) {
+                        item(key = "home_empty_favorites") {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                Text(
+                                    text = stringResource(R.string.home_empty_favorites),
+                                    style = MaterialTheme.typography.bodyMedium.copy(shadow = LocalOverlayText.current.shadow),
+                                    color = LocalOverlayText.current.textDim,
+                                    modifier = Modifier.padding(top = 8.dp),
+                                )
+                                Text(
+                                    text = stringResource(R.string.home_empty_drawer_hint),
+                                    style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
+                                    color = LocalOverlayText.current.textDim,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
                         }
-                    }
-                } else {
-                    items(
-                        items = homeEntries,
-                        key = { it.stableKey },
-                    ) { entry ->
-                        when (entry) {
-                            is HomeEntry.App -> {
-                                val resolved = entry.appInfo
-                                val notifCount = if (homePrefs.showNotificationPreviews) {
-                                    notificationPreviews[resolved.appKey]?.count ?: 0
-                                } else {
-                                    0
+                    } else {
+                        items(
+                            items = homeEntries,
+                            key = { it.stableKey },
+                        ) { entry ->
+                            when (entry) {
+                                is HomeEntry.App -> {
+                                    val resolved = entry.appInfo
+                                    val notifCount = if (homePrefs.showNotificationPreviews) {
+                                        notificationPreviews[resolved.appKey]?.count ?: 0
+                                    } else {
+                                        0
+                                    }
+                                    ExpandableAppRow(
+                                        app = resolved,
+                                        badgeCount = notifCount,
+                                        notifications = inlineNotifications[resolved.appKey].orEmpty(),
+                                        inlineEnabled = homePrefs.inlineNotificationsFavorites,
+                                        expanded = resolved.appKey in expandedFavoriteKeys,
+                                        onExpandedChange = { open ->
+                                            expandedFavoriteKeys = if (open) {
+                                                expandedFavoriteKeys + resolved.appKey
+                                            } else {
+                                                expandedFavoriteKeys - resolved.appKey
+                                            }
+                                        },
+                                        actions = inlineNotificationActions,
+                                        nowMillis = nowMillis,
+                                        showIcon = homePrefs.showFavoriteIcons,
+                                        showLabel = homePrefs.showFavoriteLabels,
+                                        onClick = { launchApp(resolved, false) },
+                                        onLongClick = {
+                                            modals.modalFolderContextId = null
+                                            modals.modalApp = resolved
+                                        },
+                                        onSwipeAction = {
+                                            modals.modalFolderContextId = null
+                                            modals.modalApp = resolved
+                                        },
+                                        swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                    )
                                 }
-                                ExpandableAppRow(
-                                    app = resolved,
-                                    badgeCount = notifCount,
-                                    notifications = inlineNotifications[resolved.appKey].orEmpty(),
-                                    inlineEnabled = homePrefs.inlineNotificationsFavorites,
-                                    expanded = resolved.appKey in expandedFavoriteKeys,
-                                    onExpandedChange = { open ->
-                                        expandedFavoriteKeys = if (open) {
-                                            expandedFavoriteKeys + resolved.appKey
-                                        } else {
-                                            expandedFavoriteKeys - resolved.appKey
-                                        }
-                                    },
-                                    actions = inlineNotificationActions,
-                                    nowMillis = nowMillis,
-                                    showIcon = homePrefs.showFavoriteIcons,
-                                    showLabel = homePrefs.showFavoriteLabels,
-                                    onClick = { launchApp(resolved, false) },
-                                    onLongClick = {
-                                        modals.modalFolderContextId = null
-                                        modals.modalApp = resolved
-                                    },
-                                    onSwipeAction = {
-                                        modals.modalFolderContextId = null
-                                        modals.modalApp = resolved
-                                    },
-                                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                                )
-                            }
 
-                            is HomeEntry.Folder -> {
-                                val folderNotifCount = aggregateFolderNotifications(
-                                    folderApps = entry.apps,
-                                    previews = notificationPreviews,
-                                    showPreviews = homePrefs.showNotificationPreviews,
-                                )
-                                FolderRow(
-                                    folder = entry,
-                                    notificationCount = folderNotifCount,
-                                    showIcon = homePrefs.showFavoriteIcons,
-                                    showLabel = homePrefs.showFavoriteLabels,
-                                    onClick = { modals.openFolderId = entry.id },
-                                    onLongClick = { modals.editingFolderId = entry.id },
-                                    onSwipeAction = { modals.editingFolderId = entry.id },
-                                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                                )
-                            }
+                                is HomeEntry.Folder -> {
+                                    val folderNotifCount = aggregateFolderNotifications(
+                                        folderApps = entry.apps,
+                                        previews = notificationPreviews,
+                                        showPreviews = homePrefs.showNotificationPreviews,
+                                    )
+                                    FolderRow(
+                                        folder = entry,
+                                        notificationCount = folderNotifCount,
+                                        showIcon = homePrefs.showFavoriteIcons,
+                                        showLabel = homePrefs.showFavoriteLabels,
+                                        onClick = { modals.openFolderId = entry.id },
+                                        onLongClick = { modals.editingFolderId = entry.id },
+                                        onSwipeAction = { modals.editingFolderId = entry.id },
+                                        swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                        folderIconStyle = homePrefs.resolvedFolderIconStyle,
+                                    )
+                                }
 
-                            is HomeEntry.Shortcut -> {
-                                val unavailableText = stringResource(R.string.shortcut_unavailable)
-                                HomeShortcutRow(
-                                    entry = entry,
-                                    showIcon = homePrefs.showFavoriteIcons,
-                                    showLabel = homePrefs.showFavoriteLabels,
-                                    onClick = {
-                                        if (!viewModel.launchHomeShortcut(entry)) {
-                                            context.showToast(
-                                                entry.disabledMessage ?: unavailableText
-                                            )
-                                        }
-                                    },
-                                    onLongClick = { modals.modalShortcut = entry },
-                                    onSwipeAction = { modals.modalShortcut = entry },
-                                    swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
-                                )
+                                is HomeEntry.Shortcut -> {
+                                    val unavailableText = stringResource(R.string.shortcut_unavailable)
+                                    HomeShortcutRow(
+                                        entry = entry,
+                                        showIcon = homePrefs.showFavoriteIcons,
+                                        showLabel = homePrefs.showFavoriteLabels,
+                                        onClick = {
+                                            if (!viewModel.launchHomeShortcut(entry)) {
+                                                context.showToast(
+                                                    entry.disabledMessage ?: unavailableText
+                                                )
+                                            }
+                                        },
+                                        onLongClick = { modals.modalShortcut = entry },
+                                        onSwipeAction = { modals.modalShortcut = entry },
+                                        swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                    )
+                                }
                             }
                         }
                     }
@@ -1096,7 +1100,10 @@ fun HomeScreen(
                     nowMillis = nowMillis,
                     onAppClick = { launchApp(it, false) },
                     onAppLongClick = { modals.modalApp = it },
+                    onFolderClick = { modals.openFolderId = it },
+                    onFolderLongClick = { modals.editingFolderId = it },
                     onOpenRecentInstalls = { viewModel.openRecentInstalls() },
+                    folderIconStyle = homePrefs.resolvedFolderIconStyle,
                     onOpenSettings = {
                         viewModel.returnHome()
                         onNavigateToSettings()
@@ -1125,11 +1132,13 @@ fun HomeScreen(
                 is HomeUiMode.AlphabetScrubbing -> mode.entry
                 is HomeUiMode.AlphabetBrowse -> when {
                     mode.scrollToLauncherFooter -> RailEntry.Launcher
+                    mode.scrollToFoldersSection && appIndex.foldersHeaderRowIndex != null -> RailEntry.Folders
                     mode.scrollToWorkSection && appIndex.workHeaderRowIndex != null -> RailEntry.Work
                     mode.scrollToPrivateSection && appIndex.privateHeaderRowIndex != null -> RailEntry.Private
                     mode.targetSection != null -> RailEntry.Letter(mode.targetSection)
                     else -> appIndex.railEntries.firstOrNull {
-                        it is RailEntry.Letter || it is RailEntry.Work || it is RailEntry.Private
+                        it is RailEntry.Letter || it == RailEntry.Folders ||
+                            it is RailEntry.Work || it is RailEntry.Private
                     }
                         ?: RailEntry.Favorites
                 }
@@ -1329,6 +1338,7 @@ fun HomeScreen(
             viewModel = viewModel,
             homeEntries = homeEntries,
             folders = folders,
+            resolvedFolders = resolvedFolders,
             folderAppsByFolderId = folderAppsByFolderId,
             folderIdsByAppKey = folderIdsByAppKey,
             favoriteKeys = favoriteKeys,

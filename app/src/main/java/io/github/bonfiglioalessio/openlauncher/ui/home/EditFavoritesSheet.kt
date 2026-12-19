@@ -44,6 +44,7 @@ import androidx.compose.ui.zIndex
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
@@ -109,12 +110,14 @@ fun EditFavoritesSheet(
                     initialName = "",
                     initialApps = emptyList(),
                     allApps = allApps,
-                    onSave = { name, apps ->
+                    onSave = { name, apps, placement, customIcon ->
                         draft = draft.createDraftFolder(
                             name = name,
                             apps = apps,
                             fallbackName = folderFallbackName,
                             privateKeys = privateKeys,
+                            placement = placement,
+                            customIcon = customIcon,
                         )
                         creatingNewDraftFolder = false
                     },
@@ -134,14 +137,18 @@ fun EditFavoritesSheet(
                     isNewFolder = false,
                     initialName = targetFolder?.name.orEmpty(),
                     initialApps = targetApps,
+                    initialPlacement = targetFolder?.resolvedPlacement ?: FolderPlacement.HOME,
+                    initialCustomIcon = targetFolder?.customIcon,
                     allApps = allApps,
-                    onSave = { name, apps ->
+                    onSave = { name, apps, placement, customIcon ->
                         draft = draft.updateDraftFolder(
                             folderId = mode.folderId,
                             name = name,
                             apps = apps,
                             fallbackName = folderFallbackName,
                             privateKeys = privateKeys,
+                            placement = placement,
+                            customIcon = customIcon,
                         )
                         editingDraftFolderId = null
                     },
@@ -437,6 +444,7 @@ fun EditFavoritesSheet(
                                                 boxSize = 26.dp,
                                                 iconSize = 10.dp,
                                                 cornerRadius = 7.dp,
+                                                customIcon = entry.customIcon,
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Column(

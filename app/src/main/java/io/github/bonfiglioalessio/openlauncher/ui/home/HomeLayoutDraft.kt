@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.ui.home
 import androidx.compose.runtime.Immutable
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
@@ -18,8 +19,15 @@ sealed interface HomeEditEntry {
     }
 
     @Immutable
-    data class Folder(val id: Long, val name: String) : HomeEditEntry {
+    data class Folder(
+        val id: Long,
+        val name: String,
+        val placement: String = FolderPlacement.HOME.id,
+        val customIcon: String? = null,
+    ) : HomeEditEntry {
         override val stableKey: String get() = "folder:$id"
+
+        val resolvedPlacement: FolderPlacement get() = FolderPlacement.fromId(placement)
     }
 
     @Immutable
@@ -99,6 +107,8 @@ data class HomeEditDraft(
         apps: List<FolderApp>,
         fallbackName: String,
         privateKeys: Set<String> = emptySet(),
+        placement: FolderPlacement = FolderPlacement.HOME,
+        customIcon: String? = null,
     ): HomeEditDraft {
         val tempId = nextTempFolderId
         val normalizedName = normalizeFolderName(name, fallbackName)
@@ -108,7 +118,12 @@ data class HomeEditDraft(
             entry is HomeEditEntry.App && entry.topLevelAppKey in addedKeys
         }
         return copy(
-            entries = filteredEntries + HomeEditEntry.Folder(id = tempId, name = normalizedName),
+            entries = filteredEntries + HomeEditEntry.Folder(
+                id = tempId,
+                name = normalizedName,
+                placement = placement.id,
+                customIcon = customIcon,
+            ),
             folderApps = folderApps + (tempId to cleanApps),
             nextTempFolderId = tempId - 1L,
         )
@@ -120,6 +135,8 @@ data class HomeEditDraft(
         apps: List<FolderApp>,
         fallbackName: String,
         privateKeys: Set<String> = emptySet(),
+        placement: FolderPlacement? = null,
+        customIcon: String? = null,
     ): HomeEditDraft {
         if (entries.none { it is HomeEditEntry.Folder && it.id == folderId }) return this
         val normalizedName = normalizeFolderName(name, fallbackName)
@@ -127,7 +144,15 @@ data class HomeEditDraft(
         val addedKeys = cleanApps.mapTo(HashSet()) { it.appKey }
         val updatedEntries = entries.mapNotNull { entry ->
             when (entry) {
-                is HomeEditEntry.Folder -> if (entry.id == folderId) entry.copy(name = normalizedName) else entry
+                is HomeEditEntry.Folder -> if (entry.id == folderId) {
+                    entry.copy(
+                        name = normalizedName,
+                        placement = placement?.id ?: entry.placement,
+                        customIcon = customIcon,
+                    )
+                } else {
+                    entry
+                }
                 is HomeEditEntry.App -> if (entry.topLevelAppKey in addedKeys) null else entry
                 is HomeEditEntry.Shortcut -> entry
             }
@@ -190,7 +215,14 @@ data class HomeEditDraft(
                 indexed.add(fav.position to HomeEditEntry.App(fav))
             }
             folders.forEach { folder ->
-                indexed.add(folder.position to HomeEditEntry.Folder(id = folder.id, name = folder.name))
+                indexed.add(
+                    folder.position to HomeEditEntry.Folder(
+                        id = folder.id,
+                        name = folder.name,
+                        placement = folder.resolvedPlacement.id,
+                        customIcon = folder.customIcon,
+                    )
+                )
             }
             shortcuts.forEach { shortcut ->
                 indexed.add(shortcut.position to HomeEditEntry.Shortcut(shortcut))

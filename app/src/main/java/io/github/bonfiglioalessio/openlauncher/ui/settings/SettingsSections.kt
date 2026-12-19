@@ -179,6 +179,9 @@ internal fun HomeSettingsContent(
     isCalendarGranted: Boolean,
     onOpenEditFavorites: () -> Unit,
     onOpenFavoritesDisplayModeDialog: () -> Unit,
+    onShowFavoritesOnHomeChange: (Boolean) -> Unit,
+    onOpenDrawerFoldersModeDialog: () -> Unit,
+    onOpenFolderIconStyleDialog: () -> Unit,
     onShowHomeWidgetsChange: (Boolean) -> Unit,
     onOpenEditWidgets: () -> Unit,
     onOpenEditQuickChips: () -> Unit,
@@ -189,6 +192,12 @@ internal fun HomeSettingsContent(
     onOpenInlineNotificationsDialog: () -> Unit,
 ) {
     SectionHeader(stringResource(R.string.settings_section_favorites))
+    SettingsToggle(
+        title = stringResource(R.string.settings_show_favorites_on_home),
+        subtitle = stringResource(R.string.settings_show_favorites_on_home_desc),
+        checked = homePrefs.showFavoritesOnHome,
+        onCheckedChange = onShowFavoritesOnHomeChange,
+    )
     SettingsAction(
         title = stringResource(R.string.settings_manage_favorites),
         subtitle = pluralStringResource(
@@ -202,6 +211,16 @@ internal fun HomeSettingsContent(
         title = stringResource(R.string.settings_favorites_display_mode),
         subtitle = favoritesDisplayModeLabel(homePrefs.resolvedFavoritesDisplayMode),
         onClick = onOpenFavoritesDisplayModeDialog,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_drawer_folders),
+        subtitle = drawerFoldersModeLabel(homePrefs.resolvedDrawerFoldersMode),
+        onClick = onOpenDrawerFoldersModeDialog,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_folder_icon_style),
+        subtitle = folderIconStyleLabel(homePrefs.resolvedFolderIconStyle),
+        onClick = onOpenFolderIconStyleDialog,
     )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))

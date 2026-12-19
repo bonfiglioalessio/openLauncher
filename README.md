@@ -126,7 +126,7 @@ just deploy-release  # Build release APK & adb install -r
 |---|---|
 | UI | Jetpack Compose (`composeBom 2026.08.00`) · Material 3 · GPU `graphicsLayer` animations |
 | Architecture | Single-Activity MVVM · `StateFlow` · `HomeViewModel` state machine |
-| Persistence | Room `2.8.4` (v9: `favorite_apps`, `search_history`, `todo_tasks`, `home_folders`, `folder_apps`, `home_shortcuts`) · DataStore Preferences `1.2.1` |
+| Persistence | Room `2.8.4` (v10: `favorite_apps`, `search_history`, `todo_tasks`, `home_folders`, `folder_apps`, `home_shortcuts`) · DataStore Preferences `1.2.1` |
 | DI | Hilt `2.60.1` · KSP `2.3.11` |
 | Navigation | Navigation Compose `2.9.8` (`home`, `settings`) |
 | Toolchain | Kotlin `2.4.10` · AGP `9.3.2` · Gradle `9.7.1` · JDK 25 (JVM target 21) |

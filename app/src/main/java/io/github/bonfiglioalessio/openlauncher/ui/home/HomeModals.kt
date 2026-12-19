@@ -110,6 +110,7 @@ internal fun BoxScope.HomeModalsHost(
     viewModel: HomeViewModel,
     homeEntries: List<HomeEntry>,
     folders: List<HomeFolder>,
+    resolvedFolders: List<HomeEntry.Folder>,
     folderAppsByFolderId: Map<Long, List<FolderApp>>,
     folderIdsByAppKey: Map<String, Set<Long>>,
     favoriteKeys: Set<String>,
@@ -227,7 +228,8 @@ internal fun BoxScope.HomeModalsHost(
 
     // 6b. Home Folder Popup Sheet
     val activePopupFolder = modals.openFolderId?.let { id ->
-        homeEntries.filterIsInstance<HomeEntry.Folder>().firstOrNull { it.id == id }
+        resolvedFolders.firstOrNull { it.id == id }
+            ?: homeEntries.filterIsInstance<HomeEntry.Folder>().firstOrNull { it.id == id }
     }
     LaunchedEffect(modals.openFolderId, activePopupFolder) {
         if (modals.openFolderId != null && activePopupFolder == null) {
@@ -297,13 +299,17 @@ internal fun BoxScope.HomeModalsHost(
                         isNewFolder = false,
                         initialName = activeEditingFolder.name,
                         initialApps = rawFolderApps,
+                        initialPlacement = activeEditingFolder.resolvedPlacement,
+                        initialCustomIcon = activeEditingFolder.customIcon,
                         allApps = allApps,
-                        onSave = { name, apps ->
+                        onSave = { name, apps, placement, customIcon ->
                             viewModel.updateFolder(
                                 folderId = activeEditingFolder.id,
                                 name = name,
                                 apps = apps,
                                 fallbackName = folderFallbackName,
+                                placement = placement,
+                                customIcon = customIcon,
                             )
                             modals.editingFolderId = null
                         },

@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.ui.components
 import android.content.ComponentName
 import android.os.Process
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -25,15 +26,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
@@ -45,33 +51,69 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.util.IconBoundsTarget
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIsHomeSurface
+import io.github.bonfiglioalessio.openlauncher.util.loadFolderCustomIconBitmap
 import kotlin.math.roundToInt
 
 @Composable
 fun FolderPreviewIcon(
     apps: List<AppInfo>,
-    boxSize: Dp = 38.dp,
-    iconSize: Dp = 14.dp,
-    cornerRadius: Dp = 10.dp,
+    boxSize: Dp = 32.dp,
+    iconSize: Dp = 12.dp,
+    cornerRadius: Dp = 8.dp,
     modifier: Modifier = Modifier,
+    customIcon: String? = null,
+    iconStyle: FolderIconStyle = FolderIconStyle.CARD,
 ) {
     val shape = RoundedCornerShape(cornerRadius)
+    val bare = iconStyle == FolderIconStyle.BARE
+    val context = LocalContext.current
+    val override = remember(customIcon) { AppIconOverride.parse(customIcon) }
+    val sizePx = with(LocalDensity.current) { boxSize.roundToPx() }
+    val customBitmap by produceState<ImageBitmap?>(null, override, sizePx) {
+        val renderable = override as? AppIconOverride.Outline ?: override as? AppIconOverride.Pack
+        value = if (renderable == null) null else loadFolderCustomIconBitmap(context, renderable, sizePx)
+    }
     Box(
         modifier = modifier
             .size(boxSize)
-            .clip(shape)
-            .background(LocalOverlayText.current.text.copy(alpha = 0.08f))
-            .border(width = 1.dp, color = LocalOverlayText.current.text.copy(alpha = 0.14f), shape = shape),
+            .then(
+                if (bare) {
+                    Modifier
+                } else {
+                    Modifier
+                        .clip(shape)
+                        .background(LocalOverlayText.current.text.copy(alpha = 0.08f))
+                        .border(width = 1.dp, color = LocalOverlayText.current.text.copy(alpha = 0.14f), shape = shape)
+                }
+            ),
         contentAlignment = Alignment.Center,
     ) {
+        val custom = customBitmap
+        if (custom != null) {
+            Image(
+                bitmap = custom,
+                contentDescription = null,
+                modifier = Modifier.size(if (bare) boxSize else boxSize * 0.76f),
+                colorFilter = if (
+                    override is AppIconOverride.Outline && LocalInvertOutlineIcons.current
+                ) {
+                    InvertRgbColorFilter
+                } else {
+                    null
+                },
+            )
+            return@Box
+        }
         val previewApps = apps.take(4)
         if (previewApps.isEmpty()) {
             Icon(
@@ -129,6 +171,7 @@ fun FolderRow(
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
     modifier: Modifier = Modifier,
+    folderIconStyle: FolderIconStyle = FolderIconStyle.CARD,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val overlayText = LocalOverlayText.current
@@ -226,9 +269,11 @@ fun FolderRow(
             ) {
                 FolderPreviewIcon(
                     apps = folder.apps,
-                    boxSize = 38.dp,
-                    iconSize = 14.dp,
-                    cornerRadius = 10.dp,
+                    boxSize = 32.dp,
+                    iconSize = 12.dp,
+                    cornerRadius = 8.dp,
+                    customIcon = folder.customIcon,
+                    iconStyle = folderIconStyle,
                 )
                 if (badgeLabel != null) {
                     NotificationCountBadge(

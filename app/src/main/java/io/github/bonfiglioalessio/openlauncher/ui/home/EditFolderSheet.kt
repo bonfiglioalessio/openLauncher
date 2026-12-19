@@ -55,9 +55,13 @@ import androidx.compose.ui.zIndex
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
+import io.github.bonfiglioalessio.openlauncher.ui.components.FolderIconPickerBody
+import io.github.bonfiglioalessio.openlauncher.ui.components.FolderPreviewIcon
+import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
@@ -70,18 +74,23 @@ fun EditFolderSheet(
     initialName: String,
     initialApps: List<FolderApp>,
     allApps: List<AppInfo>,
-    onSave: (name: String, apps: List<FolderApp>) -> Unit,
+    onSave: (name: String, apps: List<FolderApp>, placement: FolderPlacement, customIcon: String?) -> Unit,
     onUngroup: (() -> Unit)?,
     onDelete: (() -> Unit)?,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    initialPlacement: FolderPlacement = FolderPlacement.HOME,
+    initialCustomIcon: String? = null,
 ) {
     var folderName by remember { mutableStateOf(initialName.take(MAX_FOLDER_NAME_LENGTH)) }
+    var placement by remember { mutableStateOf(initialPlacement) }
+    var customIcon by remember { mutableStateOf(initialCustomIcon) }
     val folderAppsList = remember { initialApps.toMutableStateList() }
     var showingPicker by remember { mutableStateOf(false) }
+    var showingIconPicker by remember { mutableStateOf(false) }
 
-    BackHandler(enabled = showingPicker) {
-        showingPicker = false
+    BackHandler(enabled = showingPicker || showingIconPicker) {
+        if (showingIconPicker) showingIconPicker = false else showingPicker = false
     }
 
     val selectableApps = remember(allApps) {
@@ -94,12 +103,19 @@ fun EditFolderSheet(
         allApps.filterNot { it.isPrivateSpace }.associateBy { it.appKey }
     }
 
+    val viewState = when {
+        showingIconPicker -> EditFolderView.ICON_PICKER
+        showingPicker -> EditFolderView.APP_PICKER
+        else -> EditFolderView.MAIN
+    }
+
     AnimatedContent(
-        targetState = showingPicker,
+        targetState = viewState,
         label = "editFolderSheetView",
         modifier = modifier,
-    ) { isPicker ->
-        if (!isPicker) {
+    ) { viewMode ->
+        when (viewMode) {
+            EditFolderView.MAIN -> {
             val listState = rememberLazyListState()
             val dragDropState = rememberDragDropListState(
                 listState = listState,
@@ -142,7 +158,7 @@ fun EditFolderSheet(
                                 val normalized = folderAppsList.mapIndexed { idx, app ->
                                     app.copy(position = idx)
                                 }
-                                onSave(folderName, normalized)
+                                onSave(folderName, normalized, placement, customIcon)
                             },
                         ) {
                             Text(
@@ -179,6 +195,92 @@ fun EditFolderSheet(
                         textStyle = MaterialTheme.typography.bodyLarge.copy(color = SheetInk),
                         cursorBrush = SolidColor(SheetInk),
                         modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = stringResource(R.string.folder_placement_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = SheetInk.copy(alpha = 0.62f),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FolderPlacement.entries.forEach { option ->
+                        val selected = placement == option
+                        val optionShape = RoundedCornerShape(12.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(optionShape)
+                                .background(if (selected) SheetInk else SheetInk.copy(alpha = 0.08f))
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) SheetInk else SheetInk.copy(alpha = 0.14f),
+                                    shape = optionShape,
+                                )
+                                .clickable { placement = option }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(folderPlacementLabelRes(option)),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selected) SheetOnInk else SheetInk.copy(alpha = 0.78f),
+                            )
+                        }
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = stringResource(R.string.folder_icon_title),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = SheetInk.copy(alpha = 0.62f),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                val iconRowShape = RoundedCornerShape(12.dp)
+                val previewApps = folderAppsList.mapNotNull { item ->
+                    selectableByKey[item.appKey] ?: appsByKey[item.appKey]
+                }.take(4)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(iconRowShape)
+                        .background(SheetInk.copy(alpha = 0.08f))
+                        .border(1.dp, SheetInk.copy(alpha = 0.14f), iconRowShape)
+                        .clickable { showingIconPicker = true }
+                        .padding(horizontal = 12.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FolderPreviewIcon(
+                        apps = previewApps,
+                        boxSize = 30.dp,
+                        iconSize = 11.dp,
+                        cornerRadius = 8.dp,
+                        customIcon = customIcon,
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = if (customIcon == null) {
+                            stringResource(R.string.folder_icon_default_subtitle)
+                        } else {
+                            stringResource(R.string.folder_icon_custom_subtitle)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = SheetInk,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        text = stringResource(R.string.change_icon),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = SheetInk.copy(alpha = 0.78f),
                     )
                 }
 
@@ -361,7 +463,8 @@ fun EditFolderSheet(
                     }
                 }
             }
-        } else {
+            }
+            EditFolderView.APP_PICKER -> {
             var pickerQuery by remember { mutableStateOf("") }
             var selectedKeys by remember(showingPicker) {
                 mutableStateOf(folderAppsList.map { it.appKey }.toSet())
@@ -544,6 +647,67 @@ fun EditFolderSheet(
                     }
                 }
             }
+            }
+            EditFolderView.ICON_PICKER -> {
+                val iconPackKey = LocalIconPackKey.current
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .fillMaxHeight(0.82f)
+                        .padding(vertical = 6.dp),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        IconButton(
+                            onClick = { showingIconPicker = false },
+                            modifier = Modifier.size(36.dp),
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_arrow_back),
+                                contentDescription = stringResource(R.string.action_back),
+                                tint = SheetInk,
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(R.string.change_folder_icon_title),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = SheetInk,
+                            )
+                            Text(
+                                text = folderName.ifBlank { stringResource(R.string.folder_default_name) },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = SheetInk.copy(alpha = 0.6f),
+                            )
+                        }
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    FolderIconPickerBody(
+                        iconPackKey = iconPackKey,
+                        currentCustomIcon = customIcon,
+                        onPick = { picked ->
+                            customIcon = picked
+                            showingIconPicker = false
+                        },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
         }
     }
+}
+
+private enum class EditFolderView { MAIN, APP_PICKER, ICON_PICKER }
+
+private fun folderPlacementLabelRes(placement: FolderPlacement): Int = when (placement) {
+    FolderPlacement.HOME -> R.string.folder_placement_home
+    FolderPlacement.DRAWER -> R.string.folder_placement_drawer
+    FolderPlacement.BOTH -> R.string.folder_placement_both
 }

@@ -7,6 +7,7 @@ import io.github.bonfiglioalessio.openlauncher.data.db.OpenLauncherDatabase
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
@@ -79,6 +80,8 @@ class HomeFolderRepository @Inject constructor(
         name: String,
         initialApps: List<AppInfo>,
         fallbackName: String,
+        placement: FolderPlacement = FolderPlacement.HOME,
+        customIcon: String? = null,
     ): Long {
         val validApps = initialApps
             .asSequence()
@@ -91,6 +94,8 @@ class HomeFolderRepository @Inject constructor(
                 HomeFolder(
                     name = normalizeFolderName(name, fallbackName),
                     position = nextPos,
+                    placement = placement.id,
+                    customIcon = customIcon,
                 )
             )
             if (validApps.isNotEmpty()) {
@@ -182,10 +187,14 @@ class HomeFolderRepository @Inject constructor(
         apps: List<FolderApp>,
         fallbackName: String,
         privateKeys: Set<String> = emptySet(),
+        placement: FolderPlacement? = null,
+        customIcon: String? = null,
     ) {
         database.withTransaction {
             if (folderDao.getFolderById(folderId) == null) return@withTransaction
             folderDao.updateFolderName(folderId, normalizeFolderName(name, fallbackName))
+            if (placement != null) folderDao.updateFolderPlacement(folderId, placement.id)
+            folderDao.updateFolderCustomIcon(folderId, customIcon)
 
             val seenKeys = HashSet<String>(apps.size)
             val normalized = ArrayList<FolderApp>(apps.size)
@@ -305,7 +314,10 @@ class HomeFolderRepository @Inject constructor(
         privateKeys: Set<String> = emptySet(),
     ) {
         database.withTransaction {
-            val existingFolderIds = folderDao.getAllFoldersOnce().mapTo(HashSet()) { it.id }
+            // Drawer-only folders never appear in the Home layout draft, so they must survive a save.
+            val existingFolderIds = folderDao.getAllFoldersOnce()
+                .filter { it.isOnHome }
+                .mapTo(HashSet()) { it.id }
             val keptFolderIds = draft.entries
                 .filterIsInstance<HomeEditEntry.Folder>()
                 .mapNotNullTo(HashSet()) { if (it.id > 0L) it.id else null }
@@ -336,11 +348,21 @@ class HomeFolderRepository @Inject constructor(
                     }
                     is HomeEditEntry.Folder -> {
                         val cleanName = normalizeFolderName(entry.name, folderFallbackName)
+                        val placement = entry.resolvedPlacement
                         val persistedId = if (entry.id <= 0L) {
-                            folderDao.insertFolder(HomeFolder(name = cleanName, position = index))
+                            folderDao.insertFolder(
+                                HomeFolder(
+                                    name = cleanName,
+                                    position = index,
+                                    placement = placement.id,
+                                    customIcon = entry.customIcon,
+                                )
+                            )
                         } else {
                             folderDao.updateFolderName(entry.id, cleanName)
                             folderDao.updateFolderPosition(entry.id, index)
+                            folderDao.updateFolderPlacement(entry.id, placement.id)
+                            folderDao.updateFolderCustomIcon(entry.id, entry.customIcon)
                             entry.id
                         }
                         val rawApps = draft.folderApps[entry.id].orEmpty()
@@ -396,7 +418,14 @@ class HomeFolderRepository @Inject constructor(
             favoriteDao.deleteAll()
             if (favorites.isNotEmpty()) favoriteDao.insertAll(favorites)
             for (folder in folders) {
-                val folderId = folderDao.insertFolder(HomeFolder(name = folder.name, position = folder.position))
+                val folderId = folderDao.insertFolder(
+                    HomeFolder(
+                        name = folder.name,
+                        position = folder.position,
+                        placement = folder.placement,
+                        customIcon = folder.customIcon,
+                    )
+                )
                 if (folder.apps.isNotEmpty()) {
                     folderDao.upsertFolderApps(folder.apps.map { it.copy(folderId = folderId) })
                 }

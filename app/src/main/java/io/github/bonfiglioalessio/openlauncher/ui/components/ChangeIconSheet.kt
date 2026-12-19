@@ -186,6 +186,90 @@ fun ChangeIconSheet(
     }
 }
 
+/**
+ * Icon picker body for folders: default app preview, active icon pack drawables and outline glyphs.
+ * Emits null for the default preview.
+ */
+@Composable
+internal fun FolderIconPickerBody(
+    iconPackKey: String?,
+    currentCustomIcon: String?,
+    onPick: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val current = remember(currentCustomIcon) { AppIconOverride.parse(currentCustomIcon) }
+    val externalPack = iconPackKey?.takeIf { it != BUILTIN_OUTLINE_ICON_PACK }
+    val packLabel = remember(externalPack) {
+        externalPack?.let { pkg ->
+            runCatching {
+                val pm = context.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+            }.getOrDefault(pkg)
+        }
+    }
+    val packDrawables by produceState(emptyList<String>(), externalPack) {
+        value = externalPack?.let { IconPackManager.listPackDrawables(context, it) }.orEmpty()
+    }
+    var query by remember { mutableStateOf("") }
+    val filteredDrawables = remember(packDrawables, query) {
+        val needle = query.trim().lowercase().replace(' ', '_')
+        if (needle.isEmpty()) packDrawables else packDrawables.filter { needle in it.lowercase() }
+    }
+
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(minSize = 60.dp),
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 18.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            IconChoiceRow(
+                title = stringResource(R.string.change_icon_default),
+                subtitle = stringResource(R.string.change_folder_icon_default_desc),
+                selected = current == null,
+                onClick = { onPick(null) },
+            )
+        }
+        if (externalPack != null) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column {
+                    SectionTitle(packLabel ?: externalPack)
+                    SearchField(query = query, onQueryChange = { query = it })
+                }
+            }
+            items(filteredDrawables, key = { "pack:$it" }) { name ->
+                val choice = AppIconOverride.Pack(externalPack, name)
+                IconCell(
+                    selected = current == choice,
+                    onClick = { onPick(choice.id) },
+                    loader = { sizePx, densityDpi ->
+                        IconPackManager.loadPackDrawable(context.packageManager, externalPack, name, densityDpi)
+                            ?.toBitmap(sizePx, sizePx)
+                            ?.asImageBitmap()
+                    },
+                    invertInLightSheet = false,
+                )
+            }
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            SectionTitle(stringResource(R.string.change_icon_outline))
+        }
+        items(OutlineGlyph.entries, key = { "outline:${it.name}" }) { glyph ->
+            val choice = AppIconOverride.Outline(glyph)
+            IconCell(
+                selected = current == choice,
+                onClick = { onPick(choice.id) },
+                loader = { sizePx, _ -> renderOutlineGlyphBitmap(glyph, sizePx).asImageBitmap() },
+                invertInLightSheet = true,
+            )
+        }
+        item(span = { GridItemSpan(maxLineSpan) }) { Spacer(modifier = Modifier.height(12.dp)) }
+    }
+}
+
 @Composable
 private fun IconChoiceRow(
     title: String,

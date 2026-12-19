@@ -2,6 +2,7 @@ package io.github.bonfiglioalessio.openlauncher.data.model
 
 import android.os.Process
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -262,5 +263,99 @@ class AppIndexTest {
 
         assertEquals(listOf('A'), index.sections)
         assertTrue(RailEntry.Letter('Z') !in index.railEntries)
+    }
+
+    private fun folder(id: Long, name: String) = HomeEntry.Folder(
+        id = id,
+        name = name,
+        position = 0,
+        apps = emptyList(),
+        totalStoredCount = 0,
+    )
+
+    @Test
+    fun `sorted drawer folders sit in the A-Z list under their own name`() {
+        val folderGames = folder(1L, "Games")
+        val folderArcade = folder(2L, "Arcade")
+        val index = buildAppIndex(
+            apps = listOf(app("Airbnb"), app("Maps")).sorted(),
+            folders = listOf(folderGames, folderArcade),
+            drawerFoldersMode = DrawerFoldersMode.SORTED,
+        )
+
+        assertEquals(listOf('A', 'G', 'M'), index.sections)
+        assertEquals(
+            listOf(
+                RailEntry.Favorites,
+                RailEntry.Letter('A'),
+                RailEntry.Letter('G'),
+                RailEntry.Letter('M'),
+                RailEntry.Launcher,
+            ),
+            index.railEntries,
+        )
+        val aHeader = index.sectionRowIndices.getValue('A')
+        assertEquals(AlphabetListRow.Header('A'), index.flatRows[aHeader])
+        assertEquals("Airbnb", (index.flatRows[aHeader + 1] as AlphabetListRow.App).app.appLabel)
+        assertEquals(AlphabetListRow.Folder(folderArcade, 'A'), index.flatRows[aHeader + 2])
+        val gHeader = index.sectionRowIndices.getValue('G')
+        assertEquals(AlphabetListRow.Folder(folderGames, 'G'), index.flatRows[gHeader + 1])
+        assertNull(index.foldersHeaderRowIndex)
+        assertFalse(index.foldersHaveOwnSection)
+    }
+
+    @Test
+    fun `section drawer folders are collected in a Folders section with its own rail entry before Work`() {
+        val folderGames = folder(1L, "Games")
+        val folderArcade = folder(2L, "Arcade")
+        val workSlack = app("Slack", isWork = true)
+        val index = buildAppIndex(
+            apps = listOf(app("Maps"), workSlack).sorted(),
+            folders = listOf(folderGames, folderArcade),
+            drawerFoldersMode = DrawerFoldersMode.SECTION,
+        )
+
+        assertEquals(
+            listOf(
+                RailEntry.Favorites,
+                RailEntry.Letter('M'),
+                RailEntry.Folders,
+                RailEntry.Work,
+                RailEntry.Launcher,
+            ),
+            index.railEntries,
+        )
+        assertTrue(index.foldersHaveOwnSection)
+        val headerIdx = index.foldersHeaderRowIndex!!
+        assertEquals(AlphabetListRow.FoldersHeader, index.flatRows[headerIdx])
+        assertEquals(AlphabetListRow.Folder(folderArcade, null), index.flatRows[headerIdx + 1])
+        assertEquals(AlphabetListRow.Folder(folderGames, null), index.flatRows[headerIdx + 2])
+        assertEquals(AlphabetListRow.WorkHeader, index.flatRows[headerIdx + 3])
+    }
+
+    @Test
+    fun `index with only drawer folders still lists them`() {
+        val folderGames = folder(1L, "Games")
+        val sectionIndex = buildAppIndex(
+            apps = emptyList(),
+            folders = listOf(folderGames),
+            drawerFoldersMode = DrawerFoldersMode.SECTION,
+        )
+        assertEquals(
+            listOf(RailEntry.Favorites, RailEntry.Folders, RailEntry.Launcher),
+            sectionIndex.railEntries,
+        )
+        assertEquals(AlphabetListRow.FoldersHeader, sectionIndex.flatRows[0])
+        assertEquals(AlphabetListRow.Folder(folderGames, null), sectionIndex.flatRows[1])
+        assertEquals(AlphabetListRow.LauncherFooter, sectionIndex.flatRows[2])
+
+        val sortedIndex = buildAppIndex(
+            apps = emptyList(),
+            folders = listOf(folderGames),
+            drawerFoldersMode = DrawerFoldersMode.SORTED,
+        )
+        assertEquals(listOf('G'), sortedIndex.sections)
+        assertEquals(AlphabetListRow.Folder(folderGames, 'G'), sortedIndex.flatRows[1])
+        assertTrue(RailEntry.Folders !in sortedIndex.railEntries)
     }
 }

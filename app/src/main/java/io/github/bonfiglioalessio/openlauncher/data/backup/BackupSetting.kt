@@ -1,6 +1,8 @@
 package io.github.bonfiglioalessio.openlauncher.data.backup
 
 import androidx.datastore.preferences.core.Preferences
+import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
@@ -50,6 +52,7 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SHOW_HOME_WIDGETS),
             Flag(PrefsRepository.SHOW_QUICK_CHIPS),
             Flag(PrefsRepository.SHOW_FAVORITE_LABELS),
+            Flag(PrefsRepository.SHOW_FAVORITES_ON_HOME),
             Flag(PrefsRepository.WIDGET_MONOCHROME_THEME),
             Flag(PrefsRepository.SEPARATE_TEXT_SIZES),
             Flag(PrefsRepository.SEARCH_CONTACTS),
@@ -70,6 +73,12 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.FAVORITES_DISPLAY_MODE) { id ->
                 FavoritesDisplayMode.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.DRAWER_FOLDERS_MODE) { id ->
+                DrawerFoldersMode.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.FOLDER_ICON_STYLE) { id ->
+                FolderIconStyle.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.ICON_PACK_PACKAGE) { id ->
                 id.trim().takeIf { it == BUILTIN_OUTLINE_ICON_PACK || isPlausiblePackageName(it) }

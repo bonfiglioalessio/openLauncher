@@ -137,6 +137,8 @@ fun SettingsScreen(
     var showSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
+    var showDrawerFoldersModeDialog by remember { mutableStateOf(false) }
+    var showFolderIconStyleDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
@@ -499,11 +501,16 @@ fun SettingsScreen(
 
                         SettingsCategory.HOME -> HomeSettingsContent(
                             homePrefs = homePrefs,
-                            homeItemsCount = favorites.size + folders.size + homeShortcuts.size,
+                            homeItemsCount = favorites.size + folders.count { it.isOnHome } + homeShortcuts.size,
                             notifAccessMissing = notifAccessMissing,
                             isCalendarGranted = isCalendarGranted,
                             onOpenEditFavorites = { showEditFavorites = true },
                             onOpenFavoritesDisplayModeDialog = { showFavoritesDisplayModeDialog = true },
+                            onShowFavoritesOnHomeChange = { enabled ->
+                                scope.launch { prefsRepository.setShowFavoritesOnHome(enabled) }
+                            },
+                            onOpenDrawerFoldersModeDialog = { showDrawerFoldersModeDialog = true },
+                            onOpenFolderIconStyleDialog = { showFolderIconStyleDialog = true },
                             onShowHomeWidgetsChange = { enabled ->
                                 scope.launch { prefsRepository.setShowHomeWidgets(enabled) }
                             },
@@ -599,7 +606,7 @@ fun SettingsScreen(
             CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
                 EditFavoritesSheet(
                     favorites = favorites,
-                    folders = folders,
+                    folders = folders.filter { it.isOnHome },
                     folderAppsByFolderId = folderAppsByFolderId,
                     shortcuts = homeShortcuts,
                     allApps = appList,
@@ -771,6 +778,28 @@ fun SettingsScreen(
                 showFavoritesDisplayModeDialog = false
             },
             onDismiss = { showFavoritesDisplayModeDialog = false },
+        )
+    }
+
+    if (showDrawerFoldersModeDialog) {
+        DrawerFoldersModePickerSheet(
+            selectedMode = homePrefs.resolvedDrawerFoldersMode,
+            onSelect = { mode ->
+                scope.launch { prefsRepository.setDrawerFoldersMode(mode) }
+                showDrawerFoldersModeDialog = false
+            },
+            onDismiss = { showDrawerFoldersModeDialog = false },
+        )
+    }
+
+    if (showFolderIconStyleDialog) {
+        FolderIconStylePickerSheet(
+            selectedStyle = homePrefs.resolvedFolderIconStyle,
+            onSelect = { style ->
+                scope.launch { prefsRepository.setFolderIconStyle(style) }
+                showFolderIconStyleDialog = false
+            },
+            onDismiss = { showFolderIconStyleDialog = false },
         )
     }
 
