@@ -2,8 +2,11 @@ package io.github.bonfiglioalessio.openlauncher.data.media
 
 import android.graphics.Bitmap
 import android.media.session.PlaybackState
+import io.github.bonfiglioalessio.openlauncher.ui.components.mediaDismissKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.shouldDismissMediaCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -97,5 +100,28 @@ class MediaPlaybackLogicTest {
                 hasCachedArtwork = true,
             ),
         )
+    }
+
+    @Test
+    fun `mediaDismissKey ignores play-pause changes and changes when track or package changes`() {
+        val playing = MediaPlaybackState("com.spotify.music", "Song A", "Artist", isPlaying = true)
+        val paused = playing.copy(isPlaying = false)
+        val nextTrack = playing.copy(title = "Song B")
+
+        assertEquals(mediaDismissKey(playing), mediaDismissKey(paused))
+        assertNotEquals(mediaDismissKey(playing), mediaDismissKey(nextTrack))
+    }
+
+    @Test
+    fun `shouldDismissMediaCard triggers on distance threshold or matching-direction fling`() {
+        assertFalse(shouldDismissMediaCard(offsetPx = 200f, velocityPx = 0f, widthPx = 0))
+        assertFalse(shouldDismissMediaCard(offsetPx = 100f, velocityPx = 200f, widthPx = 500))
+        assertTrue(shouldDismissMediaCard(offsetPx = 175f, velocityPx = 0f, widthPx = 500))
+        assertTrue(shouldDismissMediaCard(offsetPx = -180f, velocityPx = 0f, widthPx = 500))
+        assertTrue(shouldDismissMediaCard(offsetPx = 30f, velocityPx = 1300f, widthPx = 500))
+        assertTrue(shouldDismissMediaCard(offsetPx = -30f, velocityPx = -1300f, widthPx = 500))
+        // Fling velocity in opposite direction to current offset does not dismiss.
+        assertFalse(shouldDismissMediaCard(offsetPx = 30f, velocityPx = -1500f, widthPx = 500))
+        assertFalse(shouldDismissMediaCard(offsetPx = 10f, velocityPx = 1500f, widthPx = 500))
     }
 }

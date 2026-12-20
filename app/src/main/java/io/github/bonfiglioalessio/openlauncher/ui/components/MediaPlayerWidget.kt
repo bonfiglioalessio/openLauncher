@@ -1,9 +1,14 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.foundation.gestures.rememberDraggableState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,14 +28,25 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +56,24 @@ import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import kotlinx.coroutines.launch
+import kotlin.math.abs
+
+internal fun mediaDismissKey(state: MediaPlaybackState): String =
+    "${state.packageName}|${state.title}|${state.artist}"
+
+internal fun shouldDismissMediaCard(
+    offsetPx: Float,
+    velocityPx: Float,
+    widthPx: Int,
+): Boolean {
+    if (widthPx <= 0) return false
+    val distanceThreshold = widthPx * 0.35f
+    if (abs(offsetPx) >= distanceThreshold) return true
+    return abs(velocityPx) >= 1_200f &&
+        abs(offsetPx) > 16f &&
+        ((velocityPx > 0f && offsetPx > 0f) || (velocityPx < 0f && offsetPx < 0f))
+}
 
 @Composable
 fun MediaPlayerWidget(
@@ -49,12 +83,72 @@ fun MediaPlayerWidget(
     onNext: () -> Unit,
     onOpenApp: () -> Unit,
     modifier: Modifier = Modifier,
+    onDismiss: (() -> Unit)? = null,
 ) {
     val cardShape = RoundedCornerShape(22.dp)
+    val scope = rememberCoroutineScope()
+    val offsetX = remember { Animatable(0f) }
+    var widthPx by remember { mutableIntStateOf(0) }
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+    val dismissKey = mediaDismissKey(state)
+    LaunchedEffect(dismissKey) {
+        offsetX.snapTo(0f)
+    }
+    val dragState = rememberDraggableState { delta ->
+        scope.launch {
+            offsetX.snapTo(offsetX.value + delta)
+        }
+    }
+    val dismissLabel = stringResource(R.string.media_dismiss)
     Row(
-        // Whole card opens the app; the transport controls keep their own taps.
+        // Whole card opens the app; horizontal swipe dismisses temporarily, transport controls keep their own taps.
         modifier = modifier
             .fillMaxWidth()
+            .onSizeChanged { widthPx = it.width }
+            .graphicsLayer {
+                val tx = offsetX.value
+                translationX = tx
+                alpha = if (widthPx > 0) {
+                    (1f - (abs(tx) / (widthPx * 0.85f))).coerceIn(0f, 1f)
+                } else {
+                    1f
+                }
+            }
+            .then(
+                if (onDismiss != null) {
+                    Modifier.draggable(
+                        state = dragState,
+                        orientation = Orientation.Horizontal,
+                        onDragStopped = { velocity ->
+                            val currentOffset = offsetX.value
+                            if (shouldDismissMediaCard(currentOffset, velocity, widthPx)) {
+                                val target = (if (currentOffset >= 0f) 1f else -1f) *
+                                    widthPx.coerceAtLeast(1) * 1.15f
+                                scope.launch {
+                                    offsetX.animateTo(target, tween(150))
+                                    currentOnDismiss?.invoke()
+                                }
+                            } else {
+                                scope.launch {
+                                    offsetX.animateTo(0f, tween(180))
+                                }
+                            }
+                        },
+                    )
+                } else {
+                    Modifier
+                }
+            )
+            .semantics {
+                if (onDismiss != null) {
+                    customActions = listOf(
+                        CustomAccessibilityAction(dismissLabel) {
+                            currentOnDismiss?.invoke()
+                            true
+                        }
+                    )
+                }
+            }
             .clip(cardShape)
             .background(Color(0xCC16161A))
             .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)

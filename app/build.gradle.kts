@@ -32,7 +32,7 @@ android {
     }
 
     androidResources {
-        localeFilters += listOf("it", "en", "es", "pt-rBR")
+        localeFilters += listOf("it", "en", "es", "pt-rBR", "el")
         // Allow Android to memory-map bundled fonts in res/font directly without UI-thread decompression.
         noCompress += "ttf"
     }

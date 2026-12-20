@@ -10,6 +10,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Greek Localization** (#47): Added complete Greek (`values-el`) translation and registered `el` in `localeFilters` so it ships in release builds and appears in the in-app language picker.
+- **One-Tap Sort A–Z in Manage Favorites** (#50): Added a **Sort A–Z** button alongside `+ Folder` inside Manage favorites (`EditFavoritesSheet`) to sort apps, folders, and shortcuts alphabetically using locale-aware comparison before saving.
+- **Swipe-to-Dismiss Bottom Media Card** (#48): Horizontal swipe on the bottom media player card temporarily dismisses it until the next track or playback session, with TalkBack dismiss support.
 - **Quick Button**: Optional Niagara-style floating corner button on Home (off by default, configured under `Settings → Navigation & Search → Gestures → Quick button` or by long-pressing the button). Supports independent **Tap** (default: Search) and **Swipe up** (default: Web search) actions—including Search, Web search, Assistant, Lock screen, All apps, Timeline, Hub, Torch, Add To-Do, Settings, or any non-Private-Space app—clears the alphabet rail, follows left-hand mode, and is included in backups.
 - **Popup Folder Window**: New `Settings → Home & Notifications → Favorites → Folder open style` option (**Bottom sheet** / **Popup window**, included in backups) to open folders as a centered in-window card with GPU-only animation for easier one-handed reach.
 - **Widgets in Folders**: Any folder can now host an Android widget above its app list (configured in **Edit folder → Widget** with **Compact** / **Medium** / **Large** height, reconfigure, and remove), sharing `HomeWidgetHostManager` monochrome/corner-radius styling, Work Profile pause isolation, and orphan cleanup (Room v11 with `MIGRATION_10_11`; widget IDs are excluded from backups).
@@ -17,6 +20,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Bottom Media Card Overlap on Home** (#48): Measured the actual bottom dock height dynamically for the Home list's bottom padding so the media player card and bottom controls never overlap the lowest favorite item.
 - **Drawer-Only Folders Keep Favorites**: Adding apps to a **Drawer**-only folder no longer removes those apps from top-level Home favorites.
 - **Inline Notification Alignment**: Home favorites and the A–Z app list now share the same horizontal list insets (`44.dp` on the alphabet-rail side, `24.dp` on the other) whenever the rail is shown, so inline notification controls and row chevrons end at the same right edge while keeping the alphabet rail's touch strip clear; Home keeps its symmetric `24.dp` margins when the alphabet is hidden.
 - **Notification Taps Open Their Destination**: Tapping a notification in the Notification Hub or an inline notification list now opens the screen its `contentIntent` targets instead of the app's home page, falling back to the app when the notification is no longer live or cannot be opened.

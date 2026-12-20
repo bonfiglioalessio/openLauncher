@@ -50,6 +50,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -67,6 +68,7 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
 import kotlin.math.abs
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -118,6 +120,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
+import io.github.bonfiglioalessio.openlauncher.ui.components.mediaDismissKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickActionButton
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
@@ -719,20 +722,33 @@ fun HomeScreen(
                 },
         ) {
             val showBottomBar = bottomBarMode != BottomBarMode.NONE
-            val showMedia = homePrefs.showMediaWidget && mediaState != null
+            var dismissedMediaKey by remember { mutableStateOf<String?>(null) }
+            val currentMediaKey = mediaState?.let(::mediaDismissKey)
+            LaunchedEffect(currentMediaKey) {
+                if (currentMediaKey == null || (dismissedMediaKey != null && dismissedMediaKey != currentMediaKey)) {
+                    dismissedMediaKey = null
+                }
+            }
+            val showMedia = homePrefs.showMediaWidget &&
+                mediaState != null &&
+                currentMediaKey != dismissedMediaKey
             val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
             val showQuickButton = homePrefs.showQuickButton
+            val hasBottomDock = showQuickButton || showMedia || showChipsBar || showBottomBar
+            var bottomDockHeightPx by remember { mutableIntStateOf(0) }
+            LaunchedEffect(hasBottomDock) {
+                if (!hasBottomDock) bottomDockHeightPx = 0
+            }
             var lastMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
             if (mediaState != null) {
                 lastMediaState = mediaState
             }
             val navBarBottomDp = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-            val bottomListPadding = 32.dp +
-                navBarBottomDp +
-                (if (showQuickButton) 68.dp else 0.dp) +
-                (if (showMedia) 84.dp else 0.dp) +
-                (if (showChipsBar) 48.dp else 0.dp) +
-                (if (showBottomBar) 68.dp else 0.dp)
+            val bottomDockHeightDp = with(density) { bottomDockHeightPx.toDp() }
+            val bottomListPadding = maxOf(
+                32.dp + navBarBottomDp,
+                bottomDockHeightDp + 16.dp,
+            )
 
             val upcomingItem = remember(homePrefs.showHomeWidgets, todoTasks, calendarEvents, nowMillis) {
                 if (homePrefs.showHomeWidgets) pickUpcomingGlanceItem(todoTasks, calendarEvents, nowMillis)
@@ -1015,11 +1031,12 @@ fun HomeScreen(
             }
             }
 
-            if (showQuickButton || homePrefs.showMediaWidget || showChipsBar || showBottomBar) {
+            if (hasBottomDock) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
+                        .onSizeChanged { bottomDockHeightPx = if (hasBottomDock) it.height else 0 }
                         .navigationBarsPadding()
                         .padding(vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -1136,6 +1153,7 @@ fun HomeScreen(
                                 onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
                                 onNext = { viewModel.skipMediaNext() },
                                 onOpenApp = { viewModel.openMediaApp(context) },
+                                onDismiss = { currentMediaKey?.let { dismissedMediaKey = it } },
                             )
                         }
                     }

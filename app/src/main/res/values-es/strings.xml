@@ -498,4 +498,6 @@
     <string name="folder_widget_empty_desc">Muestra un widget de Android dentro de esta carpeta</string>
     <string name="folder_widget_change">Cambiar</string>
     <string name="folder_widget_height">Altura del widget</string>
+    <string name="media_dismiss">Ocultar reproductor multimedia</string>
+    <string name="edit_favorites_sort_az">Ordenar A–Z</string>
 </resources>

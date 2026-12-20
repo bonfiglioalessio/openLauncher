@@ -5,9 +5,13 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import java.text.Collator
+import java.util.Locale
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -101,5 +105,59 @@ class HomeLayoutDraftTest {
         assertFalse(ungrouped.folderApps.containsKey(-1L))
         assertEquals(listOf("app:com.whatsapp|0", "app:com.spotify|0"), ungrouped.entries.map { it.stableKey })
         assertTrue(ungrouped.ungroupedFolderIds.isEmpty()) // negative temp ID doesn't need DB ungroup
+    }
+
+    @Test
+    fun `sortedAlphabetically sorts mixed apps, folders, and shortcuts with custom labels and collator`() {
+        val emptyDraft = HomeEditDraft(entries = emptyList(), folderApps = emptyMap())
+        assertSame(emptyDraft, emptyDraft.sortedAlphabetically(labelFor = { it.stableKey }))
+
+        val favZ = FavoriteApp(position = 0, packageName = "com.z", displayName = "Zebra", userHandleString = "0")
+        val favA = FavoriteApp(position = 1, packageName = "com.a", displayName = "éditor", userHandleString = "0")
+        val folderM = HomeFolder(id = 2L, name = "Media", position = 2)
+        val shortcutB = HomeShortcut(position = 3, packageName = "com.tools", shortcutId = "s1", label = "Backup")
+
+        val draft = HomeEditDraft.fromStored(
+            favorites = listOf(favZ, favA),
+            folders = listOf(folderM),
+            folderAppsByFolderId = emptyMap(),
+            shortcuts = listOf(shortcutB),
+        )
+        val customLabels = mapOf("app:com.z|0" to "Alpha")
+        val sorted = draft.sortedAlphabetically(
+            labelFor = { entry ->
+                when (entry) {
+                    is HomeEditEntry.App -> {
+                        val key = "app:${entry.favorite.packageName}|${entry.favorite.userHandleString}"
+                        customLabels[key] ?: entry.favorite.displayName
+                    }
+                    is HomeEditEntry.Folder -> entry.name
+                    is HomeEditEntry.Shortcut -> entry.shortcut.label
+                }
+            },
+            collator = Collator.getInstance(Locale.US).apply { strength = Collator.PRIMARY },
+        )
+
+        assertEquals(
+            listOf("app:com.z|0", "shortcut:com.tools|0|s1", "app:com.a|0", "folder:2"),
+            sorted.entries.map { it.stableKey },
+        )
+        // Sorting an already-sorted draft returns the same instance.
+        assertSame(
+            sorted,
+            sorted.sortedAlphabetically(
+                labelFor = { entry ->
+                    when (entry) {
+                        is HomeEditEntry.App -> {
+                            val key = "app:${entry.favorite.packageName}|${entry.favorite.userHandleString}"
+                            customLabels[key] ?: entry.favorite.displayName
+                        }
+                        is HomeEditEntry.Folder -> entry.name
+                        is HomeEditEntry.Shortcut -> entry.shortcut.label
+                    }
+                },
+                collator = Collator.getInstance(Locale.US).apply { strength = Collator.PRIMARY },
+            ),
+        )
     }
 }

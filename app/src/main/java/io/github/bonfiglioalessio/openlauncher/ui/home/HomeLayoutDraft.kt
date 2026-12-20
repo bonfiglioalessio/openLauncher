@@ -7,6 +7,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
+import java.text.Collator
 
 @Immutable
 sealed interface HomeEditEntry {
@@ -55,6 +56,18 @@ data class HomeEditDraft(
         val mutable = entries.toMutableList()
         mutable.add(to, mutable.removeAt(from))
         return copy(entries = mutable)
+    }
+
+    fun sortedAlphabetically(
+        labelFor: (HomeEditEntry) -> String,
+        collator: Collator = Collator.getInstance().apply { strength = Collator.PRIMARY },
+    ): HomeEditDraft {
+        if (entries.size <= 1) return this
+        val sorted = entries.sortedWith { a, b ->
+            val cmp = collator.compare(labelFor(a).trim(), labelFor(b).trim())
+            if (cmp != 0) cmp else a.stableKey.compareTo(b.stableKey)
+        }
+        return if (sorted == entries) this else copy(entries = sorted)
     }
 
     fun removeEntry(index: Int): HomeEditDraft {

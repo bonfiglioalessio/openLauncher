@@ -491,4 +491,6 @@
     <string name="folder_widget_empty_desc">Show an Android widget inside this folder</string>
     <string name="folder_widget_change">Change</string>
     <string name="folder_widget_height">Widget height</string>
+    <string name="media_dismiss">Dismiss media player</string>
+    <string name="edit_favorites_sort_az">Sort A–Z</string>
 </resources>

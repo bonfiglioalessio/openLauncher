@@ -25,4 +25,13 @@ class AppLocaleTest {
             AppLocale.localeForTag(AppLocale.SYSTEM, Locale.ITALIAN),
         )
     }
+
+    @Test
+    fun `greek locale resolves tag and autonym`() {
+        assertEquals(
+            Locale.forLanguageTag("el"),
+            AppLocale.localeForTag("el", Locale.ENGLISH),
+        )
+        assertEquals("Ελληνικά", AppLocale.languageName("el"))
+    }
 }

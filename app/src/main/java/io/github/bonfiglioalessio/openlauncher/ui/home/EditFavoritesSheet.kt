@@ -32,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
@@ -223,31 +224,79 @@ fun EditFavoritesSheet(
 
                     Spacer(modifier = Modifier.height(6.dp))
 
-                    val newFolderShape = RoundedCornerShape(14.dp)
+                    val actionButtonShape = RoundedCornerShape(14.dp)
+                    val canSort = draft.entries.size > 1
                     Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(newFolderShape)
-                            .background(SheetInk.copy(alpha = 0.08f))
-                            .border(1.dp, SheetInk.copy(alpha = 0.14f), newFolderShape)
-                            .clickable { creatingNewDraftFolder = true }
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_folder),
-                            contentDescription = null,
-                            tint = SheetInk.copy(alpha = 0.85f),
-                            modifier = Modifier.size(18.dp),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = stringResource(R.string.new_folder),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = SheetInk,
-                        )
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(actionButtonShape)
+                                .background(SheetInk.copy(alpha = 0.08f))
+                                .border(1.dp, SheetInk.copy(alpha = 0.14f), actionButtonShape)
+                                .clickable { creatingNewDraftFolder = true }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_folder),
+                                contentDescription = null,
+                                tint = SheetInk.copy(alpha = 0.85f),
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.new_folder),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = SheetInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .alpha(if (canSort) 1f else 0.4f)
+                                .clip(actionButtonShape)
+                                .background(SheetInk.copy(alpha = 0.08f))
+                                .border(1.dp, SheetInk.copy(alpha = 0.14f), actionButtonShape)
+                                .clickable(enabled = canSort) {
+                                    draft = draft.sortedAlphabetically(
+                                        labelFor = { entry ->
+                                            when (entry) {
+                                                is HomeEditEntry.App ->
+                                                    resolveApp(entry.favorite)?.appLabel
+                                                        ?: entry.favorite.displayName
+                                                is HomeEditEntry.Folder -> entry.name
+                                                is HomeEditEntry.Shortcut -> entry.shortcut.label
+                                            }
+                                        },
+                                    )
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_sort_by_alpha),
+                                contentDescription = null,
+                                tint = SheetInk.copy(alpha = 0.85f),
+                                modifier = Modifier.size(18.dp),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.edit_favorites_sort_az),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = SheetInk,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
 
                     Spacer(modifier = Modifier.height(10.dp))
