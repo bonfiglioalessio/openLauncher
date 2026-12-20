@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.data.backup
 import androidx.datastore.preferences.core.Preferences
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
@@ -80,6 +81,9 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.FOLDER_ICON_STYLE) { id ->
                 FolderIconStyle.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.FOLDER_OPEN_STYLE) { id ->
+                FolderOpenStyle.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.ICON_PACK_PACKAGE) { id ->
                 id.trim().takeIf { it == BUILTIN_OUTLINE_ICON_PACK || isPlausiblePackageName(it) }

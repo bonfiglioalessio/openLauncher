@@ -482,4 +482,14 @@
     <string name="folder_placement_home">Tela inicial</string>
     <string name="folder_placement_drawer">Gaveta</string>
     <string name="folder_placement_both">Ambos</string>
+    <string name="settings_folder_open_style">Estilo de abertura das pastas</string>
+    <string name="folder_open_style_bottom_sheet">Painel inferior</string>
+    <string name="folder_open_style_bottom_sheet_desc">Desliza da parte inferior da tela</string>
+    <string name="folder_open_style_popup">Janela pop-up</string>
+    <string name="folder_open_style_popup_desc">Abre como um cartão centralizado para facilitar o alcance</string>
+    <string name="folder_widget_title">Widget</string>
+    <string name="folder_widget_add">Adicionar widget</string>
+    <string name="folder_widget_empty_desc">Mostra um widget do Android dentro desta pasta</string>
+    <string name="folder_widget_change">Alterar</string>
+    <string name="folder_widget_height">Altura do widget</string>
 </resources>

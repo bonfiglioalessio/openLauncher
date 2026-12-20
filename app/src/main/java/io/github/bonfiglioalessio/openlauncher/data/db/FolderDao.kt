@@ -43,6 +43,21 @@ interface FolderDao {
     @Query("UPDATE home_folders SET customIcon = :customIcon WHERE id = :folderId")
     suspend fun updateFolderCustomIcon(folderId: Long, customIcon: String?)
 
+    @Query(
+        "UPDATE home_folders SET widgetId = :widgetId, widgetPackageName = :packageName, " +
+            "widgetUserSerial = :userSerial, widgetHeight = :widgetHeight WHERE id = :folderId"
+    )
+    suspend fun updateFolderWidget(
+        folderId: Long,
+        widgetId: Int?,
+        packageName: String?,
+        userSerial: Long?,
+        widgetHeight: String?,
+    )
+
+    @Query("UPDATE home_folders SET widgetHeight = :widgetHeight WHERE id = :folderId")
+    suspend fun updateFolderWidgetHeight(folderId: Long, widgetHeight: String?)
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertFolderApps(apps: List<FolderApp>)
 

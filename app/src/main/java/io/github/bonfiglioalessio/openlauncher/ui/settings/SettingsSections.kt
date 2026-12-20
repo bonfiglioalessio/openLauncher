@@ -182,6 +182,7 @@ internal fun HomeSettingsContent(
     onShowFavoritesOnHomeChange: (Boolean) -> Unit,
     onOpenDrawerFoldersModeDialog: () -> Unit,
     onOpenFolderIconStyleDialog: () -> Unit,
+    onOpenFolderOpenStyleDialog: () -> Unit,
     onShowHomeWidgetsChange: (Boolean) -> Unit,
     onOpenEditWidgets: () -> Unit,
     onOpenEditQuickChips: () -> Unit,
@@ -221,6 +222,11 @@ internal fun HomeSettingsContent(
         title = stringResource(R.string.settings_folder_icon_style),
         subtitle = folderIconStyleLabel(homePrefs.resolvedFolderIconStyle),
         onClick = onOpenFolderIconStyleDialog,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_folder_open_style),
+        subtitle = folderOpenStyleLabel(homePrefs.resolvedFolderOpenStyle),
+        onClick = onOpenFolderOpenStyleDialog,
     )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))

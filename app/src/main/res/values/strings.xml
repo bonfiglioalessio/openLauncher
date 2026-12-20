@@ -481,4 +481,14 @@
     <string name="folder_placement_home">Home</string>
     <string name="folder_placement_drawer">Drawer</string>
     <string name="folder_placement_both">Both</string>
+    <string name="settings_folder_open_style">Folder open style</string>
+    <string name="folder_open_style_bottom_sheet">Bottom sheet</string>
+    <string name="folder_open_style_bottom_sheet_desc">Slides up from the bottom of the screen</string>
+    <string name="folder_open_style_popup">Popup window</string>
+    <string name="folder_open_style_popup_desc">Opens as a centered card for easier reach</string>
+    <string name="folder_widget_title">Widget</string>
+    <string name="folder_widget_add">Add widget</string>
+    <string name="folder_widget_empty_desc">Show an Android widget inside this folder</string>
+    <string name="folder_widget_change">Change</string>
+    <string name="folder_widget_height">Widget height</string>
 </resources>

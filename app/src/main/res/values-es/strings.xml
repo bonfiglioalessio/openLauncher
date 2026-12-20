@@ -488,4 +488,14 @@
     <string name="folder_placement_home">Inicio</string>
     <string name="folder_placement_drawer">Cajón</string>
     <string name="folder_placement_both">Ambos</string>
+    <string name="settings_folder_open_style">Apertura de carpetas</string>
+    <string name="folder_open_style_bottom_sheet">Panel inferior</string>
+    <string name="folder_open_style_bottom_sheet_desc">Se desliza desde la parte inferior de la pantalla</string>
+    <string name="folder_open_style_popup">Ventana emergente</string>
+    <string name="folder_open_style_popup_desc">Se abre como una tarjeta centrada para alcanzarla mejor</string>
+    <string name="folder_widget_title">Widget</string>
+    <string name="folder_widget_add">Añadir widget</string>
+    <string name="folder_widget_empty_desc">Muestra un widget de Android dentro de esta carpeta</string>
+    <string name="folder_widget_change">Cambiar</string>
+    <string name="folder_widget_height">Altura del widget</string>
 </resources>

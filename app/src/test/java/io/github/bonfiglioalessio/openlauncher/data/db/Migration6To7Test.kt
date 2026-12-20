@@ -5,6 +5,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteOpenHelper
 import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_10_11
 import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_5_6
 import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_6_7
 import io.github.bonfiglioalessio.openlauncher.di.MIGRATION_7_8
@@ -73,7 +74,7 @@ class Migration6To7Test {
         helper.close()
 
         val roomDb = Room.databaseBuilder(context, OpenLauncherDatabase::class.java, dbName)
-            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
             .allowMainThreadQueries()
             .build()
 

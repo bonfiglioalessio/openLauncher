@@ -6,6 +6,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_S
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_TAP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
@@ -394,6 +395,17 @@ class PrefsRepositoryTest {
             repo.setFolderIconStyle(FolderIconStyle.CARD)
             assertEquals(FolderIconStyle.CARD.id, repo.homePrefs.first().folderIconStyle)
             assertEquals(FolderIconStyle.CARD, FolderIconStyle.fromId("bogus"))
+        }
+
+    @Test
+    fun `folderOpenStyle round-trips and falls back to bottom_sheet for unknown values`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            assertEquals(FolderOpenStyle.BOTTOM_SHEET, repo.homePrefs.first().resolvedFolderOpenStyle)
+            repo.setFolderOpenStyle(FolderOpenStyle.POPUP)
+            assertEquals(FolderOpenStyle.POPUP, repo.homePrefs.first().resolvedFolderOpenStyle)
+            assertEquals(FolderOpenStyle.POPUP.id, repo.homePrefs.first().folderOpenStyle)
+            assertEquals(FolderOpenStyle.BOTTOM_SHEET, FolderOpenStyle.fromId("bogus"))
         }
 
     @Test

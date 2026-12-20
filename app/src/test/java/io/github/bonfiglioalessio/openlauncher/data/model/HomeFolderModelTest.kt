@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.data.model
 import android.os.Process
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -191,5 +192,45 @@ class HomeFolderModelTest {
         assertEquals(listOf(chat), entries[1].apps)
         assertEquals(null, entries[0].customIcon)
         assertEquals("outline:FOLDER_FILES", entries[1].customIcon)
+    }
+
+    @Test
+    fun `FolderOpenStyle defaults to bottom sheet and round-trips`() {
+        assertEquals(FolderOpenStyle.BOTTOM_SHEET, FolderOpenStyle.fromId(null))
+        assertEquals(FolderOpenStyle.BOTTOM_SHEET, FolderOpenStyle.fromId("unknown"))
+        assertEquals(FolderOpenStyle.POPUP, FolderOpenStyle.fromId("popup"))
+        assertEquals(FolderOpenStyle.BOTTOM_SHEET, FolderOpenStyle.fromId("bottom_sheet"))
+    }
+
+    @Test
+    fun `HomeFolder storedWidget and buildFolderEntries propagate valid widget and height`() {
+        val valid = HomeFolder(
+            id = 1L,
+            name = "Weather",
+            position = 0,
+            widgetId = 77,
+            widgetPackageName = "com.weather",
+            widgetUserSerial = 0L,
+            widgetHeight = WidgetCarouselHeight.LARGE.id,
+        )
+        val invalid = HomeFolder(
+            id = 2L,
+            name = "Broken",
+            position = 1,
+            widgetId = 0,
+            widgetPackageName = "",
+            widgetUserSerial = -1L,
+        )
+
+        assertEquals(StoredHomeWidget(77, "com.weather", 0L), valid.storedWidget)
+        assertEquals(WidgetCarouselHeight.LARGE, valid.resolvedWidgetHeight)
+        assertNull(invalid.storedWidget)
+        assertEquals(WidgetCarouselHeight.MEDIUM, invalid.resolvedWidgetHeight)
+
+        val entries = buildFolderEntries(listOf(valid, invalid), emptyList(), emptyList())
+        assertEquals(StoredHomeWidget(77, "com.weather", 0L), entries[0].widget)
+        assertEquals(WidgetCarouselHeight.LARGE, entries[0].widgetHeight)
+        assertNull(entries[1].widget)
+        assertEquals(WidgetCarouselHeight.MEDIUM, entries[1].widgetHeight)
     }
 }

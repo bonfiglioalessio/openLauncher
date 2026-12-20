@@ -22,6 +22,8 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
@@ -35,6 +37,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclo
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -111,9 +114,11 @@ internal fun rememberHomeModalState(): HomeModalState = remember { HomeModalStat
 internal fun BoxScope.HomeModalsHost(
     modals: HomeModalState,
     viewModel: HomeViewModel,
+    uiMode: HomeUiMode,
     homeEntries: List<HomeEntry>,
     folders: List<HomeFolder>,
     resolvedFolders: List<HomeEntry.Folder>,
+    resolvedFolderWidgets: Map<Long, ResolvedHomeWidget>,
     folderAppsByFolderId: Map<Long, List<FolderApp>>,
     folderIdsByAppKey: Map<String, Set<Long>>,
     favoriteKeys: Set<String>,
@@ -131,13 +136,15 @@ internal fun BoxScope.HomeModalsHost(
     val context = LocalContext.current
     val widgetController = LocalWidgetActionController.current
     val shortcutController = LocalShortcutActionController.current
+    val hostMgr = viewModel.widgetHostManager
 
     var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
     var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
 
-    LaunchedEffect(modals.showEditWidgets) {
-        if (modals.showEditWidgets) {
+    val needsWidgetProviders = modals.showEditWidgets || modals.editingFolderId != null
+    LaunchedEffect(needsWidgetProviders) {
+        if (needsWidgetProviders) {
             isLoadingWidgetProviders = true
             widgetPrivateProfileSerials = viewModel.loadPrivateProfileSerials()
             widgetProviders = viewModel.loadWidgetProviders()
@@ -239,11 +246,9 @@ internal fun BoxScope.HomeModalsHost(
             modals.openFolderId = null
         }
     }
-    // In-window sheet: ModalBottomSheet's per-open window cost a ~50 ms Binder call.
-    InWindowBottomSheet(
-        item = activePopupFolder,
-        onDismiss = { modals.openFolderId = null },
-    ) { shownFolder ->
+    // In-window sheet or popup: ModalBottomSheet's per-open window cost a ~50 ms Binder call.
+    val isPopupFolderStyle = homePrefs.resolvedFolderOpenStyle == FolderOpenStyle.POPUP
+    val folderPopupBody: @Composable (HomeEntry.Folder) -> Unit = { shownFolder ->
         CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
             FolderPopupSheet(
                 folder = shownFolder,
@@ -276,9 +281,24 @@ internal fun BoxScope.HomeModalsHost(
                     modals.editingFolderId = shownFolder.id
                 },
                 onDismiss = { modals.openFolderId = null },
+                resolvedWidget = resolvedFolderWidgets[shownFolder.id],
+                widgetHostManager = hostMgr,
+                widgetMonochromeTheme = homePrefs.widgetMonochromeTheme,
+                widgetCornerRadiusDp = homePrefs.widgetCornerRadiusDp,
+                isPopupStyle = isPopupFolderStyle,
             )
         }
     }
+    InWindowBottomSheet(
+        item = if (!isPopupFolderStyle) activePopupFolder else null,
+        onDismiss = { modals.openFolderId = null },
+        content = { folderPopupBody(it) },
+    )
+    InWindowPopup(
+        item = if (isPopupFolderStyle) activePopupFolder else null,
+        onDismiss = { modals.openFolderId = null },
+        content = { folderPopupBody(it) },
+    )
 
     // 6c. Edit Folder Sheet
     val activeEditingFolder = modals.editingFolderId?.let { id ->
@@ -305,6 +325,26 @@ internal fun BoxScope.HomeModalsHost(
                         initialPlacement = activeEditingFolder.resolvedPlacement,
                         initialCustomIcon = activeEditingFolder.customIcon,
                         allApps = allApps,
+                        folderWidget = activeEditingFolder.storedWidget,
+                        resolvedFolderWidget = resolvedFolderWidgets[activeEditingFolder.id],
+                        folderWidgetHeight = activeEditingFolder.resolvedWidgetHeight,
+                        widgetHostManager = hostMgr,
+                        widgetProviders = widgetProviders,
+                        isLoadingWidgetProviders = isLoadingWidgetProviders,
+                        widgetPrivateProfileSerials = widgetPrivateProfileSerials,
+                        widgetCornerRadiusDp = homePrefs.widgetCornerRadiusDp,
+                        onAddFolderWidget = { item ->
+                            widgetController?.addFolderWidget(activeEditingFolder.id, item)
+                        },
+                        onRemoveFolderWidget = {
+                            viewModel.removeFolderWidget(activeEditingFolder.id)
+                        },
+                        onReconfigureFolderWidget = { id ->
+                            widgetController?.reconfigureWidget(id)
+                        },
+                        onFolderWidgetHeightChange = { height ->
+                            viewModel.setFolderWidgetHeight(activeEditingFolder.id, height)
+                        },
                         onSave = { name, apps, placement, customIcon ->
                             viewModel.updateFolder(
                                 folderId = activeEditingFolder.id,
@@ -367,14 +407,20 @@ internal fun BoxScope.HomeModalsHost(
                     folders = folders,
                     memberFolderIds = folderIdsByAppKey[activeAddToFolderApp.appKey].orEmpty(),
                     folderAppCounts = folderAppCounts,
+                    initialPlacement = if (uiMode is HomeUiMode.Home) {
+                        FolderPlacement.HOME
+                    } else {
+                        FolderPlacement.DRAWER
+                    },
                     onToggleFolder = { folderId ->
                         viewModel.toggleAppInFolder(activeAddToFolderApp, folderId)
                     },
-                    onCreateFolderWithApp = { name ->
+                    onCreateFolderWithApp = { name, placement ->
                         viewModel.createFolder(
                             name = name,
                             initialApps = listOf(activeAddToFolderApp),
                             fallbackName = folderFallbackName,
+                            placement = placement,
                         )
                         modals.addToFolderApp = null
                     },
@@ -463,7 +509,6 @@ internal fun BoxScope.HomeModalsHost(
     }
 
     // 9. Customize Home Widget Carousel Bottom Sheet
-    val hostMgr = viewModel.widgetHostManager
     if (modals.showEditWidgets && hostMgr != null) {
         NiagaraBottomSheet(
             onDismiss = { modals.showEditWidgets = false },

@@ -111,11 +111,12 @@ class SettingsViewModel internal constructor(
             .filter { it.isPrivateSpace }
             .mapTo(HashSet()) { it.appKey }
         viewModelScope.launch(ioDispatcher) {
-            homeFolderRepository.saveHomeLayout(
+            val removedWidgetIds = homeFolderRepository.saveHomeLayout(
                 draft = draft,
                 folderFallbackName = folderFallbackName,
                 privateKeys = privateKeys,
             )
+            removedWidgetIds.forEach { widgetHostManager.deleteAppWidgetId(it) }
         }
     }
 

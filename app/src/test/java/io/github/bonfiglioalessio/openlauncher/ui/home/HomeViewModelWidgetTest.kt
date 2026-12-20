@@ -6,18 +6,22 @@ import android.os.Process
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
+import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchHistoryEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
@@ -51,9 +55,12 @@ class HomeViewModelWidgetTest {
     private val userHandle = Process.myUserHandle()
     private lateinit var homePrefsFlow: MutableStateFlow<HomePrefs>
     private lateinit var appListFlow: MutableStateFlow<List<AppInfo>>
+    private lateinit var foldersFlow: MutableStateFlow<List<HomeFolder>>
     private lateinit var appRepository: AppRepository
     private lateinit var prefsRepository: PrefsRepository
     private lateinit var widgetHostManager: HomeWidgetHostManager
+    private lateinit var folderDao: FolderDao
+    private lateinit var folderRepository: HomeFolderRepository
     private lateinit var viewModel: HomeViewModel
 
     private fun providerInfo(pkg: String): AppWidgetProviderInfo =
@@ -65,6 +72,7 @@ class HomeViewModelWidgetTest {
     fun setUp() {
         homePrefsFlow = MutableStateFlow(HomePrefs())
         appListFlow = MutableStateFlow(emptyList())
+        foldersFlow = MutableStateFlow(emptyList())
         appRepository = mockk(relaxed = true) {
             every { appList } returns appListFlow
             every { privateSpaceState } returns MutableStateFlow(PrivateSpaceState.Absent)
@@ -107,6 +115,31 @@ class HomeViewModelWidgetTest {
         val mediaPlaybackMonitor = mockk<MediaPlaybackMonitor>(relaxed = true) {
             every { playbackState } returns MutableStateFlow<MediaPlaybackState?>(null)
         }
+        folderDao = mockk(relaxed = true) {
+            every { observeAllFolders() } returns foldersFlow
+            every { observeAllFolderApps() } returns MutableStateFlow(emptyList<FolderApp>())
+            coEvery { getAllFoldersOnce() } answers { foldersFlow.value }
+        }
+        folderRepository = mockk(relaxed = true) {
+            coEvery { clearFolderWidget(any()) } answers {
+                val id = firstArg<Long>()
+                val existing = foldersFlow.value.firstOrNull { it.id == id }?.widgetId
+                foldersFlow.value = foldersFlow.value.map { folder ->
+                    if (folder.id == id) {
+                        folder.copy(widgetId = null, widgetPackageName = null, widgetUserSerial = null, widgetHeight = null)
+                    } else {
+                        folder
+                    }
+                }
+                existing?.takeIf { it > 0 }
+            }
+            coEvery { deleteFolder(any()) } answers {
+                val id = firstArg<Long>()
+                val existing = foldersFlow.value.firstOrNull { it.id == id }?.widgetId
+                foldersFlow.value = foldersFlow.value.filterNot { it.id == id }
+                existing?.takeIf { it > 0 }
+            }
+        }
 
         viewModel = HomeViewModel(
             appRepository = appRepository,
@@ -119,6 +152,8 @@ class HomeViewModelWidgetTest {
             ioDispatcher = mainDispatcherRule.testDispatcher,
             defaultDispatcher = mainDispatcherRule.testDispatcher,
             widgetHostManager = widgetHostManager,
+            folderRepository = folderRepository,
+            folderDao = folderDao,
         )
     }
 
@@ -256,5 +291,79 @@ class HomeViewModelWidgetTest {
             homePrefsFlow.value = HomePrefs(homeWidgets = listOf(widget), wallpaperDimPercent = 40)
 
             verify(exactly = 1) { widgetHostManager.getAppWidgetInfo(71) }
+        }
+
+    @Test
+    fun `reconcileHomeWidgets preserves valid and paused folder widgets while pruning unbound ones`() =
+        runTest {
+            val validFolder = HomeFolder(
+                id = 1L,
+                name = "Weather",
+                position = 0,
+                widgetId = 81,
+                widgetPackageName = "com.weather",
+                widgetUserSerial = 0L,
+            )
+            val pausedFolder = HomeFolder(
+                id = 2L,
+                name = "Work",
+                position = 1,
+                widgetId = 82,
+                widgetPackageName = "com.work.cal",
+                widgetUserSerial = 10L,
+            )
+            val goneFolder = HomeFolder(
+                id = 3L,
+                name = "Gone",
+                position = 2,
+                widgetId = 83,
+                widgetPackageName = "com.gone",
+                widgetUserSerial = 0L,
+            )
+            every { appRepository.pausedProfileSerials() } returns setOf(10L)
+            every { widgetHostManager.getAppWidgetInfo(81) } returns providerInfo("com.weather")
+            every { widgetHostManager.getAppWidgetInfo(82) } returns null
+            every { widgetHostManager.getAppWidgetInfo(83) } returns null
+            foldersFlow.value = listOf(validFolder, pausedFolder, goneFolder)
+
+            // Valid folder widget resolves while paused work folder widget stays hidden.
+            assertEquals(setOf(1L), viewModel.resolvedFolderWidgets.value.keys)
+
+            viewModel.reconcileHomeWidgets()
+
+            coVerify(exactly = 1) { folderRepository.clearFolderWidget(3L) }
+            coVerify(exactly = 0) { folderRepository.clearFolderWidget(2L) }
+            verify(exactly = 1) { widgetHostManager.deleteAppWidgetId(83) }
+            verify(exactly = 0) { widgetHostManager.deleteAppWidgetId(82) }
+            verify(exactly = 1) { widgetHostManager.deleteOrphanedHostIds(setOf(81, 82)) }
+        }
+
+    @Test
+    fun `removeFolderWidget and deleteFolder delete folder widget host ids`() =
+        runTest {
+            foldersFlow.value = listOf(
+                HomeFolder(
+                    id = 10L,
+                    name = "A",
+                    position = 0,
+                    widgetId = 91,
+                    widgetPackageName = "com.a",
+                    widgetUserSerial = 0L,
+                ),
+                HomeFolder(
+                    id = 11L,
+                    name = "B",
+                    position = 1,
+                    widgetId = 92,
+                    widgetPackageName = "com.b",
+                    widgetUserSerial = 0L,
+                ),
+            )
+
+            viewModel.removeFolderWidget(10L)
+            viewModel.deleteFolder(11L)
+
+            verify(exactly = 1) { widgetHostManager.deleteAppWidgetId(91) }
+            verify(exactly = 1) { widgetHostManager.deleteAppWidgetId(92) }
         }
 }

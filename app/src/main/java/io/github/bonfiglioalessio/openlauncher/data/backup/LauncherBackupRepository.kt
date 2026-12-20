@@ -9,6 +9,7 @@ import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.AppLogger
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
@@ -41,6 +42,7 @@ class LauncherBackupRepository @Inject constructor(
     private val todoTaskDao: TodoTaskDao,
     private val homeFolderRepository: HomeFolderRepository,
     private val appRepository: AppRepository,
+    private val widgetHostManager: HomeWidgetHostManager,
 ) {
     suspend fun export(uri: Uri, includeTodos: Boolean): Boolean = withContext(Dispatchers.IO) {
         runCatching {
@@ -99,7 +101,8 @@ class LauncherBackupRepository @Inject constructor(
             )
             val plan = planRestore(backup, target)
             prefsRepository.replaceValues(RESTORED_PREF_KEYS, plan.prefValues)
-            homeFolderRepository.replaceHomeLayout(plan.favorites, plan.folders)
+            val removedFolderWidgetIds = homeFolderRepository.replaceHomeLayout(plan.favorites, plan.folders)
+            removedFolderWidgetIds.forEach { widgetHostManager.deleteAppWidgetId(it) }
             plan.todos?.let { todoTaskDao.replaceAll(it) }
             plan
         }

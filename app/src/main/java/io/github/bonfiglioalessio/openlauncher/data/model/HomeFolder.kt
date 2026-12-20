@@ -48,6 +48,17 @@ enum class FolderIconStyle(val id: String) {
     }
 }
 
+/** How a folder opens when tapped: bottom sheet or centered popup window. */
+enum class FolderOpenStyle(val id: String) {
+    BOTTOM_SHEET("bottom_sheet"),
+    POPUP("popup");
+
+    companion object {
+        fun fromId(id: String?): FolderOpenStyle =
+            entries.firstOrNull { it.id == id?.trim() } ?: BOTTOM_SHEET
+    }
+}
+
 @Immutable
 @Entity(tableName = "home_folders")
 data class HomeFolder(
@@ -58,12 +69,32 @@ data class HomeFolder(
     val placement: String = FolderPlacement.HOME.id,
     /** Optional [AppIconOverride] id for the folder icon; null shows the app preview. */
     val customIcon: String? = null,
+    val widgetId: Int? = null,
+    val widgetPackageName: String? = null,
+    val widgetUserSerial: Long? = null,
+    val widgetHeight: String? = null,
 ) {
     val resolvedPlacement: FolderPlacement get() = FolderPlacement.fromId(placement)
 
     val isOnHome: Boolean get() = resolvedPlacement.isOnHome
 
     val isInDrawer: Boolean get() = resolvedPlacement.isInDrawer
+
+    val storedWidget: StoredHomeWidget?
+        get() {
+            val id = widgetId ?: return null
+            val pkg = widgetPackageName?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+            val serial = widgetUserSerial ?: return null
+            if (id <= 0 || serial < 0L) return null
+            return StoredHomeWidget(
+                appWidgetId = id,
+                packageName = pkg,
+                userSerialNumber = serial,
+            )
+        }
+
+    val resolvedWidgetHeight: WidgetCarouselHeight
+        get() = WidgetCarouselHeight.fromId(widgetHeight)
 }
 
 @Immutable
@@ -104,6 +135,8 @@ sealed interface HomeEntry {
         val apps: List<AppInfo>,
         val totalStoredCount: Int,
         val customIcon: String? = null,
+        val widget: StoredHomeWidget? = null,
+        val widgetHeight: WidgetCarouselHeight = WidgetCarouselHeight.MEDIUM,
     ) : HomeEntry {
         override val stableKey: String get() = "folder:$id"
     }
@@ -191,6 +224,8 @@ fun buildFolderEntries(
             apps = resolvedInFolder,
             totalStoredCount = rawFolderApps.size,
             customIcon = folder.customIcon,
+            widget = folder.storedWidget,
+            widgetHeight = folder.resolvedWidgetHeight,
         )
     }
 }

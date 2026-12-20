@@ -634,7 +634,7 @@ private fun AddWidgetCtaButton(
 }
 
 @Composable
-private fun WidgetPickerContent(
+internal fun WidgetPickerContent(
     groupedProviders: List<WidgetProviderAppGroup>,
     totalMatchedCount: Int,
     hasAnyProviders: Boolean,

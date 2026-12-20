@@ -191,6 +191,7 @@ fun HomeScreen(
     val inlineNotifications by viewModel.inlineNotifications.collectAsStateWithLifecycle()
     val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
     val resolvedHomeWidgets by viewModel.resolvedHomeWidgets.collectAsStateWithLifecycle()
+    val resolvedFolderWidgets by viewModel.resolvedFolderWidgets.collectAsStateWithLifecycle()
     val widgetController = LocalWidgetActionController.current
 
     val haptic = LocalHapticFeedback.current
@@ -1423,9 +1424,11 @@ fun HomeScreen(
         HomeModalsHost(
             modals = modals,
             viewModel = viewModel,
+            uiMode = uiMode,
             homeEntries = homeEntries,
             folders = folders,
             resolvedFolders = resolvedFolders,
+            resolvedFolderWidgets = resolvedFolderWidgets,
             folderAppsByFolderId = folderAppsByFolderId,
             folderIdsByAppKey = folderIdsByAppKey,
             favoriteKeys = favoriteKeys,

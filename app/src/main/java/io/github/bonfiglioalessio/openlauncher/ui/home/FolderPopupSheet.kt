@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import android.widget.FrameLayout
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,21 +33,28 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
+import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
+import io.github.bonfiglioalessio.openlauncher.data.widget.OpenLauncherAppWidgetHostView
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
+import kotlin.math.roundToInt
 
 @Composable
 fun FolderPopupSheet(
@@ -61,8 +70,14 @@ fun FolderPopupSheet(
     onEditFolder: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    resolvedWidget: ResolvedHomeWidget? = null,
+    widgetHostManager: HomeWidgetHostManager? = null,
+    widgetMonochromeTheme: Boolean = true,
+    widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
+    isPopupStyle: Boolean = false,
 ) {
     var expandedAppKeys by remember(folder.id) { mutableStateOf(emptySet<String>()) }
+    val hasWidget = resolvedWidget != null && widgetHostManager != null
 
     Column(
         modifier = modifier
@@ -123,7 +138,58 @@ fun FolderPopupSheet(
             modifier = Modifier.padding(vertical = 8.dp),
         )
 
-        if (folder.apps.isEmpty()) {
+        if (resolvedWidget != null && widgetHostManager != null) {
+            val density = LocalDensity.current
+            var widthDp by remember(resolvedWidget.stored.appWidgetId) { mutableIntStateOf(0) }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(folder.widgetHeight.heightDp.dp)
+                    .onSizeChanged { size ->
+                        val wDp = with(density) { size.width.toDp().value.roundToInt() }
+                        if (wDp > 0 && wDp != widthDp) {
+                            widthDp = wDp
+                        }
+                    },
+            ) {
+                val syncHostView: (FrameLayout) -> Unit = { container ->
+                    val hostView = widgetHostManager.getOrCreateHostView(
+                        appWidgetId = resolvedWidget.stored.appWidgetId,
+                        info = resolvedWidget.info,
+                        detachFromExistingParent = false,
+                    )
+                    widgetHostManager.attachHostViewToContainer(container, hostView)
+                    (hostView as? OpenLauncherAppWidgetHostView)?.onLongPressWidget = onEditFolder
+                    widgetHostManager.applyHostViewTheme(hostView, widgetMonochromeTheme)
+                    widgetHostManager.applyHostViewCornerRadius(hostView, widgetCornerRadiusDp)
+                    if (widthDp > 0) {
+                        widgetHostManager.updateHostViewSize(
+                            view = hostView,
+                            widthDp = widthDp,
+                            heightDp = folder.widgetHeight.heightDp,
+                        )
+                    }
+                }
+                AndroidView(
+                    factory = { ctx ->
+                        FrameLayout(ctx).also(syncHostView)
+                    },
+                    update = syncHostView,
+                    onReset = { container ->
+                        widgetHostManager.detachHostViewFromContainer(container)
+                    },
+                    onRelease = { container ->
+                        widgetHostManager.detachHostViewFromContainer(container)
+                    },
+                    modifier = Modifier.matchParentSize(),
+                )
+            }
+            if (folder.apps.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(10.dp))
+            }
+        }
+
+        if (folder.apps.isEmpty() && !hasWidget) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -160,11 +226,17 @@ fun FolderPopupSheet(
                     )
                 }
             }
-        } else {
+        } else if (folder.apps.isNotEmpty()) {
+            val maxAppsHeight = when {
+                hasWidget && isPopupStyle -> 240.dp
+                hasWidget -> 280.dp
+                isPopupStyle -> 380.dp
+                else -> 420.dp
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(max = 420.dp),
+                    .heightIn(max = maxAppsHeight),
             ) {
                 items(
                     items = folder.apps,

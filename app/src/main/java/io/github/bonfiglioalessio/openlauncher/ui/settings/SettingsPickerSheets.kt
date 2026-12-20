@@ -25,6 +25,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -415,6 +416,38 @@ internal fun FolderIconStylePickerSheet(
                 PickerOptionRow(
                     title = folderIconStyleLabel(style),
                     subtitle = folderIconStyleDesc(style),
+                    selected = selectedStyle == style,
+                    onClick = { onSelect(style) },
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+    }
+}
+
+@Composable
+internal fun FolderOpenStylePickerSheet(
+    selectedStyle: FolderOpenStyle,
+    onSelect: (FolderOpenStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_folder_open_style),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            FolderOpenStyle.entries.forEach { style ->
+                PickerOptionRow(
+                    title = folderOpenStyleLabel(style),
+                    subtitle = folderOpenStyleDesc(style),
                     selected = selectedStyle == style,
                     onClick = { onSelect(style) },
                 )

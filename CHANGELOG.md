@@ -11,9 +11,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 
 - **Quick Button**: Optional Niagara-style floating corner button on Home (off by default, configured under `Settings → Navigation & Search → Gestures → Quick button` or by long-pressing the button). Supports independent **Tap** (default: Search) and **Swipe up** (default: Web search) actions—including Search, Web search, Assistant, Lock screen, All apps, Timeline, Hub, Torch, Add To-Do, Settings, or any non-Private-Space app—clears the alphabet rail, follows left-hand mode, and is included in backups.
+- **Popup Folder Window**: New `Settings → Home & Notifications → Favorites → Folder open style` option (**Bottom sheet** / **Popup window**, included in backups) to open folders as a centered in-window card with GPU-only animation for easier one-handed reach.
+- **Widgets in Folders**: Any folder can now host an Android widget above its app list (configured in **Edit folder → Widget** with **Compact** / **Medium** / **Large** height, reconfigure, and remove), sharing `HomeWidgetHostManager` monochrome/corner-radius styling, Work Profile pause isolation, and orphan cleanup (Room v11 with `MIGRATION_10_11`; widget IDs are excluded from backups).
+- **Show-in Picker in Add to Folder**: Creating a new folder from an app's long-press **Add to folder** sheet now lets you choose **Home**, **Drawer**, or **Both** directly (defaulting to **Drawer** when opened from the app list/search), and existing drawer-only/both folders display their placement badge.
 
 ### Fixed
 
+- **Drawer-Only Folders Keep Favorites**: Adding apps to a **Drawer**-only folder no longer removes those apps from top-level Home favorites.
 - **Inline Notification Alignment**: Home favorites and the A–Z app list now share the same horizontal list insets (`44.dp` on the alphabet-rail side, `24.dp` on the other) whenever the rail is shown, so inline notification controls and row chevrons end at the same right edge while keeping the alphabet rail's touch strip clear; Home keeps its symmetric `24.dp` margins when the alphabet is hidden.
 - **Notification Taps Open Their Destination**: Tapping a notification in the Notification Hub or an inline notification list now opens the screen its `contentIntent` targets instead of the app's home page, falling back to the app when the notification is no longer live or cannot be opened.
 - **Opened Notifications Dismiss**: Auto-cancel notifications tapped from the Hub or inline lists are now dismissed after their destination opens, while ongoing and non-clearable notifications stay.

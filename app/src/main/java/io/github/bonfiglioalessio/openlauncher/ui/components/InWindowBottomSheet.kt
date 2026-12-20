@@ -6,6 +6,7 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.draggable
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -225,6 +227,106 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
                     .fillMaxWidth()
                     .navigationBarsPadding()
                     .padding(bottom = 12.dp),
+            ) {
+                content(shown)
+            }
+        }
+    }
+}
+
+/**
+ * Centered popup card drawn inside the caller's window, styled like [InWindowBottomSheet].
+ *
+ * Uses GPU-only scale/alpha/translation animations in `graphicsLayer` with zero per-open
+ * WindowManager Binder calls, making folder content easier to reach higher on screen.
+ */
+@Composable
+fun <T : Any> BoxScope.InWindowPopup(
+    item: T?,
+    onDismiss: () -> Unit,
+    content: @Composable ColumnScope.(T) -> Unit,
+) {
+    val visible = item != null
+    val lastItem = remember { arrayOfNulls<Any>(1) }
+    if (item != null) lastItem[0] = item
+    var mounted by remember { mutableStateOf(false) }
+    val progress = remember { Animatable(0f) }
+    val currentOnDismiss by rememberUpdatedState(onDismiss)
+
+    LaunchedEffect(visible) {
+        if (visible) {
+            mounted = true
+            progress.animateTo(1f, tween(ENTER_MS, easing = EnterEasing))
+        } else {
+            progress.animateTo(0f, tween(EXIT_MS, easing = ExitEasing))
+            mounted = false
+            lastItem[0] = null
+        }
+    }
+
+    if (!visible && !mounted) return
+    @Suppress("UNCHECKED_CAST")
+    val shown = (item ?: lastItem[0]) as T? ?: return
+
+    BackHandler(enabled = visible) { currentOnDismiss() }
+
+    val colors = LocalSheetColors.current
+    val closeLabel = stringResource(R.string.sheet_close_cd)
+    val popupShape = RoundedCornerShape(28.dp)
+
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .graphicsLayer { alpha = progress.value }
+            .background(Color.Black.copy(alpha = 0.50f))
+            .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
+            .semantics {
+                contentDescription = closeLabel
+                onClick { currentOnDismiss(); true }
+            },
+    )
+
+    Column(
+        modifier = Modifier
+            .align(Alignment.Center)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 24.dp, vertical = 32.dp)
+            .widthIn(max = 420.dp)
+            .fillMaxWidth()
+            .graphicsLayer {
+                val p = progress.value
+                alpha = p
+                val scale = 0.92f + 0.08f * p
+                scaleX = scale
+                scaleY = scale
+                translationY = (1f - p) * 24f
+            }
+            .clip(popupShape)
+            .background(colors.container)
+            .border(1.dp, colors.ink.copy(alpha = 0.10f), popupShape)
+            .pointerInput(Unit) { detectTapGestures { } },
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        val overlayText = if (colors.isLight) {
+            OverlayTextColors(
+                text = colors.ink,
+                textDim = colors.ink.copy(alpha = 0.74f),
+                shadow = null,
+                isDarkText = true,
+            )
+        } else {
+            WallpaperOverlayText
+        }
+        CompositionLocalProvider(
+            LocalInvertOutlineIcons provides colors.isLight,
+            LocalOverlayText provides overlayText,
+            LocalContentColor provides colors.ink,
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 12.dp),
             ) {
                 content(shown)
             }

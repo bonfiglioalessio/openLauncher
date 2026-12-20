@@ -46,6 +46,8 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -57,7 +59,16 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
+import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
+import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
+import io.github.bonfiglioalessio.openlauncher.data.widget.filterWidgetProviders
+import io.github.bonfiglioalessio.openlauncher.data.widget.groupWidgetProvidersByApp
+import io.github.bonfiglioalessio.openlauncher.data.widget.readSystemWidgetCornerRadiusPx
+import io.github.bonfiglioalessio.openlauncher.data.widget.resolveWidgetCornerRadiusDp
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderIconPickerBody
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderPreviewIcon
@@ -81,6 +92,18 @@ fun EditFolderSheet(
     modifier: Modifier = Modifier,
     initialPlacement: FolderPlacement = FolderPlacement.HOME,
     initialCustomIcon: String? = null,
+    folderWidget: StoredHomeWidget? = null,
+    resolvedFolderWidget: ResolvedHomeWidget? = null,
+    folderWidgetHeight: WidgetCarouselHeight = WidgetCarouselHeight.MEDIUM,
+    widgetHostManager: HomeWidgetHostManager? = null,
+    widgetProviders: List<WidgetProviderItem> = emptyList(),
+    isLoadingWidgetProviders: Boolean = false,
+    widgetPrivateProfileSerials: Set<Long> = emptySet(),
+    widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
+    onAddFolderWidget: ((WidgetProviderItem) -> Unit)? = null,
+    onRemoveFolderWidget: (() -> Unit)? = null,
+    onReconfigureFolderWidget: ((Int) -> Unit)? = null,
+    onFolderWidgetHeightChange: ((WidgetCarouselHeight) -> Unit)? = null,
 ) {
     var folderName by remember { mutableStateOf(initialName.take(MAX_FOLDER_NAME_LENGTH)) }
     var placement by remember { mutableStateOf(initialPlacement) }
@@ -88,9 +111,15 @@ fun EditFolderSheet(
     val folderAppsList = remember { initialApps.toMutableStateList() }
     var showingPicker by remember { mutableStateOf(false) }
     var showingIconPicker by remember { mutableStateOf(false) }
+    var showingWidgetPicker by remember { mutableStateOf(false) }
+    var widgetSearchQuery by remember { mutableStateOf("") }
 
-    BackHandler(enabled = showingPicker || showingIconPicker) {
-        if (showingIconPicker) showingIconPicker = false else showingPicker = false
+    BackHandler(enabled = showingPicker || showingIconPicker || showingWidgetPicker) {
+        when {
+            showingWidgetPicker -> showingWidgetPicker = false
+            showingIconPicker -> showingIconPicker = false
+            else -> showingPicker = false
+        }
     }
 
     val selectableApps = remember(allApps) {
@@ -102,8 +131,12 @@ fun EditFolderSheet(
     val appsByKey = remember(allApps) {
         allApps.filterNot { it.isPrivateSpace }.associateBy { it.appKey }
     }
+    val appsByPkg = remember(allApps) {
+        allApps.filterNot { it.isPrivateSpace }.associateBy { it.packageName }
+    }
 
     val viewState = when {
+        showingWidgetPicker -> EditFolderView.WIDGET_PICKER
         showingIconPicker -> EditFolderView.ICON_PICKER
         showingPicker -> EditFolderView.APP_PICKER
         else -> EditFolderView.MAIN
@@ -282,6 +315,189 @@ fun EditFolderSheet(
                         style = MaterialTheme.typography.labelLarge,
                         color = SheetInk.copy(alpha = 0.78f),
                     )
+                }
+
+                if (!isNewFolder && widgetHostManager != null && onAddFolderWidget != null) {
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Text(
+                        text = stringResource(R.string.folder_widget_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = SheetInk.copy(alpha = 0.62f),
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    val widgetRowShape = RoundedCornerShape(12.dp)
+                    if (folderWidget == null) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(widgetRowShape)
+                                .background(SheetInk.copy(alpha = 0.08f))
+                                .border(1.dp, SheetInk.copy(alpha = 0.14f), widgetRowShape)
+                                .clickable {
+                                    widgetSearchQuery = ""
+                                    showingWidgetPicker = true
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_add),
+                                contentDescription = null,
+                                tint = SheetInk.copy(alpha = 0.85f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stringResource(R.string.folder_widget_add),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = SheetInk,
+                                )
+                                Text(
+                                    text = stringResource(R.string.folder_widget_empty_desc),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SheetInk.copy(alpha = 0.58f),
+                                )
+                            }
+                        }
+                    } else {
+                        val context = LocalContext.current
+                        val pm = context.packageManager
+                        val widgetAppInfo = appsByKey["${folderWidget.packageName}|${folderWidget.userSerialNumber}"]
+                            ?: appsByPkg[folderWidget.packageName]
+                        val info = resolvedFolderWidget?.info
+                            ?: remember(folderWidget.appWidgetId) {
+                                widgetHostManager.getAppWidgetInfo(folderWidget.appWidgetId)
+                            }
+                        val widgetLabel = remember(folderWidget.appWidgetId, info, widgetAppInfo) {
+                            runCatching { info?.loadLabel(pm) }.getOrNull()
+                                ?.takeIf { it.isNotBlank() }
+                                ?: widgetAppInfo?.appLabel
+                                ?: folderWidget.packageName
+                        }
+                        val appLabel = widgetAppInfo?.appLabel ?: folderWidget.packageName
+                        val widgetSubtitle = when {
+                            resolvedFolderWidget == null && folderWidget.userSerialNumber != 0L ->
+                                stringResource(R.string.work_paused_label)
+                            folderWidget.userSerialNumber != 0L ->
+                                "$appLabel · ${stringResource(R.string.edit_widgets_work_badge)}"
+                            else -> appLabel
+                        }
+                        val reconfigurable = resolvedFolderWidget?.isReconfigurable == true ||
+                            (info != null && widgetHostManager.isReconfigurable(info))
+
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(widgetRowShape)
+                                .background(SheetInk.copy(alpha = 0.08f))
+                                .border(1.dp, SheetInk.copy(alpha = 0.14f), widgetRowShape)
+                                .clickable {
+                                    widgetSearchQuery = ""
+                                    showingWidgetPicker = true
+                                }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (widgetAppInfo != null) {
+                                AppIcon(app = widgetAppInfo, size = 26.dp)
+                                Spacer(modifier = Modifier.width(10.dp))
+                            }
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = widgetLabel,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = FontWeight.Medium,
+                                    color = SheetInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = widgetSubtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = SheetInk.copy(alpha = 0.58f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Text(
+                                text = stringResource(R.string.folder_widget_change),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = SheetInk.copy(alpha = 0.72f),
+                                modifier = Modifier.padding(end = 4.dp),
+                            )
+                            if (reconfigurable && onReconfigureFolderWidget != null) {
+                                IconButton(
+                                    onClick = { onReconfigureFolderWidget(folderWidget.appWidgetId) },
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_settings),
+                                        contentDescription = stringResource(R.string.edit_widgets_reconfigure_cd),
+                                        tint = SheetInk.copy(alpha = 0.72f),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                            if (onRemoveFolderWidget != null) {
+                                IconButton(
+                                    onClick = onRemoveFolderWidget,
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_close),
+                                        contentDescription = stringResource(R.string.action_remove),
+                                        tint = SheetInk.copy(alpha = 0.6f),
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            }
+                        }
+
+                        if (onFolderWidgetHeightChange != null) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = stringResource(R.string.folder_widget_height),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = SheetInk.copy(alpha = 0.62f),
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                WidgetCarouselHeight.entries.forEach { preset ->
+                                    val selected = preset == folderWidgetHeight
+                                    val shape = RoundedCornerShape(12.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clip(shape)
+                                            .background(
+                                                if (selected) SheetInk.copy(alpha = 0.22f)
+                                                else SheetInk.copy(alpha = 0.07f),
+                                            )
+                                            .border(
+                                                width = 1.dp,
+                                                color = if (selected) SheetInk.copy(alpha = 0.55f) else SheetInk.copy(alpha = 0.14f),
+                                                shape = shape,
+                                            )
+                                            .clickable { onFolderWidgetHeightChange(preset) }
+                                            .padding(vertical = 8.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = stringResource(widgetHeightLabelRes(preset)),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = SheetInk,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(12.dp))
@@ -700,11 +916,53 @@ fun EditFolderSheet(
                     )
                 }
             }
+            EditFolderView.WIDGET_PICKER -> {
+                val hostMgr = widgetHostManager
+                if (hostMgr != null && onAddFolderWidget != null) {
+                    val context = LocalContext.current
+                    val density = LocalDensity.current
+                    val resolvedCornerRadiusDp = remember(widgetCornerRadiusDp, density.density) {
+                        resolveWidgetCornerRadiusDp(
+                            configuredDp = widgetCornerRadiusDp,
+                            systemRadiusPx = readSystemWidgetCornerRadiusPx(context),
+                            density = density.density,
+                        )
+                    }
+                    val filteredProviders = remember(widgetProviders, widgetSearchQuery, widgetPrivateProfileSerials) {
+                        filterWidgetProviders(
+                            providers = widgetProviders,
+                            query = widgetSearchQuery,
+                            privateProfileSerials = widgetPrivateProfileSerials,
+                        )
+                    }
+                    val groupedProviders = remember(filteredProviders) {
+                        groupWidgetProvidersByApp(filteredProviders)
+                    }
+                    WidgetPickerContent(
+                        groupedProviders = groupedProviders,
+                        totalMatchedCount = filteredProviders.size,
+                        hasAnyProviders = widgetProviders.isNotEmpty(),
+                        isLoadingProviders = isLoadingWidgetProviders,
+                        searchQuery = widgetSearchQuery,
+                        onSearchQueryChange = { widgetSearchQuery = it },
+                        canAddMore = true,
+                        hostManager = hostMgr,
+                        appsByPkgSerial = appsByKey,
+                        appsByPkg = appsByPkg,
+                        previewCornerRadiusDp = resolvedCornerRadiusDp,
+                        onBack = { showingWidgetPicker = false },
+                        onSelectWidget = { item ->
+                            onAddFolderWidget(item)
+                            showingWidgetPicker = false
+                        },
+                    )
+                }
+            }
         }
     }
 }
 
-private enum class EditFolderView { MAIN, APP_PICKER, ICON_PICKER }
+private enum class EditFolderView { MAIN, APP_PICKER, ICON_PICKER, WIDGET_PICKER }
 
 private fun folderPlacementLabelRes(placement: FolderPlacement): Int = when (placement) {
     FolderPlacement.HOME -> R.string.folder_placement_home

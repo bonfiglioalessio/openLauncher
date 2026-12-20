@@ -430,4 +430,41 @@ class LauncherBackupTest {
         assertNull(exportSettings(privatePrefs, oldPhone).quickButtonTap)
     }
 
+    @Test
+    fun `folderOpenStyle backs up and restores, while folder widgets are never exported`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.FOLDER_OPEN_STYLE to "popup",
+        )
+        val folderWithWidget = HomeFolder(
+            id = 1,
+            name = "Weather",
+            position = 0,
+            widgetId = 55,
+            widgetPackageName = "com.weather",
+            widgetUserSerial = 0L,
+            widgetHeight = "large",
+        )
+        val json = encodeLauncherBackup(
+            LauncherBackup(
+                appVersion = "1.7.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = exportHome(
+                    favorites = emptyList(),
+                    folders = listOf(folderWithWidget),
+                    folderApps = emptyList(),
+                    profiles = oldPhone,
+                ),
+                todos = null,
+            )
+        )
+        assertTrue(!json.contains("55") && !json.contains("com.weather"))
+
+        val decoded = (decodeLauncherBackup(json) as BackupDecodeResult.Success).backup
+        assertEquals("popup", decoded.settings.choices[PrefsRepository.FOLDER_OPEN_STYLE.name])
+
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals("popup", plan.prefValues[PrefsRepository.FOLDER_OPEN_STYLE])
+    }
+
 }

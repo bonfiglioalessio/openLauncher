@@ -85,6 +85,11 @@ data class WidgetProviderAppGroup(
     val widgets: List<WidgetProviderItem>,
 )
 
+sealed interface WidgetTarget {
+    data object HomeCarousel : WidgetTarget
+    data class Folder(val folderId: Long) : WidgetTarget
+}
+
 sealed interface PendingWidgetOp {
     val appWidgetId: Int
 
@@ -92,12 +97,14 @@ sealed interface PendingWidgetOp {
         override val appWidgetId: Int,
         val info: AppWidgetProviderInfo,
         val userSerialNumber: Long,
+        val target: WidgetTarget = WidgetTarget.HomeCarousel,
     ) : PendingWidgetOp
 
     data class AddConfigure(
         override val appWidgetId: Int,
         val info: AppWidgetProviderInfo,
         val userSerialNumber: Long,
+        val target: WidgetTarget = WidgetTarget.HomeCarousel,
     ) : PendingWidgetOp
 
     data class Reconfigure(

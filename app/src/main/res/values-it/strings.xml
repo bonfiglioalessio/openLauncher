@@ -488,4 +488,14 @@
     <string name="folder_placement_home">Home</string>
     <string name="folder_placement_drawer">Menu app</string>
     <string name="folder_placement_both">Entrambi</string>
+    <string name="settings_folder_open_style">Apertura cartelle</string>
+    <string name="folder_open_style_bottom_sheet">Dal basso</string>
+    <string name="folder_open_style_bottom_sheet_desc">Si apre scorrendo dal bordo inferiore</string>
+    <string name="folder_open_style_popup">Finestra popup</string>
+    <string name="folder_open_style_popup_desc">Si apre al centro dello schermo, più comoda da raggiungere</string>
+    <string name="folder_widget_title">Widget</string>
+    <string name="folder_widget_add">Aggiungi widget</string>
+    <string name="folder_widget_empty_desc">Mostra un widget Android dentro questa cartella</string>
+    <string name="folder_widget_change">Cambia</string>
+    <string name="folder_widget_height">Altezza widget</string>
 </resources>

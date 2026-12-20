@@ -33,6 +33,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
@@ -390,6 +391,18 @@ internal fun folderIconStyleLabel(style: FolderIconStyle): String = when (style)
 internal fun folderIconStyleDesc(style: FolderIconStyle): String = when (style) {
     FolderIconStyle.CARD -> stringResource(R.string.folder_icon_style_card_desc)
     FolderIconStyle.BARE -> stringResource(R.string.folder_icon_style_bare_desc)
+}
+
+@Composable
+internal fun folderOpenStyleLabel(style: FolderOpenStyle): String = when (style) {
+    FolderOpenStyle.BOTTOM_SHEET -> stringResource(R.string.folder_open_style_bottom_sheet)
+    FolderOpenStyle.POPUP -> stringResource(R.string.folder_open_style_popup)
+}
+
+@Composable
+internal fun folderOpenStyleDesc(style: FolderOpenStyle): String = when (style) {
+    FolderOpenStyle.BOTTOM_SHEET -> stringResource(R.string.folder_open_style_bottom_sheet_desc)
+    FolderOpenStyle.POPUP -> stringResource(R.string.folder_open_style_popup_desc)
 }
 
 @Composable

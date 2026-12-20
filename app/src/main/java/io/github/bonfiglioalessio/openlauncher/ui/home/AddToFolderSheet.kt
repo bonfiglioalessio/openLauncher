@@ -42,6 +42,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
@@ -55,11 +56,13 @@ fun AddToFolderSheet(
     memberFolderIds: Set<Long>,
     folderAppCounts: Map<Long, Int>,
     onToggleFolder: (folderId: Long) -> Unit,
-    onCreateFolderWithApp: (name: String) -> Unit,
+    onCreateFolderWithApp: (name: String, placement: FolderPlacement) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    initialPlacement: FolderPlacement = FolderPlacement.HOME,
 ) {
     var newFolderName by remember { mutableStateOf("") }
+    var newFolderPlacement by remember(initialPlacement) { mutableStateOf(initialPlacement) }
 
     Column(
         modifier = modifier
@@ -139,8 +142,14 @@ fun AddToFolderSheet(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            val countText = pluralStringResource(R.plurals.folder_apps_count, count, count)
+                            val subtitleText = when (folder.resolvedPlacement) {
+                                FolderPlacement.HOME -> countText
+                                FolderPlacement.DRAWER -> "$countText · ${stringResource(R.string.folder_placement_drawer)}"
+                                FolderPlacement.BOTH -> "$countText · ${stringResource(R.string.folder_placement_both)}"
+                            }
                             Text(
-                                text = pluralStringResource(R.plurals.folder_apps_count, count, count),
+                                text = subtitleText,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = SheetInk.copy(alpha = 0.55f),
                             )
@@ -158,6 +167,44 @@ fun AddToFolderSheet(
             }
             Spacer(modifier = Modifier.height(10.dp))
         }
+
+        Text(
+            text = stringResource(R.string.folder_placement_title),
+            style = MaterialTheme.typography.labelLarge,
+            color = SheetInk.copy(alpha = 0.62f),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FolderPlacement.entries.forEach { option ->
+                val selected = newFolderPlacement == option
+                val optionShape = RoundedCornerShape(12.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .clip(optionShape)
+                        .background(if (selected) SheetInk else SheetInk.copy(alpha = 0.08f))
+                        .border(
+                            width = 1.dp,
+                            color = if (selected) SheetInk else SheetInk.copy(alpha = 0.14f),
+                            shape = optionShape,
+                        )
+                        .clickable { newFolderPlacement = option }
+                        .padding(vertical = 8.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(addFolderPlacementLabelRes(option)),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = if (selected) SheetOnInk else SheetInk.copy(alpha = 0.78f),
+                    )
+                }
+            }
+        }
+        Spacer(modifier = Modifier.height(10.dp))
 
         val inputShape = RoundedCornerShape(14.dp)
         Row(
@@ -194,7 +241,7 @@ fun AddToFolderSheet(
                     .clip(RoundedCornerShape(14.dp))
                     .background(SheetInk)
                     .clickable {
-                        onCreateFolderWithApp(newFolderName)
+                        onCreateFolderWithApp(newFolderName, newFolderPlacement)
                         onDismiss()
                     }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -217,4 +264,10 @@ fun AddToFolderSheet(
         }
         Spacer(modifier = Modifier.height(6.dp))
     }
+}
+
+private fun addFolderPlacementLabelRes(placement: FolderPlacement): Int = when (placement) {
+    FolderPlacement.HOME -> R.string.folder_placement_home
+    FolderPlacement.DRAWER -> R.string.folder_placement_drawer
+    FolderPlacement.BOTH -> R.string.folder_placement_both
 }

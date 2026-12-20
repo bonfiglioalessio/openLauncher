@@ -35,6 +35,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchContacts
 import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchShortcuts
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.buildFolderEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.buildHomeEntries
@@ -347,6 +348,30 @@ class HomeViewModel internal constructor(
     }
         .flowOn(ioDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val resolvedFolderWidgets: StateFlow<Map<Long, ResolvedHomeWidget>> = combine(
+        folders.map { list -> list.mapNotNull { f -> f.storedWidget?.let { f.id to it } } }.distinctUntilChanged(),
+        appRepository.appList,
+        _widgetRefreshTick,
+    ) { folderWidgets, _, _ ->
+        val host = widgetHostManager ?: return@combine emptyMap()
+        if (folderWidgets.isEmpty()) return@combine emptyMap()
+        val paused = appRepository.pausedProfileSerials()
+        val priv = appRepository.privateProfileSerials()
+        val out = LinkedHashMap<Long, ResolvedHomeWidget>(folderWidgets.size)
+        for ((folderId, stored) in folderWidgets) {
+            if (stored.userSerialNumber in paused || stored.userSerialNumber in priv) continue
+            val info = host.getAppWidgetInfo(stored.appWidgetId) ?: continue
+            out[folderId] = ResolvedHomeWidget(
+                stored = stored,
+                info = info,
+                isReconfigurable = host.isReconfigurable(info),
+            )
+        }
+        out
+    }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
     val allApps: StateFlow<List<AppInfo>> = labeledApps
 
@@ -765,21 +790,45 @@ class HomeViewModel internal constructor(
     fun deleteFolder(folderId: Long) {
         val repo = folderRepository ?: return
         viewModelScope.launch(ioDispatcher) {
-            repo.deleteFolder(folderId)
+            val removedWidgetId = repo.deleteFolder(folderId)
+            if (removedWidgetId != null) {
+                widgetHostManager?.deleteAppWidgetId(removedWidgetId)
+            }
         }
     }
 
     fun ungroupFolder(folderId: Long) {
         val repo = folderRepository ?: return
         viewModelScope.launch(ioDispatcher) {
-            repo.ungroupFolder(folderId, privateKeys = currentPrivateAppKeys())
+            val removedWidgetId = repo.ungroupFolder(folderId, privateKeys = currentPrivateAppKeys())
+            if (removedWidgetId != null) {
+                widgetHostManager?.deleteAppWidgetId(removedWidgetId)
+            }
         }
     }
 
     fun saveHomeLayout(draft: HomeEditDraft, folderFallbackName: String) {
         val repo = folderRepository ?: return
         viewModelScope.launch(ioDispatcher) {
-            repo.saveHomeLayout(draft, folderFallbackName, privateKeys = currentPrivateAppKeys())
+            val removedWidgetIds = repo.saveHomeLayout(draft, folderFallbackName, privateKeys = currentPrivateAppKeys())
+            removedWidgetIds.forEach { widgetHostManager?.deleteAppWidgetId(it) }
+        }
+    }
+
+    fun removeFolderWidget(folderId: Long) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            val removedWidgetId = repo.clearFolderWidget(folderId)
+            if (removedWidgetId != null) {
+                widgetHostManager?.deleteAppWidgetId(removedWidgetId)
+            }
+        }
+    }
+
+    fun setFolderWidgetHeight(folderId: Long, height: WidgetCarouselHeight) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setFolderWidgetHeight(folderId, height)
         }
     }
 
@@ -1001,18 +1050,45 @@ class HomeViewModel internal constructor(
         viewModelScope.launch(ioDispatcher) {
             if (host.pendingOp != null || host.hasPersistingOps()) return@launch
             val current = prefsRepository.homePrefs.first().homeWidgets
+            val allFolders = folderDao?.getAllFoldersOnce().orEmpty()
             if (host.pendingOp != null || host.hasPersistingOps()) return@launch
+            val paused = appRepository.pausedProfileSerials()
+            val priv = appRepository.privateProfileSerials()
             val result = reconcileStoredWidgets(
                 stored = current,
-                pausedProfileSerials = appRepository.pausedProfileSerials(),
-                privateProfileSerials = appRepository.privateProfileSerials(),
+                pausedProfileSerials = paused,
+                privateProfileSerials = priv,
                 isBound = { id -> host.getAppWidgetInfo(id) != null },
             )
             if (result.keptStored != current) {
                 prefsRepository.setHomeWidgets(result.keptStored)
             }
             result.prunedIds.forEach { host.deleteAppWidgetId(it) }
-            host.deleteOrphanedHostIds(result.keptStored.map { it.appWidgetId }.toSet())
+
+            val folderWidgetPairs = allFolders.mapNotNull { folder ->
+                folder.storedWidget?.let { folder.id to it }
+            }
+            val folderResult = reconcileStoredWidgets(
+                stored = folderWidgetPairs.map { it.second },
+                pausedProfileSerials = paused,
+                privateProfileSerials = priv,
+                isBound = { id -> host.getAppWidgetInfo(id) != null },
+            )
+            val prunedSet = folderResult.prunedIds.toSet()
+            if (prunedSet.isNotEmpty()) {
+                for ((folderId, stored) in folderWidgetPairs) {
+                    if (stored.appWidgetId in prunedSet) {
+                        folderRepository?.clearFolderWidget(folderId)
+                            ?: folderDao?.updateFolderWidget(folderId, null, null, null, null)
+                    }
+                }
+                folderResult.prunedIds.forEach { host.deleteAppWidgetId(it) }
+            }
+
+            val allKeptIds = HashSet<Int>(result.keptStored.size + folderResult.keptStored.size)
+            result.keptStored.forEach { allKeptIds.add(it.appWidgetId) }
+            folderResult.keptStored.forEach { allKeptIds.add(it.appWidgetId) }
+            host.deleteOrphanedHostIds(allKeptIds)
             _widgetRefreshTick.value += 1
         }
     }

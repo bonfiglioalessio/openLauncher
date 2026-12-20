@@ -37,6 +37,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.serializeQuickChips
 import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWidgets
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
@@ -101,6 +102,8 @@ data class HomePrefs(
     val drawerFoldersMode: String = DrawerFoldersMode.SORTED.id,
     /** How folder icons are drawn: on a rounded card or as a bare icon. */
     val folderIconStyle: String = FolderIconStyle.CARD.id,
+    /** How a folder opens when tapped: bottom sheet or centered popup window. */
+    val folderOpenStyle: String = FolderOpenStyle.BOTTOM_SHEET.id,
     val homeWidgets: List<StoredHomeWidget> = emptyList(),
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
@@ -117,6 +120,9 @@ data class HomePrefs(
 
     val resolvedFolderIconStyle: FolderIconStyle
         get() = FolderIconStyle.fromId(folderIconStyle)
+
+    val resolvedFolderOpenStyle: FolderOpenStyle
+        get() = FolderOpenStyle.fromId(folderOpenStyle)
 
     val resolvedQuickButtonTap: QuickButtonAction
         get() = QuickButtonAction.fromStorageValue(quickButtonTapAction, DEFAULT_QUICK_BUTTON_TAP)
@@ -196,6 +202,7 @@ class PrefsRepository internal constructor(
         val SHOW_FAVORITES_ON_HOME = booleanPreferencesKey("show_favorites_on_home")
         val DRAWER_FOLDERS_MODE = stringPreferencesKey("drawer_folders_mode")
         val FOLDER_ICON_STYLE = stringPreferencesKey("folder_icon_style")
+        val FOLDER_OPEN_STYLE = stringPreferencesKey("folder_open_style")
         val HOME_WIDGETS_RAW = stringPreferencesKey("home_widgets_raw")
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
         val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
@@ -285,6 +292,7 @@ class PrefsRepository internal constructor(
             showFavoritesOnHome = p[SHOW_FAVORITES_ON_HOME] ?: true,
             drawerFoldersMode = DrawerFoldersMode.fromId(p[DRAWER_FOLDERS_MODE]).id,
             folderIconStyle = FolderIconStyle.fromId(p[FOLDER_ICON_STYLE]).id,
+            folderOpenStyle = FolderOpenStyle.fromId(p[FOLDER_OPEN_STYLE]).id,
             homeWidgets = parseStoredHomeWidgets(p[HOME_WIDGETS_RAW]),
             widgetCarouselHeight = WidgetCarouselHeight.fromId(p[WIDGET_CAROUSEL_HEIGHT]).id,
             widgetMonochromeTheme = p[WIDGET_MONOCHROME_THEME] ?: true,
@@ -544,6 +552,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setFolderIconStyle(style: FolderIconStyle) {
         dataStore.edit { it[FOLDER_ICON_STYLE] = style.id }
+    }
+
+    suspend fun setFolderOpenStyle(style: FolderOpenStyle) {
+        dataStore.edit { it[FOLDER_OPEN_STYLE] = style.id }
     }
 
     suspend fun setShowFavoriteLabels(show: Boolean) {

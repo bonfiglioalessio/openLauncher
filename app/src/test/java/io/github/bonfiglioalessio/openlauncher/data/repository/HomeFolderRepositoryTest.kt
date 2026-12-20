@@ -11,12 +11,15 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeEditDraft
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeEditEntry
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -365,6 +368,90 @@ class HomeFolderRepositoryTest {
             "Folder",
         )
         assertEquals(null, folderDao.getFolderById(homeId)!!.customIcon)
+    }
+
+    @Test
+    fun `setFolderWidget, clearFolderWidget, and setFolderWidgetHeight persist and return replaced widget id`() = runTest {
+        val folderId = repo.createFolder("Weather", emptyList(), "Folder")
+        val missing = repo.setFolderWidget(999L, StoredHomeWidget(10, "com.weather", 0L))
+        assertFalse(missing.applied)
+        assertNull(missing.previousWidgetId)
+
+        val first = repo.setFolderWidget(folderId, StoredHomeWidget(11, "com.weather", 0L))
+        assertTrue(first.applied)
+        assertNull(first.previousWidgetId)
+        assertEquals(StoredHomeWidget(11, "com.weather", 0L), folderDao.getFolderById(folderId)!!.storedWidget)
+
+        repo.setFolderWidgetHeight(folderId, WidgetCarouselHeight.LARGE)
+        assertEquals(WidgetCarouselHeight.LARGE, folderDao.getFolderById(folderId)!!.resolvedWidgetHeight)
+
+        // Replacing keeps existing height and returns previous widget ID for cleanup.
+        val second = repo.setFolderWidget(folderId, StoredHomeWidget(12, "com.calendar", 0L))
+        assertTrue(second.applied)
+        assertEquals(11, second.previousWidgetId)
+        assertEquals(StoredHomeWidget(12, "com.calendar", 0L), folderDao.getFolderById(folderId)!!.storedWidget)
+        assertEquals(WidgetCarouselHeight.LARGE, folderDao.getFolderById(folderId)!!.resolvedWidgetHeight)
+
+        val cleared = repo.clearFolderWidget(folderId)
+        assertEquals(12, cleared)
+        assertNull(folderDao.getFolderById(folderId)!!.storedWidget)
+    }
+
+    @Test
+    fun `deleteFolder, ungroupFolder, saveHomeLayout, and replaceHomeLayout return removed widget ids`() = runTest {
+        val f1 = repo.createFolder("One", emptyList(), "Folder")
+        val f2 = repo.createFolder("Two", listOf(app("A", "com.a")), "Folder")
+        val f3 = repo.createFolder("Three", emptyList(), "Folder")
+        val drawerFolder = repo.createFolder("Drawer", emptyList(), "Folder", placement = FolderPlacement.DRAWER)
+        repo.setFolderWidget(f1, StoredHomeWidget(101, "com.w1", 0L))
+        repo.setFolderWidget(f2, StoredHomeWidget(102, "com.w2", 0L))
+        repo.setFolderWidget(f3, StoredHomeWidget(103, "com.w3", 0L))
+        repo.setFolderWidget(drawerFolder, StoredHomeWidget(104, "com.w4", 0L))
+
+        assertEquals(101, repo.deleteFolder(f1))
+        assertEquals(102, repo.ungroupFolder(f2))
+
+        val draftWithoutF3 = HomeEditDraft.fromStored(
+            favorites = favoriteDao.getAllFavoritesOnce(),
+            folders = folderDao.getAllFoldersOnce().filter { it.isOnHome },
+            folderApps = folderDao.getAllFolderAppsOnce(),
+        ).removeEntry(1) // remove f3 after expanded app A at index 0
+        val removedFromSave = repo.saveHomeLayout(draftWithoutF3, "Folder")
+        assertEquals(listOf(103), removedFromSave)
+        // Drawer-only folder and its widget survive Home layout save.
+        assertEquals(104, folderDao.getFolderById(drawerFolder)?.widgetId)
+
+        val removedFromReplace = repo.replaceHomeLayout(emptyList(), emptyList())
+        assertEquals(listOf(104), removedFromReplace)
+    }
+
+    @Test
+    fun `drawer-only folder mutations preserve top-level Home favorites`() = runTest {
+        val a = app("A", "com.a")
+        val b = app("B", "com.b")
+        repo.toggleTopLevelFavorite(a)
+        repo.toggleTopLevelFavorite(b)
+
+        val drawerId = repo.createFolder("Drawer", listOf(a), "Folder", placement = FolderPlacement.DRAWER)
+        assertEquals(listOf("com.a", "com.b"), favoriteDao.getAllFavoritesOnce().map { it.packageName })
+
+        repo.moveAppToFolder(b, drawerId)
+        assertEquals(listOf("com.a", "com.b"), favoriteDao.getAllFavoritesOnce().map { it.packageName })
+
+        // Toggling B off then back on in a drawer-only folder leaves favorites untouched.
+        assertFalse(repo.toggleAppInFolder(b, drawerId))
+        assertTrue(repo.toggleAppInFolder(b, drawerId))
+        assertEquals(listOf("com.a", "com.b"), favoriteDao.getAllFavoritesOnce().map { it.packageName })
+
+        // Switching placement from Drawer to Home removes contained apps from top-level favorites.
+        repo.updateFolder(
+            folderId = drawerId,
+            name = "HomeNow",
+            apps = folderDao.getAppsForFolder(drawerId),
+            fallbackName = "Folder",
+            placement = FolderPlacement.HOME,
+        )
+        assertTrue(favoriteDao.getAllFavoritesOnce().isEmpty())
     }
 
 }

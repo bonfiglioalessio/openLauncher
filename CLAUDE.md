@@ -39,5 +39,5 @@ Uses pragmatic SemVer (`1.X.0` for feature batches, `1.X.Y` for fixes/packaging,
 
 ## Database & Permissions Notes
 
-- Room DB is at **v10** (`favorite_apps` with no foreign keys, `search_history`, `todo_tasks`, `home_folders` + `folder_apps`, and `home_shortcuts`, migrated up to `MIGRATION_9_10`; `home_folders.placement` stores `FolderPlacement` — home/drawer/both). Always scope profile queries/deletes by `(packageName, userHandleString)` without cross-profile collisions, and add a Robolectric migration test for any future schema bump.
+- Room DB is at **v11** (`favorite_apps` with no foreign keys, `search_history`, `todo_tasks`, `home_folders` + `folder_apps`, and `home_shortcuts`, migrated up to `MIGRATION_10_11`; `home_folders.placement` stores `FolderPlacement` — home/drawer/both, and nullable `widgetId`/`widgetPackageName`/`widgetUserSerial`/`widgetHeight` store an optional Android widget per folder). Always scope profile queries/deletes by `(packageName, userHandleString)` without cross-profile collisions, and add a Robolectric migration test for any future schema bump.
 - Never grant `NotificationListenerService` access or bypass OS checks via ADB; `MediaNotificationListener` and `NotificationPreviewStore` keep all notification data strictly in-memory with zero disk storage.

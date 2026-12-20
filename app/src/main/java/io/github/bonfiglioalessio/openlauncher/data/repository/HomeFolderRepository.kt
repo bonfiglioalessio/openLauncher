@@ -10,6 +10,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
 import io.github.bonfiglioalessio.openlauncher.data.backup.RestoredFolder
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeEditDraft
@@ -17,6 +19,11 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.HomeEditEntry
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
 import javax.inject.Singleton
+
+data class FolderWidgetUpdateResult(
+    val applied: Boolean,
+    val previousWidgetId: Int?,
+)
 
 @Singleton
 class HomeFolderRepository @Inject constructor(
@@ -110,8 +117,10 @@ class HomeFolderRepository @Inject constructor(
                     )
                 }
                 folderDao.upsertFolderApps(folderAppRows)
-                validApps.forEach { app ->
-                    favoriteDao.deleteByPackageAndUser(app.packageName, app.userSerialNumber.toString())
+                if (placement.isOnHome) {
+                    validApps.forEach { app ->
+                        favoriteDao.deleteByPackageAndUser(app.packageName, app.userSerialNumber.toString())
+                    }
                 }
             }
             folderId
@@ -122,7 +131,7 @@ class HomeFolderRepository @Inject constructor(
         if (app.isPrivateSpace) return
         val userStr = app.userSerialNumber.toString()
         database.withTransaction {
-            if (folderDao.getFolderById(folderId) == null) return@withTransaction
+            val folder = folderDao.getFolderById(folderId) ?: return@withTransaction
             val existing = folderDao.getAppsForFolder(folderId)
             if (existing.none { it.appKey == app.appKey }) {
                 val nextPos = (existing.maxOfOrNull { it.position } ?: -1) + 1
@@ -139,7 +148,9 @@ class HomeFolderRepository @Inject constructor(
                     )
                 )
             }
-            favoriteDao.deleteByPackageAndUser(app.packageName, userStr)
+            if (folder.isOnHome) {
+                favoriteDao.deleteByPackageAndUser(app.packageName, userStr)
+            }
         }
     }
 
@@ -147,7 +158,7 @@ class HomeFolderRepository @Inject constructor(
         if (app.isPrivateSpace) return false
         val userStr = app.userSerialNumber.toString()
         return database.withTransaction {
-            if (folderDao.getFolderById(folderId) == null) return@withTransaction false
+            val folder = folderDao.getFolderById(folderId) ?: return@withTransaction false
             val existing = folderDao.getAppsForFolder(folderId)
             if (existing.any { it.appKey == app.appKey }) {
                 folderDao.deleteAppFromFolder(folderId, app.packageName, userStr)
@@ -167,7 +178,9 @@ class HomeFolderRepository @Inject constructor(
                         )
                     )
                 )
-                favoriteDao.deleteByPackageAndUser(app.packageName, userStr)
+                if (folder.isOnHome) {
+                    favoriteDao.deleteByPackageAndUser(app.packageName, userStr)
+                }
                 true
             }
         }
@@ -191,7 +204,8 @@ class HomeFolderRepository @Inject constructor(
         customIcon: String? = null,
     ) {
         database.withTransaction {
-            if (folderDao.getFolderById(folderId) == null) return@withTransaction
+            val existing = folderDao.getFolderById(folderId) ?: return@withTransaction
+            val effectivePlacement = placement ?: existing.resolvedPlacement
             folderDao.updateFolderName(folderId, normalizeFolderName(name, fallbackName))
             if (placement != null) folderDao.updateFolderPlacement(folderId, placement.id)
             folderDao.updateFolderCustomIcon(folderId, customIcon)
@@ -214,25 +228,63 @@ class HomeFolderRepository @Inject constructor(
             folderDao.deleteAllAppsInFolder(folderId)
             if (normalized.isNotEmpty()) {
                 folderDao.upsertFolderApps(normalized)
-                normalized.forEach { app ->
-                    favoriteDao.deleteByPackageAndUser(app.packageName, app.userHandleString)
+                if (effectivePlacement.isOnHome) {
+                    normalized.forEach { app ->
+                        favoriteDao.deleteByPackageAndUser(app.packageName, app.userHandleString)
+                    }
                 }
             }
         }
     }
 
-    suspend fun deleteFolder(folderId: Long) {
-        database.withTransaction {
-            folderDao.deleteAllAppsInFolder(folderId)
-            folderDao.deleteFolder(folderId)
-        }
+    suspend fun setFolderWidget(
+        folderId: Long,
+        widget: StoredHomeWidget,
+    ): FolderWidgetUpdateResult = database.withTransaction {
+        val folder = folderDao.getFolderById(folderId)
+            ?: return@withTransaction FolderWidgetUpdateResult(applied = false, previousWidgetId = null)
+        val previousId = folder.widgetId?.takeIf { it > 0 && it != widget.appWidgetId }
+        val heightId = folder.resolvedWidgetHeight.id
+        folderDao.updateFolderWidget(
+            folderId = folderId,
+            widgetId = widget.appWidgetId,
+            packageName = widget.packageName,
+            userSerial = widget.userSerialNumber,
+            widgetHeight = heightId,
+        )
+        FolderWidgetUpdateResult(applied = true, previousWidgetId = previousId)
     }
 
-    suspend fun ungroupFolder(folderId: Long, privateKeys: Set<String> = emptySet()) {
+    suspend fun clearFolderWidget(folderId: Long): Int? = database.withTransaction {
+        val folder = folderDao.getFolderById(folderId) ?: return@withTransaction null
+        val previousId = folder.widgetId?.takeIf { it > 0 }
+        folderDao.updateFolderWidget(
+            folderId = folderId,
+            widgetId = null,
+            packageName = null,
+            userSerial = null,
+            widgetHeight = null,
+        )
+        previousId
+    }
+
+    suspend fun setFolderWidgetHeight(folderId: Long, height: WidgetCarouselHeight) {
+        folderDao.updateFolderWidgetHeight(folderId, height.id)
+    }
+
+    suspend fun deleteFolder(folderId: Long): Int? = database.withTransaction {
+        val removedWidgetId = folderDao.getFolderById(folderId)?.widgetId?.takeIf { it > 0 }
+        folderDao.deleteAllAppsInFolder(folderId)
+        folderDao.deleteFolder(folderId)
+        removedWidgetId
+    }
+
+    suspend fun ungroupFolder(folderId: Long, privateKeys: Set<String> = emptySet()): Int? =
         database.withTransaction {
             val allFavs = favoriteDao.getAllFavoritesOnce()
             val allFolders = folderDao.getAllFoldersOnce()
-            val target = allFolders.firstOrNull { it.id == folderId } ?: return@withTransaction
+            val target = allFolders.firstOrNull { it.id == folderId } ?: return@withTransaction null
+            val removedWidgetId = target.widgetId?.takeIf { it > 0 }
             val contained = folderDao.getAppsForFolder(folderId)
 
             val remainingFolders = allFolders.filter { it.id != folderId }
@@ -305,27 +357,31 @@ class HomeFolderRepository @Inject constructor(
             if (finalShortcuts.isNotEmpty()) {
                 shortcutDao.insertAll(finalShortcuts)
             }
+            removedWidgetId
         }
-    }
 
     suspend fun saveHomeLayout(
         draft: HomeEditDraft,
         folderFallbackName: String,
         privateKeys: Set<String> = emptySet(),
-    ) {
-        database.withTransaction {
-            // Drawer-only folders never appear in the Home layout draft, so they must survive a save.
-            val existingFolderIds = folderDao.getAllFoldersOnce()
-                .filter { it.isOnHome }
-                .mapTo(HashSet()) { it.id }
-            val keptFolderIds = draft.entries
-                .filterIsInstance<HomeEditEntry.Folder>()
-                .mapNotNullTo(HashSet()) { if (it.id > 0L) it.id else null }
+    ): List<Int> = database.withTransaction {
+        // Drawer-only folders never appear in the Home layout draft, so they must survive a save.
+        val allExistingFolders = folderDao.getAllFoldersOnce()
+        val existingHomeFolders = allExistingFolders.filter { it.isOnHome }
+        val existingFolderIds = existingHomeFolders.mapTo(HashSet()) { it.id }
+        val keptFolderIds = draft.entries
+            .filterIsInstance<HomeEditEntry.Folder>()
+            .mapNotNullTo(HashSet()) { if (it.id > 0L) it.id else null }
 
-            for (removedId in (existingFolderIds - keptFolderIds)) {
-                folderDao.deleteAllAppsInFolder(removedId)
-                folderDao.deleteFolder(removedId)
-            }
+        val removedIds = existingFolderIds - keptFolderIds
+        val removedWidgetIds = existingHomeFolders
+            .filter { it.id in removedIds }
+            .mapNotNull { it.widgetId?.takeIf { id -> id > 0 } }
+
+        for (removedId in removedIds) {
+            folderDao.deleteAllAppsInFolder(removedId)
+            folderDao.deleteFolder(removedId)
+        }
 
             val newFavorites = ArrayList<FavoriteApp>(draft.entries.size)
             val seenFavKeys = HashSet<String>(draft.entries.size)
@@ -404,17 +460,18 @@ class HomeFolderRepository @Inject constructor(
             if (newShortcuts.isNotEmpty()) {
                 shortcutDao.insertAll(newShortcuts)
             }
+            removedWidgetIds
         }
-    }
 
     /** Replaces the whole Home (favorites and folders) with a restored backup, in one transaction. */
     suspend fun replaceHomeLayout(
         favorites: List<FavoriteApp>,
         folders: List<RestoredFolder>,
-    ) {
-        database.withTransaction {
-            folderDao.deleteAllFolderApps()
-            folderDao.deleteAllFolders()
+    ): List<Int> = database.withTransaction {
+        val removedWidgetIds = folderDao.getAllFoldersOnce()
+            .mapNotNull { it.widgetId?.takeIf { id -> id > 0 } }
+        folderDao.deleteAllFolderApps()
+        folderDao.deleteAllFolders()
             favoriteDao.deleteAll()
             if (favorites.isNotEmpty()) favoriteDao.insertAll(favorites)
             for (folder in folders) {
@@ -442,8 +499,8 @@ class HomeFolderRepository @Inject constructor(
                     shortcuts.mapIndexed { idx, shortcut -> shortcut.copy(position = firstFree + idx) }
                 )
             }
+            removedWidgetIds
         }
-    }
 
     suspend fun pruneRemovedApp(
         packageName: String,
