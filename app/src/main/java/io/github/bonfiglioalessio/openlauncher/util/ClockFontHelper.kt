@@ -72,6 +72,10 @@ enum class ClockStyle(
     }
 }
 
+const val MIN_CLOCK_POSITION_PERCENT = 0
+const val MAX_CLOCK_POSITION_PERCENT = 100
+const val DEFAULT_CLOCK_POSITION_PERCENT = 50
+
 const val MAX_CUSTOM_FONT_BYTES = 10L * 1024L * 1024L
 private const val CUSTOM_FONT_FILENAME = "custom_clock_font.ttf"
 

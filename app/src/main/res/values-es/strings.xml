@@ -500,4 +500,9 @@
     <string name="folder_widget_height">Altura del widget</string>
     <string name="media_dismiss">Ocultar reproductor multimedia</string>
     <string name="edit_favorites_sort_az">Ordenar A–Z</string>
+    <string name="settings_show_clock">Mostrar reloj en Inicio</string>
+    <string name="settings_show_clock_desc">Muestra la hora, la fecha y la batería en la parte superior de Inicio</string>
+    <string name="clock_hidden">Oculto</string>
+    <string name="settings_clock_position">Posición del reloj</string>
+    <string name="settings_clock_position_desc">Mueve el reloj más arriba o más abajo en Inicio</string>
 </resources>

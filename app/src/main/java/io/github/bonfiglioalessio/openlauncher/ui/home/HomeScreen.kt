@@ -134,12 +134,15 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIsHomeSurface
+import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
+import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
@@ -771,16 +774,14 @@ fun HomeScreen(
                     carouselBoundsHolder.rect = Rect.Zero
                 }
             }
-            val topSpacerFraction = when {
-                hasCarouselWidgets -> when (carouselHeight) {
-                    WidgetCarouselHeight.COMPACT -> 0.17f
-                    WidgetCarouselHeight.MEDIUM -> 0.13f
-                    WidgetCarouselHeight.LARGE -> 0.09f
-                }
-                hasUpcomingCard && hasTodoCard -> 0.16f
-                hasUpcomingCard || hasTodoCard -> 0.19f
-                else -> 0.24f
-            }
+            val topSpacerFraction = computeHomeTopSpacerFraction(
+                showClock = homePrefs.showClock,
+                clockPositionPercent = homePrefs.clockPositionPercent,
+                hasCarouselWidgets = hasCarouselWidgets,
+                carouselHeight = carouselHeight,
+                hasUpcomingCard = hasUpcomingCard,
+                hasTodoCard = hasTodoCard,
+            )
 
             val (startPad, endPad) = listInsets(
                 leftHandMode = railVisibility.activeSide == RailSide.LEFT,
@@ -836,30 +837,34 @@ fun HomeScreen(
                     .overscroll(homeOverscroll)
                     .nestedScroll(homeNestedScroll),
             ) {
-                item(key = "home_clock_header") {
-                    ClockBatteryHeader(
-                        onClockClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(AlarmClock.ACTION_SHOW_ALARMS)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            }
-                        },
-                        onDateClick = {
-                            viewModel.openTimeline()
-                        },
-                        clockFontPreset = homePrefs.clockFontPreset,
-                        clockFontCustomName = homePrefs.clockFontCustomName,
-                        clockStyle = homePrefs.clockStyle,
-                        clockFormat = homePrefs.clockFormat,
-                    )
+                if (homePrefs.showClock) {
+                    item(key = "home_clock_header") {
+                        ClockBatteryHeader(
+                            onClockClick = {
+                                runCatching {
+                                    context.startActivity(
+                                        Intent(AlarmClock.ACTION_SHOW_ALARMS)
+                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                    )
+                                }
+                            },
+                            onDateClick = {
+                                viewModel.openTimeline()
+                            },
+                            clockFontPreset = homePrefs.clockFontPreset,
+                            clockFontCustomName = homePrefs.clockFontCustomName,
+                            clockStyle = homePrefs.clockStyle,
+                            clockFormat = homePrefs.clockFormat,
+                        )
+                    }
                 }
 
                 if (hasCarouselWidgets) {
                     item(key = "home_widget_carousel") {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            Spacer(modifier = Modifier.height(14.dp))
+                            if (homePrefs.showClock) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                            }
                             HomeWidgetCarousel(
                                 hasGlanceContent = hasGlanceContent,
                                 glanceContent = {
@@ -898,7 +903,9 @@ fun HomeScreen(
                 } else if (hasGlanceContent) {
                     item(key = "home_glance_section") {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            Spacer(modifier = Modifier.height(14.dp))
+                            if (homePrefs.showClock) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                            }
                             HomeGlanceSection(
                                 upcomingItem = upcomingItem,
                                 todoTasks = todoTasks,
@@ -920,7 +927,7 @@ fun HomeScreen(
                             Spacer(modifier = Modifier.height(14.dp))
                         }
                     }
-                } else {
+                } else if (homePrefs.showClock) {
                     item(key = "home_header_spacer") {
                         Spacer(modifier = Modifier.height(24.dp))
                     }
@@ -1462,5 +1469,43 @@ fun HomeScreen(
             onLaunchApp = launchApp,
         )
         }
+    }
+}
+
+internal fun computeHomeTopSpacerFraction(
+    showClock: Boolean,
+    clockPositionPercent: Int,
+    hasCarouselWidgets: Boolean,
+    carouselHeight: WidgetCarouselHeight,
+    hasUpcomingCard: Boolean,
+    hasTodoCard: Boolean,
+): Float {
+    val baseFraction = when {
+        hasCarouselWidgets -> when (carouselHeight) {
+            WidgetCarouselHeight.COMPACT -> 0.17f
+            WidgetCarouselHeight.MEDIUM -> 0.13f
+            WidgetCarouselHeight.LARGE -> 0.09f
+        }
+        hasUpcomingCard && hasTodoCard -> 0.16f
+        hasUpcomingCard || hasTodoCard -> 0.19f
+        else -> 0.24f
+    }
+    if (!showClock) {
+        return when {
+            hasCarouselWidgets -> 0.06f
+            hasUpcomingCard || hasTodoCard -> 0.10f
+            else -> 0.14f
+        }
+    }
+    val clamped = clockPositionPercent.coerceIn(MIN_CLOCK_POSITION_PERCENT, MAX_CLOCK_POSITION_PERCENT)
+    val minFraction = 0.04f
+    val maxFraction = (baseFraction + 0.16f).coerceAtMost(0.40f)
+    return if (clamped <= DEFAULT_CLOCK_POSITION_PERCENT) {
+        val t = clamped / DEFAULT_CLOCK_POSITION_PERCENT.toFloat()
+        minFraction + (baseFraction - minFraction) * t
+    } else {
+        val t = (clamped - DEFAULT_CLOCK_POSITION_PERCENT) /
+            (MAX_CLOCK_POSITION_PERCENT - DEFAULT_CLOCK_POSITION_PERCENT).toFloat()
+        baseFraction + (maxFraction - baseFraction) * t
     }
 }

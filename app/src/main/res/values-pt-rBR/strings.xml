@@ -494,4 +494,9 @@
     <string name="folder_widget_height">Altura do widget</string>
     <string name="media_dismiss">Dispensar player de mídia</string>
     <string name="edit_favorites_sort_az">Ordenar A–Z</string>
+    <string name="settings_show_clock">Mostrar relógio na Tela inicial</string>
+    <string name="settings_show_clock_desc">Exibe hora, data e bateria no topo da Tela inicial</string>
+    <string name="clock_hidden">Oculto</string>
+    <string name="settings_clock_position">Posição do relógio</string>
+    <string name="settings_clock_position_desc">Move o relógio mais para cima ou mais para baixo na Tela inicial</string>
 </resources>

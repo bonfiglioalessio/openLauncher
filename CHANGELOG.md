@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Hide Clock & Clock Position** (#41): Added toggles inside `Settings → Appearance → Clock` (included in backups) to hide the Home clock/date header for an apps-only Home screen and adjust its vertical height when shown.
 - **Greek Localization** (#47): Added complete Greek (`values-el`) translation and registered `el` in `localeFilters` so it ships in release builds and appears in the in-app language picker.
 - **One-Tap Sort A–Z in Manage Favorites** (#50): Added a **Sort A–Z** button alongside `+ Folder` inside Manage favorites (`EditFavoritesSheet`) to sort apps, folders, and shortcuts alphabetically using locale-aware comparison before saving.
 - **Swipe-to-Dismiss Bottom Media Card** (#48): Horizontal swipe on the bottom media player card temporarily dismisses it until the next track or playback session, with TalkBack dismiss support.

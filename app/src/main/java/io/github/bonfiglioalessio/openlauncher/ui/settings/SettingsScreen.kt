@@ -776,11 +776,19 @@ fun SettingsScreen(
 
     if (showClockDialog) {
         ClockSettingsSheet(
+            showClock = homePrefs.showClock,
+            clockPositionPercent = homePrefs.clockPositionPercent,
             selectedStyle = selectedClockStyle,
             selectedFormat = selectedClockFormat,
             selectedPresetId = homePrefs.clockFontPreset,
             currentClockFontSpec = currentClockFontSpec,
             customFontName = homePrefs.clockFontCustomName,
+            onShowClockChange = { show ->
+                scope.launch { prefsRepository.setShowClock(show) }
+            },
+            onClockPositionChangeFinished = { percent ->
+                scope.launch { prefsRepository.setClockPositionPercent(percent) }
+            },
             onSelectStyle = { style ->
                 scope.launch { prefsRepository.setClockStyle(style.id) }
             },

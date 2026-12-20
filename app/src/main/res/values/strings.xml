@@ -493,4 +493,9 @@
     <string name="folder_widget_height">Widget height</string>
     <string name="media_dismiss">Dismiss media player</string>
     <string name="edit_favorites_sort_az">Sort A–Z</string>
+    <string name="settings_show_clock">Show clock on Home</string>
+    <string name="settings_show_clock_desc">Display time, date, and battery at the top of Home</string>
+    <string name="clock_hidden">Hidden</string>
+    <string name="settings_clock_position">Clock position</string>
+    <string name="settings_clock_position_desc">Move the clock higher or lower on Home</string>
 </resources>

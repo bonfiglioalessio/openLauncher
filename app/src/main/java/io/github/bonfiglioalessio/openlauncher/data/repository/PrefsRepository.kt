@@ -42,8 +42,11 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
+import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -77,6 +80,8 @@ data class HomePrefs(
     val wallpaperDimPercent: Int = 0,
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val clockFormat: String = ClockFormat.SYSTEM.id,
+    val showClock: Boolean = true,
+    val clockPositionPercent: Int = DEFAULT_CLOCK_POSITION_PERCENT,
     val showGeminiBar: Boolean = false,
     val doubleTapToLock: Boolean = false,
     val showAlphabetOnHome: Boolean = false,
@@ -174,6 +179,8 @@ class PrefsRepository internal constructor(
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
+        val SHOW_CLOCK = booleanPreferencesKey("show_clock")
+        val CLOCK_POSITION_PERCENT = intPreferencesKey("clock_position_percent")
         val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
         val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
         val SHOW_ALPHABET_ON_HOME = booleanPreferencesKey("show_alphabet_on_home")
@@ -265,6 +272,9 @@ class PrefsRepository internal constructor(
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
+            showClock = p[SHOW_CLOCK] ?: true,
+            clockPositionPercent = (p[CLOCK_POSITION_PERCENT] ?: DEFAULT_CLOCK_POSITION_PERCENT)
+                .coerceIn(MIN_CLOCK_POSITION_PERCENT, MAX_CLOCK_POSITION_PERCENT),
             showGeminiBar = resolvedBottomBarMode == BottomBarMode.GEMINI.id,
             doubleTapToLock = p[DOUBLE_TAP_TO_LOCK] ?: false,
             showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
@@ -397,6 +407,19 @@ class PrefsRepository internal constructor(
 
     suspend fun setClockFormat(formatId: String) {
         dataStore.edit { it[CLOCK_FORMAT] = ClockFormat.fromId(formatId).id }
+    }
+
+    suspend fun setShowClock(show: Boolean) {
+        dataStore.edit { it[SHOW_CLOCK] = show }
+    }
+
+    suspend fun setClockPositionPercent(percent: Int) {
+        dataStore.edit {
+            it[CLOCK_POSITION_PERCENT] = percent.coerceIn(
+                MIN_CLOCK_POSITION_PERCENT,
+                MAX_CLOCK_POSITION_PERCENT,
+            )
+        }
     }
 
     suspend fun setShowGeminiBar(show: Boolean) {

@@ -496,4 +496,9 @@
     <string name="folder_widget_height">Ύψος γραφικού στοιχείου</string>
     <string name="media_dismiss">Απόρριψη προγράμματος αναπαραγωγής</string>
     <string name="edit_favorites_sort_az">Ταξινόμηση Α–Ω</string>
+    <string name="settings_show_clock">Εμφάνιση ρολογιού στην Αρχική</string>
+    <string name="settings_show_clock_desc">Εμφανίζει την ώρα, την ημερομηνία και την μπαταρία στο επάνω μέρος της Αρχικής</string>
+    <string name="clock_hidden">Κρυφό</string>
+    <string name="settings_clock_position">Θέση ρολογιού</string>
+    <string name="settings_clock_position_desc">Μετακινεί το ρολόι ψηλότερα ή χαμηλότερα στην Αρχική</string>
 </resources>

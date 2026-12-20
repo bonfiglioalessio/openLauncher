@@ -88,6 +88,8 @@ class PrefsRepositoryTest {
             assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.favoritesDisplayMode)
             assertEquals(FolderIconStyle.CARD.id, prefs.folderIconStyle)
             assertEquals(FolderIconStyle.CARD, prefs.resolvedFolderIconStyle)
+            assertTrue(prefs.showClock)
+            assertEquals(50, prefs.clockPositionPercent)
             assertTrue(prefs.homeWidgets.isEmpty())
             assertEquals(WidgetCarouselHeight.MEDIUM.id, prefs.widgetCarouselHeight)
         }
@@ -114,6 +116,8 @@ class PrefsRepositoryTest {
             repo.setAlphabetRailPositionPercent(75)
             repo.setWebSearchEngine(WebSearchEngine.KAGI.id)
             repo.setShowFavoriteLabels(false)
+            repo.setShowClock(false)
+            repo.setClockPositionPercent(25)
 
             val prefsAfterGemini = repo.homePrefs.first()
             assertFalse(prefsAfterGemini.hideStatusBar)
@@ -135,11 +139,18 @@ class PrefsRepositoryTest {
             assertEquals(75, prefsAfterGemini.alphabetRailPositionPercent)
             assertEquals(WebSearchEngine.KAGI.id, prefsAfterGemini.webSearchEngine)
             assertFalse(prefsAfterGemini.showFavoriteLabels)
+            assertFalse(prefsAfterGemini.showClock)
+            assertEquals(25, prefsAfterGemini.clockPositionPercent)
 
             repo.setAlphabetRailPositionPercent(-10)
             assertEquals(0, repo.homePrefs.first().alphabetRailPositionPercent)
             repo.setAlphabetRailPositionPercent(150)
             assertEquals(100, repo.homePrefs.first().alphabetRailPositionPercent)
+
+            repo.setClockPositionPercent(-10)
+            assertEquals(0, repo.homePrefs.first().clockPositionPercent)
+            repo.setClockPositionPercent(150)
+            assertEquals(100, repo.homePrefs.first().clockPositionPercent)
 
             repo.setBottomBarMode(BottomBarMode.SEARCH.id)
             val prefsAfterSearchBar = repo.homePrefs.first()

@@ -18,6 +18,8 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
+import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 
@@ -58,11 +60,16 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.WIDGET_MONOCHROME_THEME),
             Flag(PrefsRepository.SEPARATE_TEXT_SIZES),
             Flag(PrefsRepository.SEARCH_CONTACTS),
+            Flag(PrefsRepository.SHOW_CLOCK),
             Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),
             Number(PrefsRepository.HOME_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.DRAWER_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.WALLPAPER_DIM_PERCENT, 0..70),
             Number(PrefsRepository.ALPHABET_RAIL_POSITION_PERCENT, 0..100),
+            Number(
+                PrefsRepository.CLOCK_POSITION_PERCENT,
+                MIN_CLOCK_POSITION_PERCENT..MAX_CLOCK_POSITION_PERCENT,
+            ),
             Number(PrefsRepository.WIDGET_CORNER_RADIUS_DP, WIDGET_CORNER_RADIUS_AUTO..MAX_WIDGET_CORNER_RADIUS_DP),
             Choice(PrefsRepository.THEME_MODE) { id -> ThemeMode.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.CLOCK_STYLE) { id -> ClockStyle.entries.idOrNull(id) { it.id } },

@@ -69,6 +69,8 @@ class LauncherBackupTest {
             PrefsRepository.HOME_TEXT_SIZE_SP to 28,
             PrefsRepository.DRAWER_TEXT_SIZE_SP to 19,
             PrefsRepository.CLOCK_STYLE to "classic",
+            PrefsRepository.SHOW_CLOCK to false,
+            PrefsRepository.CLOCK_POSITION_PERCENT to 25,
             PrefsRepository.THEME_MODE to "light",
             PrefsRepository.WALLPAPER_DIM_PERCENT to 20,
             PrefsRepository.WIDGET_CORNER_RADIUS_DP to 16,
@@ -123,6 +125,8 @@ class LauncherBackupTest {
         assertEquals(28, plan.prefValues[PrefsRepository.HOME_TEXT_SIZE_SP])
         assertEquals(19, plan.prefValues[PrefsRepository.DRAWER_TEXT_SIZE_SP])
         assertEquals("classic", plan.prefValues[PrefsRepository.CLOCK_STYLE])
+        assertEquals(false, plan.prefValues[PrefsRepository.SHOW_CLOCK])
+        assertEquals(25, plan.prefValues[PrefsRepository.CLOCK_POSITION_PERCENT])
         assertEquals("light", plan.prefValues[PrefsRepository.THEME_MODE])
         assertEquals(20, plan.prefValues[PrefsRepository.WALLPAPER_DIM_PERCENT])
         assertEquals(16, plan.prefValues[PrefsRepository.WIDGET_CORNER_RADIUS_DP])

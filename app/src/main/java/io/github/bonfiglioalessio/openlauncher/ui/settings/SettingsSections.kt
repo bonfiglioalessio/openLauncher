@@ -106,9 +106,13 @@ internal fun AppearanceSettingsContent(
     )
     SettingsAction(
         title = stringResource(R.string.settings_clock_title),
-        subtitle = "${stringResource(selectedClockStyle.labelRes)} · $selectedClockFontLabel · ${
-            stringResource(selectedClockFormat.labelRes)
-        }",
+        subtitle = if (homePrefs.showClock) {
+            "${stringResource(selectedClockStyle.labelRes)} · $selectedClockFontLabel · ${
+                stringResource(selectedClockFormat.labelRes)
+            }"
+        } else {
+            stringResource(R.string.clock_hidden)
+        },
         onClick = onOpenClockDialog,
     )
 
