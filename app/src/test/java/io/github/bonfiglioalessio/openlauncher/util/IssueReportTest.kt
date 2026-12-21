@@ -1,0 +1,93 @@
+package io.github.bonfiglioalessio.openlauncher.util
+
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import java.net.URLDecoder
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class IssueReportTest {
+
+    private val environment = IssueEnvironment(
+        appVersion = "1.7.0-rc.2",
+        device = "Samsung SM-S936B",
+        androidVersion = "Android 17 (API 37)",
+        language = "en-US",
+        settings = listOf("Icon pack: Outline (built-in)", "Media widget"),
+    )
+
+    @Test
+    fun `issueDeviceName titles the brand and does not repeat it`() {
+        assertEquals("Samsung SM-S936B", issueDeviceName("samsung", "SM-S936B"))
+        assertEquals("Google Pixel 9", issueDeviceName("Google", "Pixel 9"))
+        assertEquals("OnePlus 12", issueDeviceName("OnePlus", "OnePlus 12"))
+        assertEquals("Pixel 9", issueDeviceName("", "Pixel 9"))
+        assertEquals("Unknown", issueDeviceName(" ", " "))
+    }
+
+    @Test
+    fun `issueAndroidVersion shows release and API level`() {
+        assertEquals("Android 17 (API 37)", issueAndroidVersion("17", 37))
+    }
+
+    @Test
+    fun `issueReportedSettings lists only enabled or changed settings`() {
+        val defaults = issueReportedSettings(HomePrefs())
+        assertEquals("Icon pack: System default", defaults.first())
+        assertTrue("Media widget" in defaults)
+        assertFalse("Left-hand mode" in defaults)
+        assertFalse(defaults.any { it.startsWith("App font") })
+
+        val custom = issueReportedSettings(
+            HomePrefs(
+                iconPackPackage = BUILTIN_OUTLINE_ICON_PACK,
+                showMediaWidget = false,
+                alphabetOnBothSides = true,
+                leftHandMode = true,
+                bottomBarMode = BottomBarMode.GEMINI.id,
+                inlineNotificationsFavorites = true,
+                inlineNotificationsAppList = true,
+                folderOpenStyle = FolderOpenStyle.POPUP.id,
+                appFontPreset = AppFontPreset.WORK_SANS.id,
+                showClock = false,
+            )
+        )
+        assertEquals("Icon pack: Outline (built-in)", custom.first())
+        assertFalse("Media widget" in custom)
+        assertTrue("Alphabet scroll on both sides" in custom)
+        assertTrue("Left-hand mode" in custom)
+        assertTrue("Ask Gemini bar" in custom)
+        assertTrue("Inline notifications (favorites, app list)" in custom)
+        assertTrue("Folder popup window" in custom)
+        assertTrue("App font: Work Sans" in custom)
+        assertTrue("Clock hidden" in custom)
+    }
+
+    @Test
+    fun `toMarkdown fills the Environment section of the bug template`() {
+        assertEquals(
+            """
+            - **OpenLauncher version**: `v1.7.0-rc.2`
+            - **Device**: Samsung SM-S936B
+            - **Android version**: Android 17 (API 37)
+            - **App language**: en-US
+            - **Settings enabled**: Icon pack: Outline (built-in), Media widget
+            """.trimIndent(),
+            environment.toMarkdown(),
+        )
+    }
+
+    @Test
+    fun `toBugReportUrl targets the repo and round-trips the encoded body`() {
+        val url = environment.toBugReportUrl()
+        assertTrue(url.startsWith("$PROJECT_REPO_URL/issues/new?labels=bug&title=%5BBug%5D%20&body="))
+        assertFalse(url.contains('+'))
+        assertFalse(url.contains(' '))
+        val body = URLDecoder.decode(url.substringAfter("&body="), Charsets.UTF_8.name())
+        assertEquals(environment.toBugReportBody(), body)
+        assertTrue(body.contains("## Steps to Reproduce"))
+        assertTrue(body.contains("## Environment\n" + environment.toMarkdown()))
+    }
+}

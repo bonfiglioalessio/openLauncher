@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -33,6 +35,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,6 +59,14 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.util.IssueEnvironment
+import io.github.bonfiglioalessio.openlauncher.util.PROJECT_REPO_URL
+import io.github.bonfiglioalessio.openlauncher.util.issueAndroidVersion
+import io.github.bonfiglioalessio.openlauncher.util.issueDeviceName
+import io.github.bonfiglioalessio.openlauncher.util.issueReportedSettings
+import io.github.bonfiglioalessio.openlauncher.util.showToast
+import io.github.bonfiglioalessio.openlauncher.util.toBugReportUrl
+import io.github.bonfiglioalessio.openlauncher.util.toMarkdown
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -65,6 +76,7 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun SettingsHubContent(
+    homePrefs: HomePrefs,
     notifAccessMissing: Boolean,
     accessibilityMissing: Boolean,
     contactsPermissionMissing: Boolean,
@@ -83,7 +95,7 @@ internal fun SettingsHubContent(
             onClick = { onSelectCategory(category) },
         )
     }
-    SettingsFooter()
+    SettingsFooter(homePrefs)
 }
 
 @Composable
@@ -833,12 +845,29 @@ internal fun SystemAndBackupSettingsContent(
 }
 
 @Composable
-internal fun SettingsFooter() {
+internal fun SettingsFooter(homePrefs: HomePrefs) {
     val context = LocalContext.current
     val appVersion = remember(context) {
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull().orEmpty().ifBlank { "1.0.0" }
+    }
+    val language = LocalConfiguration.current.locales[0].toLanguageTag()
+    val copiedMessage = stringResource(R.string.settings_environment_copied)
+    // Built on tap so the report reflects the settings and language at that moment.
+    fun issueEnvironment() = IssueEnvironment(
+        appVersion = appVersion,
+        device = issueDeviceName(Build.MANUFACTURER, Build.MODEL),
+        androidVersion = issueAndroidVersion(Build.VERSION.RELEASE, Build.VERSION.SDK_INT),
+        language = language,
+        settings = issueReportedSettings(homePrefs),
+    )
+    fun openUrl(url: String) {
+        runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
     }
     Spacer(modifier = Modifier.height(28.dp))
     HorizontalDivider(
@@ -868,41 +897,34 @@ internal fun SettingsFooter() {
             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.85f),
             textAlign = TextAlign.Center,
         )
-        Text(
-            text = stringResource(R.string.settings_footer_repo),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .clickable {
-                    runCatching {
-                        context.startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://github.com/bonfiglioalessio/openLauncher"),
-                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-        )
-        Text(
-            text = stringResource(R.string.settings_footer_privacy),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.primary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .clickable {
-                    runCatching {
-                        context.startActivity(
-                            Intent(
-                                Intent.ACTION_VIEW,
-                                Uri.parse("https://bonfiglioalessio.github.io/openLauncher/privacy-policy.html"),
-                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                }
-                .padding(horizontal = 8.dp, vertical = 4.dp),
-        )
+        SettingsFooterLink(stringResource(R.string.settings_footer_repo)) {
+            openUrl(PROJECT_REPO_URL)
+        }
+        SettingsFooterLink(stringResource(R.string.settings_report_issue)) {
+            openUrl(issueEnvironment().toBugReportUrl())
+        }
+        SettingsFooterLink(stringResource(R.string.settings_copy_environment)) {
+            val details = issueEnvironment().toMarkdown()
+            context.getSystemService(ClipboardManager::class.java)
+                ?.setPrimaryClip(ClipData.newPlainText(copiedMessage, details))
+            // Android 13+ confirms clipboard copies itself.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) context.showToast(copiedMessage)
+        }
+        SettingsFooterLink(stringResource(R.string.settings_footer_privacy)) {
+            openUrl("https://bonfiglioalessio.github.io/openLauncher/privacy-policy.html")
+        }
     }
+}
+
+@Composable
+private fun SettingsFooterLink(text: String, onClick: () -> Unit) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.primary,
+        textAlign = TextAlign.Center,
+        modifier = Modifier
+            .clickable(onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+    )
 }

@@ -570,6 +570,7 @@ fun SettingsScreen(
                     ) {
                         when (destination) {
                             SettingsDestination.HUB -> SettingsHubContent(
+                                homePrefs = homePrefs,
                                 notifAccessMissing = notifAccessMissing,
                                 accessibilityMissing = accessibilityMissing,
                                 contactsPermissionMissing = contactsPermissionMissing,

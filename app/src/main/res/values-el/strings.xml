@@ -232,6 +232,9 @@
     <string name="settings_footer_license">Ανοιχτού κώδικα (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">github.com/bonfiglioalessio/openLauncher</string>
     <string name="settings_footer_privacy">Πολιτική απορρήτου</string>
+    <string name="settings_report_issue">Αναφορά προβλήματος</string>
+    <string name="settings_copy_environment">Αντιγραφή στοιχείων συσκευής</string>
+    <string name="settings_environment_copied">Τα στοιχεία συσκευής αντιγράφηκαν</string>
 
     <!-- Glance Widgets, Timeline, Hub & Quick Chips -->
     <string name="glance_now_badge">ΤΩΡΑ</string>
