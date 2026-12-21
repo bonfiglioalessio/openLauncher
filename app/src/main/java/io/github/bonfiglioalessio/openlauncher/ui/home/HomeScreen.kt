@@ -121,6 +121,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationA
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.mediaDismissKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.nextDismissedMediaKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickActionButton
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
@@ -727,10 +728,11 @@ fun HomeScreen(
             val showBottomBar = bottomBarMode != BottomBarMode.NONE
             var dismissedMediaKey by remember { mutableStateOf<String?>(null) }
             val currentMediaKey = mediaState?.let(::mediaDismissKey)
-            LaunchedEffect(currentMediaKey) {
-                if (currentMediaKey == null || (dismissedMediaKey != null && dismissedMediaKey != currentMediaKey)) {
-                    dismissedMediaKey = null
-                }
+            // Written and read only inside the effect, so tracking it never recomposes Home.
+            var previousMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
+            LaunchedEffect(mediaState) {
+                dismissedMediaKey = nextDismissedMediaKey(dismissedMediaKey, previousMediaState, mediaState)
+                previousMediaState = mediaState
             }
             val showMedia = homePrefs.showMediaWidget &&
                 mediaState != null &&
@@ -1162,7 +1164,10 @@ fun HomeScreen(
                                 onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
                                 onNext = { viewModel.skipMediaNext() },
                                 onOpenApp = { viewModel.openMediaApp(context) },
-                                onDismiss = { currentMediaKey?.let { dismissedMediaKey = it } },
+                                onDismiss = {
+                                    currentMediaKey?.let { dismissedMediaKey = it }
+                                    viewModel.pauseMedia()
+                                },
                             )
                         }
                     }

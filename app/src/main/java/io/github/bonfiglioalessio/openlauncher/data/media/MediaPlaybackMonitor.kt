@@ -136,6 +136,15 @@ class MediaPlaybackMonitor @Inject constructor(
         }
     }
 
+    /** Pauses the active session if it is playing or buffering; does nothing otherwise. */
+    fun pause() {
+        val controller = activeController ?: return
+        val state = controller.playbackState?.state ?: PlaybackState.STATE_NONE
+        if (state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING) {
+            controller.transportControls.pause()
+        }
+    }
+
     fun skipToNext() {
         activeController?.transportControls?.skipToNext()
     }

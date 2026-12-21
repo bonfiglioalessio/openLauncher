@@ -62,6 +62,22 @@ import kotlin.math.abs
 internal fun mediaDismissKey(state: MediaPlaybackState): String =
     "${state.packageName}|${state.title}|${state.artist}"
 
+/**
+ * Next value of the Home media card's dismissed key. A swipe keeps the card hidden for that track
+ * while it stays paused; it comes back when playback resumes, the track or app changes, or the
+ * session ends.
+ */
+internal fun nextDismissedMediaKey(
+    dismissedKey: String?,
+    previous: MediaPlaybackState?,
+    current: MediaPlaybackState?,
+): String? {
+    if (dismissedKey == null || current == null) return null
+    if (mediaDismissKey(current) != dismissedKey) return null
+    if (current.isPlaying && previous?.isPlaying == false) return null
+    return dismissedKey
+}
+
 internal fun shouldDismissMediaCard(
     offsetPx: Float,
     velocityPx: Float,
@@ -101,7 +117,7 @@ fun MediaPlayerWidget(
     }
     val dismissLabel = stringResource(R.string.media_dismiss)
     Row(
-        // Whole card opens the app; horizontal swipe dismisses temporarily, transport controls keep their own taps.
+        // Whole card opens the app; horizontal swipe pauses and hides it until playback resumes, transport controls keep their own taps.
         modifier = modifier
             .fillMaxWidth()
             .onSizeChanged { widthPx = it.width }

@@ -3,10 +3,12 @@ package io.github.bonfiglioalessio.openlauncher.data.media
 import android.graphics.Bitmap
 import android.media.session.PlaybackState
 import io.github.bonfiglioalessio.openlauncher.ui.components.mediaDismissKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.nextDismissedMediaKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.shouldDismissMediaCard
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -123,5 +125,28 @@ class MediaPlaybackLogicTest {
         // Fling velocity in opposite direction to current offset does not dismiss.
         assertFalse(shouldDismissMediaCard(offsetPx = 30f, velocityPx = -1500f, widthPx = 500))
         assertFalse(shouldDismissMediaCard(offsetPx = 10f, velocityPx = 1500f, widthPx = 500))
+    }
+
+    @Test
+    fun `nextDismissedMediaKey keeps the card hidden while paused and restores it on resume or new track`() {
+        val playing = MediaPlaybackState("com.spotify.music", "Song A", "Artist", isPlaying = true)
+        val paused = playing.copy(isPlaying = false)
+        val key = mediaDismissKey(playing)
+
+        // Nothing dismissed stays nothing dismissed.
+        assertNull(nextDismissedMediaKey(null, playing, paused))
+        // The pause that follows a swipe keeps the card hidden.
+        assertEquals(key, nextDismissedMediaKey(key, playing, paused))
+        // Same-track updates while paused (artwork, buffering) keep it hidden.
+        assertEquals(key, nextDismissedMediaKey(key, paused, paused))
+        // A swipe on a stream that ignores pause keeps it hidden too.
+        assertEquals(key, nextDismissedMediaKey(key, playing, playing))
+        // Resuming the same track brings the card back (#61).
+        assertNull(nextDismissedMediaKey(key, paused, playing))
+        // A new track or another app brings it back.
+        assertNull(nextDismissedMediaKey(key, paused, paused.copy(title = "Song B")))
+        assertNull(nextDismissedMediaKey(key, paused, paused.copy(packageName = "com.other.player")))
+        // The session ending clears the dismissal.
+        assertNull(nextDismissedMediaKey(key, paused, null))
     }
 }

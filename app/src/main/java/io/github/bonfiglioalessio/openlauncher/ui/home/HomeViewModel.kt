@@ -574,6 +574,8 @@ class HomeViewModel internal constructor(
 
     fun toggleMediaPlayPause() = mediaPlaybackMonitor.togglePlayPause()
 
+    fun pauseMedia() = mediaPlaybackMonitor.pause()
+
     fun skipMediaNext() = mediaPlaybackMonitor.skipToNext()
 
     fun skipMediaPrevious() = mediaPlaybackMonitor.skipToPrevious()
