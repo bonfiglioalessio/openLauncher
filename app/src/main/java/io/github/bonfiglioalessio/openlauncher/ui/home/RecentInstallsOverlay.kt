@@ -28,6 +28,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -35,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 
@@ -47,6 +50,8 @@ fun RecentInstallsOverlay(
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onBack)
+    val density = LocalDensity.current
+    val fillRowWidth = shouldFillRowWidth(with(density) { LocalWindowInfo.current.containerSize.width.toDp() })
 
     Column(
         modifier = modifier
@@ -91,6 +96,7 @@ fun RecentInstallsOverlay(
             ) { app ->
                 AppRow(
                     app = app,
+                    fillWidth = fillRowWidth,
                     onClick = { onAppClick(app) },
                     onLongClick = { onAppLongClick(app) },
                     onSwipeAction = { onAppLongClick(app) },

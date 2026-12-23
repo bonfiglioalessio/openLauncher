@@ -12,9 +12,11 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -217,6 +219,47 @@ private fun ProfileBadge(
     }
 }
 
+internal val WIDE_SCREEN_ROW_WRAP_BREAKPOINT: Dp = 600.dp
+
+internal fun shouldFillRowWidth(containerWidth: Dp): Boolean =
+    containerWidth < WIDE_SCREEN_ROW_WRAP_BREAKPOINT
+
+internal data class RowTouchTargetStyle(
+    val fillWidth: Boolean,
+    val minWidth: Dp,
+    val minHeight: Dp,
+    val clipRounded: Boolean,
+    val endPadding: Dp,
+)
+
+internal fun resolveRowTouchTargetStyle(
+    fillWidth: Boolean,
+    showIcon: Boolean,
+    iconOnly: Boolean,
+): RowTouchTargetStyle = when {
+    iconOnly -> RowTouchTargetStyle(
+        fillWidth = false,
+        minWidth = 48.dp,
+        minHeight = Dp.Unspecified,
+        clipRounded = true,
+        endPadding = 16.dp,
+    )
+    fillWidth -> RowTouchTargetStyle(
+        fillWidth = true,
+        minWidth = Dp.Unspecified,
+        minHeight = if (!showIcon) 48.dp else Dp.Unspecified,
+        clipRounded = false,
+        endPadding = 0.dp,
+    )
+    else -> RowTouchTargetStyle(
+        fillWidth = false,
+        minWidth = 48.dp,
+        minHeight = if (!showIcon) 48.dp else Dp.Unspecified,
+        clipRounded = true,
+        endPadding = 12.dp,
+    )
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AppRow(
@@ -229,6 +272,7 @@ fun AppRow(
     dimmed: Boolean = false,
     showIcon: Boolean = true,
     showLabel: Boolean = true,
+    fillWidth: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
     modifier: Modifier = Modifier,
@@ -312,36 +356,12 @@ fun AppRow(
         Modifier
     }
 
-    Row(
-        modifier = modifier
-            .then(
-                when {
-                    iconOnly -> Modifier.defaultMinSize(minWidth = 48.dp)
-                    !showIcon -> Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
-                    else -> Modifier.fillMaxWidth()
-                },
-            )
-            .then(if (!showIcon) boundsModifier else Modifier)
-            .graphicsLayer {
-                translationX = swipeOffsetPx.floatValue
-                alpha = if (dimmed) 0.5f else 1f
-            }
-            .then(if (iconOnly) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
-            .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = app.appLabel } else Modifier)
-            .combinedClickable(
-                interactionSource = interactionSource,
-                indication = rippleIndication,
-                onClick = onClick,
-                onLongClick = onLongClick,
-            )
-            .horizontalSwipeNudge(
-                swipeOffsetPx = swipeOffsetPx,
-                onSwipeAction = onSwipeAction,
-                swipeDirection = swipeDirection,
-            )
-            .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    val touchStyle = resolveRowTouchTargetStyle(
+        fillWidth = fillWidth,
+        showIcon = showIcon,
+        iconOnly = iconOnly,
+    )
+    val rowContent: @Composable RowScope.() -> Unit = {
         if (showIcon) {
             Box(
                 contentAlignment = Alignment.Center,
@@ -365,7 +385,7 @@ fun AppRow(
                 Spacer(modifier = Modifier.width(18.dp))
             }
 
-            Column(modifier = Modifier.weight(1f)) {
+            Column(modifier = Modifier.weight(1f, fill = touchStyle.fillWidth)) {
                 if (effectiveShowLabel) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
@@ -396,8 +416,68 @@ fun AppRow(
                 }
             }
         }
+    }
 
-        if (trailing != null) {
+    if (trailing == null) {
+        Row(
+            modifier = modifier
+                .then(if (touchStyle.fillWidth) Modifier.fillMaxWidth() else Modifier)
+                .defaultMinSize(minWidth = touchStyle.minWidth, minHeight = touchStyle.minHeight)
+                .then(if (!showIcon) boundsModifier else Modifier)
+                .graphicsLayer {
+                    translationX = swipeOffsetPx.floatValue
+                    alpha = if (dimmed) 0.5f else 1f
+                }
+                .then(if (touchStyle.clipRounded) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+                .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = app.appLabel } else Modifier)
+                .combinedClickable(
+                    interactionSource = interactionSource,
+                    indication = rippleIndication,
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+                .horizontalSwipeNudge(
+                    swipeOffsetPx = swipeOffsetPx,
+                    onSwipeAction = onSwipeAction,
+                    swipeDirection = swipeDirection,
+                )
+                .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            content = rowContent,
+        )
+    } else {
+        Row(
+            modifier = modifier
+                .then(if (iconOnly) Modifier else Modifier.fillMaxWidth())
+                .graphicsLayer {
+                    translationX = swipeOffsetPx.floatValue
+                    alpha = if (dimmed) 0.5f else 1f
+                },
+            horizontalArrangement = if (iconOnly || touchStyle.fillWidth) Arrangement.Start else Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Row(
+                modifier = Modifier
+                    .then(if (iconOnly) Modifier else Modifier.weight(1f, fill = touchStyle.fillWidth))
+                    .defaultMinSize(minWidth = touchStyle.minWidth, minHeight = touchStyle.minHeight)
+                    .then(if (!showIcon) boundsModifier else Modifier)
+                    .then(if (touchStyle.clipRounded) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+                    .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = app.appLabel } else Modifier)
+                    .combinedClickable(
+                        interactionSource = interactionSource,
+                        indication = rippleIndication,
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                    )
+                    .horizontalSwipeNudge(
+                        swipeOffsetPx = swipeOffsetPx,
+                        onSwipeAction = onSwipeAction,
+                        swipeDirection = swipeDirection,
+                    )
+                    .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
+                verticalAlignment = Alignment.CenterVertically,
+                content = rowContent,
+            )
             if (!effectiveShowLabel && subtitle.isNullOrBlank()) Spacer(modifier = Modifier.width(4.dp))
             trailing()
         }

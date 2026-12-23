@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -32,6 +33,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -77,6 +79,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
+import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -186,7 +189,9 @@ fun AlphabetOverlay(
     folderIconStyle: FolderIconStyle = FolderIconStyle.CARD,
 ) {
     val density = LocalDensity.current
-    val screenHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp().value }
+    val containerSize = LocalWindowInfo.current.containerSize
+    val screenHeightDp = with(density) { containerSize.height.toDp().value }
+    val fillRowWidth = shouldFillRowWidth(with(density) { containerSize.width.toDp() })
     val isScrubbing = mode is HomeUiMode.AlphabetScrubbing
     val activeEntry = (mode as? HomeUiMode.AlphabetScrubbing)?.entry
 
@@ -514,6 +519,7 @@ fun AlphabetOverlay(
                                     actions = inlineNotificationActions,
                                     nowMillis = nowMillis,
                                     toggleEnabled = canExpandRows,
+                                    fillWidth = fillRowWidth,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },
                                     onSwipeAction = { onAppLongClick(appItem) },
@@ -523,6 +529,7 @@ fun AlphabetOverlay(
                                 AppRow(
                                     app = appItem,
                                     notificationCount = badgeCount,
+                                    fillWidth = fillRowWidth,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },
                                     onSwipeAction = { onAppLongClick(appItem) },
@@ -541,6 +548,7 @@ fun AlphabetOverlay(
                             FolderRow(
                                 folder = folder,
                                 notificationCount = folderNotifCount,
+                                fillWidth = fillRowWidth,
                                 onClick = { onFolderClick(folder.id) },
                                 onLongClick = { onFolderLongClick(folder.id) },
                                 onSwipeAction = { onFolderLongClick(folder.id) },
@@ -553,6 +561,7 @@ fun AlphabetOverlay(
                             ProfileSectionHeader(
                                 iconRes = R.drawable.ic_folder,
                                 title = stringResource(R.string.drawer_folders_section_title),
+                                fillWidth = fillRowWidth,
                             )
                         }
 
@@ -560,6 +569,7 @@ fun AlphabetOverlay(
                             ProfileSectionHeader(
                                 iconRes = R.drawable.ic_work,
                                 title = stringResource(R.string.work_section_title),
+                                fillWidth = fillRowWidth,
                             )
                         }
 
@@ -568,6 +578,7 @@ fun AlphabetOverlay(
                                 isLocked = row.isLocked,
                                 onSetLocked = onSetPrivateSpaceLocked,
                                 onOpenSettings = onOpenPrivateSpaceSettings,
+                                fillWidth = fillRowWidth,
                             )
                         }
 
@@ -577,6 +588,7 @@ fun AlphabetOverlay(
                                 label = stringResource(R.string.private_lock_short),
                                 onClick = { onSetPrivateSpaceLocked(true) },
                                 onClickLabel = stringResource(R.string.private_lock),
+                                fillWidth = fillRowWidth,
                             )
                         }
 
@@ -585,6 +597,7 @@ fun AlphabetOverlay(
                                 LauncherFooterSection(
                                     onOpenRecentInstalls = onOpenRecentInstalls,
                                     onOpenSettings = onOpenSettings,
+                                    fillWidth = fillRowWidth,
                                 )
                             }
                         }
@@ -630,6 +643,7 @@ fun AlphabetOverlay(
 private fun LauncherFooterSection(
     onOpenRecentInstalls: () -> Unit,
     onOpenSettings: () -> Unit,
+    fillWidth: Boolean = true,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
         Text(
@@ -644,11 +658,13 @@ private fun LauncherFooterSection(
             iconRes = R.drawable.ic_history,
             label = stringResource(R.string.recent_installs),
             onClick = onOpenRecentInstalls,
+            fillWidth = fillWidth,
         )
         FooterActionRow(
             iconRes = R.drawable.ic_settings,
             label = stringResource(R.string.settings),
             onClick = onOpenSettings,
+            fillWidth = fillWidth,
         )
     }
 }
@@ -664,17 +680,19 @@ private fun FooterActionRow(
     onClickLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    fillWidth: Boolean = true,
 ) {
     Row(
         modifier = modifier
-            .fillMaxWidth()
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.defaultMinSize(minWidth = 48.dp))
+            .then(if (!fillWidth) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
             .combinedClickable(
                 onClickLabel = onClickLabel,
                 onLongClickLabel = onLongClickLabel,
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(vertical = 12.dp),
+            .padding(top = 12.dp, bottom = 12.dp, end = if (fillWidth) 0.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
@@ -684,7 +702,7 @@ private fun FooterActionRow(
             modifier = Modifier.size(26.dp),
         )
         Spacer(modifier = Modifier.width(18.dp))
-        Column {
+        Column(modifier = Modifier.weight(1f, fill = fillWidth)) {
             Text(
                 text = label,
                 style = MaterialTheme.typography.bodyLarge.copy(shadow = LocalOverlayText.current.shadow),
@@ -710,11 +728,12 @@ private fun ProfileSectionHeader(
     iconRes: Int,
     title: String,
     modifier: Modifier = Modifier,
+    fillWidth: Boolean = true,
 ) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
-            .fillMaxWidth()
+            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
             .heightIn(min = 40.dp)
             .padding(top = 24.dp, bottom = 8.dp),
     ) {
@@ -731,7 +750,7 @@ private fun ProfileSectionHeader(
             color = LocalOverlayText.current.textDim,
             fontWeight = FontWeight.Medium,
             modifier = Modifier
-                .weight(1f)
+                .weight(1f, fill = fillWidth)
                 .semantics { heading() },
         )
     }
@@ -749,6 +768,7 @@ private fun PrivateSpaceHeader(
     onSetLocked: (Boolean) -> Unit,
     onOpenSettings: (() -> Unit)?,
     modifier: Modifier = Modifier,
+    fillWidth: Boolean = true,
 ) {
     val title = stringResource(R.string.private_section_title)
     val stateLabel = stringResource(
@@ -777,6 +797,7 @@ private fun PrivateSpaceHeader(
             onClickLabel = stringResource(R.string.private_unlock),
             onLongClick = onOpenSettings,
             onLongClickLabel = settingsLabel.takeIf { onOpenSettings != null },
+            fillWidth = fillWidth,
             modifier = modifier
                 .padding(top = 12.dp)
                 .then(headerSemantics),
@@ -787,6 +808,7 @@ private fun PrivateSpaceHeader(
     ProfileSectionHeader(
         iconRes = R.drawable.ic_lock_open,
         title = title,
+        fillWidth = fillWidth,
         modifier = modifier
             .pointerInput(onOpenSettings) {
                 if (onOpenSettings != null) detectTapGestures(onLongPress = { onOpenSettings() })

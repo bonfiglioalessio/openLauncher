@@ -166,6 +166,7 @@ fun FolderRow(
     notificationCount: Int = 0,
     showIcon: Boolean = true,
     showLabel: Boolean = true,
+    fillWidth: Boolean = true,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onSwipeAction: (() -> Unit)? = null,
@@ -192,6 +193,11 @@ fun FolderRow(
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val effectiveShowLabel = showLabel || !showIcon
     val iconOnly = showIcon && !effectiveShowLabel
+    val touchStyle = resolveRowTouchTargetStyle(
+        fillWidth = fillWidth,
+        showIcon = showIcon,
+        iconOnly = iconOnly,
+    )
     val transitionHost = LocalIconTransitionHost.current
     val isHomeSurface = LocalIsHomeSurface.current
     val hostView = LocalView.current
@@ -235,18 +241,13 @@ fun FolderRow(
 
     Row(
         modifier = modifier
-            .then(
-                when {
-                    iconOnly -> Modifier.defaultMinSize(minWidth = 48.dp)
-                    !showIcon -> Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
-                    else -> Modifier.fillMaxWidth()
-                },
-            )
+            .then(if (touchStyle.fillWidth) Modifier.fillMaxWidth() else Modifier)
+            .defaultMinSize(minWidth = touchStyle.minWidth, minHeight = touchStyle.minHeight)
             .then(if (!showIcon) boundsModifier else Modifier)
             .graphicsLayer {
                 translationX = swipeOffsetPx.floatValue
             }
-            .then(if (iconOnly) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (touchStyle.clipRounded) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
             .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = folder.name } else Modifier)
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -259,7 +260,7 @@ fun FolderRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
             )
-            .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
+            .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {
@@ -292,7 +293,7 @@ fun FolderRow(
                 Spacer(modifier = Modifier.width(18.dp))
             }
             Row(
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = touchStyle.fillWidth),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
