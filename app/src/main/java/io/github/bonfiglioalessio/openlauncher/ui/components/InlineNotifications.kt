@@ -99,6 +99,7 @@ fun ExpandableAppRow(
     iconSize: Dp = 32.dp,
     showIcon: Boolean = true,
     showLabel: Boolean = true,
+    fillWidth: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
 ) {
@@ -124,6 +125,7 @@ fun ExpandableAppRow(
             iconSize = iconSize,
             showIcon = showIcon,
             showLabel = showLabel,
+            fillWidth = fillWidth,
             onClick = onClick,
             onLongClick = onLongClick,
             onSwipeAction = onSwipeAction,

@@ -128,6 +128,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.QuickActionButton
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.RailSide
 import io.github.bonfiglioalessio.openlauncher.ui.components.resolveDualRailVisibility
+import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
 import io.github.bonfiglioalessio.openlauncher.ui.theme.AreaTextScale
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
@@ -792,7 +793,9 @@ fun HomeScreen(
                 leftHandMode = railVisibility.activeSide == RailSide.LEFT,
                 railVisible = homePrefs.showAlphabetOnHome,
             )
-            val containerHeightDp = with(density) { LocalWindowInfo.current.containerSize.height.toDp() }
+            val containerSize = LocalWindowInfo.current.containerSize
+            val containerHeightDp = with(density) { containerSize.height.toDp() }
+            val fillRowWidth = shouldFillRowWidth(with(density) { containerSize.width.toDp() })
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
             } else {
@@ -988,6 +991,7 @@ fun HomeScreen(
                                         nowMillis = nowMillis,
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
+                                        fillWidth = fillRowWidth,
                                         onClick = { launchApp(resolved, false) },
                                         onLongClick = {
                                             modals.modalFolderContextId = null
@@ -1012,6 +1016,7 @@ fun HomeScreen(
                                         notificationCount = folderNotifCount,
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
+                                        fillWidth = fillRowWidth,
                                         onClick = { modals.openFolderId = entry.id },
                                         onLongClick = { modals.editingFolderId = entry.id },
                                         onSwipeAction = { modals.editingFolderId = entry.id },
@@ -1026,6 +1031,7 @@ fun HomeScreen(
                                         entry = entry,
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
+                                        fillWidth = fillRowWidth,
                                         onClick = {
                                             if (!viewModel.launchHomeShortcut(entry)) {
                                                 context.showToast(

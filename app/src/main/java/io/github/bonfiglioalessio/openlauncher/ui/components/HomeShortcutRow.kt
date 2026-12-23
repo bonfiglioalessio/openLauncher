@@ -100,6 +100,7 @@ fun HomeShortcutRow(
     iconSize: Dp = 32.dp,
     showIcon: Boolean = true,
     showLabel: Boolean = true,
+    fillWidth: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
     modifier: Modifier = Modifier,
@@ -115,21 +116,21 @@ fun HomeShortcutRow(
     val dimmed = !entry.isEnabled
     val effectiveShowLabel = showLabel || !showIcon
     val iconOnly = showIcon && !effectiveShowLabel
+    val touchStyle = resolveRowTouchTargetStyle(
+        fillWidth = fillWidth,
+        showIcon = showIcon,
+        iconOnly = iconOnly,
+    )
 
     Row(
         modifier = modifier
-            .then(
-                when {
-                    iconOnly -> Modifier.defaultMinSize(minWidth = 48.dp)
-                    !showIcon -> Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp)
-                    else -> Modifier.fillMaxWidth()
-                },
-            )
+            .then(if (touchStyle.fillWidth) Modifier.fillMaxWidth() else Modifier)
+            .defaultMinSize(minWidth = touchStyle.minWidth, minHeight = touchStyle.minHeight)
             .graphicsLayer {
                 translationX = swipeOffsetPx.floatValue
                 alpha = if (dimmed) 0.5f else 1f
             }
-            .then(if (iconOnly) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (touchStyle.clipRounded) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
             .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = entry.label } else Modifier)
             .combinedClickable(
                 interactionSource = interactionSource,
@@ -142,7 +143,7 @@ fun HomeShortcutRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
             )
-            .padding(top = 10.dp, bottom = 10.dp, end = if (iconOnly) 16.dp else 0.dp),
+            .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {
@@ -163,7 +164,7 @@ fun HomeShortcutRow(
                 color = overlayText.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f, fill = touchStyle.fillWidth),
             )
         }
     }
