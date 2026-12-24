@@ -8,6 +8,7 @@ import android.content.pm.ResolveInfo
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
+import android.provider.AlarmClock
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -137,5 +138,142 @@ class ExtensionsTest {
         val googleNative = Shadows.shadowOf(app).nextStartedActivity
         assertEquals(Intent.ACTION_WEB_SEARCH, googleNative.action)
         assertEquals("com.google.android.googlequicksearchbox", googleNative.`package`)
+    }
+
+    @Test
+    fun `openClockApp launches main activity of ACTION_SHOW_ALARMS handler`() {
+        val app = RuntimeEnvironment.getApplication()
+        val shadowPm = Shadows.shadowOf(app.packageManager)
+
+        val clockPkg = "com.example.clock"
+        shadowPm.installPackage(PackageInfo().apply { packageName = clockPkg })
+        shadowPm.addResolveInfoForIntent(
+            Intent(AlarmClock.ACTION_SHOW_ALARMS),
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = clockPkg
+                    name = "$clockPkg.AlarmsActivity"
+                }
+            },
+        )
+        shadowPm.addResolveInfoForIntent(
+            Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                setPackage(clockPkg)
+            },
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = clockPkg
+                    name = "$clockPkg.MainClockActivity"
+                }
+            },
+        )
+
+        assertTrue(app.openClockApp())
+
+        val started = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, started.action)
+        assertEquals(clockPkg, started.component?.packageName)
+        assertEquals("$clockPkg.MainClockActivity", started.component?.className)
+    }
+
+    @Test
+    fun `openClockApp skips android resolver and launches queryIntentActivities candidate`() {
+        val app = RuntimeEnvironment.getApplication()
+        val shadowPm = Shadows.shadowOf(app.packageManager)
+
+        val clockPkg = "com.example.altclock"
+        shadowPm.installPackage(PackageInfo().apply { packageName = clockPkg })
+        val showAlarms = Intent(AlarmClock.ACTION_SHOW_ALARMS)
+        shadowPm.addResolveInfoForIntent(
+            showAlarms,
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = "android"
+                    name = "com.android.internal.app.ResolverActivity"
+                }
+            },
+        )
+        shadowPm.addResolveInfoForIntent(
+            showAlarms,
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = clockPkg
+                    name = "$clockPkg.AlarmHandler"
+                }
+            },
+        )
+        shadowPm.addResolveInfoForIntent(
+            Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                setPackage(clockPkg)
+            },
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = clockPkg
+                    name = "$clockPkg.LauncherActivity"
+                }
+            },
+        )
+
+        assertTrue(app.openClockApp())
+
+        val started = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, started.action)
+        assertEquals(clockPkg, started.component?.packageName)
+    }
+
+    @Test
+    fun `openClockApp falls back to known clock package when alarm intents do not resolve`() {
+        val app = RuntimeEnvironment.getApplication()
+        val shadowPm = Shadows.shadowOf(app.packageManager)
+
+        val googleClock = "com.google.android.deskclock"
+        shadowPm.installPackage(PackageInfo().apply { packageName = googleClock })
+        shadowPm.addResolveInfoForIntent(
+            Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                setPackage(googleClock)
+            },
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = googleClock
+                    name = "com.android.deskclock.DeskClock"
+                }
+            },
+        )
+
+        assertTrue(app.openClockApp())
+
+        val started = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, started.action)
+        assertEquals(googleClock, started.component?.packageName)
+    }
+
+    @Test
+    fun `openClockApp falls back to ACTION_SHOW_ALARMS when no launchable clock package exists`() {
+        val app = RuntimeEnvironment.getApplication()
+        val shadowPm = Shadows.shadowOf(app.packageManager)
+
+        // With nothing resolving ACTION_SHOW_ALARMS, Android cannot start it and returns false.
+        assertFalse(app.openClockApp())
+
+        // Install a handler for ACTION_SHOW_ALARMS without a launcher entry to hit the last-resort intent.
+        val clockPkg = "com.example.hiddenclock"
+        shadowPm.installPackage(PackageInfo().apply { packageName = clockPkg })
+        shadowPm.addResolveInfoForIntent(
+            Intent(AlarmClock.ACTION_SHOW_ALARMS),
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = clockPkg
+                    name = "$clockPkg.AlarmsOnlyActivity"
+                }
+            },
+        )
+
+        assertTrue(app.openClockApp())
+
+        val started = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(AlarmClock.ACTION_SHOW_ALARMS, started.action)
     }
 }

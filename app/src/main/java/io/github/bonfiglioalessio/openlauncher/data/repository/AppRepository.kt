@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.data.repository
 
+import android.app.role.RoleManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -9,6 +10,7 @@ import android.content.pm.ApplicationInfo
 import android.content.pm.LauncherActivityInfo
 import android.content.pm.LauncherApps
 import android.content.pm.LauncherUserInfo
+import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
@@ -102,6 +104,9 @@ class AppRepository @Inject constructor(
 
     @Volatile
     private var forceRefreshOnNextResume: Boolean = false
+
+    @Volatile
+    private var wasDefaultHomeAtLastRefresh: Boolean? = null
 
     private val _appList = MutableStateFlow<List<AppInfo>>(emptyList())
     val appList: StateFlow<List<AppInfo>> = _appList.asStateFlow()
@@ -535,6 +540,7 @@ class AppRepository @Inject constructor(
             _appList.value = sorted
             privateProfile = foundPrivateProfile
             _privateSpaceState.value = privateState
+            wasDefaultHomeAtLastRefresh = isDefaultHome()
             lastRefreshElapsedMs = SystemClock.elapsedRealtime()
         }
         // Drop decoded icons of a Private Space that just got locked.
@@ -559,8 +565,27 @@ class AppRepository @Inject constructor(
         return runCatching { launcherApps.privateSpaceSettingsIntent }.getOrNull()
     }
 
+    internal fun isDefaultHome(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val roleManager = context.getSystemService(Context.ROLE_SERVICE) as? RoleManager
+            if (roleManager != null) {
+                return runCatching { roleManager.isRoleHeld(RoleManager.ROLE_HOME) }.getOrDefault(false)
+            }
+        }
+        val homeIntent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        val resolvedPkg = runCatching {
+            context.packageManager
+                .resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY)
+                ?.activityInfo
+                ?.packageName
+        }.getOrNull()
+        return resolvedPkg == context.packageName
+    }
+
     fun refreshAppsIfStale(minIntervalMs: Long = 15_000L): Boolean {
-        if (forceRefreshOnNextResume) {
+        val defaultHomeChanged = wasDefaultHomeAtLastRefresh != null &&
+            isDefaultHome() != wasDefaultHomeAtLastRefresh
+        if (forceRefreshOnNextResume || defaultHomeChanged) {
             forceRefreshOnNextResume = false
             refreshApps()
             return true

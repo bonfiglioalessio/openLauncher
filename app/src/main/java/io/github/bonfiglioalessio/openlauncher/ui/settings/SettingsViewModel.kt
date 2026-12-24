@@ -162,6 +162,10 @@ class SettingsViewModel internal constructor(
         }
     }
 
+    fun markForceRefreshOnNextResume() {
+        appRepository.markForceRefreshOnNextResume()
+    }
+
     suspend fun refreshAppsAndClearIconCache(): Int = withContext(ioDispatcher) {
         AppIconCache.clear()
         appRepository.refreshApps()

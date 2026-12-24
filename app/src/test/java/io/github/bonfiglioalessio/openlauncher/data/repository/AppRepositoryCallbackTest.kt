@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.data.repository
 
+import android.app.role.RoleManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -31,6 +32,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class AppRepositoryCallbackTest {
@@ -236,5 +238,29 @@ class AppRepositoryCallbackTest {
         }
         assertNull(AppIconCache.activeIconPackPackage())
         assertTrue(AppIconCache.iconGeneration.value > initialGen)
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun `refreshAppsIfStale refreshes immediately when default home role changes`() {
+        val roleManager = mockk<RoleManager>()
+        var holdsHome = false
+        every { roleManager.isRoleHeld(RoleManager.ROLE_HOME) } answers { holdsHome }
+        every { context.getSystemService(Context.ROLE_SERVICE) } returns roleManager
+
+        every { launcherApps.getActivityList(null, primaryProfile) } returns listOf(
+            fakeActivity("Alpha", "com.example.alpha"),
+        )
+        repo.refreshApps()
+        assertFalse(repo.refreshAppsIfStale(minIntervalMs = 60_000L))
+
+        holdsHome = true
+        every { launcherApps.getActivityList(null, primaryProfile) } returns listOf(
+            fakeActivity("Alpha", "com.example.alpha"),
+            fakeActivity("Beta", "com.example.beta"),
+        )
+        assertTrue(repo.refreshAppsIfStale(minIntervalMs = 60_000L))
+        assertEquals(listOf("com.example.alpha", "com.example.beta"), repo.appList.value.map { it.packageName })
+        assertFalse(repo.refreshAppsIfStale(minIntervalMs = 60_000L))
     }
 }

@@ -743,7 +743,10 @@ fun SettingsScreen(
                                     context.showToast(resources.getString(R.string.toast_apps_refreshed, count))
                                 }
                             },
-                            onOpenDefaultLauncher = { context.openDefaultLauncherSettings() },
+                            onOpenDefaultLauncher = {
+                                viewModel.markForceRefreshOnNextResume()
+                                context.openDefaultLauncherSettings()
+                            },
                             onOpenLanguageDialog = { showLanguageDialog = true },
                         )
 

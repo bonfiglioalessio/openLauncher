@@ -49,6 +49,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **App List Refresh After Uninstall**: Fixed uninstalled apps staying visible in the app list by reference-counting `AppRepository` callback registration across activity and ViewModel recreations, adding a `BroadcastReceiver` fallback for `ACTION_PACKAGE_*` broadcasts, and reconciling pending uninstalls on resume.
 - **App List & Icon Cache Refresh Triggers**: Reconciled pending package checks after opening App Info (for disables, uninstalls, or system app downgrades), forced a refresh on resume after opening Private Space settings, cleared icons and refreshed app labels on `ACTION_LOCALE_CHANGED`, and reloaded or cleared the active icon pack on package update or removal via a reactive `AppIconCache.iconGeneration` signal.
 - **Row Hit Targets on Wide Screens**: On wide screens (600 dp and above, such as tablets and unfolded foldables), app, folder, shortcut, and drawer-footer rows on Home, the A-Z app list, and Recent Installs now wrap their icon and label instead of spanning the full screen width, while phones keep full-width rows for one-handed use.
+- **Tap Clock to Open System Clock App** (#71): Tapping the Home clock now resolves the installed Clock app and launches its main activity directly instead of firing `AlarmClock.ACTION_SHOW_ALARMS` (which OEMs gate behind `SET_ALARM`), so it opens reliably with no new permissions.
+- **Immediate Profile Refresh After Setting Default Launcher** (#70): `AppRepository` now refreshes apps and profiles immediately on resume when the `ROLE_HOME` default launcher state changes or after returning from Default Home settings, instead of waiting for the 15-second resume throttle.
 
 ---
 

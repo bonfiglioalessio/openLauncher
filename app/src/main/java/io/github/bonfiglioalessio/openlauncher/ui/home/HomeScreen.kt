@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.LauncherApps
-import android.provider.AlarmClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -150,6 +149,7 @@ import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
 import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
+import io.github.bonfiglioalessio.openlauncher.util.openClockApp
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
@@ -849,12 +849,7 @@ fun HomeScreen(
                     item(key = "home_clock_header") {
                         ClockBatteryHeader(
                             onClockClick = {
-                                runCatching {
-                                    context.startActivity(
-                                        Intent(AlarmClock.ACTION_SHOW_ALARMS)
-                                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                    )
-                                }
+                                context.openClockApp()
                             },
                             onDateClick = {
                                 viewModel.openTimeline()

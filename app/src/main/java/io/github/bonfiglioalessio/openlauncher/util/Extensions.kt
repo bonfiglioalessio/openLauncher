@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentSender
 import android.content.pm.LauncherApps
+import android.content.pm.PackageManager
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraManager
 import android.net.Uri
@@ -16,6 +17,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Process
 import android.os.UserHandle
+import android.provider.AlarmClock
 import android.provider.CalendarContract
 import android.provider.Settings
 import android.widget.Toast
@@ -210,6 +212,58 @@ fun Context.startSystemIntentSender(sender: IntentSender?): Boolean {
 
 private const val GOOGLE_SEARCH_PACKAGE = "com.google.android.googlequicksearchbox"
 private const val GEMINI_APP_PACKAGE = "com.google.android.apps.bard"
+
+private val KNOWN_CLOCK_PACKAGES = listOf(
+    "com.google.android.deskclock",
+    "com.sec.android.app.clockpackage",
+    "com.android.deskclock",
+    "com.oneplus.deskclock",
+    "com.coloros.alarmclock",
+    "com.miui.deskclock",
+    "com.huawei.deskclock",
+    "com.asus.deskclock",
+    "com.htc.android.worldclock",
+    "com.sonyericsson.organizer",
+    "org.fossify.clock",
+)
+
+/**
+ * Opens the user's Clock app via its main launcher activity so tapping the Home clock does not
+ * require `com.android.alarm.permission.SET_ALARM` (which OEMs enforce on `ACTION_SHOW_ALARMS`).
+ */
+fun Context.openClockApp(): Boolean {
+    fun launchPackageMain(pkg: String?): Boolean {
+        if (pkg.isNullOrBlank() || pkg == "android") return false
+        val launchIntent = packageManager.getLaunchIntentForPackage(pkg)
+            ?.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        return tryStartActivity(launchIntent)
+    }
+
+    val alarmActions = listOf(AlarmClock.ACTION_SHOW_ALARMS, AlarmClock.ACTION_SET_ALARM)
+    for (action in alarmActions) {
+        val intent = Intent(action)
+        val defaultPkg = packageManager
+            .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo
+            ?.packageName
+        if (launchPackageMain(defaultPkg)) return true
+
+        val candidates = packageManager
+            .queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            .mapNotNull { it.activityInfo?.packageName }
+            .distinct()
+        for (pkg in candidates) {
+            if (launchPackageMain(pkg)) return true
+        }
+    }
+
+    for (pkg in KNOWN_CLOCK_PACKAGES) {
+        if (launchPackageMain(pkg)) return true
+    }
+
+    val fallback = Intent(AlarmClock.ACTION_SHOW_ALARMS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return fallback.resolveActivity(packageManager) != null && tryStartActivity(fallback)
+}
 
 private fun Context.tryStartActivity(intent: Intent?): Boolean {
     if (intent == null) return false
