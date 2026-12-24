@@ -102,11 +102,26 @@ fun ClockBatteryHeader(
             addAction(Intent.ACTION_BATTERY_CHANGED)
         }
         var isRegistered = false
+        var initialAttach = true
+
+        fun applyBatteryIntent(intent: Intent?) {
+            val level = intent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+            val scale = intent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+            if (level >= 0 && scale > 0) {
+                batteryPercent = (level * 100) / scale
+            }
+        }
 
         fun register() {
+            val fromInitialAttach = initialAttach
+            initialAttach = false
             if (!isRegistered) {
-                context.registerReceiver(receiver, filter)
+                val sticky = context.registerReceiver(receiver, filter)
                 isRegistered = true
+                if (fromInitialAttach) {
+                    applyBatteryIntent(sticky)
+                    return
+                }
             }
             currentTimeMs = System.currentTimeMillis()
             batteryPercent = readBatteryPercent(context)

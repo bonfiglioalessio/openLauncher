@@ -23,6 +23,10 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.test.runTest
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -262,5 +266,32 @@ class AppRepositoryCallbackTest {
         assertTrue(repo.refreshAppsIfStale(minIntervalMs = 60_000L))
         assertEquals(listOf("com.example.alpha", "com.example.beta"), repo.appList.value.map { it.packageName })
         assertFalse(repo.refreshAppsIfStale(minIntervalMs = 60_000L))
+    }
+
+    @Test
+    fun `refreshAppsIfStale returns false while refreshApps is already running`() {
+        val entered = CountDownLatch(1)
+        val release = CountDownLatch(1)
+        val callCount = AtomicInteger(0)
+        every { launcherApps.getActivityList(null, primaryProfile) } answers {
+            callCount.incrementAndGet()
+            entered.countDown()
+            release.await(2, TimeUnit.SECONDS)
+            listOf(fakeActivity("Alpha", "com.example.alpha"))
+        }
+
+        val worker = Thread { repo.refreshApps() }
+        worker.start()
+        assertTrue(entered.await(2, TimeUnit.SECONDS))
+
+        val concurrentResult = AtomicBoolean(true)
+        concurrentResult.set(repo.refreshAppsIfStale(minIntervalMs = 0L))
+
+        release.countDown()
+        worker.join(2_000L)
+
+        assertFalse(concurrentResult.get())
+        assertEquals(1, callCount.get())
+        assertEquals(listOf("com.example.alpha"), repo.appList.value.map { it.packageName })
     }
 }

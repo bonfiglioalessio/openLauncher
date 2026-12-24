@@ -190,6 +190,7 @@ fun HomeScreen(
     val favoriteKeys by viewModel.favoriteKeys.collectAsStateWithLifecycle()
     val hiddenAppKeys by viewModel.hiddenAppKeys.collectAsStateWithLifecycle()
     val homeShortcutKeys by viewModel.homeShortcutKeys.collectAsStateWithLifecycle()
+    val prefsLoaded by viewModel.prefsLoaded.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
     val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
@@ -206,6 +207,8 @@ fun HomeScreen(
     val haptic = LocalHapticFeedback.current
     val modals = rememberHomeModalState()
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
+    var iconPackSynced by remember { mutableStateOf(false) }
+    var syncedIconPackPref by remember { mutableStateOf<String?>(null) }
     val iconGeneration by AppIconCache.iconGeneration.collectAsStateWithLifecycle()
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isTorchOn by remember { mutableStateOf(false) }
@@ -230,20 +233,27 @@ fun HomeScreen(
         activeScrubSide = activeScrubSide,
     )
 
-    LaunchedEffect(homePrefs.iconPackPackage) {
+    LaunchedEffect(prefsLoaded, homePrefs.iconPackPackage) {
+        if (!prefsLoaded) return@LaunchedEffect
         val requested = homePrefs.iconPackPackage?.trim()?.takeIf { it.isNotEmpty() }
         if (requested == AppIconCache.activeIconPackPackage()) {
             activeIconPackKey = requested
+            syncedIconPackPref = homePrefs.iconPackPackage
+            iconPackSynced = true
             return@LaunchedEffect
         }
         if (requested == BUILTIN_OUTLINE_ICON_PACK) {
             AppIconCache.setBuiltInOutlineMode()
             activeIconPackKey = BUILTIN_OUTLINE_ICON_PACK
+            syncedIconPackPref = homePrefs.iconPackPackage
+            iconPackSynced = true
             return@LaunchedEffect
         }
         val loadedPack = IconPackManager.loadIconPack(context, requested)
         AppIconCache.setActiveIconPack(loadedPack)
         activeIconPackKey = loadedPack?.packageName
+        syncedIconPackPref = homePrefs.iconPackPackage
+        iconPackSynced = true
     }
 
     LaunchedEffect(homePrefs.showNotificationPreviews) {
@@ -393,7 +403,21 @@ fun HomeScreen(
     }
 
     // Pre-warm Home app & top-4 folder preview icons immediately, then warm all drawer icons in one IO pass
-    LaunchedEffect(homeEntries, appIndex, activeIconPackKey, iconGeneration, homePrefs.showQuickButton, homePrefs.quickButtonTapAction) {
+    LaunchedEffect(
+        prefsLoaded,
+        iconPackSynced,
+        syncedIconPackPref,
+        homePrefs.iconPackPackage,
+        homeEntries,
+        appIndex,
+        activeIconPackKey,
+        iconGeneration,
+        homePrefs.showQuickButton,
+        homePrefs.quickButtonTapAction,
+    ) {
+        if (!prefsLoaded || !iconPackSynced || syncedIconPackPref != homePrefs.iconPackPackage) {
+            return@LaunchedEffect
+        }
         if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
         val sizePx = with(density) { 32.dp.roundToPx() }
         val densityDpi = resources.displayMetrics.densityDpi

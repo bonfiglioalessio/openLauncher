@@ -15,6 +15,7 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -24,9 +25,11 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.repository.RootUiPrefs
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.PendingWidgetOp
 import io.github.bonfiglioalessio.openlauncher.data.widget.REQUEST_CONFIGURE_WIDGET
@@ -79,6 +82,7 @@ val LocalShortcutActionController = staticCompositionLocalOf<ShortcutActionContr
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
 
+    @Inject lateinit var appRepository: AppRepository
     @Inject lateinit var prefsRepository: PrefsRepository
     @Inject lateinit var widgetHostManager: HomeWidgetHostManager
     @Inject lateinit var shortcutRepository: HomeShortcutRepository
@@ -154,33 +158,33 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        iconTransitionHost = HomeIconTransitionHost(this)
-        lifecycleScope.launch {
-            prefsRepository.homePrefs.collect { prefs ->
-                currentWidgetCount = prefs.homeWidgets.size
-            }
+        // Start scanning installed apps in parallel with Compose initialization.
+        lifecycleScope.launch(Dispatchers.IO) {
+            appRepository.refreshAppsIfStale()
         }
+        iconTransitionHost = HomeIconTransitionHost(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         setContent {
-            val fontScale by prefsRepository.textSizeScale.collectAsState(initial = 1f)
-            val appFontPreset by prefsRepository.appFontPreset.collectAsState(initial = AppFontPreset.DEFAULT)
+            val rootUiPrefs by prefsRepository.rootUiPrefs.collectAsState(initial = RootUiPrefs())
+            SideEffect {
+                currentWidgetCount = rootUiPrefs.homeWidgetCount
+            }
+            val fontScale = rootUiPrefs.fontScale
+            val appFontPreset = rootUiPrefs.appFontPreset
             val appFontVersion by customAppFontVersion.collectAsState()
             val appFontFamily = remember(appFontPreset, appFontVersion) {
                 resolveAppFontFamily(applicationContext, appFontPreset)
             }
-            val themeMode by prefsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val themeMode = rootUiPrefs.themeMode
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
             }
-            val wallpaperDimFlow = remember {
-                prefsRepository.homePrefs.map { it.wallpaperDimPercent }.distinctUntilChanged()
-            }
-            val wallpaperDimPercent by wallpaperDimFlow.collectAsState(initial = 0)
+            val wallpaperDimPercent = rootUiPrefs.wallpaperDimPercent
             val homeDarkText = shouldUseDarkHomeText(
                 wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
                 wallpaperDimPercent = wallpaperDimPercent,

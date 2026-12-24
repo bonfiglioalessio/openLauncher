@@ -20,6 +20,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -505,6 +506,41 @@ class PrefsRepositoryTest {
             repo.setHiddenCalendarIds(emptySet())
             assertTrue(repo.homePrefs.first().hiddenCalendarIds.isEmpty())
             assertNull(repo.snapshot()[PrefsRepository.HIDDEN_CALENDAR_IDS])
+        }
+
+    @Test
+    fun `rootUiPrefs emits defaults and combined updates`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("root_ui_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            assertEquals(RootUiPrefs(), repo.rootUiPrefs.first())
+
+            repo.setTextSizeScale(120)
+            repo.setAppFont(AppFontPreset.MONO.id)
+            repo.setThemeMode(ThemeMode.LIGHT)
+            repo.setWallpaperDimPercent(35)
+            repo.setHomeWidgets(
+                listOf(
+                    StoredHomeWidget(appWidgetId = 10, packageName = "com.example.w1", userSerialNumber = 0L),
+                    StoredHomeWidget(appWidgetId = 11, packageName = "com.example.w2", userSerialNumber = 0L),
+                ),
+            )
+
+            assertEquals(
+                RootUiPrefs(
+                    fontScale = 1.2f,
+                    appFontPreset = AppFontPreset.MONO,
+                    themeMode = ThemeMode.LIGHT,
+                    wallpaperDimPercent = 35,
+                    homeWidgetCount = 2,
+                ),
+                repo.rootUiPrefs.first(),
+            )
         }
 
 }

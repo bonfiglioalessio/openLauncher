@@ -322,10 +322,17 @@ class HomeViewModel internal constructor(
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val prefsLoaded: StateFlow<Boolean> = prefsRepository.homePrefs
+        .map { true }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, false)
+
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomePrefs())
 
     private val _widgetRefreshTick = MutableStateFlow(0)
+
+    @Volatile
+    private var hasReconciledEmptyWidgetsOnce = false
 
     val resolvedHomeWidgets: StateFlow<List<ResolvedHomeWidget>> = combine(
         homePrefs.map { it.homeWidgets }.distinctUntilChanged(),
@@ -567,7 +574,7 @@ class HomeViewModel internal constructor(
 
     init {
         viewModelScope.launch(ioDispatcher) {
-            appRepository.refreshApps()
+            appRepository.refreshAppsIfStale()
         }
         appRepository.registerCallback()
     }
@@ -1090,6 +1097,17 @@ class HomeViewModel internal constructor(
             val current = prefsRepository.homePrefs.first().homeWidgets
             val allFolders = folderDao?.getAllFoldersOnce().orEmpty()
             if (host.pendingOp != null || host.hasPersistingOps()) return@launch
+            val folderWidgetPairs = allFolders.mapNotNull { folder ->
+                folder.storedWidget?.let { folder.id to it }
+            }
+            if (current.isEmpty() && folderWidgetPairs.isEmpty()) {
+                if (!hasReconciledEmptyWidgetsOnce) {
+                    host.deleteOrphanedHostIds(emptySet())
+                    hasReconciledEmptyWidgetsOnce = true
+                }
+                return@launch
+            }
+            hasReconciledEmptyWidgetsOnce = false
             val paused = appRepository.pausedProfileSerials()
             val priv = appRepository.privateProfileSerials()
             val result = reconcileStoredWidgets(
@@ -1103,9 +1121,6 @@ class HomeViewModel internal constructor(
             }
             result.prunedIds.forEach { host.deleteAppWidgetId(it) }
 
-            val folderWidgetPairs = allFolders.mapNotNull { folder ->
-                folder.storedWidget?.let { folder.id to it }
-            }
             val folderResult = reconcileStoredWidgets(
                 stored = folderWidgetPairs.map { it.second },
                 pausedProfileSerials = paused,

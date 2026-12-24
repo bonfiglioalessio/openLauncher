@@ -92,6 +92,10 @@ class AppRepository @Inject constructor(
     private val callbackThread = HandlerThread("AppRepositoryCallbacks").also { it.start() }
     private val callbackHandler = Handler(callbackThread.looper)
     private val listLock = Any()
+    private val refreshLock = Any()
+
+    @Volatile
+    private var isRefreshing: Boolean = false
 
     private var callbackRegistrations = 0
     private val pendingUninstalls = HashMap<Pair<String, Long>, Long>()
@@ -507,45 +511,52 @@ class AppRepository @Inject constructor(
     }
 
     fun refreshApps() {
-        val apps = mutableListOf<AppInfo>()
-        var foundPrivateProfile: UserHandle? = null
-        var privateState = PrivateSpaceState.Absent
-        for (profile in currentProfiles()) {
-            val isPrimary = profile == Process.myUserHandle()
-            val kind = profileKind(profile)
-            val workProfile = kind == ProfileKind.WORK
-            val isQuiet = isProfileQuiet(profile)
-            if (kind == ProfileKind.PRIVATE && foundPrivateProfile == null) {
-                foundPrivateProfile = profile
-                privateState = PrivateSpaceState(
-                    isPresent = true,
-                    isLocked = isQuiet,
-                    isEntryHiddenWhenLocked = isPrivateEntryHidden(profile),
-                )
+        synchronized(refreshLock) {
+            isRefreshing = true
+            try {
+                val apps = mutableListOf<AppInfo>()
+                var foundPrivateProfile: UserHandle? = null
+                var privateState = PrivateSpaceState.Absent
+                for (profile in currentProfiles()) {
+                    val isPrimary = profile == Process.myUserHandle()
+                    val kind = profileKind(profile)
+                    val workProfile = kind == ProfileKind.WORK
+                    val isQuiet = isProfileQuiet(profile)
+                    if (kind == ProfileKind.PRIVATE && foundPrivateProfile == null) {
+                        foundPrivateProfile = profile
+                        privateState = PrivateSpaceState(
+                            isPresent = true,
+                            isLocked = isQuiet,
+                            isEntryHiddenWhenLocked = isPrivateEntryHidden(profile),
+                        )
+                    }
+                    if (!shouldIncludeProfile(isPrimary, workProfile, isQuiet)) continue
+                    val serial = serialForUser(profile)
+                    if (serial < 0L) continue
+                    val profilePaused = workProfile && isQuiet
+                    val activities = launcherApps.getActivityList(null, profile)
+                    for (activity in activities) {
+                        apps.add(toAppInfo(activity, profile, serial, kind, profilePaused))
+                    }
+                }
+                val sorted = apps.distinctBy { it.appKey }.sorted()
+                val removedPrivateApps: List<AppInfo>
+                synchronized(listLock) {
+                    val newKeys = sorted.mapTo(HashSet(sorted.size)) { it.appKey }
+                    removedPrivateApps = _appList.value.filter { it.isPrivateSpace && it.appKey !in newKeys }
+                    _appList.value = sorted
+                    privateProfile = foundPrivateProfile
+                    _privateSpaceState.value = privateState
+                    wasDefaultHomeAtLastRefresh = isDefaultHome()
+                    lastRefreshElapsedMs = SystemClock.elapsedRealtime()
+                }
+                // Drop decoded icons of a Private Space that just got locked.
+                for (app in removedPrivateApps) {
+                    AppIconCache.evict(app.packageName, app.userSerialNumber)
+                }
+            } finally {
+                isRefreshing = false
             }
-            if (!shouldIncludeProfile(isPrimary, workProfile, isQuiet)) continue
-            val serial = serialForUser(profile)
-            if (serial < 0L) continue
-            val profilePaused = workProfile && isQuiet
-            val activities = launcherApps.getActivityList(null, profile)
-            for (activity in activities) {
-                apps.add(toAppInfo(activity, profile, serial, kind, profilePaused))
-            }
-        }
-        val sorted = apps.distinctBy { it.appKey }.sorted()
-        val removedPrivateApps: List<AppInfo>
-        synchronized(listLock) {
-            val newKeys = sorted.mapTo(HashSet(sorted.size)) { it.appKey }
-            removedPrivateApps = _appList.value.filter { it.isPrivateSpace && it.appKey !in newKeys }
-            _appList.value = sorted
-            privateProfile = foundPrivateProfile
-            _privateSpaceState.value = privateState
-            wasDefaultHomeAtLastRefresh = isDefaultHome()
-            lastRefreshElapsedMs = SystemClock.elapsedRealtime()
-        }
-        // Drop decoded icons of a Private Space that just got locked.
-        for (app in removedPrivateApps) {
-            AppIconCache.evict(app.packageName, app.userSerialNumber)
         }
     }
 
@@ -590,6 +601,7 @@ class AppRepository @Inject constructor(
             refreshApps()
             return true
         }
+        if (isRefreshing) return false
         val now = SystemClock.elapsedRealtime()
         val isStale = _appList.value.isEmpty() ||
             lastRefreshElapsedMs == 0L ||

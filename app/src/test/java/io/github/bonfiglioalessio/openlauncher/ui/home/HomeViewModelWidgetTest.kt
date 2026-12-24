@@ -367,4 +367,28 @@ class HomeViewModelWidgetTest {
             verify(exactly = 1) { widgetHostManager.deleteAppWidgetId(91) }
             verify(exactly = 1) { widgetHostManager.deleteAppWidgetId(92) }
         }
+
+    @Test
+    fun `reconcileHomeWidgets runs empty cleanup once and resumes when a widget is added`() =
+        runTest {
+            homePrefsFlow.value = HomePrefs(homeWidgets = emptyList())
+            foldersFlow.value = emptyList()
+
+            viewModel.reconcileHomeWidgets()
+            viewModel.reconcileHomeWidgets()
+
+            verify(exactly = 1) { widgetHostManager.deleteOrphanedHostIds(emptySet()) }
+            verify(exactly = 0) { appRepository.pausedProfileSerials() }
+            verify(exactly = 0) { appRepository.privateProfileSerials() }
+
+            val widget = StoredHomeWidget(appWidgetId = 99, packageName = "com.example.clock", userSerialNumber = 0L)
+            every { widgetHostManager.getAppWidgetInfo(99) } returns providerInfo("com.example.clock")
+            homePrefsFlow.value = HomePrefs(homeWidgets = listOf(widget))
+
+            viewModel.reconcileHomeWidgets()
+
+            verify(atLeast = 1) { appRepository.pausedProfileSerials() }
+            verify(atLeast = 1) { appRepository.privateProfileSerials() }
+            verify(exactly = 1) { widgetHostManager.deleteOrphanedHostIds(setOf(99)) }
+        }
 }

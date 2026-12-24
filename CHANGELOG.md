@@ -30,6 +30,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 
+- **Baseline Profile & Cold-Start Optimizations**: Bundled `androidx.profileinstaller` with targeted Baseline Profile and Startup Profile rules (`baseline-prof.txt` and `startup-prof.txt`) for faster cold start and smoother first-minutes scrolling/scrubbing. Also started app-list scanning earlier and deduplicated concurrent refreshes, consolidated root `MainActivity` DataStore collectors into one `RootUiPrefs` flow, gated initial icon prewarming until persisted icon pack preferences load (avoiding wasted rasterization and cache eviction), removed duplicate frame-1 wallpaper/battery Binder IPCs, and skipped repeated empty-widget reconciliation work on resume.
 - **Dedicated Clock Settings Screen**: Moved Clock customization from a tall bottom sheet to its own `Settings → Appearance → Clock` sub-screen with a pinned live preview, 2×2 style preview cards, a 3-pill **Font weight** selector (**Light**, **Regular**, **Bold**), a 3-pill format selector, a compact **Clock font** sheet (with unified **Josefin Sans**, **Follow app font**, and 7-segment **Digital** presets), and the vertical position slider.
 - **Separated Search Result Sections**: Search now groups **Apps**, **Contacts**, **Shortcuts**, and **Web search** under dedicated section headers and hairline dividers when multiple result types appear.
 

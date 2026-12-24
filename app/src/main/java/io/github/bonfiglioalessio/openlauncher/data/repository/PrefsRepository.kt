@@ -60,6 +60,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 @Immutable
+data class RootUiPrefs(
+    val fontScale: Float = 1f,
+    val appFontPreset: AppFontPreset = AppFontPreset.DEFAULT,
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val wallpaperDimPercent: Int = 0,
+    val homeWidgetCount: Int = 0,
+)
+
+@Immutable
 data class HomePrefs(
     val hideStatusBar: Boolean = true,
     val hideNavBar: Boolean = true,
@@ -258,6 +267,16 @@ class PrefsRepository internal constructor(
     val appFontPreset: Flow<AppFontPreset> = dataStore.data
         .map { AppFontPreset.fromId(it[APP_FONT_PRESET]) }
         .distinctUntilChanged()
+
+    val rootUiPrefs: Flow<RootUiPrefs> = dataStore.data.map { prefs ->
+        RootUiPrefs(
+            fontScale = textScaleOf(prefs),
+            appFontPreset = AppFontPreset.fromId(prefs[APP_FONT_PRESET]),
+            themeMode = ThemeMode.fromId(prefs[THEME_MODE]),
+            wallpaperDimPercent = (prefs[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
+            homeWidgetCount = parseStoredHomeWidgets(prefs[HOME_WIDGETS_RAW]).size,
+        )
+    }.distinctUntilChanged()
 
     private fun textScaleOf(prefs: Preferences): Float =
         clampTextScalePercent(prefs[TEXT_SIZE_SCALE] ?: DEFAULT_TEXT_SCALE_PERCENT) / 100f

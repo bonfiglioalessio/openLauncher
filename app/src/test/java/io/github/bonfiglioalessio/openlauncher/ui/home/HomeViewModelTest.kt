@@ -28,10 +28,12 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -606,5 +608,33 @@ class HomeViewModelTest {
 
         viewModel.setHiddenCalendarIds(setOf(1L))
         coVerify { prefsRepository.setHiddenCalendarIds(setOf(1L)) }
+    }
+
+    @Test
+    fun `prefsLoaded starts false and flips true once homePrefs emits`() = runTest {
+        val delayedPrefs = MutableSharedFlow<HomePrefs>(replay = 0)
+        val delayedPrefsRepo = mockk<PrefsRepository>(relaxed = true) {
+            every { homePrefs } returns delayedPrefs
+            every { hiddenAppKeys } returns MutableStateFlow(emptySet())
+            every { customAppLabels } returns MutableStateFlow(emptyMap())
+            every { customAppIcons } returns MutableStateFlow(emptyMap())
+        }
+        val coldVm = HomeViewModel(
+            appRepository = appRepository,
+            favoriteDao = favoriteDao,
+            searchHistoryDao = searchHistoryDao,
+            todoTaskDao = todoTaskDao,
+            calendarRepository = calendarRepository,
+            prefsRepository = delayedPrefsRepo,
+            mediaPlaybackMonitor = mockk(relaxed = true) {
+                every { playbackState } returns MutableStateFlow(null)
+            },
+            ioDispatcher = mainDispatcherRule.testDispatcher,
+            defaultDispatcher = mainDispatcherRule.testDispatcher,
+        )
+
+        assertFalse(coldVm.prefsLoaded.value)
+        delayedPrefs.emit(HomePrefs())
+        assertTrue(coldVm.prefsLoaded.value)
     }
 }

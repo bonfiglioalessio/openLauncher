@@ -119,6 +119,7 @@ dependencies {
     implementation(libs.lifecycle.runtime.compose)
     implementation(libs.lifecycle.viewmodel.compose)
     implementation(libs.navigation.compose)
+    implementation(libs.profileinstaller)
 
     // Compose
     implementation(platform(libs.compose.bom))

@@ -41,6 +41,7 @@ private fun rememberSupportsDarkTextApi27(): Boolean {
     var supportsDarkText by remember(wallpaperManager) {
         mutableStateOf(wallpaperManager.supportsDarkText())
     }
+    val syncState = remember(wallpaperManager) { object { var needsSyncOnReattach = false } }
     DisposableEffect(wallpaperManager) {
         val listener = WallpaperManager.OnColorsChangedListener { colors, which ->
             if ((which and WallpaperManager.FLAG_SYSTEM) != 0) {
@@ -48,9 +49,14 @@ private fun rememberSupportsDarkTextApi27(): Boolean {
             }
         }
         wallpaperManager.addOnColorsChangedListener(listener, Handler(Looper.getMainLooper()))
-        // Re-read in case the wallpaper changed while the listener was not registered.
-        supportsDarkText = wallpaperManager.supportsDarkText()
-        onDispose { wallpaperManager.removeOnColorsChangedListener(listener) }
+        // Skip the redundant read on initial attach since remember() just queried the system.
+        if (syncState.needsSyncOnReattach) {
+            supportsDarkText = wallpaperManager.supportsDarkText()
+        }
+        onDispose {
+            syncState.needsSyncOnReattach = true
+            wallpaperManager.removeOnColorsChangedListener(listener)
+        }
     }
     return supportsDarkText
 }
