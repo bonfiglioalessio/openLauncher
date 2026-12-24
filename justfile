@@ -88,6 +88,11 @@ release-notes tag:
 release-notes-publish tag:
     scripts/release-notes.sh {{ tag }} | gh release edit {{ tag }} --notes-file -
 
+# Regenerate Baseline Profile and Startup Profile HRF rules from compiled release classes
+update-profiles:
+    {{ gradlew }} :app:transformReleaseClassesWithAsm
+    python3 scripts/update-profiles.py
+
 # Bump versionName to the given value and auto-increment versionCode
 # Usage: just bump 1.8.5
 bump version:
