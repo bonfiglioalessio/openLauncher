@@ -713,11 +713,16 @@ internal fun NavigationAndSearchSettingsContent(
     onOpenHiddenApps: () -> Unit,
     onLeftHandModeChange: (Boolean) -> Unit,
     onAlphabetOnBothSidesChange: (Boolean) -> Unit,
+    onAlphabetRightSideOnlyChange: (Boolean) -> Unit,
+    onAlphabetEdgeSizeChangeFinished: (Int) -> Unit,
     onShowAlphabetOnHomeChange: (Boolean) -> Unit,
     onAlphabetPosChangeFinished: (Int) -> Unit,
 ) {
     var alphabetPosSlider by remember(homePrefs.alphabetRailPositionPercent) {
         mutableFloatStateOf(homePrefs.alphabetRailPositionPercent.toFloat())
+    }
+    var alphabetEdgeSizeSlider by remember(homePrefs.alphabetEdgeSizeDp) {
+        mutableFloatStateOf(homePrefs.alphabetEdgeSizeDp.toFloat())
     }
 
     SectionHeader(stringResource(R.string.settings_subsection_search))
@@ -808,6 +813,14 @@ internal fun NavigationAndSearchSettingsContent(
         checked = homePrefs.alphabetOnBothSides,
         onCheckedChange = onAlphabetOnBothSidesChange,
     )
+    if (homePrefs.alphabetOnBothSides) {
+        SettingsToggle(
+            title = stringResource(R.string.settings_alphabet_right_only),
+            subtitle = stringResource(R.string.settings_alphabet_right_only_desc),
+            checked = homePrefs.alphabetRightSideOnly,
+            onCheckedChange = onAlphabetRightSideOnlyChange,
+        )
+    }
     SettingsToggle(
         title = stringResource(R.string.settings_show_alphabet_home),
         subtitle = stringResource(R.string.settings_show_alphabet_home_desc),
@@ -824,6 +837,17 @@ internal fun NavigationAndSearchSettingsContent(
         onValueChangeFinished = { onAlphabetPosChangeFinished(alphabetPosSlider.roundToInt()) },
         valueRange = 0f..100f,
         steps = 19,
+    )
+    val edgeSizeRounded = alphabetEdgeSizeSlider.roundToInt()
+    SettingsSliderRow(
+        title = stringResource(R.string.settings_alphabet_edge_size),
+        valueLabel = "$edgeSizeRounded dp",
+        subtitle = stringResource(R.string.settings_alphabet_edge_size_desc),
+        value = alphabetEdgeSizeSlider,
+        onValueChange = { alphabetEdgeSizeSlider = it },
+        onValueChangeFinished = { onAlphabetEdgeSizeChangeFinished(alphabetEdgeSizeSlider.roundToInt()) },
+        valueRange = 16f..64f,
+        steps = 23,
     )
 }
 

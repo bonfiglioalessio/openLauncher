@@ -76,6 +76,10 @@
     <string name="settings_left_hand_mode_desc">Move a barra alfabética para a borda esquerda</string>
     <string name="settings_alphabet_both_sides">Rolagem alfabética nos dois lados</string>
     <string name="settings_alphabet_both_sides_desc">Ativa a rolagem A–Z pelas bordas esquerda e direita</string>
+    <string name="settings_alphabet_right_only">Alfabeto apenas em um lado</string>
+    <string name="settings_alphabet_right_only_desc">No modo de alfabeto nos dois lados, mostra o alfabeto apenas no seu lado preferido (direita, ou esquerda com o modo canhoto ativado)</string>
+    <string name="settings_alphabet_edge_size">Tamanho do deslize da borda</string>
+    <string name="settings_alphabet_edge_size_desc">A que distância da borda esquerda ou direita um deslize alfabético pode começar (dp)</string>
     <string name="settings_show_alphabet_home">Mostrar barra alfabética na tela inicial</string>
     <string name="settings_show_alphabet_home_desc">Mantém o índice A–Z da borda visível na tela inicial</string>
     <string name="settings_alphabet_position">Posição da barra alfabética</string>

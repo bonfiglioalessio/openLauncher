@@ -73,7 +73,12 @@ data class HomePrefs(
     val hideStatusBar: Boolean = true,
     val hideNavBar: Boolean = true,
     val leftHandMode: Boolean = false,
+    // Niagara model: alphabet scrub works from both edges by default (dual rails).
     val alphabetOnBothSides: Boolean = false,
+    /** In dual-edge mode only the right-side alphabet is displayed (Niagara model). */
+    val alphabetRightSideOnly: Boolean = true,
+    /** Width (dp) of the edge strip that starts alphabet scrubbing and the rail hit width. */
+    val alphabetEdgeSizeDp: Int = 32,
     val textSizeScale: Float = 1f,
     /** When true, Home and the drawer use [homeTextSizeSp] and [drawerTextSizeSp] instead of [textSizeScale]. */
     val separateTextSizes: Boolean = false,
@@ -178,6 +183,8 @@ class PrefsRepository internal constructor(
         val HIDE_NAV_BAR = booleanPreferencesKey("hide_nav_bar")
         val LEFT_HAND_MODE = booleanPreferencesKey("left_hand_mode")
         val ALPHABET_ON_BOTH_SIDES = booleanPreferencesKey("alphabet_on_both_sides")
+        val ALPHABET_RIGHT_SIDE_ONLY = booleanPreferencesKey("alphabet_right_side_only")
+        val ALPHABET_EDGE_SIZE_DP = intPreferencesKey("alphabet_edge_size_dp")
         val TEXT_SIZE_SCALE = intPreferencesKey("text_size_scale")
         val SEPARATE_TEXT_SIZES = booleanPreferencesKey("separate_text_sizes")
         /** App-name size on Home, in sp; unset follows [TEXT_SIZE_SCALE]. */
@@ -292,6 +299,8 @@ class PrefsRepository internal constructor(
             hideNavBar = p[HIDE_NAV_BAR] ?: true,
             leftHandMode = p[LEFT_HAND_MODE] ?: false,
             alphabetOnBothSides = p[ALPHABET_ON_BOTH_SIDES] ?: false,
+            alphabetRightSideOnly = p[ALPHABET_RIGHT_SIDE_ONLY] ?: true,
+            alphabetEdgeSizeDp = (p[ALPHABET_EDGE_SIZE_DP] ?: 32).coerceIn(16, 64),
             textSizeScale = textScale,
             separateTextSizes = p[SEPARATE_TEXT_SIZES] ?: false,
             homeTextSizeSp = p[HOME_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
@@ -370,6 +379,14 @@ class PrefsRepository internal constructor(
 
     suspend fun setAlphabetOnBothSides(enabled: Boolean) {
         dataStore.edit { it[ALPHABET_ON_BOTH_SIDES] = enabled }
+    }
+
+    suspend fun setAlphabetRightSideOnly(enabled: Boolean) {
+        dataStore.edit { it[ALPHABET_RIGHT_SIDE_ONLY] = enabled }
+    }
+
+    suspend fun setAlphabetEdgeSizeDp(sizeDp: Int) {
+        dataStore.edit { it[ALPHABET_EDGE_SIZE_DP] = sizeDp.coerceIn(16, 64) }
     }
 
     suspend fun setTextSizeScale(scalePercent: Int) {

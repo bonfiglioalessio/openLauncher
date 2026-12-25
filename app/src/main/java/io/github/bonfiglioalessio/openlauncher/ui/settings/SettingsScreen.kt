@@ -719,6 +719,12 @@ fun SettingsScreen(
                                 onAlphabetOnBothSidesChange = { enabled ->
                                     scope.launch { prefsRepository.setAlphabetOnBothSides(enabled) }
                                 },
+                                onAlphabetRightSideOnlyChange = { enabled ->
+                                    scope.launch { prefsRepository.setAlphabetRightSideOnly(enabled) }
+                                },
+                                onAlphabetEdgeSizeChangeFinished = { sizeDp ->
+                                    scope.launch { prefsRepository.setAlphabetEdgeSizeDp(sizeDp) }
+                                },
                                 onShowAlphabetOnHomeChange = { enabled ->
                                     scope.launch { prefsRepository.setShowAlphabetOnHome(enabled) }
                                 },

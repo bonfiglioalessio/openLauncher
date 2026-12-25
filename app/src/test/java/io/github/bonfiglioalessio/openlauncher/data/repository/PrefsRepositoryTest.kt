@@ -62,7 +62,10 @@ class PrefsRepositoryTest {
             assertTrue(prefs.hideStatusBar)
             assertTrue(prefs.hideNavBar)
             assertFalse(prefs.leftHandMode)
+            // Single-edge alphabet is the default so no extra left-edge touch strip is added.
             assertFalse(prefs.alphabetOnBothSides)
+            assertTrue(prefs.alphabetRightSideOnly)
+            assertEquals(32, prefs.alphabetEdgeSizeDp)
             assertEquals(1f, prefs.textSizeScale, 0.001f)
             assertTrue(prefs.showMediaWidget)
             assertNull(prefs.iconPackPackage)
@@ -543,4 +546,21 @@ class PrefsRepositoryTest {
             )
         }
 
+    @Test
+    fun `alphabet edge prefs persist and clamp edge size`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setAlphabetRightSideOnly(false)
+            assertFalse(repo.homePrefs.first().alphabetRightSideOnly)
+            repo.setAlphabetRightSideOnly(true)
+            assertTrue(repo.homePrefs.first().alphabetRightSideOnly)
+
+            repo.setAlphabetEdgeSizeDp(4)
+            assertEquals(16, repo.homePrefs.first().alphabetEdgeSizeDp)
+            repo.setAlphabetEdgeSizeDp(200)
+            assertEquals(64, repo.homePrefs.first().alphabetEdgeSizeDp)
+            repo.setAlphabetEdgeSizeDp(40)
+            assertEquals(40, repo.homePrefs.first().alphabetEdgeSizeDp)
+        }
 }

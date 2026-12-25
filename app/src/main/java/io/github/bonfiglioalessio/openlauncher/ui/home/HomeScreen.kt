@@ -125,6 +125,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.nextDismissedMediaK
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraWaveRail
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickActionButton
 import io.github.bonfiglioalessio.openlauncher.ui.components.QuickChipsRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.RailScrubVisualState
 import io.github.bonfiglioalessio.openlauncher.ui.components.RailSide
 import io.github.bonfiglioalessio.openlauncher.ui.components.resolveDualRailVisibility
 import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
@@ -217,6 +218,10 @@ fun HomeScreen(
     val homeOverscroll = rememberOverscrollEffect()
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
     var activeScrubSide by remember { mutableStateOf<RailSide?>(null) }
+    // Shared rail visuals so left-edge scrubs animate the visible right-side rail.
+    val dualScrubVisualState = remember { RailScrubVisualState() }
+    // Only the single-visible-rail mode shares rail visuals between both edge instances.
+    val shareScrubVisuals = homePrefs.alphabetOnBothSides && homePrefs.alphabetRightSideOnly
 
     val isHomeUiMode = uiMode is HomeUiMode.Home
     LaunchedEffect(isHomeUiMode, homePrefs.alphabetOnBothSides) {
@@ -231,6 +236,7 @@ fun HomeScreen(
         isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing,
         isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse,
         activeScrubSide = activeScrubSide,
+        rightSideOnly = homePrefs.alphabetRightSideOnly,
     )
 
     LaunchedEffect(prefsLoaded, homePrefs.iconPackPackage) {
@@ -1311,6 +1317,7 @@ fun HomeScreen(
                     restingPositionPercent = homePrefs.alphabetRailPositionPercent,
                     currentEntry = currentRailEntry,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
+                    edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
                     modifier = Modifier
                         .align(if (homePrefs.leftHandMode) Alignment.CenterStart else Alignment.CenterEnd),
                 )
@@ -1342,6 +1349,10 @@ fun HomeScreen(
                     currentEntry = currentRailEntry,
                     exposeSemantics = railVisibility.activeSide == RailSide.LEFT,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
+                    edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
+                    scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
+                    ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.LEFT,
+                    partnerRailVisible = railVisibility.leftVisible || railVisibility.rightVisible,
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 NiagaraWaveRail(
@@ -1371,6 +1382,10 @@ fun HomeScreen(
                     currentEntry = currentRailEntry,
                     exposeSemantics = railVisibility.activeSide == RailSide.RIGHT,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
+                    edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
+                    scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
+                    ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.RIGHT,
+                    partnerRailVisible = railVisibility.leftVisible || railVisibility.rightVisible,
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }

@@ -76,6 +76,10 @@
     <string name="settings_left_hand_mode_desc">Sposta la barra alfabetica sul bordo sinistro</string>
     <string name="settings_alphabet_both_sides">Barra alfabeto su entrambi i lati</string>
     <string name="settings_alphabet_both_sides_desc">Attiva lo scorrimento alfabetico sia sul bordo sinistro che su quello destro</string>
+    <string name="settings_alphabet_right_only">Alfabeto solo su un lato</string>
+    <string name="settings_alphabet_right_only_desc">In modalità alfabeto su entrambi i lati, mostra l\'alfabeto solo sul lato preferito (destra, o sinistra con la modalità per mancini attiva)</string>
+    <string name="settings_alphabet_edge_size">Dimensione swipe dal bordo</string>
+    <string name="settings_alphabet_edge_size_desc">Quanto lontano dal bordo sinistro o destro può iniziare uno swipe alfabetico (dp)</string>
     <string name="settings_show_alphabet_home">Mostra barra alfabeto in Home</string>
     <string name="settings_show_alphabet_home_desc">Mantiene visibile l\'indice A–Z nella schermata Home</string>
     <string name="settings_alphabet_position">Posizione barra alfabeto</string>

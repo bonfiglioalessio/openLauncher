@@ -227,6 +227,7 @@ class NiagaraWaveMathTest {
         assertEquals(13f, rightHand.letterFontSizeDp, 0.001f)
         assertEquals(14f, rightHand.letterLineHeightDp, 0.001f)
         assertEquals(44f, rightHand.hitWidthDp, 0.001f)
+        assertEquals(44f, rightHand.railWidthDp, 0.001f)
         assertEquals(44f, rightHand.bubbleOuterSizeDp, 0.001f)
         assertEquals(42f, rightHand.bubbleInnerSizeDp, 0.001f)
         assertEquals(19f, rightHand.bubbleFontSizeDp, 0.001f)
@@ -238,6 +239,46 @@ class NiagaraWaveMathTest {
             leftHandMode = true,
         )
         assertEquals(36f, leftHand.hitWidthDp, 0.001f)
+        assertEquals(36f, leftHand.railWidthDp, 0.001f)
+    }
+
+    @Test
+    fun `computeRailMetrics decouples edge swipe size from the visual rail width`() {
+        val narrow = computeRailMetrics(
+            entryCount = 20,
+            screenHeightDp = 800f,
+            systemFontScale = 1.0f,
+            leftHandMode = false,
+            edgeSizeDp = 16f,
+        )
+        assertEquals(16f, narrow.hitWidthDp, 0.001f)
+        assertEquals(maxOf(16f, narrow.letterWidthDp + 14f), narrow.railWidthDp, 0.001f)
+        assertTrue(narrow.railWidthDp >= narrow.letterWidthDp + 12f)
+
+        val sliderDefault = computeRailMetrics(
+            entryCount = 20,
+            screenHeightDp = 800f,
+            systemFontScale = 1.0f,
+            leftHandMode = false,
+            edgeSizeDp = 32f,
+        )
+        assertEquals(32f, sliderDefault.hitWidthDp, 0.001f)
+        assertEquals(36f, sliderDefault.railWidthDp, 0.001f)
+
+        val wide = computeRailMetrics(
+            entryCount = 20,
+            screenHeightDp = 800f,
+            systemFontScale = 1.0f,
+            leftHandMode = true,
+            edgeSizeDp = 64f,
+        )
+        assertEquals(64f, wide.hitWidthDp, 0.001f)
+        assertEquals(64f, wide.railWidthDp, 0.001f)
+
+        val clampedLow = computeRailMetrics(20, 800f, 1.0f, false, edgeSizeDp = 4f)
+        val clampedHigh = computeRailMetrics(20, 800f, 1.0f, false, edgeSizeDp = 200f)
+        assertEquals(16f, clampedLow.hitWidthDp, 0.001f)
+        assertEquals(64f, clampedHigh.hitWidthDp, 0.001f)
     }
 
     @Test
@@ -251,7 +292,7 @@ class NiagaraWaveMathTest {
         assertEquals(800f * 0.74f, tallScreen.railHeightDp, 0.001f)
         val tallSlotDp = tallScreen.railHeightDp / 28f
         assertTrue(tallScreen.letterLineHeightDp <= tallSlotDp + 0.001f)
-        assertTrue(tallScreen.letterWidthDp + 12f <= tallScreen.hitWidthDp + 0.001f)
+        assertTrue(tallScreen.letterWidthDp + 12f <= tallScreen.railWidthDp + 0.001f)
         assertEquals(44f * 1.35f, tallScreen.bubbleOuterSizeDp, 0.001f)
         assertEquals(19f * 1.35f, tallScreen.bubbleFontSizeDp, 0.001f)
 
@@ -263,7 +304,7 @@ class NiagaraWaveMathTest {
         )
         val compactSlotDp = compactScreen.railHeightDp / 28f
         assertTrue(compactScreen.letterLineHeightDp <= compactSlotDp + 0.001f)
-        assertTrue(compactScreen.letterWidthDp + 12f <= compactScreen.hitWidthDp + 0.001f)
+        assertTrue(compactScreen.letterWidthDp + 12f <= compactScreen.railWidthDp + 0.001f)
     }
 
     @Test
@@ -370,7 +411,7 @@ class NiagaraWaveMathTest {
         assertFalse(preferredRightVisibleOnHome.leftScrubbing)
         assertFalse(preferredRightVisibleOnHome.rightScrubbing)
 
-        val preferredLeftVisibleOnHome = resolveDualRailVisibility(
+        val leftHandedShowsLeftRailOnHome = resolveDualRailVisibility(
             leftHandMode = true,
             alphabetOnBothSides = true,
             showAlphabetOnHome = true,
@@ -378,10 +419,31 @@ class NiagaraWaveMathTest {
             isAlphabetBrowse = false,
             activeScrubSide = null,
         )
-        assertTrue(preferredLeftVisibleOnHome.leftVisible)
-        assertFalse(preferredLeftVisibleOnHome.rightVisible)
-        assertFalse(preferredLeftVisibleOnHome.leftScrubbing)
-        assertFalse(preferredLeftVisibleOnHome.rightScrubbing)
+        // Single-side mode keeps the visible rail on the preferred side (left in left-hand mode).
+        assertTrue(leftHandedShowsLeftRailOnHome.leftVisible)
+        assertFalse(leftHandedShowsLeftRailOnHome.rightVisible)
+        assertFalse(leftHandedShowsLeftRailOnHome.leftScrubbing)
+        assertFalse(leftHandedShowsLeftRailOnHome.rightScrubbing)
+        assertEquals(RailSide.LEFT, leftHandedShowsLeftRailOnHome.activeSide)
+
+        val leftHandedScrubbingFromRight = resolveDualRailVisibility(
+            leftHandMode = true,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = false,
+            isScrubbing = true,
+            isAlphabetBrowse = false,
+            activeScrubSide = RailSide.RIGHT,
+        )
+        assertEquals(
+            DualRailVisibility(
+                leftVisible = true,
+                rightVisible = false,
+                leftScrubbing = true,
+                rightScrubbing = false,
+                activeSide = RailSide.LEFT,
+            ),
+            leftHandedScrubbingFromRight,
+        )
 
         val scrubbingLeft = resolveDualRailVisibility(
             leftHandMode = false,
@@ -393,11 +455,11 @@ class NiagaraWaveMathTest {
         )
         assertEquals(
             DualRailVisibility(
-                leftVisible = true,
-                rightVisible = false,
-                leftScrubbing = true,
-                rightScrubbing = false,
-                activeSide = RailSide.LEFT,
+                leftVisible = false,
+                rightVisible = true,
+                leftScrubbing = false,
+                rightScrubbing = true,
+                activeSide = RailSide.RIGHT,
             ),
             scrubbingLeft,
         )
@@ -412,11 +474,11 @@ class NiagaraWaveMathTest {
         )
         assertEquals(
             DualRailVisibility(
-                leftVisible = true,
-                rightVisible = false,
+                leftVisible = false,
+                rightVisible = true,
                 leftScrubbing = false,
                 rightScrubbing = false,
-                activeSide = RailSide.LEFT,
+                activeSide = RailSide.RIGHT,
             ),
             browseAfterLeftScrub,
         )
@@ -432,5 +494,36 @@ class NiagaraWaveMathTest {
         assertEquals(RailSide.LEFT, browseFallbackToPreferred.activeSide)
         assertTrue(browseFallbackToPreferred.leftVisible)
         assertFalse(browseFallbackToPreferred.rightVisible)
+    }
+
+    @Test
+    fun `resolveDualRailVisibility legacy dual mode shows the active scrub side when rightSideOnly is off`() {
+        val scrubbingLeft = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = false,
+            isScrubbing = true,
+            isAlphabetBrowse = false,
+            activeScrubSide = RailSide.LEFT,
+            rightSideOnly = false,
+        )
+        assertTrue(scrubbingLeft.leftVisible)
+        assertFalse(scrubbingLeft.rightVisible)
+        assertTrue(scrubbingLeft.leftScrubbing)
+        assertFalse(scrubbingLeft.rightScrubbing)
+        assertEquals(RailSide.LEFT, scrubbingLeft.activeSide)
+
+        val browseAfterRightScrub = resolveDualRailVisibility(
+            leftHandMode = false,
+            alphabetOnBothSides = true,
+            showAlphabetOnHome = false,
+            isScrubbing = false,
+            isAlphabetBrowse = true,
+            activeScrubSide = RailSide.RIGHT,
+            rightSideOnly = false,
+        )
+        assertFalse(browseAfterRightScrub.leftVisible)
+        assertTrue(browseAfterRightScrub.rightVisible)
+        assertEquals(RailSide.RIGHT, browseAfterRightScrub.activeSide)
     }
 }
