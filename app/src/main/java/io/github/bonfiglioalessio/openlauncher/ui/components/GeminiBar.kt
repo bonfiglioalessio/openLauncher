@@ -63,10 +63,11 @@ fun HomeSearchBar(
     onSearchClick: () -> Unit,
     onVoiceClick: () -> Unit,
     modifier: Modifier = Modifier,
+    webSearchEnabled: Boolean = true,
 ) {
     HomeBottomPill(
         iconRes = R.drawable.ic_search,
-        label = stringResource(R.string.search_bar_hint),
+        label = stringResource(if (webSearchEnabled) R.string.search_bar_hint else R.string.search_placeholder),
         onMainClick = onSearchClick,
         modifier = modifier,
     ) {

@@ -67,6 +67,7 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
     if (!prefs.showClock) add("Clock hidden")
     if (!prefs.showFavoritesOnHome) add("Favorites hidden on Home")
     if (prefs.folderOpenStyle == FolderOpenStyle.POPUP.id) add("Folder popup window")
+    if (!prefs.searchWeb) add("Web search off")
     if (prefs.searchContacts) add("Contact search")
     val font = AppFontPreset.entries.firstOrNull { it.id == prefs.appFontPreset }
     if (font != null && font != AppFontPreset.DEFAULT) add("App font: ${font.fixedLabel ?: font.id}")

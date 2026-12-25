@@ -51,6 +51,7 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
@@ -703,6 +704,7 @@ internal fun NavigationAndSearchSettingsContent(
     accessibilityMissing: Boolean,
     hiddenAppsCount: Int,
     onOpenBottomBarDialog: () -> Unit,
+    onSearchWebChange: (Boolean) -> Unit,
     onOpenSearchEngineDialog: () -> Unit,
     onSearchContactsChange: (Boolean) -> Unit,
     onEditSwipeRight: () -> Unit,
@@ -730,11 +732,25 @@ internal fun NavigationAndSearchSettingsContent(
         },
         onClick = onOpenBottomBarDialog,
     )
-    SettingsAction(
-        title = stringResource(R.string.settings_web_search_engine),
-        subtitle = selectedWebSearchEngine.label,
-        onClick = onOpenSearchEngineDialog,
+    SettingsToggle(
+        title = stringResource(R.string.settings_search_web),
+        subtitle = stringResource(R.string.settings_search_web_desc),
+        checked = homePrefs.searchWeb,
+        onCheckedChange = onSearchWebChange,
     )
+    val showSearchEngineSetting = homePrefs.searchWeb || (
+        homePrefs.showQuickButton && (
+            homePrefs.resolvedQuickButtonTap == QuickButtonAction.WebSearch ||
+                homePrefs.resolvedQuickButtonSwipeUp == QuickButtonAction.WebSearch
+            )
+        )
+    if (showSearchEngineSetting) {
+        SettingsAction(
+            title = stringResource(R.string.settings_web_search_engine),
+            subtitle = selectedWebSearchEngine.label,
+            onClick = onOpenSearchEngineDialog,
+        )
+    }
     SettingsToggle(
         title = stringResource(R.string.settings_search_contacts),
         subtitle = stringResource(

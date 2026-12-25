@@ -530,4 +530,8 @@
     <string name="clock_hidden">Oculto</string>
     <string name="settings_clock_position">Posição do relógio</string>
     <string name="settings_clock_position_desc">Move o relógio mais para cima ou mais para baixo na Tela inicial</string>
+    <string name="private_space_name">Espaço privado</string>
+    <string name="settings_search_web">Busca na web</string>
+    <string name="settings_search_web_desc">Mostra uma opção de busca na web na Busca</string>
+    <string name="search_no_results">Nenhum resultado</string>
 </resources>

@@ -1204,6 +1204,7 @@ fun HomeScreen(
                         BottomBarMode.SEARCH -> HomeSearchBar(
                             onSearchClick = { viewModel.openSearch() },
                             onVoiceClick = { context.openGeminiVoice() },
+                            webSearchEnabled = homePrefs.searchWeb,
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.GEMINI -> GeminiBar(
@@ -1419,6 +1420,7 @@ fun HomeScreen(
                     HomeSearchLayer(
                         viewModel = viewModel,
                         hiddenAppKeys = hiddenAppKeys,
+                        webSearchEnabled = homePrefs.searchWeb,
                         webSearchEngine = webSearchEngine,
                         onLaunchApp = { launchApp(it, true) },
                         onAppLongClick = { modals.modalApp = it },

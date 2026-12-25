@@ -25,3 +25,32 @@ data class PrivateSpaceState(
         val Absent = PrivateSpaceState()
     }
 }
+
+/**
+ * Whether [query] should show the Private Space action in Search.
+ *
+ * While Private Space is hidden and locked, only an exact normalized match against [label]
+ * matches (same rule as hidden apps, so partial typing never reveals a hidden Private Space).
+ * Otherwise, prefix or word-start matches of 4+ normalized characters also match.
+ */
+fun matchesPrivateSpaceSearch(
+    query: String,
+    state: PrivateSpaceState,
+    label: String,
+): Boolean {
+    if (!state.isPresent) return false
+    val trimmed = query.trim()
+    if (trimmed.isEmpty()) return false
+    val normalizedQuery = normalizeAppLabel(trimmed)
+    val normalizedLabel = normalizeAppLabel(label)
+    if (normalizedQuery.isEmpty() || normalizedLabel.isEmpty()) return false
+    if (normalizedQuery == normalizedLabel) return true
+    if (state.isLocked && state.isEntryHiddenWhenLocked) return false
+    if (normalizedQuery.length < 4) return false
+    return scoreAppSearchMatch(
+        appLabel = label,
+        normalizedLabel = normalizedLabel,
+        rawQuery = trimmed,
+        normalizedQuery = normalizedQuery,
+    ) >= 80
+}

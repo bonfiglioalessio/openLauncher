@@ -694,6 +694,9 @@ fun SettingsScreen(
                                 accessibilityMissing = accessibilityMissing,
                                 hiddenAppsCount = hiddenApps.size,
                                 onOpenBottomBarDialog = { showBottomBarDialog = true },
+                                onSearchWebChange = { enabled ->
+                                    scope.launch { prefsRepository.setSearchWeb(enabled) }
+                                },
                                 onOpenSearchEngineDialog = { showSearchEngineDialog = true },
                                 onSearchContactsChange = { enabled ->
                                     if (enabled && !isContactsGranted) {

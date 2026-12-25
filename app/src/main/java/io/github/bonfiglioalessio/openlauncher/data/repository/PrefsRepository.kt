@@ -101,6 +101,7 @@ data class HomePrefs(
     val showAlphabetOnHome: Boolean = false,
     val alphabetRailPositionPercent: Int = 50,
     val bottomBarMode: String = BottomBarMode.NONE.id,
+    val searchWeb: Boolean = true,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
     /** Search lists matching contacts; also needs READ_CONTACTS. */
     val searchContacts: Boolean = false,
@@ -205,6 +206,7 @@ class PrefsRepository internal constructor(
         val SHOW_ALPHABET_ON_HOME = booleanPreferencesKey("show_alphabet_on_home")
         val ALPHABET_RAIL_POSITION_PERCENT = intPreferencesKey("alphabet_rail_position_percent")
         val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
+        val SEARCH_WEB = booleanPreferencesKey("search_web")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
         val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
         val THEME_MODE = stringPreferencesKey("theme_mode")
@@ -323,6 +325,7 @@ class PrefsRepository internal constructor(
             showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
             alphabetRailPositionPercent = (p[ALPHABET_RAIL_POSITION_PERCENT] ?: 50).coerceIn(0, 100),
             bottomBarMode = resolvedBottomBarMode,
+            searchWeb = p[SEARCH_WEB] ?: true,
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
             searchContacts = p[SEARCH_CONTACTS] ?: false,
             swipeRightAction = HomeSwipeAction.fromStorageValue(p[SWIPE_RIGHT_ACTION]).toStorageValue(),
@@ -512,6 +515,10 @@ class PrefsRepository internal constructor(
             it[BOTTOM_BAR_MODE] = resolved.id
             it[SHOW_GEMINI_BAR] = resolved == BottomBarMode.GEMINI
         }
+    }
+
+    suspend fun setSearchWeb(enabled: Boolean) {
+        dataStore.edit { it[SEARCH_WEB] = enabled }
     }
 
     suspend fun setWebSearchEngine(engineId: String) {

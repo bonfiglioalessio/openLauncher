@@ -559,6 +559,7 @@ internal fun BoxScope.HomeModalsHost(
 internal fun HomeSearchLayer(
     viewModel: HomeViewModel,
     hiddenAppKeys: Set<String>,
+    webSearchEnabled: Boolean,
     webSearchEngine: WebSearchEngine,
     onLaunchApp: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
@@ -570,6 +571,7 @@ internal fun HomeSearchLayer(
     val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
     val filteredShortcuts by viewModel.filteredShortcuts.collectAsStateWithLifecycle()
     val filteredContacts by viewModel.filteredContacts.collectAsStateWithLifecycle()
+    val privateSpaceState by viewModel.privateSpaceState.collectAsStateWithLifecycle()
 
     SearchOverlay(
         query = searchQuery,
@@ -596,11 +598,14 @@ internal fun HomeSearchLayer(
             }
         },
         onClose = { viewModel.closeSearch() },
+        webSearchEnabled = webSearchEnabled,
         webSearchEngineLabel = webSearchEngine.label,
         onWebSearch = { q ->
             context.openSearch(q, webSearchEngine)
             viewModel.closeSearch()
         },
+        privateSpaceState = privateSpaceState,
+        onPrivateSpaceClick = { viewModel.openPrivateSpaceFromSearch() },
         onQuickAddTodo = { rawTodo, scheduledAt, allDay ->
             viewModel.addTodoTask(rawTodo, scheduledAt, allDay)
             viewModel.closeSearch()
