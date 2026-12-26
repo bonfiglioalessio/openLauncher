@@ -62,6 +62,7 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SHOW_FAVORITES_ON_HOME),
             Flag(PrefsRepository.WIDGET_MONOCHROME_THEME),
             Flag(PrefsRepository.SEPARATE_TEXT_SIZES),
+            Flag(PrefsRepository.SEARCH_WEB),
             Flag(PrefsRepository.SEARCH_CONTACTS),
             Flag(PrefsRepository.SHOW_CLOCK),
             Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),

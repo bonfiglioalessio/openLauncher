@@ -328,6 +328,31 @@ class LauncherBackupTest {
     }
 
     @Test
+    fun `searchWeb round-trips through backup codec and restore plan`() {
+        val original = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                flags = mapOf(
+                    PrefsRepository.SEARCH_WEB.name to false,
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val decoded = roundTrip(original)
+        assertEquals(
+            false,
+            decoded.settings.flags[PrefsRepository.SEARCH_WEB.name],
+        )
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(
+            false,
+            plan.prefValues[PrefsRepository.SEARCH_WEB],
+        )
+    }
+
+    @Test
     fun `drawer folder placement round-trips through backup codec and restore plan`() {
         val home = exportHome(
             favorites = emptyList(),

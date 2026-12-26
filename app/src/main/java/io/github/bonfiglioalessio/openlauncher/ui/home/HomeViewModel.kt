@@ -27,6 +27,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
@@ -172,6 +173,11 @@ class HomeViewModel internal constructor(
 
     private val _uiMode = MutableStateFlow<HomeUiMode>(HomeUiMode.Home)
     val uiMode: StateFlow<HomeUiMode> = _uiMode.asStateFlow()
+
+    val privateSpaceState: StateFlow<PrivateSpaceState> = appRepository.privateSpaceState
+
+    @Volatile
+    private var pendingOpenPrivateSpaceOnUnlock: Boolean = false
 
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
@@ -576,6 +582,19 @@ class HomeViewModel internal constructor(
         viewModelScope.launch(ioDispatcher) {
             appRepository.refreshAppsIfStale()
         }
+        viewModelScope.launch {
+            combine(appRepository.privateSpaceState, appIndex) { state, index ->
+                state.isPresent && !state.isLocked && index.privateHeaderRowIndex != null
+            }
+                .distinctUntilChanged()
+                .collect { ready ->
+                    if (ready && pendingOpenPrivateSpaceOnUnlock) {
+                        pendingOpenPrivateSpaceOnUnlock = false
+                        _searchQuery.value = ""
+                        _uiMode.value = HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true)
+                    }
+                }
+        }
         appRepository.registerCallback()
     }
 
@@ -599,6 +618,7 @@ class HomeViewModel internal constructor(
     fun openMediaApp(context: Context) = mediaPlaybackMonitor.openMediaApp(context)
 
     fun startScrubbing(entry: RailEntry) {
+        pendingOpenPrivateSpaceOnUnlock = false
         _uiMode.value = HomeUiMode.AlphabetScrubbing(entry)
     }
 
@@ -621,6 +641,7 @@ class HomeViewModel internal constructor(
     }
 
     fun jumpToRailEntry(entry: RailEntry) {
+        pendingOpenPrivateSpaceOnUnlock = false
         _uiMode.value = when (entry) {
             RailEntry.Favorites -> HomeUiMode.Home
             is RailEntry.Letter -> HomeUiMode.AlphabetBrowse(targetSection = entry.char)
@@ -632,8 +653,34 @@ class HomeViewModel internal constructor(
     }
 
     fun setPrivateSpaceLocked(locked: Boolean) {
+        if (locked) pendingOpenPrivateSpaceOnUnlock = false
         viewModelScope.launch(ioDispatcher) {
             appRepository.setPrivateSpaceLocked(locked)
+        }
+    }
+
+    fun openPrivateSpaceFromSearch() {
+        val state = appRepository.privateSpaceState.value
+        if (!state.isPresent) {
+            closeSearch()
+            return
+        }
+        _searchQuery.value = ""
+        if (!state.isLocked) {
+            pendingOpenPrivateSpaceOnUnlock = false
+            _uiMode.value = HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true)
+            return
+        }
+        pendingOpenPrivateSpaceOnUnlock = true
+        _uiMode.value = if (state.showsSection) {
+            HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true)
+        } else {
+            HomeUiMode.Home
+        }
+        viewModelScope.launch(ioDispatcher) {
+            if (!appRepository.setPrivateSpaceLocked(false)) {
+                pendingOpenPrivateSpaceOnUnlock = false
+            }
         }
     }
 
@@ -646,10 +693,12 @@ class HomeViewModel internal constructor(
     }
 
     fun openRecentInstalls() {
+        pendingOpenPrivateSpaceOnUnlock = false
         _uiMode.value = HomeUiMode.RecentInstalls
     }
 
     fun openAlphabetList() {
+        pendingOpenPrivateSpaceOnUnlock = false
         _uiMode.value = HomeUiMode.AlphabetBrowse(
             targetSection = null,
             scrollToLauncherFooter = false,
@@ -661,15 +710,18 @@ class HomeViewModel internal constructor(
     }
 
     fun openSearch() {
+        pendingOpenPrivateSpaceOnUnlock = false
         _searchQuery.value = ""
         _uiMode.value = HomeUiMode.Search
     }
 
     fun openTimeline() {
+        pendingOpenPrivateSpaceOnUnlock = false
         _uiMode.value = HomeUiMode.Timeline
     }
 
     fun openNotificationHub() {
+        pendingOpenPrivateSpaceOnUnlock = false
         _uiMode.value = HomeUiMode.NotificationHub
     }
 
@@ -683,6 +735,7 @@ class HomeViewModel internal constructor(
     }
 
     fun returnHome() {
+        pendingOpenPrivateSpaceOnUnlock = false
         _searchQuery.value = ""
         _uiMode.value = HomeUiMode.Home
     }

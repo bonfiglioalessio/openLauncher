@@ -529,4 +529,8 @@
     <string name="clock_hidden">Piilotettu</string>
     <string name="settings_clock_position">Kellon sijainti</string>
     <string name="settings_clock_position_desc">Siirrä kelloa ylemmäs tai alemmas aloitusnäytössä</string>
+    <string name="private_space_name">Yksityinen tila</string>
+    <string name="settings_search_web">Verkkohaku</string>
+    <string name="settings_search_web_desc">Näytä verkkohakuvaihtoehto haussa</string>
+    <string name="search_no_results">Ei tuloksia</string>
 </resources>

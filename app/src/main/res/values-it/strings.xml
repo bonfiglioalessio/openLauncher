@@ -536,4 +536,8 @@
     <string name="clock_hidden">Nascosto</string>
     <string name="settings_clock_position">Posizione orologio</string>
     <string name="settings_clock_position_desc">Sposta l\'orologio più in alto o più in basso nella Home</string>
+    <string name="private_space_name">Spazio privato</string>
+    <string name="settings_search_web">Ricerca web</string>
+    <string name="settings_search_web_desc">Mostra l\'opzione di ricerca web nella Ricerca</string>
+    <string name="search_no_results">Nessun risultato</string>
 </resources>

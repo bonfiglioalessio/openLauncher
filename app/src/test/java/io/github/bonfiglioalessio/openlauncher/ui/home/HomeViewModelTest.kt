@@ -51,6 +51,7 @@ class HomeViewModelTest {
 
     private val userHandle = Process.myUserHandle()
     private lateinit var appListFlow: MutableStateFlow<List<AppInfo>>
+    private lateinit var privateSpaceStateFlow: MutableStateFlow<PrivateSpaceState>
     private lateinit var favoritesFlow: MutableStateFlow<List<FavoriteApp>>
     private lateinit var historyFlow: MutableStateFlow<List<SearchHistoryEntry>>
     private lateinit var homePrefsFlow: MutableStateFlow<HomePrefs>
@@ -105,10 +106,11 @@ class HomeViewModelTest {
         hiddenKeysFlow = MutableStateFlow(emptySet())
         customLabelsFlow = MutableStateFlow(emptyMap())
         customIconsFlow = MutableStateFlow(emptyMap())
+        privateSpaceStateFlow = MutableStateFlow(PrivateSpaceState.Absent)
 
         appRepository = mockk(relaxed = true) {
             every { appList } returns appListFlow
-            every { privateSpaceState } returns MutableStateFlow(PrivateSpaceState.Absent)
+            every { privateSpaceState } returns privateSpaceStateFlow
         }
         favoriteDao = mockk(relaxed = true) {
             every { getAllFavorites() } returns favoritesFlow
@@ -636,5 +638,80 @@ class HomeViewModelTest {
         assertFalse(coldVm.prefsLoaded.value)
         delayedPrefs.emit(HomePrefs())
         assertTrue(coldVm.prefsLoaded.value)
+    }
+
+    @Test
+    fun `openPrivateSpaceFromSearch opens private section directly when unlocked`() = runTest {
+        privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = false)
+        viewModel.openSearch()
+        viewModel.updateSearchQuery("private space")
+
+        viewModel.openPrivateSpaceFromSearch()
+
+        assertEquals("", viewModel.searchQuery.value)
+        assertEquals(HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true), viewModel.uiMode.value)
+        verify(exactly = 0) { appRepository.setPrivateSpaceLocked(any()) }
+    }
+
+    @Test
+    fun `openPrivateSpaceFromSearch opens private section and requests unlock when locked visible`() = runTest {
+        privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = true, isEntryHiddenWhenLocked = false)
+        every { appRepository.setPrivateSpaceLocked(false) } returns true
+        viewModel.openSearch()
+        viewModel.updateSearchQuery("private space")
+
+        viewModel.openPrivateSpaceFromSearch()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("", viewModel.searchQuery.value)
+        assertEquals(HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true), viewModel.uiMode.value)
+        verify(exactly = 1) { appRepository.setPrivateSpaceLocked(false) }
+    }
+
+    @Test
+    fun `openPrivateSpaceFromSearch goes Home when locked hidden and opens private section after unlock`() = runTest {
+        privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = true, isEntryHiddenWhenLocked = true)
+        every { appRepository.setPrivateSpaceLocked(false) } returns true
+        viewModel.openSearch()
+        viewModel.updateSearchQuery("private space")
+
+        viewModel.openPrivateSpaceFromSearch()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals("", viewModel.searchQuery.value)
+        assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+        verify(exactly = 1) { appRepository.setPrivateSpaceLocked(false) }
+
+        privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = false, isEntryHiddenWhenLocked = true)
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(HomeUiMode.AlphabetBrowse(scrollToPrivateSection = true), viewModel.uiMode.value)
+    }
+
+    @Test
+    fun `openPrivateSpaceFromSearch does not hijack uiMode when unlock fails or user navigates elsewhere`() = runTest {
+        privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = true, isEntryHiddenWhenLocked = true)
+        every { appRepository.setPrivateSpaceLocked(false) } returns false
+        viewModel.openSearch()
+        viewModel.openPrivateSpaceFromSearch()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = false, isEntryHiddenWhenLocked = true)
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(HomeUiMode.Home, viewModel.uiMode.value)
+
+        // Reset to locked hidden, succeed request, then navigate to Search before unlock completes.
+        privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = true, isEntryHiddenWhenLocked = true)
+        every { appRepository.setPrivateSpaceLocked(false) } returns true
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        viewModel.openSearch()
+        viewModel.openPrivateSpaceFromSearch()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+        viewModel.openSearch()
+
+        privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = false, isEntryHiddenWhenLocked = true)
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+        assertEquals(HomeUiMode.Search, viewModel.uiMode.value)
     }
 }

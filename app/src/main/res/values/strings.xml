@@ -529,4 +529,8 @@
     <string name="clock_hidden">Hidden</string>
     <string name="settings_clock_position">Clock position</string>
     <string name="settings_clock_position_desc">Move the clock higher or lower on Home</string>
+    <string name="private_space_name">Private space</string>
+    <string name="settings_search_web">Web search</string>
+    <string name="settings_search_web_desc">Show a web search option in Search</string>
+    <string name="search_no_results">No results</string>
 </resources>

@@ -37,6 +37,7 @@ class IssueReportTest {
         val defaults = issueReportedSettings(HomePrefs())
         assertEquals("Icon pack: System default", defaults.first())
         assertTrue("Media widget" in defaults)
+        assertFalse("Web search off" in defaults)
         assertFalse("Left-hand mode" in defaults)
         assertFalse(defaults.any { it.startsWith("App font") })
 
@@ -52,10 +53,12 @@ class IssueReportTest {
                 folderOpenStyle = FolderOpenStyle.POPUP.id,
                 appFontPreset = AppFontPreset.WORK_SANS.id,
                 showClock = false,
+                searchWeb = false,
             )
         )
         assertEquals("Icon pack: Outline (built-in)", custom.first())
         assertFalse("Media widget" in custom)
+        assertTrue("Web search off" in custom)
         assertTrue("Alphabet scroll on both sides" in custom)
         assertTrue("Left-hand mode" in custom)
         assertTrue("Ask Gemini bar" in custom)
