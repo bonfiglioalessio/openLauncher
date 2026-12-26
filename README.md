@@ -60,13 +60,18 @@ Play Store builds use the same signing certificate as GitHub Releases and F-Droi
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/home.png" width="180" alt="Home screen" /><br /><sub><b>Home</b></sub></td>
-    <td align="center"><img src="docs/screenshots/timeline.png" width="180" alt="Daily timeline & calendar view" /><br /><sub><b>Timeline</b></sub></td>
-    <td align="center"><img src="docs/screenshots/drawer.png" width="180" alt="A–Z drawer and alphabet rail" /><br /><sub><b>A–Z Drawer</b></sub></td>
+    <td align="center"><img src="docs/screenshots/folder.png" width="180" alt="Popup folder window" /><br /><sub><b>Popup Folder</b></sub></td>
+    <td align="center"><img src="docs/screenshots/clock.png" width="180" alt="Clock settings screen" /><br /><sub><b>Clock Settings</b></sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/timeline.png" width="180" alt="Daily timeline & calendar view" /><br /><sub><b>Timeline</b></sub></td>
+    <td align="center"><img src="docs/screenshots/drawer.png" width="180" alt="A-Z drawer and alphabet rail" /><br /><sub><b>A-Z Drawer</b></sub></td>
     <td align="center"><img src="docs/screenshots/profiles.png" width="180" alt="Work and Private Space sections in the drawer" /><br /><sub><b>Work &amp; Private</b></sub></td>
-    <td align="center"><img src="docs/screenshots/search.png" width="180" alt="Ranked fuzzy search" /><br /><sub><b>Fuzzy Search</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/search.png" width="180" alt="Ranked fuzzy search with separated sections" /><br /><sub><b>Fuzzy Search</b></sub></td>
     <td align="center"><img src="docs/screenshots/settings.png" width="180" alt="Settings" /><br /><sub><b>Settings</b></sub></td>
+    <td align="center"><img src="docs/screenshots/appearance.png" width="180" alt="Appearance and font settings" /><br /><sub><b>Appearance &amp; Fonts</b></sub></td>
   </tr>
 </table>
 
@@ -139,7 +144,7 @@ just update-profiles # Regenerate Baseline & Startup Profile rules
 
 ## Contributing
 
-Contributions are welcome — bug reports, feature ideas, new translations, built-in Outline icon mappings, and performance improvements! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup instructions (JDK 25), architecture invariants, and the pull request workflow.
+Contributions are welcome: bug reports, feature ideas, new translations, built-in Outline icon mappings, and performance improvements! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup instructions (JDK 25), architecture invariants, and the pull request workflow.
 
 All pull requests run automated CI checks ([`PR Checks`](.github/workflows/pr-check.yml)) and require maintainer approval before merging into `main`.
 
