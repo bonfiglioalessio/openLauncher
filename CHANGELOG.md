@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+---
+
+## [1.7.0] - 2026-12-26
+
 ### Added
 
 - **Hide Clock & Clock Position** (#41): Added toggles inside `Settings → Appearance → Clock` (included in backups) to hide the Home clock/date header for an apps-only Home screen and adjust its vertical height when shown.
@@ -36,7 +40,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Bottom Sheet Status-Bar Overlap**: Added status-bar top inset padding to `NiagaraBottomSheet` so tall modal bottom sheets stay cleanly below the status bar and cutout instead of colliding with the system clock and icons.
 - **Notification Badges in A–Z App List**: Count-only notification badges now also appear on apps in the A–Z drawer whenever **Notification badges** is enabled, without requiring inline notifications to be turned on for the app list.
 - **Duplicate Search Shortcuts**: Deduplicated Search shortcuts sharing the same label within the same app and profile (such as apps declaring repeated manifest shortcuts across activity aliases) while keeping matching shortcuts from different apps or profiles.
-
 - **Bottom Media Card Overlap on Home** (#48): Measured the actual bottom dock height dynamically for the Home list's bottom padding so the media player card and bottom controls never overlap the lowest favorite item.
 - **Drawer-Only Folders Keep Favorites**: Adding apps to a **Drawer**-only folder no longer removes those apps from top-level Home favorites.
 - **Inline Notification Alignment**: Home favorites and the A–Z app list now share the same horizontal list insets (`44.dp` on the alphabet-rail side, `24.dp` on the other) whenever the rail is shown, so inline notification controls and row chevrons end at the same right edge while keeping the alphabet rail's touch strip clear; Home keeps its symmetric `24.dp` margins when the alphabet is hidden.

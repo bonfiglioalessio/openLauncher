@@ -1,0 +1,6 @@
+• Quick Button su Home con tap e swipe verso l'alto personalizzabili
+• Cartelle popup, widget nelle cartelle e ordine A-Z nei preferiti
+• Font app personalizzabile, schermata Orologio, nascondi orologio e posizione
+• Filtro calendari (Impostazioni e Timeline), traduzioni greco e finlandese
+• Swipe sul widget media e Segnala un problema nelle Impostazioni
+• Fix Calendario, refresh disinstallazioni, tap notifiche e badge A-Z
