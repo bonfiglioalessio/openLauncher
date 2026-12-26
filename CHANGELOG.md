@@ -8,6 +8,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+
+- **French Localization**: Added a complete French (`values-fr`) translation and registered `fr` in `localeFilters`.
+
 ---
 
 ## [1.7.0] - 2026-12-26

@@ -88,7 +88,7 @@ Play Store builds use the same signing certificate as GitHub Releases and F-Droi
 - **Privacy-first notifications**: optional numeric badges (Home & A-Z drawer), expandable inline notifications per surface (opening the notification destination with auto-dismiss), and Notification Hub powered by an in-memory `NotificationListenerService` with zero disk storage.
 - **Gestures, Quick Button & drawer hygiene**: optional Niagara-style floating Quick Button (independent tap and swipe-up actions), configurable horizontal swipes, swipe down for notifications, swipe up for Search, optional double-tap to lock, and hidden apps revealed only on exact search match.
 - **Local backup & restore**: export and restore settings, favorites, folders, and optional to-dos via the system file picker with automatic Work Profile remapping.
-- **Fast, lightweight, multilingual & private**: ~3.2 MB R8-minified APK with bundled Baseline & Startup Profiles for fast cold starts, responsive row hit targets on tablets/wide screens, zero `INTERNET` permission, no ads or analytics, and full English, Italian, Spanish, Brazilian Portuguese, Greek, and Finnish localization.
+- **Fast, lightweight, multilingual & private**: ~3.2 MB R8-minified APK with bundled Baseline & Startup Profiles for fast cold starts, responsive row hit targets on tablets/wide screens, zero `INTERNET` permission, no ads or analytics, and full English, Italian, Spanish, Brazilian Portuguese, Greek, Finnish, and French localization.
 
 ---
 
