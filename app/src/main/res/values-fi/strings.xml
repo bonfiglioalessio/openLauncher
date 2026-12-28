@@ -562,4 +562,9 @@
     <string name="toast_timer_started">Ajastin käynnistetty: %1$s</string>
     <string name="toast_alarm_set">Herätys asetettu aikaan %1$s</string>
     <string name="toast_clock_app_not_found">Kellosovellusta ei löytynyt</string>
+    <string name="search_timer_keywords">ajastin,timer</string>
+    <string name="search_alarm_keywords">herätys,alarm</string>
+    <string name="search_clock_unit_hours">h,hr,hrs,t,tunti,tuntia</string>
+    <string name="search_clock_unit_minutes">m,min,mins,minuutti,minuuttia</string>
+    <string name="search_clock_unit_seconds">s,sec,secs,sekunti,sekuntia</string>
 </resources>

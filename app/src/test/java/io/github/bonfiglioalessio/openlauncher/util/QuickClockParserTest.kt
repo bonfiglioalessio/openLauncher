@@ -115,4 +115,56 @@ class QuickClockParserTest {
         assertEquals("palestra", alarm.getStringExtra(AlarmClock.EXTRA_MESSAGE))
         assertTrue(alarm.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
     }
+
+    @Test
+    fun `parses localized timer and alarm keywords and units`() {
+        val italian = QuickClockVocabulary.fromCsv(
+            timerKeywordsCsv = "timer,conto alla rovescia",
+            alarmKeywordsCsv = "sveglia,alarm",
+            hoursCsv = "h,hr,hrs,ora,ore",
+            minutesCsv = "m,min,mins,minuto,minuti",
+            secondsCsv = "s,sec,secs,secondo,secondi",
+        )
+
+        assertEquals(QuickClockAction.Timer(300), QuickClockParser.parse("timer 5", italian))
+        assertEquals(QuickClockAction.Timer(300), QuickClockParser.parse("timer 5m", italian))
+        assertEquals(QuickClockAction.Timer(300), QuickClockParser.parse("timer 5 minuti", italian))
+        assertEquals(
+            QuickClockAction.Timer(600, label = "pasta"),
+            QuickClockParser.parse("timer 10 pasta", italian),
+        )
+        assertEquals(
+            QuickClockAction.Timer(5400, label = "forno"),
+            QuickClockParser.parse("timer 1 ora 30 minuti forno", italian),
+        )
+        assertEquals(QuickClockAction.Timer(300), QuickClockParser.parse("5 minuti", italian))
+        assertEquals(QuickClockAction.Timer(180), QuickClockParser.parse("conto alla rovescia 3", italian))
+
+        assertEquals(QuickClockAction.Alarm(7, 30), QuickClockParser.parse("sveglia 7:30", italian))
+        assertEquals(QuickClockAction.Alarm(7, 30), QuickClockParser.parse("sveglia 7.30", italian))
+        assertEquals(
+            QuickClockAction.Alarm(7, 30, label = "palestra"),
+            QuickClockParser.parse("sveglia 7.30 palestra", italian),
+        )
+        assertEquals(QuickClockAction.Alarm(7, 0), QuickClockParser.parse("sveglia 7", italian))
+        assertEquals(
+            QuickClockAction.Alarm(14, 0, label = "riunione"),
+            QuickClockParser.parse("sveglia 14 riunione", italian),
+        )
+        assertEquals(QuickClockAction.Alarm(20, 0), QuickClockParser.parse("alarm 8pm", italian))
+
+        val rejected = listOf(
+            "timer",
+            "sveglia",
+            "timer 0",
+            "timer 2000",
+            "timer 5mfoo",
+            "sveglia 25",
+            "7.30",
+            "7",
+        )
+        for (input in rejected) {
+            assertNull("Expected null for '$input'", QuickClockParser.parse(input, italian))
+        }
+    }
 }

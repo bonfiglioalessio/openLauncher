@@ -569,4 +569,9 @@
     <string name="toast_timer_started">Timer avviato per %1$s</string>
     <string name="toast_alarm_set">Sveglia impostata alle %1$s</string>
     <string name="toast_clock_app_not_found">Nessuna app orologio trovata</string>
+    <string name="search_timer_keywords">timer,conto alla rovescia</string>
+    <string name="search_alarm_keywords">sveglia,alarm</string>
+    <string name="search_clock_unit_hours">h,hr,hrs,ora,ore</string>
+    <string name="search_clock_unit_minutes">m,min,mins,minuto,minuti</string>
+    <string name="search_clock_unit_seconds">s,sec,secs,secondo,secondi</string>
 </resources>

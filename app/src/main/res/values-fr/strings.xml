@@ -562,4 +562,9 @@
     <string name="toast_timer_started">Minuteur démarré : %1$s</string>
     <string name="toast_alarm_set">Alarme réglée à %1$s</string>
     <string name="toast_clock_app_not_found">Aucune application d\'horloge trouvée</string>
+    <string name="search_timer_keywords">minuteur,timer</string>
+    <string name="search_alarm_keywords">alarme,alarm</string>
+    <string name="search_clock_unit_hours">h,hr,hrs,heure,heures</string>
+    <string name="search_clock_unit_minutes">m,min,mins,minute,minutes</string>
+    <string name="search_clock_unit_seconds">s,sec,secs,seconde,secondes</string>
 </resources>

@@ -106,6 +106,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.Calculator
 import io.github.bonfiglioalessio.openlauncher.util.QuickClockAction
 import io.github.bonfiglioalessio.openlauncher.util.QuickClockParser
+import io.github.bonfiglioalessio.openlauncher.util.QuickClockVocabulary
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import io.github.bonfiglioalessio.openlauncher.util.setQuickAlarm
 import io.github.bonfiglioalessio.openlauncher.util.showToast
@@ -180,8 +181,28 @@ fun SearchOverlay(
         Calculator.evaluate(query)?.let { Calculator.format(it, locale) }
     }
     val is24Hour = remember(context) { DateFormat.is24HourFormat(context) }
-    val quickClockAction = remember(query, calculatorResult) {
-        if (calculatorResult == null) QuickClockParser.parse(query) else null
+    val timerKeywordsCsv = stringResource(R.string.search_timer_keywords)
+    val alarmKeywordsCsv = stringResource(R.string.search_alarm_keywords)
+    val hourUnitsCsv = stringResource(R.string.search_clock_unit_hours)
+    val minuteUnitsCsv = stringResource(R.string.search_clock_unit_minutes)
+    val secondUnitsCsv = stringResource(R.string.search_clock_unit_seconds)
+    val clockVocabulary = remember(
+        timerKeywordsCsv,
+        alarmKeywordsCsv,
+        hourUnitsCsv,
+        minuteUnitsCsv,
+        secondUnitsCsv,
+    ) {
+        QuickClockVocabulary.fromCsv(
+            timerKeywordsCsv = timerKeywordsCsv,
+            alarmKeywordsCsv = alarmKeywordsCsv,
+            hoursCsv = hourUnitsCsv,
+            minutesCsv = minuteUnitsCsv,
+            secondsCsv = secondUnitsCsv,
+        )
+    }
+    val quickClockAction = remember(query, calculatorResult, clockVocabulary) {
+        if (calculatorResult == null) QuickClockParser.parse(query, clockVocabulary) else null
     }
     val copiedMessage = stringResource(R.string.search_calculator_copied)
     fun copyCalculatorResult(result: String) {

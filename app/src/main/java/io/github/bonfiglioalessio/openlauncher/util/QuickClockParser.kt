@@ -18,32 +18,106 @@ sealed interface QuickClockAction {
 }
 
 /**
+ * Localized keywords and duration units loaded from string resources so [QuickClockParser]
+ * stays language-neutral with zero hardcoded word lists.
+ */
+data class QuickClockVocabulary(
+    val timerKeywords: List<String>,
+    val alarmKeywords: List<String>,
+    val hourUnits: Set<String>,
+    val minuteUnits: Set<String>,
+    val secondUnits: Set<String>,
+) {
+    internal val allUnits: Set<String> = hourUnits + minuteUnits + secondUnits
+    internal val sortedTimerKeywords: List<String> = timerKeywords.sortedByDescending { it.length }
+    internal val sortedAlarmKeywords: List<String> = alarmKeywords.sortedByDescending { it.length }
+
+    companion object {
+        val DEFAULT = QuickClockVocabulary(
+            timerKeywords = listOf("timer"),
+            alarmKeywords = listOf("alarm"),
+            hourUnits = setOf("h", "hr", "hrs"),
+            minuteUnits = setOf("m", "min", "mins"),
+            secondUnits = setOf("s", "sec", "secs"),
+        )
+
+        fun fromCsv(
+            timerKeywordsCsv: String,
+            alarmKeywordsCsv: String,
+            hoursCsv: String,
+            minutesCsv: String,
+            secondsCsv: String,
+        ): QuickClockVocabulary {
+            fun parseList(csv: String): List<String> =
+                csv.split(',').map { it.trim().lowercase(Locale.ROOT) }.filter { it.isNotEmpty() }.distinct()
+            return QuickClockVocabulary(
+                timerKeywords = parseList(timerKeywordsCsv),
+                alarmKeywords = parseList(alarmKeywordsCsv),
+                hourUnits = parseList(hoursCsv).toSet(),
+                minuteUnits = parseList(minutesCsv).toSet(),
+                secondUnits = parseList(secondsCsv).toSet(),
+            )
+        }
+    }
+}
+
+/**
  * Language-neutral parser for quick timers and alarms typed in Search.
  *
  * Supported formats:
- * - Timers: descending unit segments (`h`/`hr`/`hrs`, `m`/`min`/`mins`, `s`/`sec`/`secs`),
- *   optionally separated by spaces and followed by a label (e.g. `5m`, `90s`, `1h30m`, `10m pasta`).
- * - Alarms: explicit `H:MM` (24h or 12h with `am`/`pm`) or compact `Ham`/`Hpm`,
- *   optionally followed by a label (e.g. `7:30`, `14:00`, `7:30 palestra`, `8:15 pm gym`, `7am`).
+ * - Timers: descending unit segments using [QuickClockVocabulary], optionally separated by spaces
+ *   and followed by a label (e.g. `5m`, `90s`, `1h30m`, `2 mins`, `10m pasta`). With a leading
+ *   timer keyword (e.g. `timer 5`, `timer 10 pasta`), a bare integer defaults to minutes.
+ * - Alarms: explicit `H:MM` (24h or 12h with `am`/`pm`) or compact `Ham`/`Hpm`, optionally followed
+ *   by a label (e.g. `7:30`, `14:00`, `7:30 palestra`, `8:15 pm gym`, `7am`). With a leading alarm
+ *   keyword (e.g. `sveglia 7.30`, `sveglia 7`, `alarm 8pm`), `.` separator and bare hours are also
+ *   accepted.
  */
 object QuickClockParser {
     private const val MAX_LENGTH = 120
     private const val MAX_TIMER_SECONDS = 86_400
+    private const val MAX_TIMER_MINUTES = MAX_TIMER_SECONDS / 60
 
     private val COLON_ALARM_REGEX = Regex(
         pattern = "^(\\d{1,2}):(\\d{2})(?:\\s*(am|pm))?(?:\\s+(.+))?$",
+        option = RegexOption.IGNORE_CASE,
+    )
+    private val COLON_OR_DOT_ALARM_REGEX = Regex(
+        pattern = "^(\\d{1,2})[:.](\\d{2})(?:\\s*(am|pm))?(?:\\s+(.+))?$",
         option = RegexOption.IGNORE_CASE,
     )
     private val COMPACT_ALARM_REGEX = Regex(
         pattern = "^(\\d{1,2})\\s*(am|pm)(?:\\s+(.+))?$",
         option = RegexOption.IGNORE_CASE,
     )
+    private val BARE_HOUR_ALARM_REGEX = Regex(
+        pattern = "^(\\d{1,2})(?:\\s+(.+))?$",
+        option = RegexOption.IGNORE_CASE,
+    )
+    private val BARE_MINUTES_TIMER_REGEX = Regex(
+        pattern = "^(\\d+)(?:\\s+(.+))?$",
+    )
 
-    fun parse(input: String): QuickClockAction? {
+    fun parse(
+        input: String,
+        vocabulary: QuickClockVocabulary = QuickClockVocabulary.DEFAULT,
+    ): QuickClockAction? {
         val trimmed = input.trim()
         if (trimmed.isEmpty() || trimmed.length > MAX_LENGTH) return null
-        parseAlarm(trimmed)?.let { return it }
-        return parseTimer(trimmed)
+
+        stripLeadingKeyword(trimmed, vocabulary.sortedTimerKeywords)?.let { rest ->
+            if (rest.isEmpty()) return null
+            parseTimer(rest, vocabulary)?.let { return it }
+            return parseBareMinutesTimer(rest)
+        }
+
+        stripLeadingKeyword(trimmed, vocabulary.sortedAlarmKeywords)?.let { rest ->
+            if (rest.isEmpty()) return null
+            return parseAlarm(rest, allowDotSeparator = true, allowBareHour = true)
+        }
+
+        parseAlarm(trimmed, allowDotSeparator = false, allowBareHour = false)?.let { return it }
+        return parseTimer(trimmed, vocabulary)
     }
 
     fun formatDuration(totalSeconds: Int): String {
@@ -72,8 +146,34 @@ object QuickClockParser {
         }
     }
 
-    private fun parseAlarm(text: String): QuickClockAction.Alarm? {
-        COLON_ALARM_REGEX.matchEntire(text)?.let { match ->
+    private fun stripLeadingKeyword(text: String, sortedKeywords: List<String>): String? {
+        val lowered = text.lowercase(Locale.ROOT)
+        for (keyword in sortedKeywords) {
+            if (lowered.startsWith(keyword) &&
+                text.length > keyword.length &&
+                text[keyword.length].isWhitespace()
+            ) {
+                return text.substring(keyword.length).trim()
+            }
+        }
+        return null
+    }
+
+    private fun parseBareMinutesTimer(text: String): QuickClockAction.Timer? {
+        val match = BARE_MINUTES_TIMER_REGEX.matchEntire(text) ?: return null
+        val minutes = match.groupValues[1].toLongOrNull() ?: return null
+        if (minutes !in 1..MAX_TIMER_MINUTES) return null
+        val label = match.groupValues[2].trim().takeIf { it.isNotEmpty() }
+        return QuickClockAction.Timer(totalSeconds = (minutes * 60).toInt(), label = label)
+    }
+
+    private fun parseAlarm(
+        text: String,
+        allowDotSeparator: Boolean,
+        allowBareHour: Boolean,
+    ): QuickClockAction.Alarm? {
+        val sepRegex = if (allowDotSeparator) COLON_OR_DOT_ALARM_REGEX else COLON_ALARM_REGEX
+        sepRegex.matchEntire(text)?.let { match ->
             val rawHour = match.groupValues[1].toIntOrNull() ?: return null
             val minute = match.groupValues[2].toIntOrNull() ?: return null
             if (minute !in 0..59) return null
@@ -89,6 +189,15 @@ object QuickClockParser {
             val hour = convertHour(rawHour, meridiem) ?: return null
             val label = match.groupValues[3].trim().takeIf { it.isNotEmpty() }
             return QuickClockAction.Alarm(hour = hour, minute = 0, label = label)
+        }
+
+        if (allowBareHour) {
+            BARE_HOUR_ALARM_REGEX.matchEntire(text)?.let { match ->
+                val rawHour = match.groupValues[1].toIntOrNull() ?: return null
+                val hour = rawHour.takeIf { it in 0..23 } ?: return null
+                val label = match.groupValues[2].trim().takeIf { it.isNotEmpty() }
+                return QuickClockAction.Alarm(hour = hour, minute = 0, label = label)
+            }
         }
 
         return null
@@ -109,7 +218,10 @@ object QuickClockParser {
         else -> null
     }
 
-    private fun parseTimer(text: String): QuickClockAction.Timer? {
+    private fun parseTimer(
+        text: String,
+        vocabulary: QuickClockVocabulary,
+    ): QuickClockAction.Timer? {
         var pos = 0
         var lastUnitOrder = -1
         var totalSeconds = 0L
@@ -129,9 +241,9 @@ object QuickClockParser {
             val unit = text.substring(unitStart, pos).lowercase(Locale.ROOT)
 
             val (unitOrder, multiplier) = when (unit) {
-                "h", "hr", "hrs" -> 0 to 3600L
-                "m", "min", "mins" -> 1 to 60L
-                "s", "sec", "secs" -> 2 to 1L
+                in vocabulary.hourUnits -> 0 to 3600L
+                in vocabulary.minuteUnits -> 1 to 60L
+                in vocabulary.secondUnits -> 2 to 1L
                 else -> return null
             }
             if (unitOrder <= lastUnitOrder) return null
@@ -153,8 +265,7 @@ object QuickClockParser {
                     pos = text.length
                     break
                 }
-                // Next token starts with a digit; only continue parsing segments if it matches a unit segment.
-                if (!looksLikeTimerSegment(text, pos)) {
+                if (!looksLikeTimerSegment(text, pos, vocabulary)) {
                     label = text.substring(spaceStart).trim().takeIf { it.isNotEmpty() }
                     pos = text.length
                     break
@@ -168,7 +279,11 @@ object QuickClockParser {
         return QuickClockAction.Timer(totalSeconds = totalSeconds.toInt(), label = label)
     }
 
-    private fun looksLikeTimerSegment(text: String, start: Int): Boolean {
+    private fun looksLikeTimerSegment(
+        text: String,
+        start: Int,
+        vocabulary: QuickClockVocabulary,
+    ): Boolean {
         var i = start
         while (i < text.length && text[i].isDigit()) i++
         if (i == start || i >= text.length) return false
@@ -177,8 +292,6 @@ object QuickClockParser {
         val unitStart = i
         while (i < text.length && text[i].isLetter()) i++
         val unit = text.substring(unitStart, i).lowercase(Locale.ROOT)
-        return unit in TIMER_UNITS && (i == text.length || text[i].isWhitespace() || text[i].isDigit())
+        return unit in vocabulary.allUnits && (i == text.length || text[i].isWhitespace() || text[i].isDigit())
     }
-
-    private val TIMER_UNITS = setOf("h", "hr", "hrs", "m", "min", "mins", "s", "sec", "secs")
 }
