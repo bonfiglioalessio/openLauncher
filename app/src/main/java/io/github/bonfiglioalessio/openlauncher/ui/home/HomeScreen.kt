@@ -1664,15 +1664,21 @@ fun HomeScreen(
                             onVoiceLongClick = { modals.showEditAssistantApp = true },
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
-                        BottomBarMode.GEMINI -> GeminiBar(
-                            onAskClick = { openAssistantText() },
-                            onVoiceClick = { openAssistantVoice() },
-                            onLiveClick = { openAssistantApp() },
-                            assistantApp = resolvedAssistantApp,
-                            assistantLabel = resolvedAssistantLabel,
-                            onLongClick = { modals.showEditAssistantApp = true },
-                            modifier = Modifier.padding(horizontal = 24.dp),
-                        )
+                        BottomBarMode.GEMINI -> {
+                            val isGeminiAssistant =
+                                (customAssistantApp == null && selectedAssistantEngine == AssistantSearchEngine.GEMINI) ||
+                                    customAssistantApp?.packageName in AssistantSearchEngine.GEMINI.appPackages
+                            GeminiBar(
+                                onAskClick = { openAssistantText() },
+                                onVoiceClick = { openAssistantVoice() },
+                                onLiveClick = { openAssistantApp() },
+                                assistantApp = resolvedAssistantApp,
+                                assistantLabel = resolvedAssistantLabel,
+                                showVoiceAndLiveActions = isGeminiAssistant,
+                                onLongClick = { modals.showEditAssistantApp = true },
+                                modifier = Modifier.padding(horizontal = 24.dp),
+                            )
+                        }
                         BottomBarMode.NONE -> Unit
                     }
                 }
