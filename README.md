@@ -25,7 +25,7 @@
   <a href="https://github.com/bonfiglioalessio/openLauncher/releases/latest"><img src="docs/badges/github.svg" height="54" alt="Direct APK on GitHub" /></a>
 </p>
 
-Install via **Obtainium**, the **F-Droid / Droid-ify / Neo Store** repository (one-tap setup & QR code on the [download page](https://bonfiglioalessio.github.io/openLauncher/)), or grab the ~1.8 MB signed APK & SHA-256 checksum from [GitHub Releases](https://github.com/bonfiglioalessio/openLauncher/releases/latest) ([`CHANGELOG.md`](CHANGELOG.md)).
+Install via **Obtainium**, the **F-Droid / Droid-ify / Neo Store** repository (one-tap setup & QR code on the [download page](https://bonfiglioalessio.github.io/openLauncher/)), or grab the ~3.2 MB signed APK & SHA-256 checksum from [GitHub Releases](https://github.com/bonfiglioalessio/openLauncher/releases/latest) ([`CHANGELOG.md`](CHANGELOG.md)).
 
 <details>
 <summary>Manual F-Droid repository setup (URL &amp; SHA-256 fingerprint)</summary>
@@ -60,13 +60,18 @@ Play Store builds use the same signing certificate as GitHub Releases and F-Droi
 <table>
   <tr>
     <td align="center"><img src="docs/screenshots/home.png" width="180" alt="Home screen" /><br /><sub><b>Home</b></sub></td>
-    <td align="center"><img src="docs/screenshots/timeline.png" width="180" alt="Daily timeline & calendar view" /><br /><sub><b>Timeline</b></sub></td>
-    <td align="center"><img src="docs/screenshots/drawer.png" width="180" alt="A–Z drawer and alphabet rail" /><br /><sub><b>A–Z Drawer</b></sub></td>
+    <td align="center"><img src="docs/screenshots/folder.png" width="180" alt="Popup folder window" /><br /><sub><b>Popup Folder</b></sub></td>
+    <td align="center"><img src="docs/screenshots/clock.png" width="180" alt="Clock settings screen" /><br /><sub><b>Clock Settings</b></sub></td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/timeline.png" width="180" alt="Daily timeline & calendar view" /><br /><sub><b>Timeline</b></sub></td>
+    <td align="center"><img src="docs/screenshots/drawer.png" width="180" alt="A-Z drawer and alphabet rail" /><br /><sub><b>A-Z Drawer</b></sub></td>
     <td align="center"><img src="docs/screenshots/profiles.png" width="180" alt="Work and Private Space sections in the drawer" /><br /><sub><b>Work &amp; Private</b></sub></td>
-    <td align="center"><img src="docs/screenshots/search.png" width="180" alt="Ranked fuzzy search" /><br /><sub><b>Fuzzy Search</b></sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/search.png" width="180" alt="Ranked fuzzy search with separated sections" /><br /><sub><b>Fuzzy Search</b></sub></td>
     <td align="center"><img src="docs/screenshots/settings.png" width="180" alt="Settings" /><br /><sub><b>Settings</b></sub></td>
+    <td align="center"><img src="docs/screenshots/appearance.png" width="180" alt="Appearance and font settings" /><br /><sub><b>Appearance &amp; Fonts</b></sub></td>
   </tr>
 </table>
 
@@ -74,16 +79,16 @@ Play Store builds use the same signing certificate as GitHub Releases and F-Droi
 
 ## Features
 
-- **Wallpaper-first home screen** — transparent layout with adjustable wallpaper dimming, customizable clock styles and custom `.ttf`/`.otf` fonts, vertical favorites, folders, and pinned app shortcuts.
-- **Wave alphabet rail & A–Z drawer** — one-handed edge scrubbing with GPU wave animation, adjustable vertical height, left-hand mode, recently installed list, and full Android edge Back gesture support.
-- **Instant fuzzy search** — diacritic-aware prefix, initials, and subsequence app search with recent/frequent results, app shortcuts, built-in calculator, opt-in contacts search, and zero-permission web search handoff.
-- **Home widgets & daily glance** — swipeable Android widget carousel (with optional monochrome styling), bottom-docked media player controls, and an integrated calendar & to-do timeline.
-- **Icons & theming** — built-in Outline icon pack, external icon pack (`appfilter.xml`) support, per-app icon overrides and custom labels, independent Home/drawer text sizes, and light/dark/system themes.
-- **Work Profile & Private Space** — dedicated Work and Android 15+ Private Space drawer sections with monochrome badges, live pause/lock states, and zero persistence for Private Space apps.
-- **Privacy-first notifications** — optional numeric badges, expandable inline notifications per surface, and Notification Hub powered by an in-memory `NotificationListenerService` with zero disk storage.
-- **Gestures & drawer hygiene** — configurable horizontal swipes, swipe down for notifications, swipe up for Search, optional double-tap to lock, and hidden apps revealed only on exact search match.
-- **Local backup & restore** — export and restore settings, favorites, folders, and optional to-dos via the system file picker with automatic Work Profile remapping.
-- **Lightweight, multilingual & private** — ~1.7 MB R8-minified APK, zero `INTERNET` permission, no ads or analytics, and full English, Italian, Spanish, Brazilian Portuguese, Greek, and Finnish localization.
+- **Wallpaper-first home screen**: transparent layout with adjustable wallpaper dimming, dedicated Clock settings screen (4 styles, font weight, vertical position, Hide Clock, custom `.ttf`/`.otf` fonts), vertical favorites (Default, Icons only, or Names only, plus one-tap Sort A-Z), folders (Home, Drawer, or Both; bottom sheet or centered popup window; embedded Android widgets), and pinned app shortcuts.
+- **Wave alphabet rail & A-Z drawer**: one-handed edge scrubbing with GPU wave animation, optional dual-edge scrolling (both sides), adjustable vertical height, left-hand mode, recently installed list, and full Android edge Back gesture support.
+- **Instant fuzzy search**: diacritic-aware prefix, initials, and subsequence app search with separated Apps, Contacts, Shortcuts, and Web search sections, recent/frequent results, built-in calculator, opt-in contacts search, and zero-permission web search handoff.
+- **Home widgets & daily glance**: swipeable Android widget carousel (with optional monochrome styling and consistent corner radius), swipe-to-dismiss bottom-docked media player controls, and an integrated calendar & to-do timeline with a Displayed calendars filter.
+- **Icons & theming**: built-in Outline icon pack, external icon pack (`appfilter.xml`) support, per-app icon overrides and custom labels, launcher-wide App Font (presets including Roboto Mono + custom `.ttf`/`.otf`), independent Home/drawer text sizes, and light/dark/system themes.
+- **Work Profile & Private Space**: dedicated Work and Android 15+ Private Space drawer sections with monochrome badges, live pause/lock states, and zero persistence for Private Space apps.
+- **Privacy-first notifications**: optional numeric badges (Home & A-Z drawer), expandable inline notifications per surface (opening the notification destination with auto-dismiss), and Notification Hub powered by an in-memory `NotificationListenerService` with zero disk storage.
+- **Gestures, Quick Button & drawer hygiene**: optional Niagara-style floating Quick Button (independent tap and swipe-up actions), configurable horizontal swipes, swipe down for notifications, swipe up for Search, optional double-tap to lock, and hidden apps revealed only on exact search match.
+- **Local backup & restore**: export and restore settings, favorites, folders, and optional to-dos via the system file picker with automatic Work Profile remapping.
+- **Fast, lightweight, multilingual & private**: ~3.2 MB R8-minified APK with bundled Baseline & Startup Profiles for fast cold starts, responsive row hit targets on tablets/wide screens, zero `INTERNET` permission, no ads or analytics, and full English, Italian, Spanish, Brazilian Portuguese, Greek, Finnish, and French localization.
 
 ---
 
@@ -100,10 +105,11 @@ JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
 ANDROID_HOME="$HOME/Library/Android/sdk" \
 ./gradlew --no-daemon :app:testDebugUnitTest
 
-# Build R8-minified & resource-shrunk release APK (~1.7 MB)
-# Uses key.properties if present, otherwise signs with local debug keystore for in-place updates
+# Build R8-minified & resource-shrunk release APK (~3.2 MB)
+# Uses key.properties if present, otherwise builds unsigned (matching F-Droid);
+# pass -PdebugSignRelease=true for a local debug-signed release build
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
-./gradlew --no-daemon :app:assembleRelease
+./gradlew --no-daemon :app:assembleRelease -PdebugSignRelease=true
 
 # Build debug APK
 JAVA_HOME="/Applications/Android Studio.app/Contents/jbr/Contents/Home" \
@@ -114,8 +120,9 @@ If you have [`just`](https://github.com/casey/just) installed:
 
 ```bash
 just test            # JVM unit tests
-just build-release   # R8 release APK
+just build-release   # R8 release APK (debug-signed locally)
 just deploy-release  # Build release APK & adb install -r
+just update-profiles # Regenerate Baseline & Startup Profile rules
 ```
 
 ---
@@ -126,7 +133,8 @@ just deploy-release  # Build release APK & adb install -r
 |---|---|
 | UI | Jetpack Compose (`composeBom 2026.08.00`) · Material 3 · GPU `graphicsLayer` animations |
 | Architecture | Single-Activity MVVM · `StateFlow` · `HomeViewModel` state machine |
-| Persistence | Room `2.8.4` (v10: `favorite_apps`, `search_history`, `todo_tasks`, `home_folders`, `folder_apps`, `home_shortcuts`) · DataStore Preferences `1.2.1` |
+| Persistence | Room `2.8.4` (v11: `favorite_apps`, `search_history`, `todo_tasks`, `home_folders` with placement/customIcon/widget columns, `folder_apps`, `home_shortcuts`) · DataStore Preferences `1.2.1` |
+| Performance | ProfileInstaller `1.4.1` · Baseline Profile & Startup Profile (R8 DEX layout optimization) |
 | DI | Hilt `2.60.1` · KSP `2.3.11` |
 | Navigation | Navigation Compose `2.9.8` (`home`, `settings`) |
 | Toolchain | Kotlin `2.4.10` · AGP `9.3.2` · Gradle `9.7.1` · JDK 25 (JVM target 21) |
@@ -136,7 +144,7 @@ just deploy-release  # Build release APK & adb install -r
 
 ## Contributing
 
-Contributions are welcome — bug reports, feature ideas, new translations, built-in Outline icon mappings, and performance improvements! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup instructions (JDK 25), architecture invariants, and the pull request workflow.
+Contributions are welcome: bug reports, feature ideas, new translations, built-in Outline icon mappings, and performance improvements! See [`CONTRIBUTING.md`](CONTRIBUTING.md) for local setup instructions (JDK 25), architecture invariants, and the pull request workflow.
 
 All pull requests run automated CI checks ([`PR Checks`](.github/workflows/pr-check.yml)) and require maintainer approval before merging into `main`.
 

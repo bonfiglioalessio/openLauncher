@@ -48,6 +48,8 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.HIDE_NAV_BAR),
             Flag(PrefsRepository.LEFT_HAND_MODE),
             Flag(PrefsRepository.ALPHABET_ON_BOTH_SIDES),
+            Flag(PrefsRepository.ALPHABET_RIGHT_SIDE_ONLY),
+            Number(PrefsRepository.ALPHABET_EDGE_SIZE_DP, 16..64),
             Flag(PrefsRepository.SHOW_MEDIA_WIDGET),
             Flag(PrefsRepository.SHOW_NOTIFICATION_PREVIEWS),
             Flag(PrefsRepository.INLINE_NOTIFICATIONS_FAVORITES),

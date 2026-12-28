@@ -76,6 +76,10 @@
     <string name="settings_left_hand_mode_desc">Μετακινεί τη στήλη αλφαβήτου στην αριστερή άκρη</string>
     <string name="settings_alphabet_both_sides">Κύλιση αλφαβήτου και στις δύο πλευρές</string>
     <string name="settings_alphabet_both_sides_desc">Ενεργοποίηση κύλισης Α–Ω στην αριστερή και τη δεξιά άκρη</string>
+    <string name="settings_alphabet_right_only">Αλφάβητο μόνο από τη μία πλευρά</string>
+    <string name="settings_alphabet_right_only_desc">Στη λειτουργία αλφαβήτου και στις δύο πλευρές, εμφανίζει το αλφάβητο μόνο στην προτιμώμενη πλευρά (δεξιά ή αριστερά με ενεργή τη λειτουργία αριστερόχειρα)</string>
+    <string name="settings_alphabet_edge_size">Μέγεθος σύρσιμου από την άκρη</string>
+    <string name="settings_alphabet_edge_size_desc">Πόσο μακριά από την αριστερή ή τη δεξιά άκρη μπορεί να ξεκινήσει μια κύλιση αλφαβήτου (dp)</string>
     <string name="settings_show_alphabet_home">Εμφάνιση γραμμής αλφαβήτου στην Αρχική</string>
     <string name="settings_show_alphabet_home_desc">Διατηρεί ορατό το ευρετήριο Α–Ω στην αρχική οθόνη</string>
     <string name="settings_alphabet_position">Θέση γραμμής αλφαβήτου</string>

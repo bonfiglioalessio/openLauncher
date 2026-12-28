@@ -76,6 +76,10 @@
     <string name="settings_left_hand_mode_desc">Mueve el índice alfabético al borde izquierdo</string>
     <string name="settings_alphabet_both_sides">Barra alfabética en ambos lados</string>
     <string name="settings_alphabet_both_sides_desc">Activa el desplazamiento A–Z en ambos bordes de la pantalla</string>
+    <string name="settings_alphabet_right_only">Alfabeto solo en un lado</string>
+    <string name="settings_alphabet_right_only_desc">En el modo de alfabeto en ambos lados, muestra el alfabeto solo en tu lado preferido (derecha, o izquierda con el modo para zurdos activado)</string>
+    <string name="settings_alphabet_edge_size">Tamaño del deslizamiento desde el borde</string>
+    <string name="settings_alphabet_edge_size_desc">Cuánto hacia dentro desde el borde izquierdo o derecho puede empezar un deslizamiento alfabético (dp)</string>
     <string name="settings_show_alphabet_home">Mostrar barra alfabética en Inicio</string>
     <string name="settings_show_alphabet_home_desc">Mantiene visible el índice A–Z en la pantalla de Inicio</string>
     <string name="settings_alphabet_position">Posición de la barra alfabética</string>

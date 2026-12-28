@@ -76,6 +76,10 @@
     <string name="settings_left_hand_mode_desc">Siirtää aakkospalkin vasempaan reunaan</string>
     <string name="settings_alphabet_both_sides">Aakkosvieritys molemmilla reunoilla</string>
     <string name="settings_alphabet_both_sides_desc">Ota A–Ö-reunavieritys käyttöön sekä vasemmassa että oikeassa reunassa</string>
+    <string name="settings_alphabet_right_only">Aakkoset vain yhdellä puolella</string>
+    <string name="settings_alphabet_right_only_desc">Näytä aakkoset molempien puolten tilassa vain valitsemallasi puolella (oikealla tai vasenkätisessä tilassa vasemmalla)</string>
+    <string name="settings_alphabet_edge_size">Reunavetoliikkeen koko</string>
+    <string name="settings_alphabet_edge_size_desc">Kuinka kaukaa vasemmasta tai oikeasta reunasta aakkosveto voi alkaa (dp)</string>
     <string name="settings_show_alphabet_home">Näytä aakkospalkki aloitusnäytössä</string>
     <string name="settings_show_alphabet_home_desc">Pitää A–Ö-reunavalitsimen näkyvissä aloitusnäytössä</string>
     <string name="settings_alphabet_position">Aakkospalkin sijainti</string>

@@ -1,0 +1,6 @@
+• Floating Quick Button on Home (custom tap & swipe-up actions)
+• Popup folders, widgets inside folders & one-tap Sort A-Z in favorites
+• Launcher-wide App Font, dedicated Clock screen, Hide Clock & position
+• Displayed calendars filter (Settings & Timeline), Greek & Finnish languages
+• Swipe-to-dismiss media card & Report an issue in Settings
+• Fixes for Calendar sync, app uninstall refresh, notification taps & A-Z badges

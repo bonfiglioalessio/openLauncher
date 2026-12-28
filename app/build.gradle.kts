@@ -26,13 +26,13 @@ android {
         applicationId = "io.github.bonfiglioalessio.openlauncher"
         minSdk = 26
         targetSdk = 36
-        versionCode = 33
-        versionName = "1.7.0-rc.5"
+        versionCode = 34
+        versionName = "1.7.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     androidResources {
-        localeFilters += listOf("it", "en", "es", "pt-rBR", "el", "fi")
+        localeFilters += listOf("it", "en", "es", "pt-rBR", "el", "fi", "fr")
         // Allow Android to memory-map bundled fonts in res/font directly without UI-thread decompression.
         noCompress += "ttf"
     }
