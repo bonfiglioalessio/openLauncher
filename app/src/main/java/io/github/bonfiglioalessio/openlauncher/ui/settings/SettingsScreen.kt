@@ -158,6 +158,7 @@ fun SettingsScreen(
     var showHiddenApps by remember { mutableStateOf(false) }
     var showCalendarPicker by remember { mutableStateOf(false) }
     var showAssistantAppPicker by remember { mutableStateOf(false) }
+    var showAssistantOtherAppPicker by remember { mutableStateOf(false) }
     var showCalendarAppPicker by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
@@ -718,7 +719,7 @@ fun SettingsScreen(
                                 onOpenBottomBarDialog = { showBottomBarDialog = true },
                                 assistantAppSubtitle = homePrefs.assistantAppKey
                                     ?.let { key -> appList.firstOrNull { it.appKey == key }?.appLabel ?: key.substringBefore('|') }
-                                    ?: stringResource(R.string.settings_system_default),
+                                    ?: selectedAssistantSearchEngine.label,
                                 onOpenAssistantAppPicker = { showAssistantAppPicker = true },
                                 onSearchWebChange = { enabled ->
                                     scope.launch { prefsRepository.setSearchWeb(enabled) }
@@ -1158,7 +1159,27 @@ fun SettingsScreen(
     }
 
     if (showAssistantAppPicker) {
-        NiagaraBottomSheet(onDismiss = { showAssistantAppPicker = false }) {
+        AssistantProviderPickerSheet(
+            selectedEngine = selectedAssistantSearchEngine,
+            selectedCustomAppKey = homePrefs.assistantAppKey,
+            apps = appList,
+            onSelectProvider = { engine ->
+                scope.launch {
+                    prefsRepository.setAssistantSearchEngine(engine.id)
+                    prefsRepository.setAssistantAppKey(null)
+                }
+                showAssistantAppPicker = false
+            },
+            onSelectOtherApp = {
+                showAssistantAppPicker = false
+                showAssistantOtherAppPicker = true
+            },
+            onDismiss = { showAssistantAppPicker = false },
+        )
+    }
+
+    if (showAssistantOtherAppPicker) {
+        NiagaraBottomSheet(onDismiss = { showAssistantOtherAppPicker = false }) {
             CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
                 DefaultAppPickerSheet(
                     title = stringResource(R.string.settings_assistant_app),
@@ -1170,7 +1191,7 @@ fun SettingsScreen(
                         if (!isPrivate) {
                             scope.launch { prefsRepository.setAssistantAppKey(selectedKey) }
                         }
-                        showAssistantAppPicker = false
+                        showAssistantOtherAppPicker = false
                     },
                 )
             }

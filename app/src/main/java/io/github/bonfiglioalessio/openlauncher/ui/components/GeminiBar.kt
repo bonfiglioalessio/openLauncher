@@ -43,16 +43,19 @@ fun GeminiBar(
     onLiveClick: () -> Unit,
     modifier: Modifier = Modifier,
     assistantApp: AppInfo? = null,
+    assistantLabel: String? = null,
+    showVoiceAndLiveActions: Boolean = true,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val label = assistantApp?.let {
-        stringResource(R.string.assistant_ask_app, it.appLabel)
+    val displayLabel = assistantApp?.appLabel ?: assistantLabel
+    val label = displayLabel?.let {
+        stringResource(R.string.assistant_ask_app, it)
     } ?: stringResource(R.string.gemini_ask)
-    val voiceCd = assistantApp?.let {
-        stringResource(R.string.assistant_voice_app_cd, it.appLabel)
+    val voiceCd = displayLabel?.let {
+        stringResource(R.string.assistant_voice_app_cd, it)
     } ?: stringResource(R.string.gemini_voice_cd)
-    val openCd = assistantApp?.let {
-        stringResource(R.string.assistant_open_app_cd, it.appLabel)
+    val openCd = displayLabel?.let {
+        stringResource(R.string.assistant_open_app_cd, it)
     } ?: stringResource(R.string.gemini_open_cd)
 
     HomeBottomPill(
@@ -74,21 +77,26 @@ fun GeminiBar(
         onMainClick = onAskClick,
         onMainLongClick = onLongClick,
         modifier = modifier,
-    ) {
-        PillActionButton(
-            iconRes = R.drawable.ic_mic_outline,
-            contentDescription = voiceCd,
-            onClick = onVoiceClick,
-            onLongClick = onLongClick,
-        )
-        Spacer(modifier = Modifier.width(2.dp))
-        PillActionButton(
-            iconRes = R.drawable.ic_voice_wave,
-            contentDescription = openCd,
-            onClick = onLiveClick,
-            onLongClick = onLongClick,
-        )
-    }
+        trailingActions = if (showVoiceAndLiveActions) {
+            {
+                PillActionButton(
+                    iconRes = R.drawable.ic_mic_outline,
+                    contentDescription = voiceCd,
+                    onClick = onVoiceClick,
+                    onLongClick = onLongClick,
+                )
+                Spacer(modifier = Modifier.width(2.dp))
+                PillActionButton(
+                    iconRes = R.drawable.ic_voice_wave,
+                    contentDescription = openCd,
+                    onClick = onLiveClick,
+                    onLongClick = onLongClick,
+                )
+            }
+        } else {
+            null
+        },
+    )
 }
 
 @Composable
@@ -136,7 +144,7 @@ private fun HomeBottomPill(
     onMainClick: () -> Unit,
     onMainLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
-    trailingActions: @Composable () -> Unit,
+    trailingActions: (@Composable () -> Unit)? = null,
 ) {
     val haptic = LocalHapticFeedback.current
     val pillShape = RoundedCornerShape(30.dp)
@@ -147,7 +155,7 @@ private fun HomeBottomPill(
             .clip(pillShape)
             .background(Color(0xCC16161A))
             .border(1.dp, Color.White.copy(alpha = 0.14f), pillShape)
-            .padding(start = 18.dp, end = 8.dp),
+            .padding(start = 18.dp, end = if (trailingActions != null) 8.dp else 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Row(
@@ -178,7 +186,7 @@ private fun HomeBottomPill(
             )
         }
 
-        trailingActions()
+        trailingActions?.invoke()
     }
 }
 

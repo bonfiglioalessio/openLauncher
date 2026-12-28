@@ -562,6 +562,8 @@
     <string name="settings_search_assistant_desc">Mostra un\'opzione di ricerca su assistente IA nella Ricerca</string>
     <string name="settings_assistant_search_engine">Assistente di ricerca</string>
     <string name="settings_assistant_search_engine_desc">Usato quando cerchi su assistente dalla Ricerca.</string>
+    <string name="assistant_provider_web">Web</string>
+    <string name="assistant_provider_other_app">App personalizzata</string>
     <string name="search_timer_start">Timer %1$s</string>
     <string name="search_alarm_set">Sveglia %1$s</string>
     <string name="search_clock_tap_to_start">Tocca per avviare il timer</string>

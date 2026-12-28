@@ -1158,6 +1158,13 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun setAssistantProvider(engineId: String) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setAssistantSearchEngine(engineId)
+            prefsRepository.setAssistantAppKey(null)
+        }
+    }
+
     fun setAssistantAppKey(appKey: String?) {
         if (appKey != null && appRepository.appList.value.any { it.isPrivateSpace && it.appKey == appKey }) {
             return

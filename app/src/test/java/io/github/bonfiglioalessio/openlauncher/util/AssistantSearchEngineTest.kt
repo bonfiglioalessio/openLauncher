@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
+import android.os.Process
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -49,5 +51,54 @@ class AssistantSearchEngineTest {
         )
         assertEquals("com.google.android.apps.bard", AssistantSearchEngine.GEMINI.sharePackage)
         assertNull(AssistantSearchEngine.CHATGPT.sharePackage)
+    }
+
+    @Test
+    fun `fromPackage maps known assistant packages`() {
+        assertEquals(AssistantSearchEngine.GEMINI, AssistantSearchEngine.fromPackage("com.google.android.apps.bard"))
+        assertEquals(AssistantSearchEngine.CHATGPT, AssistantSearchEngine.fromPackage("com.openai.chatgpt"))
+        assertEquals(AssistantSearchEngine.PERPLEXITY, AssistantSearchEngine.fromPackage("ai.perplexity.app.android"))
+        assertEquals(AssistantSearchEngine.CLAUDE, AssistantSearchEngine.fromPackage("com.anthropic.claude"))
+        assertEquals(AssistantSearchEngine.MISTRAL, AssistantSearchEngine.fromPackage("ai.mistral.chat"))
+        assertNull(AssistantSearchEngine.fromPackage("com.example.other"))
+    }
+
+    @Test
+    fun `resolveInstalledApp prefers personal profile and excludes private space`() {
+        val handle = Process.myUserHandle()
+        val workChatGpt = AppInfo(
+            appLabel = "ChatGPT",
+            packageName = "com.openai.chatgpt",
+            activityClassName = "MainActivity",
+            userHandle = handle,
+            userSerialNumber = 10L,
+            isWorkProfile = true,
+        )
+        val personalChatGpt = AppInfo(
+            appLabel = "ChatGPT",
+            packageName = "com.openai.chatgpt",
+            activityClassName = "MainActivity",
+            userHandle = handle,
+            userSerialNumber = 0L,
+        )
+        val privateClaude = AppInfo(
+            appLabel = "Claude",
+            packageName = "com.anthropic.claude",
+            activityClassName = "MainActivity",
+            userHandle = handle,
+            userSerialNumber = 12L,
+            isPrivateSpace = true,
+        )
+
+        assertEquals(
+            personalChatGpt,
+            AssistantSearchEngine.CHATGPT.resolveInstalledApp(listOf(workChatGpt, personalChatGpt)),
+        )
+        assertEquals(
+            workChatGpt,
+            AssistantSearchEngine.CHATGPT.resolveInstalledApp(listOf(workChatGpt)),
+        )
+        assertNull(AssistantSearchEngine.CLAUDE.resolveInstalledApp(listOf(privateClaude)))
+        assertNull(AssistantSearchEngine.DUCK_AI.resolveInstalledApp(listOf(personalChatGpt)))
     }
 }

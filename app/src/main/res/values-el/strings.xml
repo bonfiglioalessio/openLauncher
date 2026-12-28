@@ -558,6 +558,8 @@
     <string name="settings_search_assistant_desc">Εμφανίζει επιλογή αναζήτησης με βοηθό AI στην Αναζήτηση</string>
     <string name="settings_assistant_search_engine">Βοηθός αναζήτησης</string>
     <string name="settings_assistant_search_engine_desc">Χρησιμοποιείται όταν αναζητάτε στον βοηθό από την Αναζήτηση.</string>
+    <string name="assistant_provider_web">Ιστός</string>
+    <string name="assistant_provider_other_app">Προσαρμοσμένη εφαρμογή</string>
     <string name="search_timer_start">Χρονόμετρο %1$s</string>
     <string name="search_alarm_set">Ξυπνητήρι %1$s</string>
     <string name="search_clock_tap_to_start">Πατήστε για έναρξη χρονομέτρου</string>

@@ -186,6 +186,7 @@ import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
 import io.github.bonfiglioalessio.openlauncher.util.openVoiceAssistantPackage
 import io.github.bonfiglioalessio.openlauncher.util.openQuickWebSearch
+import io.github.bonfiglioalessio.openlauncher.util.openUrl
 import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.startSystemIntentSender
@@ -679,6 +680,8 @@ fun HomeScreen(
         iconGeneration,
         homePrefs.showQuickButton,
         homePrefs.quickButtonTapAction,
+        homePrefs.assistantSearchEngine,
+        homePrefs.assistantAppKey,
     ) {
         if (!prefsLoaded || !iconPackSynced || syncedIconPackPref != homePrefs.iconPackPackage) {
             return@LaunchedEffect
@@ -709,7 +712,9 @@ fun HomeScreen(
                     }
                 }
                 if (BottomBarMode.fromId(homePrefs.bottomBarMode) == BottomBarMode.GEMINI) {
-                    homePrefs.assistantAppKey?.let(viewModel::resolveAppByKey)?.let(::add)
+                    val engine = AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine)
+                    val customApp = homePrefs.assistantAppKey?.let(viewModel::resolveAppByKey)
+                    (customApp ?: engine.resolveInstalledApp(allApps))?.let(::add)
                 }
             }.distinctBy { it.appKey }
             homeAppsToWarm.forEach { resolved ->
@@ -764,30 +769,51 @@ fun HomeScreen(
         }
     }
 
+    val selectedAssistantEngine = remember(homePrefs.assistantSearchEngine) {
+        AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine)
+    }
+    val customAssistantApp = remember(homePrefs.assistantAppKey, allApps) {
+        homePrefs.assistantAppKey?.let { key -> allApps.firstOrNull { it.appKey == key } }
+    }
+    val resolvedAssistantApp = remember(customAssistantApp, selectedAssistantEngine, allApps) {
+        customAssistantApp ?: selectedAssistantEngine.resolveInstalledApp(allApps)
+    }
+    val resolvedAssistantLabel = customAssistantApp?.appLabel ?: selectedAssistantEngine.label
+
     val openAssistantText: () -> Unit = {
-        val target = homePrefs.assistantAppKey?.let(viewModel::resolveAppByKey)
-        if (target != null) {
-            launchApp(target, false)
-        } else {
-            context.openGeminiText()
+        when {
+            customAssistantApp != null -> launchApp(customAssistantApp, false)
+            selectedAssistantEngine == AssistantSearchEngine.GEMINI -> context.openGeminiText()
+            resolvedAssistantApp != null -> launchApp(resolvedAssistantApp, false)
+            else -> context.openUrl(selectedAssistantEngine.homeUrl)
         }
     }
     val openAssistantApp: () -> Unit = {
-        val target = homePrefs.assistantAppKey?.let(viewModel::resolveAppByKey)
-        if (target != null) {
-            launchApp(target, false)
-        } else {
-            context.openGeminiApp()
+        when {
+            customAssistantApp != null -> launchApp(customAssistantApp, false)
+            selectedAssistantEngine == AssistantSearchEngine.GEMINI -> context.openGeminiApp()
+            resolvedAssistantApp != null -> launchApp(resolvedAssistantApp, false)
+            else -> context.openUrl(selectedAssistantEngine.homeUrl)
         }
     }
     val openAssistantVoice: () -> Unit = {
-        val target = homePrefs.assistantAppKey?.let(viewModel::resolveAppByKey)
-        if (target != null) {
-            if (target.userSerialNumber != 0L || !context.openVoiceAssistantPackage(target.packageName)) {
-                launchApp(target, false)
+        when {
+            customAssistantApp != null -> {
+                if (customAssistantApp.userSerialNumber != 0L ||
+                    !context.openVoiceAssistantPackage(customAssistantApp.packageName)
+                ) {
+                    launchApp(customAssistantApp, false)
+                }
             }
-        } else {
-            context.openGeminiVoice()
+            selectedAssistantEngine == AssistantSearchEngine.GEMINI -> context.openGeminiVoice()
+            resolvedAssistantApp != null -> {
+                if (resolvedAssistantApp.userSerialNumber != 0L ||
+                    !context.openVoiceAssistantPackage(resolvedAssistantApp.packageName)
+                ) {
+                    launchApp(resolvedAssistantApp, false)
+                }
+            }
+            else -> context.openUrl(selectedAssistantEngine.homeUrl)
         }
     }
     val openCalendarEventWithPref: (Long, Long, Long) -> Unit = { eventId, startMillis, endMillis ->
@@ -1624,15 +1650,12 @@ fun HomeScreen(
                         }
                     }
 
-                    val assistantApp = remember(homePrefs.assistantAppKey, allApps) {
-                        homePrefs.assistantAppKey?.let { key -> allApps.firstOrNull { it.appKey == key } }
-                    }
                     when (bottomBarMode) {
                         BottomBarMode.SEARCH -> HomeSearchBar(
                             onSearchClick = { viewModel.openSearch() },
                             onVoiceClick = { openAssistantVoice() },
                             webSearchEnabled = homePrefs.searchWeb,
-                            assistantAppLabel = assistantApp?.appLabel,
+                            assistantAppLabel = resolvedAssistantLabel,
                             onSearchLongClick = if (homePrefs.searchWeb) {
                                 { modals.showEditWebSearchEngine = true }
                             } else {
@@ -1641,14 +1664,21 @@ fun HomeScreen(
                             onVoiceLongClick = { modals.showEditAssistantApp = true },
                             modifier = Modifier.padding(horizontal = 24.dp),
                         )
-                        BottomBarMode.GEMINI -> GeminiBar(
-                            onAskClick = { openAssistantText() },
-                            onVoiceClick = { openAssistantVoice() },
-                            onLiveClick = { openAssistantApp() },
-                            assistantApp = assistantApp,
-                            onLongClick = { modals.showEditAssistantApp = true },
-                            modifier = Modifier.padding(horizontal = 24.dp),
-                        )
+                        BottomBarMode.GEMINI -> {
+                            val isGeminiAssistant =
+                                (customAssistantApp == null && selectedAssistantEngine == AssistantSearchEngine.GEMINI) ||
+                                    customAssistantApp?.packageName in AssistantSearchEngine.GEMINI.appPackages
+                            GeminiBar(
+                                onAskClick = { openAssistantText() },
+                                onVoiceClick = { openAssistantVoice() },
+                                onLiveClick = { openAssistantApp() },
+                                assistantApp = resolvedAssistantApp,
+                                assistantLabel = resolvedAssistantLabel,
+                                showVoiceAndLiveActions = isGeminiAssistant,
+                                onLongClick = { modals.showEditAssistantApp = true },
+                                modifier = Modifier.padding(horizontal = 24.dp),
+                            )
+                        }
                         BottomBarMode.NONE -> Unit
                     }
                 }
