@@ -51,6 +51,7 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotification
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.OpenLauncherAppWidgetHostView
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
@@ -68,6 +69,8 @@ fun FolderPopupSheet(
     inlineActions: InlineNotificationActions,
     onAppClick: (AppInfo) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
+    onShortcutClick: (HomeEntry.Shortcut) -> Unit = {},
+    onShortcutLongClick: (HomeEntry.Shortcut) -> Unit = {},
     onEditFolder: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
@@ -112,8 +115,8 @@ fun FolderPopupSheet(
                     Text(
                         text = pluralStringResource(
                             R.plurals.folder_apps_count,
-                            folder.apps.size,
-                            folder.apps.size,
+                            folder.totalItemCount,
+                            folder.totalItemCount,
                         ),
                         style = MaterialTheme.typography.labelSmall,
                         color = SheetInk.copy(alpha = 0.80f),
@@ -185,12 +188,12 @@ fun FolderPopupSheet(
                     modifier = Modifier.matchParentSize(),
                 )
             }
-            if (folder.apps.isNotEmpty()) {
+            if (folder.totalItemCount > 0) {
                 Spacer(modifier = Modifier.height(10.dp))
             }
         }
 
-        if (folder.apps.isEmpty() && !hasWidget) {
+        if (folder.totalItemCount == 0 && !hasWidget) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -227,7 +230,7 @@ fun FolderPopupSheet(
                     )
                 }
             }
-        } else if (folder.apps.isNotEmpty()) {
+        } else if (folder.totalItemCount > 0) {
             val maxAppsHeight = when {
                 hasWidget && isPopupStyle -> 240.dp
                 hasWidget -> 280.dp
@@ -271,6 +274,20 @@ fun FolderPopupSheet(
                             onAppClick(app)
                         },
                         onLongClick = { onAppLongClick(app) },
+                    )
+                }
+                items(
+                    items = folder.shortcuts,
+                    key = { it.stableKey },
+                ) { shortcut ->
+                    HomeShortcutRow(
+                        entry = shortcut,
+                        iconSize = 36.dp,
+                        onClick = {
+                            onDismiss()
+                            onShortcutClick(shortcut)
+                        },
+                        onLongClick = { onShortcutLongClick(shortcut) },
                     )
                 }
             }

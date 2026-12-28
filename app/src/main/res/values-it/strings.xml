@@ -512,6 +512,15 @@
     <!-- App shortcuts on Home -->
     <string name="shortcut_add_to_home">Aggiungi alla Home</string>
     <string name="shortcut_remove_from_home">Rimuovi dalla Home</string>
+    <string name="shortcut_add_to_home_action">Aggiungi alla Home</string>
+    <string name="shortcut_add_to_app_list">Aggiungi alla lista app</string>
+    <string name="shortcut_remove_from_app_list">Rimuovi dalla lista app</string>
+    <string name="shortcut_delete_action">Rimuovi scorciatoia</string>
+    <string name="shortcut_pin_place_home">Home</string>
+    <string name="shortcut_pin_place_drawer">Lista app</string>
+    <string name="shortcut_pin_place_both">Entrambe</string>
+    <string name="shortcut_added_drawer_toast">Aggiunta alla lista app</string>
+    <string name="folder_edit_shortcuts_section">Scorciatoie</string>
     <string name="shortcut_open_app">Apri %1$s</string>
     <string name="shortcut_added_toast">Aggiunta alla Home</string>
     <string name="shortcut_already_on_home">Già nella Home</string>

@@ -12,6 +12,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.ShortcutPlacement
 import io.github.bonfiglioalessio.openlauncher.util.AppLogger
 import io.github.bonfiglioalessio.openlauncher.util.ShortcutIconCache
 import kotlinx.coroutines.CoroutineScope
@@ -194,7 +195,7 @@ class HomeShortcutRepository @Inject constructor(
         }.onFailure { AppLogger.e(TAG, "startShortcut failed: ${shortcut.packageName}", it) }
             .isSuccess
 
-    /** Puts a shortcut listed in the long-press menu on Home, or takes it off when it is there. */
+    /** Puts a shortcut listed in the long-press menu on Home, or takes it off Home when it is there. */
     suspend fun toggleOnHome(app: AppInfo, info: ShortcutInfo): PinShortcutResult {
         if (app.isPrivateSpace) return PinShortcutResult.PRIVATE_SPACE
         val serial = app.userSerialNumber.toString()
@@ -205,24 +206,38 @@ class HomeShortcutRepository @Inject constructor(
                 shortcutId = info.id,
                 label = info.displayLabel().orEmpty(),
                 userHandleString = serial,
+                placement = ShortcutPlacement.HOME.id,
             )
         )
         if (!added) {
-            homeFolderRepository.removeHomeShortcut(info.`package`, info.id, serial)
+            homeFolderRepository.setShortcutPlacement(
+                shortcut = HomeShortcut(
+                    position = 0,
+                    packageName = info.`package`,
+                    shortcutId = info.id,
+                    label = info.displayLabel().orEmpty(),
+                    userHandleString = serial,
+                ),
+                onHome = false,
+                inDrawer = false,
+            )
             return PinShortcutResult.REMOVED
         }
         return PinShortcutResult.ADDED
     }
 
     suspend fun remove(shortcut: HomeShortcut) {
-        homeFolderRepository.removeHomeShortcut(shortcut.packageName, shortcut.shortcutId, shortcut.userSerial)
+        homeFolderRepository.deleteShortcutCompletely(shortcut)
     }
 
     /**
      * Accepts a pin request from an app (`ShortcutManager.requestPinShortcut`) or from a shortcut
-     * creation screen, and adds the shortcut to Home. The caller asked the user first.
+     * creation screen, and stores the shortcut at [placement]. The caller asked the user first.
      */
-    suspend fun acceptPinRequest(request: LauncherApps.PinItemRequest): PinShortcutResult = withContext(Dispatchers.IO) {
+    suspend fun acceptPinRequest(
+        request: LauncherApps.PinItemRequest,
+        placement: ShortcutPlacement = ShortcutPlacement.HOME,
+    ): PinShortcutResult = withContext(Dispatchers.IO) {
         if (request.requestType != LauncherApps.PinItemRequest.REQUEST_TYPE_SHORTCUT || !request.isValid) {
             return@withContext PinShortcutResult.FAILED
         }
@@ -240,6 +255,7 @@ class HomeShortcutRepository @Inject constructor(
                     shortcutId = info.id,
                     label = info.displayLabel().orEmpty(),
                     userHandleString = serial.toString(),
+                    placement = placement.id,
                 )
             )
             if (!added) return@withLock PinShortcutResult.ALREADY_ON_HOME

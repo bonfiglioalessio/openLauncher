@@ -73,6 +73,7 @@ fun FolderPreviewIcon(
     modifier: Modifier = Modifier,
     customIcon: String? = null,
     iconStyle: FolderIconStyle = FolderIconStyle.CARD,
+    shortcuts: List<HomeEntry.Shortcut> = emptyList(),
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     val bare = iconStyle == FolderIconStyle.BARE
@@ -114,8 +115,19 @@ fun FolderPreviewIcon(
             )
             return@Box
         }
-        val previewApps = apps.take(4)
-        if (previewApps.isEmpty()) {
+        val previewItems: List<Any> = remember(apps, shortcuts) {
+            buildList(4) {
+                for (app in apps) {
+                    if (size >= 4) break
+                    add(app)
+                }
+                for (sc in shortcuts) {
+                    if (size >= 4) break
+                    add(sc)
+                }
+            }
+        }
+        if (previewItems.isEmpty()) {
             Icon(
                 painter = painterResource(R.drawable.ic_folder),
                 contentDescription = null,
@@ -128,8 +140,8 @@ fun FolderPreviewIcon(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 for (rowIdx in 0 until 2) {
-                    val first = previewApps.getOrNull(rowIdx * 2)
-                    val second = previewApps.getOrNull(rowIdx * 2 + 1)
+                    val first = previewItems.getOrNull(rowIdx * 2)
+                    val second = previewItems.getOrNull(rowIdx * 2 + 1)
                     if (first != null || second != null) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -149,13 +161,19 @@ fun FolderPreviewIcon(
 
 @Composable
 private fun MiniFolderSlot(
-    app: AppInfo?,
+    item: Any?,
     iconSize: Dp,
 ) {
-    if (app != null) {
-        AppIcon(app = app, size = iconSize)
-    } else {
-        Spacer(modifier = Modifier.size(iconSize))
+    when (item) {
+        is AppInfo -> AppIcon(app = item, size = iconSize)
+        is HomeEntry.Shortcut -> ShortcutIcon(
+            app = item.app,
+            shortcutId = item.shortcut.shortcutId,
+            size = iconSize,
+            showAppBadge = false,
+            customIcon = item.shortcut.customIcon,
+        )
+        else -> Spacer(modifier = Modifier.size(iconSize))
     }
 }
 
@@ -277,6 +295,7 @@ fun FolderRow(
                     cornerRadius = 8.dp,
                     customIcon = folder.customIcon,
                     iconStyle = folderIconStyle,
+                    shortcuts = folder.shortcuts,
                 )
                 if (badgeLabel != null) {
                     NotificationCountBadge(

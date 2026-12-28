@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import kotlinx.coroutines.flow.Flow
 
@@ -87,4 +88,46 @@ interface FolderDao {
 
     @Query("SELECT MAX(position) FROM home_folders")
     suspend fun maxFolderPosition(): Int?
+
+    @Query("SELECT * FROM folder_shortcuts ORDER BY folderId ASC, position ASC")
+    fun observeAllFolderShortcuts(): Flow<List<FolderShortcut>>
+
+    @Query("SELECT * FROM folder_shortcuts WHERE folderId = :folderId ORDER BY position ASC")
+    suspend fun getShortcutsForFolder(folderId: Long): List<FolderShortcut>
+
+    @Query("SELECT * FROM folder_shortcuts ORDER BY folderId ASC, position ASC")
+    suspend fun getAllFolderShortcutsOnce(): List<FolderShortcut>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertFolderShortcuts(shortcuts: List<FolderShortcut>)
+
+    @Query(
+        "DELETE FROM folder_shortcuts WHERE folderId = :folderId AND packageName = :packageName " +
+            "AND shortcutId = :shortcutId " +
+            "AND (userHandleString = :userHandleString OR (:userHandleString = '0' AND userHandleString = ''))"
+    )
+    suspend fun deleteShortcutFromFolder(
+        folderId: Long,
+        packageName: String,
+        shortcutId: String,
+        userHandleString: String,
+    )
+
+    @Query(
+        "DELETE FROM folder_shortcuts WHERE packageName = :packageName AND shortcutId = :shortcutId " +
+            "AND (userHandleString = :userHandleString OR (:userHandleString = '0' AND userHandleString = ''))"
+    )
+    suspend fun deleteShortcutsByKey(packageName: String, shortcutId: String, userHandleString: String)
+
+    @Query(
+        "DELETE FROM folder_shortcuts WHERE packageName = :packageName " +
+            "AND (userHandleString = :userHandleString OR (:userHandleString = '0' AND userHandleString = ''))"
+    )
+    suspend fun deleteShortcutsByPackageAndUser(packageName: String, userHandleString: String)
+
+    @Query("DELETE FROM folder_shortcuts WHERE folderId = :folderId")
+    suspend fun deleteAllShortcutsInFolder(folderId: Long)
+
+    @Query("DELETE FROM folder_shortcuts")
+    suspend fun deleteAllFolderShortcuts()
 }

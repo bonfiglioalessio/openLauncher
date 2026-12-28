@@ -6,8 +6,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,22 +32,27 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.lifecycleScope
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.bonfiglioalessio.openlauncher.data.model.ShortcutPlacement
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.PinShortcutResult
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.displayLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -127,12 +136,12 @@ class PinShortcutActivity : ComponentActivity() {
                     shortcutLabel = shortcutLabel.ifEmpty { appLabel },
                     appLabel = appLabel,
                     icon = icon,
-                    onAdd = {
+                    onAdd = { placement ->
                         if (busy) return@PinShortcutSheet
                         busy = true
                         lifecycleScope.launch {
-                            val result = shortcutRepository.acceptPinRequest(request)
-                            pinResultMessage(this@PinShortcutActivity, result)?.let { showToast(it) }
+                            val result = shortcutRepository.acceptPinRequest(request, placement)
+                            pinResultMessage(this@PinShortcutActivity, result, placement)?.let { showToast(it) }
                             finish()
                         }
                     },
@@ -143,9 +152,16 @@ class PinShortcutActivity : ComponentActivity() {
     }
 }
 
-/** Toast text for the outcome of adding a shortcut to Home. */
-fun pinResultMessage(context: Context, result: PinShortcutResult): String? = when (result) {
-    PinShortcutResult.ADDED -> context.getString(R.string.shortcut_added_toast)
+/** Toast text for the outcome of adding a shortcut. */
+fun pinResultMessage(
+    context: Context,
+    result: PinShortcutResult,
+    placement: ShortcutPlacement = ShortcutPlacement.HOME,
+): String? = when (result) {
+    PinShortcutResult.ADDED -> context.getString(
+        if (placement == ShortcutPlacement.DRAWER) R.string.shortcut_added_drawer_toast
+        else R.string.shortcut_added_toast,
+    )
     PinShortcutResult.REMOVED -> null
     PinShortcutResult.ALREADY_ON_HOME -> context.getString(R.string.shortcut_already_on_home)
     PinShortcutResult.PRIVATE_SPACE -> context.getString(R.string.shortcut_private_space_unsupported)
@@ -157,9 +173,17 @@ private fun PinShortcutSheet(
     shortcutLabel: String,
     appLabel: String,
     icon: ImageBitmap?,
-    onAdd: () -> Unit,
+    onAdd: (ShortcutPlacement) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var placement by remember { mutableStateOf(ShortcutPlacement.HOME) }
+    val placementOptions = remember {
+        listOf(
+            ShortcutPlacement.HOME to R.string.shortcut_pin_place_home,
+            ShortcutPlacement.DRAWER to R.string.shortcut_pin_place_drawer,
+            ShortcutPlacement.BOTH to R.string.shortcut_pin_place_both,
+        )
+    }
     NiagaraBottomSheet(onDismiss = onDismiss) {
         Column(modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)) {
             Text(
@@ -194,6 +218,39 @@ private fun PinShortcutSheet(
                     )
                 }
             }
+            Spacer(modifier = Modifier.height(14.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                placementOptions.forEach { (option, labelRes) ->
+                    val selected = placement == option
+                    val optionShape = RoundedCornerShape(12.dp)
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(optionShape)
+                            .background(if (selected) SheetAccent else SheetInk.copy(alpha = 0.08f))
+                            .border(
+                                width = 1.dp,
+                                color = if (selected) SheetAccent else SheetInk.copy(alpha = 0.14f),
+                                shape = optionShape,
+                            )
+                            .clickable { placement = option }
+                            .padding(vertical = 8.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = stringResource(labelRes),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                            color = if (selected) SheetOnAccent else SheetInk.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+            }
             Spacer(modifier = Modifier.height(16.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -202,9 +259,9 @@ private fun PinShortcutSheet(
                 TextButton(onClick = onDismiss) {
                     Text(text = stringResource(R.string.action_cancel), color = SheetInk.copy(alpha = 0.72f))
                 }
-                TextButton(onClick = onAdd) {
+                TextButton(onClick = { onAdd(placement) }) {
                     Text(
-                        text = stringResource(R.string.shortcut_add_to_home),
+                        text = stringResource(R.string.action_save),
                         color = SheetInk,
                         fontWeight = FontWeight.SemiBold,
                     )

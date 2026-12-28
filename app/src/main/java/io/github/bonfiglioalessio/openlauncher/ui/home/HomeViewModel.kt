@@ -25,10 +25,12 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.homeShortcutKey
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
@@ -49,6 +51,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.buildFolderEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.buildHomeEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.reconcileStoredWidgets
+import io.github.bonfiglioalessio.openlauncher.data.model.resolveShortcutEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.scoreAppSearchMatch
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
@@ -265,13 +268,56 @@ class HomeViewModel internal constructor(
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    /** Every folder resolved against the installed apps, for both Home and the drawer. */
+    /** All pinned shortcuts stored in `home_shortcuts` (Home, folder, and app list). */
+    val homeShortcuts: StateFlow<List<HomeShortcut>> = (shortcutRepository?.shortcuts ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val homeShortcutKeys: StateFlow<Set<String>> = homeShortcuts
+        .map { rows -> rows.mapTo(HashSet()) { it.shortcutKey } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    val folderShortcuts: StateFlow<List<FolderShortcut>> = (folderRepository?.observeAllFolderShortcuts() ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val folderIdsByShortcutKey: StateFlow<Map<String, Set<Long>>> = folderShortcuts
+        .map { rows ->
+            val map = HashMap<String, MutableSet<Long>>()
+            for (row in rows) {
+                map.getOrPut(row.shortcutKey) { HashSet() }.add(row.folderId)
+            }
+            map
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Live label/state of the stored shortcuts; null until read, or when the system cannot be asked. */
+    private val liveShortcuts: StateFlow<Map<String, LiveShortcut>?> = combine(
+        homeShortcuts,
+        shortcutRepository?.changes ?: flowOf(0),
+    ) { rows, _ -> shortcutRepository?.liveShortcuts(rows) }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val allResolvedShortcuts: StateFlow<List<HomeEntry.Shortcut>> = combine(
+        homeShortcuts,
+        labeledApps,
+        liveShortcuts,
+    ) { rows, apps, live ->
+        if (rows.isEmpty() || apps.isEmpty()) emptyList()
+        else resolveShortcutEntries(rows, apps, live)
+    }
+        .flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Every folder resolved against the installed apps and pinned shortcuts, for both Home and the drawer. */
     val resolvedFolders: StateFlow<List<HomeEntry.Folder>> = combine(
         folders,
         allFolderApps,
         labeledApps,
-    ) { folderList, fApps, apps ->
-        if (folderList.isEmpty()) emptyList() else buildFolderEntries(folderList, fApps, apps)
+        folderShortcuts,
+        combine(homeShortcuts, liveShortcuts) { rows, live -> rows to live },
+    ) { folderList, fApps, apps, fShortcuts, (shortcutRows, live) ->
+        if (folderList.isEmpty()) emptyList()
+        else buildFolderEntries(folderList, fApps, apps, fShortcuts, shortcutRows, live)
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -286,49 +332,40 @@ class HomeViewModel internal constructor(
     ) { drawerIds, mode -> drawerIds to mode }
 
     val appIndex: StateFlow<AppIndex> = combine(
-        labeledApps,
-        appRepository.privateSpaceState,
-        hiddenAppKeys,
+        combine(labeledApps, appRepository.privateSpaceState, hiddenAppKeys) { apps, ps, hidden ->
+            Triple(apps, ps, hidden)
+        },
         resolvedFolders,
         drawerFoldersConfig,
-    ) { apps, privateSpace, hidden, folderEntries, (drawerIds, mode) ->
+        allResolvedShortcuts,
+    ) { (apps, privateSpace, hidden), folderEntries, (drawerIds, mode), resolvedShortcuts ->
         val drawerFolders = if (drawerIds.isEmpty()) emptyList() else folderEntries.filter { it.id in drawerIds }
+        val drawerShortcuts = if (resolvedShortcuts.isEmpty()) emptyList() else {
+            resolvedShortcuts.filter { it.shortcut.isInDrawer }
+        }
         buildAppIndex(
             apps = apps,
             privateSpace = privateSpace,
             hiddenAppKeys = hidden,
             folders = drawerFolders,
             drawerFoldersMode = mode,
+            drawerShortcuts = drawerShortcuts,
         )
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppIndex())
-
-    /** App shortcuts placed on Home, in stored order. */
-    val homeShortcuts: StateFlow<List<HomeShortcut>> = (shortcutRepository?.shortcuts ?: flowOf(emptyList()))
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    val homeShortcutKeys: StateFlow<Set<String>> = homeShortcuts
-        .map { rows -> rows.mapTo(HashSet()) { it.shortcutKey } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
-
-    /** Live label/state of the Home shortcuts; null until read, or when the system cannot be asked. */
-    private val liveShortcuts: StateFlow<Map<String, LiveShortcut>?> = combine(
-        homeShortcuts,
-        shortcutRepository?.changes ?: flowOf(0),
-    ) { rows, _ -> shortcutRepository?.liveShortcuts(rows) }
-        .flowOn(ioDispatcher)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val homeEntries: StateFlow<List<HomeEntry>> = combine(
         favorites,
         folders,
         allFolderApps,
         labeledApps,
-        combine(homeShortcuts, liveShortcuts) { rows, live -> rows to live },
-    ) { favs, folderList, fApps, apps, (shortcutRows, live) ->
+        combine(homeShortcuts, liveShortcuts, folderShortcuts) { rows, live, fShortcuts ->
+            Triple(rows, live, fShortcuts)
+        },
+    ) { favs, folderList, fApps, apps, (shortcutRows, live, fShortcuts) ->
         if (apps.isEmpty() && folderList.isEmpty()) emptyList()
-        else buildHomeEntries(favs, folderList, fApps, apps, shortcutRows, live)
+        else buildHomeEntries(favs, folderList, fApps, apps, shortcutRows, live, fShortcuts)
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -549,11 +586,30 @@ class HomeViewModel internal constructor(
         .flowOn(ioDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** App shortcuts matching the query, shown under the app results. */
+    /** App shortcuts matching the query, shown under the app results (using custom labels when set). */
     val filteredShortcuts: StateFlow<List<SearchShortcut>> = combine(
         _searchQuery,
         searchableShortcuts,
-    ) { query, shortcuts -> matchSearchShortcuts(query, shortcuts) }
+        homeShortcuts,
+    ) { query, shortcuts, storedRows ->
+        val customLabels = if (storedRows.isEmpty()) {
+            emptyMap()
+        } else {
+            storedRows.mapNotNull { row ->
+                row.customLabel?.trim()?.takeIf { it.isNotEmpty() }?.let { row.shortcutKey to it }
+            }.toMap()
+        }
+        val labeled = if (customLabels.isEmpty()) {
+            shortcuts
+        } else {
+            shortcuts.map { sc ->
+                val key = homeShortcutKey(sc.packageName, sc.app.userSerialNumber.toString(), sc.shortcutId)
+                val custom = customLabels[key] ?: return@map sc
+                sc.copy(label = custom)
+            }
+        }
+        matchSearchShortcuts(query, labeled)
+    }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -791,9 +847,70 @@ class HomeViewModel internal constructor(
     }
 
     fun removeHomeShortcut(shortcut: HomeShortcut) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setShortcutPlacement(shortcut, onHome = false, inDrawer = shortcut.isInDrawer)
+        }
+    }
+
+    fun setShortcutOnHome(shortcut: HomeShortcut, onHome: Boolean) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setShortcutPlacement(shortcut, onHome = onHome, inDrawer = shortcut.isInDrawer)
+        }
+    }
+
+    fun setShortcutInDrawer(shortcut: HomeShortcut, inDrawer: Boolean) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setShortcutPlacement(shortcut, onHome = shortcut.isOnHome, inDrawer = inDrawer)
+        }
+    }
+
+    fun deleteShortcutCompletely(shortcut: HomeShortcut) {
         val repo = shortcutRepository ?: return
         viewModelScope.launch(ioDispatcher) {
             repo.remove(shortcut)
+        }
+    }
+
+    fun renameShortcut(shortcut: HomeShortcut, label: String) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.renameShortcut(shortcut, label)
+        }
+    }
+
+    fun setShortcutCustomIcon(shortcut: HomeShortcut, customIcon: String?) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setShortcutCustomIcon(shortcut, customIcon)
+        }
+    }
+
+    fun toggleShortcutInFolder(shortcut: HomeShortcut, folderId: Long) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.toggleShortcutInFolder(shortcut, folderId)
+        }
+    }
+
+    fun createFolderWithShortcut(
+        name: String,
+        shortcut: HomeShortcut,
+        fallbackName: String,
+        placement: FolderPlacement = FolderPlacement.HOME,
+    ) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.createFolderWithShortcut(name, shortcut, fallbackName, placement)
+        }
+    }
+
+    fun setFolderShortcuts(folderId: Long, shortcuts: List<FolderShortcut>) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setFolderShortcuts(folderId, shortcuts)
         }
     }
 

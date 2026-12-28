@@ -505,6 +505,15 @@
     <!-- App shortcuts on Home -->
     <string name="shortcut_add_to_home">Adicionar à tela inicial</string>
     <string name="shortcut_remove_from_home">Remover da tela inicial</string>
+    <string name="shortcut_add_to_home_action">Adicionar à tela inicial</string>
+    <string name="shortcut_add_to_app_list">Adicionar à lista de apps</string>
+    <string name="shortcut_remove_from_app_list">Remover da lista de apps</string>
+    <string name="shortcut_delete_action">Remover atalho</string>
+    <string name="shortcut_pin_place_home">Início</string>
+    <string name="shortcut_pin_place_drawer">Lista</string>
+    <string name="shortcut_pin_place_both">Ambas</string>
+    <string name="shortcut_added_drawer_toast">Adicionado à lista de apps</string>
+    <string name="folder_edit_shortcuts_section">Atalhos</string>
     <string name="shortcut_open_app">Abrir %1$s</string>
     <string name="shortcut_added_toast">Adicionado à tela inicial</string>
     <string name="shortcut_already_on_home">Já está na tela inicial</string>

@@ -193,6 +193,7 @@ class AppRepository @Inject constructor(
         val serialStr = serial.toString()
         favoriteDao.deleteByPackageAndUser(packageName, serialStr)
         folderDao.deleteAppsByPackageAndUser(packageName, serialStr)
+        folderDao.deleteShortcutsByPackageAndUser(packageName, serialStr)
         searchHistoryDao.deleteByPackageAndUser(packageName, serialStr)
         homeShortcutDao.deleteByPackageAndUser(packageName, serialStr)
     }

@@ -33,6 +33,12 @@ fun ShortcutActionModal(
     onOpenApp: () -> Unit,
     onAppInfo: () -> Unit,
     onDismiss: () -> Unit,
+    onAddToHome: (() -> Unit)? = null,
+    onToggleAppList: (() -> Unit)? = null,
+    onAddToFolder: (() -> Unit)? = null,
+    onRename: (() -> Unit)? = null,
+    onChangeIcon: (() -> Unit)? = null,
+    onDeleteCompletely: (() -> Unit)? = null,
 ) {
     NiagaraBottomSheet(onDismiss = onDismiss) {
         Column(modifier = Modifier.padding(top = 6.dp, bottom = 6.dp)) {
@@ -42,7 +48,12 @@ fun ShortcutActionModal(
                     .padding(horizontal = 24.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                ShortcutIcon(app = entry.app, shortcutId = entry.shortcut.shortcutId, size = 38.dp)
+                ShortcutIcon(
+                    app = entry.app,
+                    shortcutId = entry.shortcut.shortcutId,
+                    size = 38.dp,
+                    customIcon = entry.shortcut.customIcon,
+                )
                 Spacer(modifier = Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
@@ -67,14 +78,71 @@ fun ShortcutActionModal(
             HorizontalDivider(color = SheetInk.copy(alpha = 0.10f))
             Spacer(modifier = Modifier.height(4.dp))
 
-            ShortcutModalRow(
-                iconRes = R.drawable.ic_close,
-                label = stringResource(R.string.shortcut_remove_from_home),
-                onClick = {
-                    onRemoveFromHome()
-                    onDismiss()
-                },
-            )
+            if (entry.shortcut.isOnHome) {
+                ShortcutModalRow(
+                    iconRes = R.drawable.ic_favorite,
+                    label = stringResource(R.string.shortcut_remove_from_home),
+                    onClick = {
+                        onRemoveFromHome()
+                        onDismiss()
+                    },
+                )
+            } else if (onAddToHome != null) {
+                ShortcutModalRow(
+                    iconRes = R.drawable.ic_favorite,
+                    label = stringResource(R.string.shortcut_add_to_home_action),
+                    onClick = {
+                        onAddToHome()
+                        onDismiss()
+                    },
+                )
+            }
+            if (onToggleAppList != null) {
+                ShortcutModalRow(
+                    iconRes = R.drawable.ic_apps,
+                    label = stringResource(
+                        if (entry.shortcut.isInDrawer) {
+                            R.string.shortcut_remove_from_app_list
+                        } else {
+                            R.string.shortcut_add_to_app_list
+                        },
+                    ),
+                    onClick = {
+                        onToggleAppList()
+                        onDismiss()
+                    },
+                )
+            }
+            if (onAddToFolder != null) {
+                ShortcutModalRow(
+                    iconRes = R.drawable.ic_folder,
+                    label = stringResource(R.string.add_to_folder),
+                    onClick = {
+                        onDismiss()
+                        onAddToFolder()
+                    },
+                )
+            }
+            if (onRename != null) {
+                ShortcutModalRow(
+                    iconRes = R.drawable.ic_edit,
+                    label = stringResource(R.string.rename_app),
+                    onClick = {
+                        onDismiss()
+                        onRename()
+                    },
+                )
+            }
+            if (onChangeIcon != null) {
+                ShortcutModalRow(
+                    iconRes = R.drawable.ic_palette,
+                    label = stringResource(R.string.change_icon_title),
+                    onClick = {
+                        onDismiss()
+                        onChangeIcon()
+                    },
+                )
+            }
             ShortcutModalRow(
                 iconRes = R.drawable.ic_open_in_new,
                 label = stringResource(R.string.shortcut_open_app, entry.app.appLabel),
@@ -91,6 +159,16 @@ fun ShortcutActionModal(
                     onAppInfo()
                 },
             )
+            if (onDeleteCompletely != null) {
+                ShortcutModalRow(
+                    iconRes = R.drawable.ic_delete,
+                    label = stringResource(R.string.shortcut_delete_action),
+                    onClick = {
+                        onDeleteCompletely()
+                        onDismiss()
+                    },
+                )
+            }
         }
     }
 }

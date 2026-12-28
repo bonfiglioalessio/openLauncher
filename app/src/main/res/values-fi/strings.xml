@@ -501,6 +501,15 @@
     <!-- App shortcuts on Home -->
     <string name="shortcut_add_to_home">Lisää aloitusnäyttöön</string>
     <string name="shortcut_remove_from_home">Poista aloitusnäytöstä</string>
+    <string name="shortcut_add_to_home_action">Lisää aloitusnäyttöön</string>
+    <string name="shortcut_add_to_app_list">Lisää sovelluslistaan</string>
+    <string name="shortcut_remove_from_app_list">Poista sovelluslistasta</string>
+    <string name="shortcut_delete_action">Poista pikakuvake</string>
+    <string name="shortcut_pin_place_home">Koti</string>
+    <string name="shortcut_pin_place_drawer">Lista</string>
+    <string name="shortcut_pin_place_both">Molemmat</string>
+    <string name="shortcut_added_drawer_toast">Lisätty sovelluslistaan</string>
+    <string name="folder_edit_shortcuts_section">Pikakuvakkeet</string>
     <string name="shortcut_open_app">Avaa %1$s</string>
     <string name="shortcut_added_toast">Lisätty aloitusnäyttöön</string>
     <string name="shortcut_already_on_home">On jo aloitusnäytössä</string>

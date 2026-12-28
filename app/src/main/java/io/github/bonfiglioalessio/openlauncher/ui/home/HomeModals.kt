@@ -42,6 +42,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclo
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.CalendarPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeShortcutIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
@@ -50,6 +51,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NotificationReplySheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.PendingNotificationReply
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.RenameShortcutSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.WeatherDetailsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantProviderPickerSheet
@@ -79,8 +81,11 @@ internal class HomeModalState {
     var openFolderId by mutableStateOf<Long?>(null)
     var editingFolderId by mutableStateOf<Long?>(null)
     var addToFolderApp by mutableStateOf<AppInfo?>(null)
+    var addToFolderShortcut by mutableStateOf<HomeEntry.Shortcut?>(null)
     var renameApp by mutableStateOf<AppInfo?>(null)
+    var renameShortcut by mutableStateOf<HomeEntry.Shortcut?>(null)
     var changeIconApp by mutableStateOf<AppInfo?>(null)
+    var changeIconShortcut by mutableStateOf<HomeEntry.Shortcut?>(null)
     var showTodoEditor by mutableStateOf(false)
     var editingTodoTask by mutableStateOf<TodoTask?>(null)
     var todoInitialDayMillis by mutableStateOf<Long?>(null)
@@ -122,8 +127,11 @@ internal class HomeModalState {
         openFolderId = null
         editingFolderId = null
         addToFolderApp = null
+        addToFolderShortcut = null
         renameApp = null
+        renameShortcut = null
         changeIconApp = null
+        changeIconShortcut = null
         showTodoEditor = false
         editingTodoTask = null
         todoInitialDayMillis = null
@@ -269,12 +277,23 @@ internal fun BoxScope.HomeModalsHost(
         )
     }
 
-    // 6a. Home shortcut long-press menu
+    // 6a. Shortcut long-press menu
     val activeModalShortcut = modals.modalShortcut
     if (activeModalShortcut != null) {
         ShortcutActionModal(
             entry = activeModalShortcut,
             onRemoveFromHome = { viewModel.removeHomeShortcut(activeModalShortcut.shortcut) },
+            onAddToHome = { viewModel.setShortcutOnHome(activeModalShortcut.shortcut, onHome = true) },
+            onToggleAppList = {
+                viewModel.setShortcutInDrawer(
+                    activeModalShortcut.shortcut,
+                    inDrawer = !activeModalShortcut.shortcut.isInDrawer,
+                )
+            },
+            onAddToFolder = { modals.addToFolderShortcut = activeModalShortcut },
+            onRename = { modals.renameShortcut = activeModalShortcut },
+            onChangeIcon = { modals.changeIconShortcut = activeModalShortcut },
+            onDeleteCompletely = { viewModel.deleteShortcutCompletely(activeModalShortcut.shortcut) },
             onOpenApp = { onLaunchApp(activeModalShortcut.app, false) },
             onAppInfo = {
                 viewModel.notifyAppInfoOpened(activeModalShortcut.app)
@@ -300,6 +319,7 @@ internal fun BoxScope.HomeModalsHost(
     }
     // In-window sheet or popup: ModalBottomSheet's per-open window cost a ~50 ms Binder call.
     val isPopupFolderStyle = homePrefs.resolvedFolderOpenStyle == FolderOpenStyle.POPUP
+    val shortcutUnavailableText = stringResource(R.string.shortcut_unavailable)
     val folderPopupBody: @Composable (HomeEntry.Folder) -> Unit = { shownFolder ->
         CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
             FolderPopupSheet(
@@ -332,6 +352,18 @@ internal fun BoxScope.HomeModalsHost(
                     modals.openFolderId = null
                     modals.modalFolderContextId = shownFolder.id
                     modals.modalApp = app
+                },
+                onShortcutClick = { shortcut ->
+                    modals.openFolderId = null
+                    if (!viewModel.launchHomeShortcut(shortcut)) {
+                        context.showToast(
+                            shortcut.disabledMessage ?: shortcutUnavailableText,
+                        )
+                    }
+                },
+                onShortcutLongClick = { shortcut ->
+                    modals.openFolderId = null
+                    modals.modalShortcut = shortcut
                 },
                 onEditFolder = {
                     modals.openFolderId = null
@@ -369,6 +401,8 @@ internal fun BoxScope.HomeModalsHost(
     if (activeEditingFolder != null) {
         val folderFallbackName = stringResource(R.string.folder_default_name)
         val rawFolderApps = folderAppsByFolderId[activeEditingFolder.id].orEmpty()
+        val resolvedEditingFolder = resolvedFolders.firstOrNull { it.id == activeEditingFolder.id }
+        val allResolvedShortcuts by viewModel.allResolvedShortcuts.collectAsStateWithLifecycle()
         NiagaraBottomSheet(
             onDismiss = { modals.editingFolderId = null },
             sheetGesturesEnabled = false,
@@ -382,6 +416,11 @@ internal fun BoxScope.HomeModalsHost(
                         initialPlacement = activeEditingFolder.resolvedPlacement,
                         initialCustomIcon = activeEditingFolder.customIcon,
                         allApps = allApps,
+                        initialShortcuts = resolvedEditingFolder?.shortcuts.orEmpty(),
+                        availableShortcuts = allResolvedShortcuts,
+                        onSaveShortcuts = { shortcuts ->
+                            viewModel.setFolderShortcuts(activeEditingFolder.id, shortcuts)
+                        },
                         folderWidget = activeEditingFolder.storedWidget,
                         resolvedFolderWidget = resolvedFolderWidgets[activeEditingFolder.id],
                         folderWidgetHeight = activeEditingFolder.resolvedWidgetHeight,
@@ -456,12 +495,38 @@ internal fun BoxScope.HomeModalsHost(
         )
     }
 
+    // 6c'''. Rename Shortcut Sheet
+    val activeRenameShortcut = modals.renameShortcut
+    if (activeRenameShortcut != null) {
+        RenameShortcutSheet(
+            entry = activeRenameShortcut,
+            onSave = { label -> viewModel.renameShortcut(activeRenameShortcut.shortcut, label) },
+            onDismiss = { modals.renameShortcut = null },
+        )
+    }
+
+    // 6c''''. Change Shortcut Icon Sheet
+    val activeChangeIconShortcut = modals.changeIconShortcut
+    if (activeChangeIconShortcut != null) {
+        ChangeShortcutIconSheet(
+            entry = activeChangeIconShortcut,
+            iconPackKey = activeIconPackKey,
+            onPick = { customIcon ->
+                viewModel.setShortcutCustomIcon(activeChangeIconShortcut.shortcut, customIcon)
+            },
+            onDismiss = { modals.changeIconShortcut = null },
+        )
+    }
+
     // 6d. Add App to Folder Sheet
     val activeAddToFolderApp = modals.addToFolderApp
     if (activeAddToFolderApp != null) {
         val folderFallbackName = stringResource(R.string.folder_default_name)
-        val folderAppCounts = remember(folderAppsByFolderId) {
-            folderAppsByFolderId.mapValues { it.value.size }
+        val folderItemCounts = remember(resolvedFolders, folderAppsByFolderId) {
+            folders.associate { folder ->
+                folder.id to (resolvedFolders.firstOrNull { it.id == folder.id }?.totalItemCount
+                    ?: folderAppsByFolderId[folder.id].orEmpty().size)
+            }
         }
         NiagaraBottomSheet(onDismiss = { modals.addToFolderApp = null }) {
             CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
@@ -469,7 +534,7 @@ internal fun BoxScope.HomeModalsHost(
                     app = activeAddToFolderApp,
                     folders = folders,
                     memberFolderIds = folderIdsByAppKey[activeAddToFolderApp.appKey].orEmpty(),
-                    folderAppCounts = folderAppCounts,
+                    folderAppCounts = folderItemCounts,
                     initialPlacement = if (uiMode is HomeUiMode.Home) {
                         FolderPlacement.HOME
                     } else {
@@ -488,6 +553,47 @@ internal fun BoxScope.HomeModalsHost(
                         modals.addToFolderApp = null
                     },
                     onDismiss = { modals.addToFolderApp = null },
+                )
+            }
+        }
+    }
+
+    // 6d'. Add Shortcut to Folder Sheet
+    val activeAddToFolderShortcut = modals.addToFolderShortcut
+    if (activeAddToFolderShortcut != null) {
+        val folderFallbackName = stringResource(R.string.folder_default_name)
+        val folderIdsByShortcutKey by viewModel.folderIdsByShortcutKey.collectAsStateWithLifecycle()
+        val folderItemCounts = remember(resolvedFolders, folderAppsByFolderId) {
+            folders.associate { folder ->
+                folder.id to (resolvedFolders.firstOrNull { it.id == folder.id }?.totalItemCount
+                    ?: folderAppsByFolderId[folder.id].orEmpty().size)
+            }
+        }
+        NiagaraBottomSheet(onDismiss = { modals.addToFolderShortcut = null }) {
+            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                AddShortcutToFolderSheet(
+                    shortcut = activeAddToFolderShortcut,
+                    folders = folders,
+                    memberFolderIds = folderIdsByShortcutKey[activeAddToFolderShortcut.shortcut.shortcutKey].orEmpty(),
+                    folderItemCounts = folderItemCounts,
+                    initialPlacement = if (uiMode is HomeUiMode.Home) {
+                        FolderPlacement.HOME
+                    } else {
+                        FolderPlacement.DRAWER
+                    },
+                    onToggleFolder = { folderId ->
+                        viewModel.toggleShortcutInFolder(activeAddToFolderShortcut.shortcut, folderId)
+                    },
+                    onCreateFolderWithShortcut = { name, placement ->
+                        viewModel.createFolderWithShortcut(
+                            name = name,
+                            shortcut = activeAddToFolderShortcut.shortcut,
+                            fallbackName = folderFallbackName,
+                            placement = placement,
+                        )
+                        modals.addToFolderShortcut = null
+                    },
+                    onDismiss = { modals.addToFolderShortcut = null },
                 )
             }
         }

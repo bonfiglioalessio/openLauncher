@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.core.graphics.drawable.toBitmap
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
@@ -378,6 +379,52 @@ private fun IconCell(
                 contentDescription = null,
                 modifier = Modifier.size(40.dp),
                 colorFilter = if (invertInLightSheet && LocalInvertOutlineIcons.current) InvertRgbColorFilter else null,
+            )
+        }
+    }
+}
+
+/** Lets the user choose a custom outline glyph or icon-pack drawable for a pinned shortcut. */
+@Composable
+fun ChangeShortcutIconSheet(
+    entry: HomeEntry.Shortcut,
+    iconPackKey: String?,
+    onPick: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val maxHeight = with(LocalDensity.current) {
+        (LocalWindowInfo.current.containerSize.height * 0.8f).toDp()
+    }
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(max = maxHeight)
+                .padding(horizontal = 18.dp),
+        ) {
+            Column(modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 8.dp)) {
+                Text(
+                    text = stringResource(R.string.change_icon_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = SheetInk,
+                )
+                Text(
+                    text = entry.label,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SheetInk.copy(alpha = 0.62f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            FolderIconPickerBody(
+                iconPackKey = iconPackKey,
+                currentCustomIcon = entry.shortcut.customIcon,
+                onPick = { picked ->
+                    onPick(picked)
+                    onDismiss()
+                },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }

@@ -23,11 +23,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -40,11 +42,14 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
+import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.util.ShortcutIconCache
+import io.github.bonfiglioalessio.openlauncher.util.loadFolderCustomIconBitmap
 
 /**
  * Icon of an app shortcut. Shows the owning [app]'s icon while loading or when the shortcut has
  * none; with [showAppBadge] the app icon is also drawn small in the corner, as Android does.
+ * When [customIcon] is set, renders the chosen outline glyph or icon-pack drawable instead.
  */
 @Composable
 fun ShortcutIcon(
@@ -53,9 +58,30 @@ fun ShortcutIcon(
     size: Dp,
     modifier: Modifier = Modifier,
     showAppBadge: Boolean = false,
+    customIcon: String? = null,
 ) {
     val context = LocalContext.current
     val sizePx = with(LocalDensity.current) { size.roundToPx() }
+    val override = remember(customIcon) { AppIconOverride.parse(customIcon) }
+    val customBitmap by produceState<ImageBitmap?>(null, override, sizePx) {
+        val renderable = override as? AppIconOverride.Outline ?: override as? AppIconOverride.Pack
+        value = if (renderable == null) null else loadFolderCustomIconBitmap(context, renderable, sizePx)
+    }
+    if (customBitmap != null) {
+        Box(modifier = modifier.size(size), contentAlignment = Alignment.Center) {
+            Image(
+                bitmap = customBitmap!!,
+                contentDescription = null,
+                modifier = Modifier.size(size),
+                colorFilter = if (override is AppIconOverride.Outline && LocalInvertOutlineIcons.current) {
+                    InvertRgbColorFilter
+                } else {
+                    null
+                },
+            )
+        }
+        return
+    }
     var bitmap by remember(app.appKey, shortcutId, sizePx) {
         mutableStateOf(ShortcutIconCache.getIfCached(app.packageName, app.userSerialNumber, shortcutId, sizePx))
     }
@@ -154,6 +180,7 @@ fun HomeShortcutRow(
                 shortcutId = entry.shortcut.shortcutId,
                 size = iconSize,
                 showAppBadge = true,
+                customIcon = entry.shortcut.customIcon,
             )
         }
         if (effectiveShowLabel) {

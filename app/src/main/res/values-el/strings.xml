@@ -489,6 +489,15 @@
     <!-- App shortcuts on Home -->
     <string name="shortcut_add_to_home">Προσθήκη στην Αρχική</string>
     <string name="shortcut_remove_from_home">Αφαίρεση από την Αρχική</string>
+    <string name="shortcut_add_to_home_action">Προσθήκη στην Αρχική</string>
+    <string name="shortcut_add_to_app_list">Προσθήκη στη λίστα εφαρμογών</string>
+    <string name="shortcut_remove_from_app_list">Αφαίρεση από τη λίστα εφαρμογών</string>
+    <string name="shortcut_delete_action">Κατάργηση συντόμευσης</string>
+    <string name="shortcut_pin_place_home">Αρχική</string>
+    <string name="shortcut_pin_place_drawer">Λίστα</string>
+    <string name="shortcut_pin_place_both">Και τα δύο</string>
+    <string name="shortcut_added_drawer_toast">Προστέθηκε στη λίστα εφαρμογών</string>
+    <string name="folder_edit_shortcuts_section">Συντομεύσεις</string>
     <string name="shortcut_open_app">Άνοιγμα %1$s</string>
     <string name="shortcut_added_toast">Προστέθηκε στην Αρχική</string>
     <string name="shortcut_already_on_home">Ήδη στην Αρχική</string>

@@ -43,9 +43,11 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
+import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutIcon
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
@@ -58,6 +60,67 @@ fun AddToFolderSheet(
     folderAppCounts: Map<Long, Int>,
     onToggleFolder: (folderId: Long) -> Unit,
     onCreateFolderWithApp: (name: String, placement: FolderPlacement) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialPlacement: FolderPlacement = FolderPlacement.HOME,
+) {
+    AddItemToFolderSheet(
+        headerIcon = { AppIcon(app = app, size = 32.dp) },
+        itemLabel = app.appLabel,
+        folders = folders,
+        memberFolderIds = memberFolderIds,
+        folderItemCounts = folderAppCounts,
+        onToggleFolder = onToggleFolder,
+        onCreateFolderWithItem = onCreateFolderWithApp,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        initialPlacement = initialPlacement,
+    )
+}
+
+@Composable
+fun AddShortcutToFolderSheet(
+    shortcut: HomeEntry.Shortcut,
+    folders: List<HomeFolder>,
+    memberFolderIds: Set<Long>,
+    folderItemCounts: Map<Long, Int>,
+    onToggleFolder: (folderId: Long) -> Unit,
+    onCreateFolderWithShortcut: (name: String, placement: FolderPlacement) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialPlacement: FolderPlacement = FolderPlacement.HOME,
+) {
+    AddItemToFolderSheet(
+        headerIcon = {
+            ShortcutIcon(
+                app = shortcut.app,
+                shortcutId = shortcut.shortcut.shortcutId,
+                size = 32.dp,
+                showAppBadge = true,
+                customIcon = shortcut.shortcut.customIcon,
+            )
+        },
+        itemLabel = shortcut.label,
+        folders = folders,
+        memberFolderIds = memberFolderIds,
+        folderItemCounts = folderItemCounts,
+        onToggleFolder = onToggleFolder,
+        onCreateFolderWithItem = onCreateFolderWithShortcut,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        initialPlacement = initialPlacement,
+    )
+}
+
+@Composable
+private fun AddItemToFolderSheet(
+    headerIcon: @Composable () -> Unit,
+    itemLabel: String,
+    folders: List<HomeFolder>,
+    memberFolderIds: Set<Long>,
+    folderItemCounts: Map<Long, Int>,
+    onToggleFolder: (folderId: Long) -> Unit,
+    onCreateFolderWithItem: (name: String, placement: FolderPlacement) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     initialPlacement: FolderPlacement = FolderPlacement.HOME,
@@ -75,7 +138,7 @@ fun AddToFolderSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(app = app, size = 32.dp)
+            headerIcon()
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -85,7 +148,7 @@ fun AddToFolderSheet(
                     color = SheetInk,
                 )
                 Text(
-                    text = app.appLabel,
+                    text = itemLabel,
                     style = MaterialTheme.typography.bodySmall,
                     color = SheetInk.copy(alpha = 0.62f),
                     maxLines = 1,
@@ -116,7 +179,7 @@ fun AddToFolderSheet(
                     key = { it.id },
                 ) { folder ->
                     val isMember = folder.id in memberFolderIds
-                    val count = folderAppCounts[folder.id] ?: 0
+                    val count = folderItemCounts[folder.id] ?: 0
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -242,7 +305,7 @@ fun AddToFolderSheet(
                     .clip(RoundedCornerShape(14.dp))
                     .background(SheetAccent)
                     .clickable {
-                        onCreateFolderWithApp(newFolderName, newFolderPlacement)
+                        onCreateFolderWithItem(newFolderName, newFolderPlacement)
                         onDismiss()
                     }
                     .padding(horizontal = 14.dp, vertical = 10.dp),

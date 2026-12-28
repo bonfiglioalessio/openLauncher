@@ -15,12 +15,16 @@ sealed interface RailEntry {
 sealed interface AlphabetListRow {
     data class Header(val char: Char) : AlphabetListRow
     data class App(val app: AppInfo) : AlphabetListRow
+    /** A pinned shortcut placed in the app list. */
+    data class Shortcut(val entry: HomeEntry.Shortcut, val sectionChar: Char) : AlphabetListRow
     /** A folder placed in the drawer. [sectionChar] is null inside the Folders section. */
     data class Folder(val folder: HomeEntry.Folder, val sectionChar: Char?) : AlphabetListRow
     /** Title row of the dedicated Folders section (drawer folders collected together). */
     data object FoldersHeader : AlphabetListRow
     data object WorkHeader : AlphabetListRow
     data class WorkApp(val app: AppInfo) : AlphabetListRow
+    /** A pinned Work Profile shortcut placed in the app list. */
+    data class WorkShortcut(val entry: HomeEntry.Shortcut) : AlphabetListRow
     data class PrivateHeader(
         val isLocked: Boolean,
         val requiresDefaultHome: Boolean = false,
@@ -71,28 +75,42 @@ fun buildAppIndex(
     maxRecent: Int = 15,
     folders: List<HomeEntry.Folder> = emptyList(),
     drawerFoldersMode: DrawerFoldersMode = DrawerFoldersMode.SORTED,
+    drawerShortcuts: List<HomeEntry.Shortcut> = emptyList(),
 ): AppIndex {
     val activeApps = apps.filterNot {
         it.isProfilePaused || (!it.isPrivateSpace && it.appKey in hiddenAppKeys)
     }
+    val activeDrawerShortcuts = drawerShortcuts.filterNot {
+        it.app.isPrivateSpace || it.app.isProfilePaused
+    }
     val showPrivateSection = privateSpace.showsSection
-    if (activeApps.isEmpty() && !showPrivateSection && folders.isEmpty()) return AppIndex()
+    if (activeApps.isEmpty() && !showPrivateSection && folders.isEmpty() && activeDrawerShortcuts.isEmpty()) {
+        return AppIndex()
+    }
 
     val (privateRaw, nonPrivateApps) = activeApps.partition { it.isPrivateSpace }
     val (workRaw, personalApps) = nonPrivateApps.partition { it.isWorkProfile }
+    val (workShortcutsRaw, personalShortcuts) = activeDrawerShortcuts.partition { it.app.isWorkProfile }
     val grouped = personalApps.groupBy { it.sectionChar }
+    val shortcutsInSections = personalShortcuts.groupBy { computeSectionChar(it.label) }
 
     val foldersInSections = if (drawerFoldersMode == DrawerFoldersMode.SORTED) {
         folders.groupBy { computeSectionChar(it.name) }
     } else {
         emptyMap()
     }
-    val orderedSections = (grouped.keys + foldersInSections.keys).toSortedSet(
+    val orderedSections = (grouped.keys + foldersInSections.keys + shortcutsInSections.keys).toSortedSet(
         compareBy<Char> { if (it == '#') 0 else 1 }.thenBy { it }
     ).toList()
 
     val sortedWorkApps = if (workRaw.isNotEmpty()) workRaw.sorted() else emptyList()
-    val workRowCount = if (sortedWorkApps.isNotEmpty()) sortedWorkApps.size + 1 else 0
+    val sortedWorkShortcuts = if (workShortcutsRaw.isNotEmpty()) {
+        workShortcutsRaw.sortedWith(compareBy({ it.label.lowercase() }, { it.stableKey }))
+    } else {
+        emptyList()
+    }
+    val hasWorkSection = sortedWorkApps.isNotEmpty() || sortedWorkShortcuts.isNotEmpty()
+    val workRowCount = if (hasWorkSection) sortedWorkApps.size + sortedWorkShortcuts.size + 1 else 0
     val sortedPrivateApps = if (
         showPrivateSection &&
         !privateSpace.requiresDefaultHome &&
@@ -126,18 +144,30 @@ fun buildAppIndex(
         sectionRowIndices[section] = flatRows.size
         flatRows.add(AlphabetListRow.Header(section))
         val sectionFolders = foldersInSections[section].orEmpty()
-        if (sectionFolders.isEmpty()) {
+        val sectionShortcuts = shortcutsInSections[section].orEmpty()
+        if (sectionFolders.isEmpty() && sectionShortcuts.isEmpty()) {
             for (app in sectionApps) {
                 flatRows.add(AlphabetListRow.App(app))
             }
         } else {
-            val merged = ArrayList<DrawerSectionItem>(sectionApps.size + sectionFolders.size)
+            val merged = ArrayList<DrawerSectionItem>(
+                sectionApps.size + sectionFolders.size + sectionShortcuts.size,
+            )
             for (app in sectionApps) {
                 merged.add(DrawerSectionItem(app.appLabel.lowercase(), 0, AlphabetListRow.App(app)))
             }
+            for (shortcut in sectionShortcuts) {
+                merged.add(
+                    DrawerSectionItem(
+                        shortcut.label.lowercase(),
+                        1,
+                        AlphabetListRow.Shortcut(shortcut, section),
+                    )
+                )
+            }
             for (folder in sectionFolders) {
                 merged.add(
-                    DrawerSectionItem(folder.name.lowercase(), 1, AlphabetListRow.Folder(folder, section))
+                    DrawerSectionItem(folder.name.lowercase(), 2, AlphabetListRow.Folder(folder, section))
                 )
             }
             merged.sortWith(compareBy<DrawerSectionItem> { it.label }.thenBy { it.rank })
@@ -158,11 +188,25 @@ fun buildAppIndex(
         null
     }
 
-    val workHeaderRowIndex = if (sortedWorkApps.isNotEmpty()) {
+    val workHeaderRowIndex = if (hasWorkSection) {
         val index = flatRows.size
         flatRows.add(AlphabetListRow.WorkHeader)
-        for (app in sortedWorkApps) {
-            flatRows.add(AlphabetListRow.WorkApp(app))
+        if (sortedWorkShortcuts.isEmpty()) {
+            for (app in sortedWorkApps) {
+                flatRows.add(AlphabetListRow.WorkApp(app))
+            }
+        } else {
+            val mergedWork = ArrayList<DrawerSectionItem>(sortedWorkApps.size + sortedWorkShortcuts.size)
+            for (app in sortedWorkApps) {
+                mergedWork.add(DrawerSectionItem(app.appLabel.lowercase(), 0, AlphabetListRow.WorkApp(app)))
+            }
+            for (shortcut in sortedWorkShortcuts) {
+                mergedWork.add(DrawerSectionItem(shortcut.label.lowercase(), 1, AlphabetListRow.WorkShortcut(shortcut)))
+            }
+            mergedWork.sortWith(compareBy<DrawerSectionItem> { it.label }.thenBy { it.rank })
+            for (item in mergedWork) {
+                flatRows.add(item.row)
+            }
         }
         index
     } else {
@@ -203,7 +247,7 @@ fun buildAppIndex(
         if (foldersHeaderRowIndex != null) {
             add(RailEntry.Folders)
         }
-        if (sortedWorkApps.isNotEmpty()) {
+        if (hasWorkSection) {
             add(RailEntry.Work)
         }
         if (showPrivateSection) {

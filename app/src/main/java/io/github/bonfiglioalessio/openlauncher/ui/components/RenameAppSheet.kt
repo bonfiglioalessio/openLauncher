@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_CUSTOM_APP_LABEL_LENGTH
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 
@@ -131,6 +132,126 @@ fun RenameAppSheet(
                 horizontalArrangement = Arrangement.End,
             ) {
                 if (app.hasCustomLabel) {
+                    TextButton(
+                        onClick = {
+                            onSave("")
+                            onDismiss()
+                        },
+                    ) {
+                        Text(
+                            text = stringResource(R.string.rename_app_reset),
+                            color = SheetInk.copy(alpha = 0.72f),
+                        )
+                    }
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                TextButton(onClick = onDismiss) {
+                    Text(
+                        text = stringResource(R.string.action_cancel),
+                        color = SheetInk.copy(alpha = 0.72f),
+                    )
+                }
+                TextButton(onClick = save) {
+                    Text(
+                        text = stringResource(R.string.action_save),
+                        color = SheetInk,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Lets the user give a pinned shortcut a custom name. Saving an empty field restores its label.
+ */
+@Composable
+fun RenameShortcutSheet(
+    entry: HomeEntry.Shortcut,
+    onSave: (label: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val hasCustomLabel = !entry.shortcut.customLabel.isNullOrBlank()
+    var field by remember(entry.stableKey) {
+        mutableStateOf(TextFieldValue(entry.label, selection = TextRange(0, entry.label.length)))
+    }
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(entry.stableKey) { focusRequester.requestFocus() }
+
+    val save = {
+        onSave(field.text)
+        onDismiss()
+    }
+
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .imePadding()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.rename_app),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            if (hasCustomLabel) {
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = stringResource(R.string.rename_app_original, entry.systemLabel),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SheetInk.copy(alpha = 0.6f),
+                )
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+
+            val inputShape = RoundedCornerShape(14.dp)
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(inputShape)
+                    .background(SheetInk.copy(alpha = 0.08f))
+                    .border(1.dp, SheetInk.copy(alpha = 0.14f), inputShape)
+                    .padding(horizontal = 14.dp, vertical = 11.dp),
+            ) {
+                if (field.text.isEmpty()) {
+                    Text(
+                        text = entry.systemLabel,
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = SheetInk.copy(alpha = 0.45f),
+                    )
+                }
+                BasicTextField(
+                    value = field,
+                    onValueChange = { updated ->
+                        field = if (updated.text.length <= MAX_CUSTOM_APP_LABEL_LENGTH) {
+                            updated
+                        } else {
+                            updated.copy(text = updated.text.take(MAX_CUSTOM_APP_LABEL_LENGTH))
+                        }
+                    },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = SheetInk),
+                    cursorBrush = SolidColor(SheetInk),
+                    keyboardOptions = KeyboardOptions(
+                        capitalization = KeyboardCapitalization.Sentences,
+                        imeAction = ImeAction.Done,
+                    ),
+                    keyboardActions = KeyboardActions(onDone = { save() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .focusRequester(focusRequester),
+                )
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+            ) {
+                if (hasCustomLabel) {
                     TextButton(
                         onClick = {
                             onSave("")

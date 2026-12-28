@@ -501,6 +501,15 @@
     <!-- App shortcuts on Home -->
     <string name="shortcut_add_to_home">Ajouter à l\'accueil</string>
     <string name="shortcut_remove_from_home">Retirer de l\'accueil</string>
+    <string name="shortcut_add_to_home_action">Ajouter à l\'accueil</string>
+    <string name="shortcut_add_to_app_list">Ajouter à la liste des apps</string>
+    <string name="shortcut_remove_from_app_list">Retirer de la liste des apps</string>
+    <string name="shortcut_delete_action">Supprimer le raccourci</string>
+    <string name="shortcut_pin_place_home">Accueil</string>
+    <string name="shortcut_pin_place_drawer">Liste</string>
+    <string name="shortcut_pin_place_both">Les deux</string>
+    <string name="shortcut_added_drawer_toast">Ajouté à la liste des apps</string>
+    <string name="folder_edit_shortcuts_section">Raccourcis</string>
     <string name="shortcut_open_app">Ouvrir %1$s</string>
     <string name="shortcut_added_toast">Ajouté à l\'accueil</string>
     <string name="shortcut_already_on_home">Déjà sur l\'accueil</string>

@@ -70,6 +70,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
 import io.github.bonfiglioalessio.openlauncher.data.model.computeSectionChar
@@ -79,6 +80,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.ButtonFill
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
@@ -132,10 +134,12 @@ internal fun resolveDisplayedScrubEntry(
     return when (val row = appIndex.flatRows.getOrNull(firstVisibleItemIndex)) {
         is AlphabetListRow.Header -> RailEntry.Letter(row.char)
         is AlphabetListRow.App -> RailEntry.Letter(row.app.sectionChar)
+        is AlphabetListRow.Shortcut -> RailEntry.Letter(row.sectionChar)
         is AlphabetListRow.Folder -> row.sectionChar?.let { RailEntry.Letter(it) } ?: RailEntry.Folders
         AlphabetListRow.FoldersHeader -> RailEntry.Folders
         AlphabetListRow.WorkHeader,
-        is AlphabetListRow.WorkApp -> RailEntry.Work
+        is AlphabetListRow.WorkApp,
+        is AlphabetListRow.WorkShortcut -> RailEntry.Work
         is AlphabetListRow.PrivateHeader,
         is AlphabetListRow.PrivateApp,
         AlphabetListRow.PrivateLockAction -> RailEntry.Private
@@ -177,6 +181,8 @@ fun AlphabetOverlay(
     isActive: Boolean = true,
     onFolderClick: (Long) -> Unit = {},
     onFolderLongClick: (Long) -> Unit = {},
+    onShortcutClick: (HomeEntry.Shortcut) -> Unit = {},
+    onShortcutLongClick: (HomeEntry.Shortcut) -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onSetPrivateSpaceLocked: (Boolean) -> Unit = {},
     onOpenPrivateSpaceSettings: (() -> Unit)? = null,
@@ -390,10 +396,12 @@ fun AlphabetOverlay(
                     when (row) {
                         is AlphabetListRow.Header -> "header_${row.char}"
                         is AlphabetListRow.App -> "app_${row.app.appKey}"
+                        is AlphabetListRow.Shortcut -> "shortcut_${row.entry.shortcut.shortcutKey}"
                         is AlphabetListRow.Folder -> "folder_${row.folder.id}"
                         AlphabetListRow.FoldersHeader -> "folders_header"
                         AlphabetListRow.WorkHeader -> "work_header"
                         is AlphabetListRow.WorkApp -> "work_app_${row.app.appKey}"
+                        is AlphabetListRow.WorkShortcut -> "work_shortcut_${row.entry.shortcut.shortcutKey}"
                         is AlphabetListRow.PrivateHeader -> "private_header"
                         is AlphabetListRow.PrivateApp -> "private_app_${row.app.appKey}"
                         AlphabetListRow.PrivateLockAction -> "private_lock_action"
@@ -404,8 +412,10 @@ fun AlphabetOverlay(
                     when (row) {
                         is AlphabetListRow.Header -> 0
                         is AlphabetListRow.App,
+                        is AlphabetListRow.Shortcut,
                         is AlphabetListRow.Folder,
                         is AlphabetListRow.WorkApp,
+                        is AlphabetListRow.WorkShortcut,
                         is AlphabetListRow.PrivateApp -> 1
                         AlphabetListRow.LauncherFooter -> 2
                         AlphabetListRow.WorkHeader,
@@ -426,17 +436,21 @@ fun AlphabetOverlay(
                         is RailEntry.Letter -> when (row) {
                             is AlphabetListRow.Header -> row.char == entry.char
                             is AlphabetListRow.App -> row.app.sectionChar == entry.char
+                            is AlphabetListRow.Shortcut -> row.sectionChar == entry.char
                             is AlphabetListRow.Folder -> row.sectionChar == entry.char
                             AlphabetListRow.FoldersHeader,
                             AlphabetListRow.WorkHeader,
                             is AlphabetListRow.WorkApp,
+                            is AlphabetListRow.WorkShortcut,
                             is AlphabetListRow.PrivateHeader,
                             is AlphabetListRow.PrivateApp,
                             AlphabetListRow.PrivateLockAction,
                             AlphabetListRow.LauncherFooter -> false
                         }
                         RailEntry.Folders -> isFolderRow
-                        RailEntry.Work -> row is AlphabetListRow.WorkHeader || row is AlphabetListRow.WorkApp
+                        RailEntry.Work -> row is AlphabetListRow.WorkHeader ||
+                            row is AlphabetListRow.WorkApp ||
+                            row is AlphabetListRow.WorkShortcut
                         RailEntry.Private -> isPrivateRow
                         RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter
                         RailEntry.Favorites -> false
@@ -538,6 +552,22 @@ fun AlphabetOverlay(
                                     swipeDirection = if (leftHandMode) -1f else 1f,
                                 )
                             }
+                        }
+
+                        is AlphabetListRow.Shortcut,
+                        is AlphabetListRow.WorkShortcut -> {
+                            val entry = when (row) {
+                                is AlphabetListRow.WorkShortcut -> row.entry
+                                else -> (row as AlphabetListRow.Shortcut).entry
+                            }
+                            HomeShortcutRow(
+                                entry = entry,
+                                fillWidth = fillRowWidth,
+                                onClick = { onShortcutClick(entry) },
+                                onLongClick = { onShortcutLongClick(entry) },
+                                onSwipeAction = { onShortcutLongClick(entry) },
+                                swipeDirection = if (leftHandMode) -1f else 1f,
+                            )
                         }
 
                         is AlphabetListRow.Folder -> {

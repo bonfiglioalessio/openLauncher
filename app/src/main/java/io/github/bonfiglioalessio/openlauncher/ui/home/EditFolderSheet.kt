@@ -58,6 +58,8 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
@@ -73,6 +75,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderIconPickerBody
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderPreviewIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
@@ -105,11 +108,17 @@ fun EditFolderSheet(
     onRemoveFolderWidget: (() -> Unit)? = null,
     onReconfigureFolderWidget: ((Int) -> Unit)? = null,
     onFolderWidgetHeightChange: ((WidgetCarouselHeight) -> Unit)? = null,
+    initialShortcuts: List<HomeEntry.Shortcut> = emptyList(),
+    availableShortcuts: List<HomeEntry.Shortcut> = emptyList(),
+    onSaveShortcuts: ((List<FolderShortcut>) -> Unit)? = null,
 ) {
     var folderName by remember { mutableStateOf(initialName.take(MAX_FOLDER_NAME_LENGTH)) }
     var placement by remember { mutableStateOf(initialPlacement) }
     var customIcon by remember { mutableStateOf(initialCustomIcon) }
     val folderAppsList = remember { initialApps.toMutableStateList() }
+    val selectedShortcutKeys = remember {
+        initialShortcuts.map { it.shortcut.shortcutKey }.toMutableStateList()
+    }
     var showingPicker by remember { mutableStateOf(false) }
     var showingIconPicker by remember { mutableStateOf(false) }
     var showingWidgetPicker by remember { mutableStateOf(false) }
@@ -191,6 +200,21 @@ fun EditFolderSheet(
                             onClick = {
                                 val normalized = folderAppsList.mapIndexed { idx, app ->
                                     app.copy(position = idx)
+                                }
+                                if (onSaveShortcuts != null) {
+                                    val shortcutMap = (initialShortcuts + availableShortcuts)
+                                        .associateBy { it.shortcut.shortcutKey }
+                                    val savedShortcuts = selectedShortcutKeys.mapIndexedNotNull { idx, key ->
+                                        val sc = shortcutMap[key]?.shortcut ?: return@mapIndexedNotNull null
+                                        FolderShortcut(
+                                            folderId = 0L,
+                                            position = idx,
+                                            packageName = sc.packageName,
+                                            shortcutId = sc.shortcutId,
+                                            userHandleString = sc.userSerial,
+                                        )
+                                    }
+                                    onSaveShortcuts(savedShortcuts)
                                 }
                                 onSave(folderName, normalized, placement, customIcon)
                             },
@@ -648,6 +672,67 @@ fun EditFolderSheet(
                         fontWeight = FontWeight.SemiBold,
                         color = SheetOnAccent,
                     )
+                }
+
+                if (!isNewFolder && onSaveShortcuts != null && (availableShortcuts.isNotEmpty() || initialShortcuts.isNotEmpty())) {
+                    val allShortcutOptions = remember(availableShortcuts, initialShortcuts) {
+                        (initialShortcuts + availableShortcuts).distinctBy { it.shortcut.shortcutKey }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.folder_edit_shortcuts_section),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = SheetInk.copy(alpha = 0.62f),
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    allShortcutOptions.forEach { entry ->
+                        val key = entry.shortcut.shortcutKey
+                        val selected = key in selectedShortcutKeys
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    if (selected) selectedShortcutKeys.remove(key)
+                                    else selectedShortcutKeys.add(key)
+                                }
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ShortcutIcon(
+                                app = entry.app,
+                                shortcutId = entry.shortcut.shortcutId,
+                                size = 28.dp,
+                                showAppBadge = true,
+                                customIcon = entry.shortcut.customIcon,
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = entry.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = SheetInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = entry.app.appLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SheetInk.copy(alpha = 0.55f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (selected) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    tint = SheetInk,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
                 }
 
                 if (!isNewFolder && (onUngroup != null || onDelete != null)) {

@@ -1780,6 +1780,14 @@ fun HomeScreen(
                     onAppLongClick = { modals.modalApp = it },
                     onFolderClick = { modals.openFolderId = it },
                     onFolderLongClick = { modals.editingFolderId = it },
+                    onShortcutClick = { entry ->
+                        if (!viewModel.launchHomeShortcut(entry)) {
+                            context.showToast(
+                                entry.disabledMessage ?: resources.getString(R.string.shortcut_unavailable),
+                            )
+                        }
+                    },
+                    onShortcutLongClick = { modals.modalShortcut = it },
                     onOpenRecentInstalls = { viewModel.openRecentInstalls() },
                     folderIconStyle = homePrefs.resolvedFolderIconStyle,
                     onOpenSettings = {
