@@ -49,6 +49,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -468,6 +469,37 @@ internal fun FavoritesDisplayModePickerSheet(
                     subtitle = favoritesDisplayModeDesc(mode),
                     selected = selectedMode == mode,
                     onClick = { onSelect(mode) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun MediaWidgetStylePickerSheet(
+    selectedStyle: MediaWidgetStyle,
+    onSelect: (MediaWidgetStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_media_widget_style),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            MediaWidgetStyle.entries.forEach { style ->
+                PickerOptionRow(
+                    title = mediaWidgetStyleLabel(style),
+                    subtitle = mediaWidgetStyleDesc(style),
+                    selected = selectedStyle == style,
+                    onClick = { onSelect(style) },
                 )
             }
         }

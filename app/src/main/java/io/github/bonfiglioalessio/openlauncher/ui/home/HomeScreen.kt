@@ -147,6 +147,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconGeneration
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandedMediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.mediaDismissKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.nextDismissedMediaKey
@@ -171,6 +172,7 @@ import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIsHomeSurface
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
@@ -1128,6 +1130,10 @@ fun HomeScreen(
                 dismissedMediaKey = nextDismissedMediaKey(dismissedMediaKey, previousMediaState, mediaState)
                 previousMediaState = mediaState
             }
+            val expandedMedia = homePrefs.resolvedMediaWidgetStyle == MediaWidgetStyle.EXPANDED
+            LaunchedEffect(expandedMedia) {
+                viewModel.setExpandedMediaArtwork(expandedMedia)
+            }
             val showMedia = homePrefs.showMediaWidget &&
                 mediaState != null &&
                 currentMediaKey != dismissedMediaKey
@@ -1636,17 +1642,33 @@ fun HomeScreen(
                     ) {
                         val activeMedia = mediaState ?: lastMediaState
                         if (activeMedia != null) {
-                            MediaPlayerWidget(
-                                state = activeMedia,
-                                onPrevious = { viewModel.skipMediaPrevious() },
-                                onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
-                                onNext = { viewModel.skipMediaNext() },
-                                onOpenApp = { viewModel.openMediaApp(context) },
-                                onDismiss = {
-                                    currentMediaKey?.let { dismissedMediaKey = it }
-                                    viewModel.pauseMedia()
-                                },
-                            )
+                            if (expandedMedia) {
+                                ExpandedMediaPlayerWidget(
+                                    state = activeMedia,
+                                    onPrevious = { viewModel.skipMediaPrevious() },
+                                    onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
+                                    onNext = { viewModel.skipMediaNext() },
+                                    onOpenApp = { viewModel.openMediaApp(context) },
+                                    onSeek = { positionMs -> viewModel.seekMediaTo(positionMs) },
+                                    onCustomAction = { action -> viewModel.sendMediaCustomAction(action) },
+                                    onDismiss = {
+                                        currentMediaKey?.let { dismissedMediaKey = it }
+                                        viewModel.pauseMedia()
+                                    },
+                                )
+                            } else {
+                                MediaPlayerWidget(
+                                    state = activeMedia,
+                                    onPrevious = { viewModel.skipMediaPrevious() },
+                                    onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
+                                    onNext = { viewModel.skipMediaNext() },
+                                    onOpenApp = { viewModel.openMediaApp(context) },
+                                    onDismiss = {
+                                        currentMediaKey?.let { dismissedMediaKey = it }
+                                        viewModel.pauseMedia()
+                                    },
+                                )
+                            }
                         }
                     }
 

@@ -169,6 +169,7 @@ fun SettingsScreen(
     var showAssistantSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
+    var showMediaWidgetStyleDialog by remember { mutableStateOf(false) }
     var showDrawerFoldersModeDialog by remember { mutableStateOf(false) }
     var showFolderIconStyleDialog by remember { mutableStateOf(false) }
     var showFolderOpenStyleDialog by remember { mutableStateOf(false) }
@@ -665,6 +666,7 @@ fun SettingsScreen(
                             onShowMediaWidgetChange = { enabled ->
                                 scope.launch { prefsRepository.setShowMediaWidget(enabled) }
                             },
+                            onOpenMediaWidgetStyleDialog = { showMediaWidgetStyleDialog = true },
                             onRequestCalendarAccess = {
                                 calendarPermLauncher.launch(Manifest.permission.READ_CALENDAR)
                             },
@@ -1047,6 +1049,17 @@ fun SettingsScreen(
                 showBottomBarDialog = false
             },
             onDismiss = { showBottomBarDialog = false },
+        )
+    }
+
+    if (showMediaWidgetStyleDialog) {
+        MediaWidgetStylePickerSheet(
+            selectedStyle = homePrefs.resolvedMediaWidgetStyle,
+            onSelect = { style ->
+                scope.launch { prefsRepository.setMediaWidgetStyle(style) }
+                showMediaWidgetStyleDialog = false
+            },
+            onDismiss = { showMediaWidgetStyleDialog = false },
         )
     }
 

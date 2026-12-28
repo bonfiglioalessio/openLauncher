@@ -39,6 +39,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import kotlin.math.roundToInt
 
@@ -379,6 +380,18 @@ internal fun favoritesDisplayModeDesc(mode: FavoritesDisplayMode): String = when
     FavoritesDisplayMode.DEFAULT -> stringResource(R.string.favorites_display_default_desc)
     FavoritesDisplayMode.ICONS_ONLY -> stringResource(R.string.favorites_display_icons_only_desc)
     FavoritesDisplayMode.NAMES_ONLY -> stringResource(R.string.favorites_display_names_only_desc)
+}
+
+@Composable
+internal fun mediaWidgetStyleLabel(style: MediaWidgetStyle): String = when (style) {
+    MediaWidgetStyle.DEFAULT -> stringResource(R.string.settings_media_widget_style_default)
+    MediaWidgetStyle.EXPANDED -> stringResource(R.string.settings_media_widget_style_expanded)
+}
+
+@Composable
+internal fun mediaWidgetStyleDesc(style: MediaWidgetStyle): String = when (style) {
+    MediaWidgetStyle.DEFAULT -> stringResource(R.string.settings_media_widget_style_default_desc)
+    MediaWidgetStyle.EXPANDED -> stringResource(R.string.settings_media_widget_style_expanded_desc)
 }
 
 @Composable

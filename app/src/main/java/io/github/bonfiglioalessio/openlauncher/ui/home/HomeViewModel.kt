@@ -16,6 +16,7 @@ import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
+import io.github.bonfiglioalessio.openlauncher.data.media.MediaCustomAction
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
@@ -614,6 +615,13 @@ class HomeViewModel internal constructor(
     fun skipMediaNext() = mediaPlaybackMonitor.skipToNext()
 
     fun skipMediaPrevious() = mediaPlaybackMonitor.skipToPrevious()
+
+    fun seekMediaTo(positionMs: Long) = mediaPlaybackMonitor.seekTo(positionMs)
+
+    fun sendMediaCustomAction(action: MediaCustomAction) =
+        mediaPlaybackMonitor.sendCustomAction(action.action, action.extras)
+
+    fun setExpandedMediaArtwork(expanded: Boolean) = mediaPlaybackMonitor.setExpandedArtwork(expanded)
 
     fun openMediaApp(context: Context) = mediaPlaybackMonitor.openMediaApp(context)
 

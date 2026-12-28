@@ -19,6 +19,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -428,6 +429,21 @@ class PrefsRepositoryTest {
             repo.setFolderIconStyle(FolderIconStyle.CARD)
             assertEquals(FolderIconStyle.CARD.id, repo.homePrefs.first().folderIconStyle)
             assertEquals(FolderIconStyle.CARD, FolderIconStyle.fromId("bogus"))
+        }
+
+    @Test
+    fun `mediaWidgetStyle defaults to default and round-trips expanded`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            assertEquals(MediaWidgetStyle.DEFAULT, repo.homePrefs.first().resolvedMediaWidgetStyle)
+            repo.setMediaWidgetStyle(MediaWidgetStyle.EXPANDED)
+            assertEquals(MediaWidgetStyle.EXPANDED, repo.homePrefs.first().resolvedMediaWidgetStyle)
+            assertEquals(MediaWidgetStyle.EXPANDED.id, repo.homePrefs.first().mediaWidgetStyle)
+            repo.setMediaWidgetStyle(MediaWidgetStyle.DEFAULT)
+            assertEquals(MediaWidgetStyle.DEFAULT.id, repo.homePrefs.first().mediaWidgetStyle)
+            assertEquals(MediaWidgetStyle.DEFAULT, MediaWidgetStyle.fromId(null))
+            assertEquals(MediaWidgetStyle.DEFAULT, MediaWidgetStyle.fromId("bogus"))
+            assertEquals(MediaWidgetStyle.EXPANDED, MediaWidgetStyle.fromId("expanded"))
         }
 
     @Test

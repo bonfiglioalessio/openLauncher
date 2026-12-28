@@ -549,6 +549,7 @@ internal fun HomeSettingsContent(
     onOpenEditWidgets: () -> Unit,
     onOpenEditQuickChips: () -> Unit,
     onShowMediaWidgetChange: (Boolean) -> Unit,
+    onOpenMediaWidgetStyleDialog: () -> Unit,
     onRequestCalendarAccess: () -> Unit,
     onOpenCalendarPicker: () -> Unit,
     calendarAppSubtitle: String,
@@ -668,6 +669,13 @@ internal fun HomeSettingsContent(
         checked = homePrefs.showMediaWidget,
         onCheckedChange = onShowMediaWidgetChange,
     )
+    if (homePrefs.showMediaWidget) {
+        SettingsAction(
+            title = stringResource(R.string.settings_media_widget_style),
+            subtitle = mediaWidgetStyleLabel(homePrefs.resolvedMediaWidgetStyle),
+            onClick = onOpenMediaWidgetStyleDialog,
+        )
+    }
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     SectionHeader(stringResource(R.string.settings_section_notifications))

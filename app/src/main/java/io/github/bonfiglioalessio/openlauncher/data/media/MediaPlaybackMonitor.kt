@@ -2,11 +2,16 @@ package io.github.bonfiglioalessio.openlauncher.data.media
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.Drawable
 import android.media.MediaMetadata
 import android.media.session.MediaController
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
+import android.os.Bundle
 import android.os.Handler
+import android.os.SystemClock
 import android.os.Looper
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
@@ -29,7 +34,79 @@ data class MediaPlaybackState(
     val artist: String,
     val isPlaying: Boolean,
     val artwork: ImageBitmap? = null,
+    /** Track length in ms; 0 when unknown (for example live streams). */
+    val durationMs: Long = 0L,
+    /** Playback position in ms at [positionUpdateTimeMs]. */
+    val positionMs: Long = 0L,
+    /** [SystemClock.elapsedRealtime] when [positionMs] was reported. */
+    val positionUpdateTimeMs: Long = 0L,
+    val playbackSpeed: Float = 1f,
+    val canSeek: Boolean = false,
+    /** Custom actions published by the media app (for example Symfonium's Favorite, Repeat, Shuffle). */
+    val customActions: List<MediaCustomAction> = emptyList(),
 )
+
+@Immutable
+data class MediaCustomAction(
+    val action: String,
+    val name: String,
+    val icon: ImageBitmap? = null,
+    val extras: Bundle? = null,
+)
+
+const val MAX_EXPANDED_CUSTOM_ACTIONS = 3
+
+/** Custom actions worth showing on the expanded card: named, de-duplicated, capped at [max]. */
+fun selectMediaCustomActions(
+    actions: List<MediaCustomAction>,
+    max: Int = MAX_EXPANDED_CUSTOM_ACTIONS,
+): List<MediaCustomAction> =
+    actions.filter { it.action.isNotBlank() }
+        .distinctBy { it.action }
+        .take(max.coerceAtLeast(0))
+
+/**
+ * Estimated playback position in ms at [nowMs] ([SystemClock.elapsedRealtime]). While playing, the
+ * position reported at [positionUpdateTimeMs] is advanced by the elapsed time times [playbackSpeed].
+ */
+fun interpolatedMediaPositionMs(
+    positionMs: Long,
+    positionUpdateTimeMs: Long,
+    playbackSpeed: Float,
+    isPlaying: Boolean,
+    durationMs: Long,
+    nowMs: Long,
+): Long {
+    val base = positionMs.coerceAtLeast(0L)
+    val estimated = if (isPlaying && positionUpdateTimeMs > 0L && playbackSpeed != 0f) {
+        val elapsed = (nowMs - positionUpdateTimeMs).coerceAtLeast(0L)
+        base + (elapsed * playbackSpeed).toLong()
+    } else {
+        base
+    }
+    return if (durationMs > 0L) estimated.coerceIn(0L, durationMs) else estimated.coerceAtLeast(0L)
+}
+
+/** The expanded card shows a seek bar only for tracks with a known length that allow seeking. */
+fun shouldShowMediaSeekBar(durationMs: Long, canSeek: Boolean): Boolean =
+    durationMs > 0L && canSeek
+
+fun seekPositionForFraction(fraction: Float, durationMs: Long): Long {
+    if (durationMs <= 0L) return 0L
+    return (fraction.coerceIn(0f, 1f) * durationMs).toLong().coerceIn(0L, durationMs)
+}
+
+internal fun drawableToBitmap(drawable: Drawable, fallbackSizePx: Int = 96): Bitmap? {
+    if (drawable is BitmapDrawable) {
+        drawable.bitmap?.let { return it }
+    }
+    val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: fallbackSizePx
+    val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: fallbackSizePx
+    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+    drawable.setBounds(0, 0, width, height)
+    drawable.draw(Canvas(bitmap))
+    return bitmap
+}
 
 data class SessionCandidate(
     val state: Int,
@@ -90,6 +167,24 @@ class MediaPlaybackMonitor @Inject constructor(
     private var isListening = false
     private var cachedArtworkKey: ArtworkCacheKey? = null
     private var cachedArtwork: ImageBitmap? = null
+    private var cachedArtworkMaxSizePx = 0
+    private val customActionIconCache = HashMap<String, ImageBitmap?>()
+
+    /**
+     * Largest artwork edge kept in memory. The compact pill only needs a thumbnail; the expanded
+     * card uses the artwork as a full-bleed background, so it asks for a larger copy.
+     */
+    @Volatile
+    private var artworkMaxSizePx = COMPACT_ARTWORK_MAX_PX
+
+    fun setExpandedArtwork(expanded: Boolean) {
+        val target = if (expanded) EXPANDED_ARTWORK_MAX_PX else COMPACT_ARTWORK_MAX_PX
+        if (target == artworkMaxSizePx) return
+        artworkMaxSizePx = target
+        if (isListening) {
+            trackedControllers.map { it.first }.let { refreshFromControllers(it, forceArtworkRefresh = true) }
+        }
+    }
 
     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { controllers ->
         bindControllers(controllers.orEmpty())
@@ -123,6 +218,7 @@ class MediaPlaybackMonitor @Inject constructor(
         activeController = null
         cachedArtworkKey = null
         cachedArtwork = null
+        customActionIconCache.clear()
         _playbackState.value = null
     }
 
@@ -151,6 +247,30 @@ class MediaPlaybackMonitor @Inject constructor(
 
     fun skipToPrevious() {
         activeController?.transportControls?.skipToPrevious()
+    }
+
+    fun seekTo(positionMs: Long) {
+        activeController?.transportControls?.seekTo(positionMs.coerceAtLeast(0L))
+    }
+
+    fun sendCustomAction(action: String, extras: Bundle?) {
+        if (action.isBlank()) return
+        runCatching { activeController?.transportControls?.sendCustomAction(action, extras) }
+    }
+
+    /** Loads a custom action icon from the media app's own resources; null when unavailable. */
+    private fun loadCustomActionIcon(packageName: String, iconRes: Int): ImageBitmap? {
+        if (iconRes == 0) return null
+        val key = "$packageName#$iconRes"
+        if (customActionIconCache.containsKey(key)) return customActionIconCache[key]
+        val icon = runCatching {
+            val resources = context.packageManager.getResourcesForApplication(packageName)
+            val drawable = resources.getDrawable(iconRes, null)
+            drawable?.let(::drawableToBitmap)?.asImageBitmap()
+        }.getOrNull()
+        if (customActionIconCache.size > 32) customActionIconCache.clear()
+        customActionIconCache[key] = icon
+        return icon
     }
 
     /**
@@ -204,6 +324,7 @@ class MediaPlaybackMonitor @Inject constructor(
             activeController = null
             cachedArtworkKey = null
             cachedArtwork = null
+            customActionIconCache.clear()
             _playbackState.value = null
             return
         }
@@ -217,6 +338,7 @@ class MediaPlaybackMonitor @Inject constructor(
 
         val artKey = ArtworkCacheKey(chosen.packageName, title, artist)
         val artwork = if (
+            cachedArtworkMaxSizePx == artworkMaxSizePx &&
             shouldReuseCachedArtwork(
                 forceRefresh = forceArtworkRefresh,
                 previousKey = cachedArtworkKey,
@@ -229,18 +351,35 @@ class MediaPlaybackMonitor @Inject constructor(
             val rawArt = metadata?.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
                 ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_ART)
                 ?: metadata?.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
-            val scaled = rawArt?.let { downscaleArtwork(it, maxSizePx = 160).asImageBitmap() }
+            val scaled = rawArt?.let { downscaleArtwork(it, maxSizePx = artworkMaxSizePx).asImageBitmap() }
             cachedArtworkKey = artKey
+            cachedArtworkMaxSizePx = artworkMaxSizePx
             cachedArtwork = scaled
             scaled
         }
 
+        val playback = chosen.playbackState
+        val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+        val actions = playback?.actions ?: 0L
         _playbackState.value = MediaPlaybackState(
             packageName = chosen.packageName,
             title = title,
             artist = artist,
             isPlaying = state == PlaybackState.STATE_PLAYING || state == PlaybackState.STATE_BUFFERING,
             artwork = artwork,
+            durationMs = duration.coerceAtLeast(0L),
+            positionMs = playback?.position ?: 0L,
+            positionUpdateTimeMs = playback?.lastPositionUpdateTime ?: 0L,
+            playbackSpeed = playback?.playbackSpeed ?: 1f,
+            canSeek = (actions and PlaybackState.ACTION_SEEK_TO) != 0L,
+            customActions = playback?.customActions.orEmpty().map { custom ->
+                MediaCustomAction(
+                    action = custom.action.orEmpty(),
+                    name = custom.name?.toString().orEmpty(),
+                    icon = loadCustomActionIcon(chosen.packageName, custom.icon),
+                    extras = custom.extras,
+                )
+            },
         )
     }
 
@@ -266,3 +405,6 @@ class MediaPlaybackMonitor @Inject constructor(
         trackedControllers.clear()
     }
 }
+
+internal const val COMPACT_ARTWORK_MAX_PX = 160
+internal const val EXPANDED_ARTWORK_MAX_PX = 720

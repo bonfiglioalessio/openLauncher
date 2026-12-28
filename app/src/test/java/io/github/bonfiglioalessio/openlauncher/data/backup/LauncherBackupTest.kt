@@ -19,6 +19,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -300,6 +301,31 @@ class LauncherBackupTest {
         assertNull(s.swipeLeft)
         assertEquals(1, backup.home.size)
         assertNull(backup.todos)
+    }
+
+    @Test
+    fun `mediaWidgetStyle round-trips through backup codec and restore plan`() {
+        val original = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.MEDIA_WIDGET_STYLE.name to MediaWidgetStyle.EXPANDED.id,
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val decoded = roundTrip(original)
+        assertEquals(
+            MediaWidgetStyle.EXPANDED.id,
+            decoded.settings.choices[PrefsRepository.MEDIA_WIDGET_STYLE.name],
+        )
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(
+            MediaWidgetStyle.EXPANDED.id,
+            plan.prefValues[PrefsRepository.MEDIA_WIDGET_STYLE],
+        )
     }
 
     @Test
