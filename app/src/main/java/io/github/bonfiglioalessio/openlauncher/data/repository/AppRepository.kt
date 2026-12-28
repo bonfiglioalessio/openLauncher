@@ -540,6 +540,13 @@ class AppRepository @Inject constructor(
                     }
                 }
                 val sorted = apps.distinctBy { it.appKey }.sorted()
+                val defaultHome = isDefaultHome()
+                if (foundPrivateProfile == null &&
+                    !defaultHome &&
+                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+                ) {
+                    privateState = PrivateSpaceState(requiresDefaultHome = true)
+                }
                 val removedPrivateApps: List<AppInfo>
                 synchronized(listLock) {
                     val newKeys = sorted.mapTo(HashSet(sorted.size)) { it.appKey }
@@ -547,7 +554,7 @@ class AppRepository @Inject constructor(
                     _appList.value = sorted
                     privateProfile = foundPrivateProfile
                     _privateSpaceState.value = privateState
-                    wasDefaultHomeAtLastRefresh = isDefaultHome()
+                    wasDefaultHomeAtLastRefresh = defaultHome
                     lastRefreshElapsedMs = SystemClock.elapsedRealtime()
                 }
                 // Drop decoded icons of a Private Space that just got locked.

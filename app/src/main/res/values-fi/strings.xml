@@ -537,4 +537,5 @@
     <string name="settings_search_web">Verkkohaku</string>
     <string name="settings_search_web_desc">Näytä verkkohakuvaihtoehto haussa</string>
     <string name="search_no_results">Ei tuloksia</string>
+    <string name="private_requires_default_home">Aseta oletuskäynnistimeksi käyttääksesi</string>
 </resources>

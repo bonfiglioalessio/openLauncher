@@ -9,6 +9,7 @@ class PrivateSpaceSearchTest {
     private val unlocked = PrivateSpaceState(isPresent = true, isLocked = false)
     private val lockedVisible = PrivateSpaceState(isPresent = true, isLocked = true, isEntryHiddenWhenLocked = false)
     private val lockedHidden = PrivateSpaceState(isPresent = true, isLocked = true, isEntryHiddenWhenLocked = true)
+    private val requiresDefaultHome = PrivateSpaceState(requiresDefaultHome = true)
 
     @Test
     fun `absent private space never matches`() {
@@ -48,5 +49,17 @@ class PrivateSpaceSearchTest {
         assertFalse(matchesPrivateSpaceSearch("private", lockedHidden, "Private space"))
         assertFalse(matchesPrivateSpaceSearch("space", lockedHidden, "Private space"))
         assertFalse(matchesPrivateSpaceSearch("private space extra", lockedHidden, "Private space"))
+    }
+
+    @Test
+    fun `requires default home placeholder matches private space queries`() {
+        assertTrue(matchesPrivateSpaceSearch("private space", requiresDefaultHome, "Private space"))
+        assertTrue(matchesPrivateSpaceSearch("private", requiresDefaultHome, "Private space"))
+        assertTrue(matchesPrivateSpaceSearch("priv", requiresDefaultHome, "Private space"))
+        assertTrue(matchesPrivateSpaceSearch("space", requiresDefaultHome, "Private space"))
+
+        assertFalse(matchesPrivateSpaceSearch("", requiresDefaultHome, "Private space"))
+        assertFalse(matchesPrivateSpaceSearch("pri", requiresDefaultHome, "Private space"))
+        assertFalse(matchesPrivateSpaceSearch("vate", requiresDefaultHome, "Private space"))
     }
 }

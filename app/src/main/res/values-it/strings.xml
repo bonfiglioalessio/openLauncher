@@ -544,4 +544,5 @@
     <string name="settings_search_web">Ricerca web</string>
     <string name="settings_search_web_desc">Mostra l\'opzione di ricerca web nella Ricerca</string>
     <string name="search_no_results">Nessun risultato</string>
+    <string name="private_requires_default_home">Imposta come launcher predefinito per accedere</string>
 </resources>

@@ -151,6 +151,7 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.expandNotificationDrawer
 import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openClockApp
+import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiApp
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiText
 import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
@@ -1268,6 +1269,9 @@ fun HomeScreen(
                     onSetPrivateSpaceLocked = { locked -> viewModel.setPrivateSpaceLocked(locked) },
                     onOpenPrivateSpaceSettings = {
                         context.startSystemIntentSender(viewModel.privateSpaceSettingsIntent())
+                    },
+                    onOpenDefaultLauncherSettings = {
+                        context.openDefaultLauncherSettings()
                     },
                 )
             }

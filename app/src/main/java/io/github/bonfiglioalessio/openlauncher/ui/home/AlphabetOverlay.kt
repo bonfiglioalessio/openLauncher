@@ -179,6 +179,7 @@ fun AlphabetOverlay(
     onOpenSearch: () -> Unit = {},
     onSetPrivateSpaceLocked: (Boolean) -> Unit = {},
     onOpenPrivateSpaceSettings: (() -> Unit)? = null,
+    onOpenDefaultLauncherSettings: () -> Unit = {},
     notificationPreviews: Map<String, AppNotificationPreview> = emptyMap(),
     showNotificationBadges: Boolean = false,
     inlineNotifications: Map<String, List<HubNotificationItem>> = emptyMap(),
@@ -317,8 +318,8 @@ fun AlphabetOverlay(
 
     // After the system confirms an unlock, bring the freshly revealed Private section into view.
     val privateHeaderIndex = appIndex.privateHeaderRowIndex
-    val isPrivateLocked =
-        (privateHeaderIndex?.let { appIndex.flatRows.getOrNull(it) } as? AlphabetListRow.PrivateHeader)?.isLocked
+    val privateHeader = privateHeaderIndex?.let { appIndex.flatRows.getOrNull(it) } as? AlphabetListRow.PrivateHeader
+    val isPrivateLocked = privateHeader?.takeUnless { it.requiresDefaultHome }?.isLocked
     var previousPrivateLocked by remember { mutableStateOf(isPrivateLocked) }
     LaunchedEffect(isPrivateLocked) {
         val wasLocked = previousPrivateLocked
@@ -576,8 +577,10 @@ fun AlphabetOverlay(
                         is AlphabetListRow.PrivateHeader -> {
                             PrivateSpaceHeader(
                                 isLocked = row.isLocked,
+                                requiresDefaultHome = row.requiresDefaultHome,
                                 onSetLocked = onSetPrivateSpaceLocked,
                                 onOpenSettings = onOpenPrivateSpaceSettings,
+                                onOpenDefaultLauncherSettings = onOpenDefaultLauncherSettings,
                                 fillWidth = fillRowWidth,
                             )
                         }
@@ -765,12 +768,33 @@ private fun ProfileSectionHeader(
 @Composable
 private fun PrivateSpaceHeader(
     isLocked: Boolean,
+    requiresDefaultHome: Boolean,
     onSetLocked: (Boolean) -> Unit,
     onOpenSettings: (() -> Unit)?,
+    onOpenDefaultLauncherSettings: () -> Unit,
     modifier: Modifier = Modifier,
     fillWidth: Boolean = true,
 ) {
     val title = stringResource(R.string.private_section_title)
+    if (requiresDefaultHome) {
+        val requiresDefaultSubtitle = stringResource(R.string.private_requires_default_home)
+        FooterActionRow(
+            iconRes = R.drawable.ic_lock,
+            label = title,
+            subtitle = requiresDefaultSubtitle,
+            onClick = onOpenDefaultLauncherSettings,
+            onClickLabel = stringResource(R.string.settings_default_launcher),
+            onLongClick = null,
+            fillWidth = fillWidth,
+            modifier = modifier
+                .padding(top = 12.dp)
+                .semantics {
+                    heading()
+                    stateDescription = requiresDefaultSubtitle
+                },
+        )
+        return
+    }
     val stateLabel = stringResource(
         if (isLocked) R.string.private_locked_state else R.string.private_unlocked_state
     )

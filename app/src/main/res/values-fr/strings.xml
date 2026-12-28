@@ -533,4 +533,9 @@
     <string name="clock_hidden">Masquée</string>
     <string name="settings_clock_position">Position de l\'horloge</string>
     <string name="settings_clock_position_desc">Monter ou descendre l\'horloge sur l\'accueil</string>
+    <string name="private_space_name">Espace privé</string>
+    <string name="settings_search_web">Recherche Web</string>
+    <string name="settings_search_web_desc">Afficher une option de recherche Web dans la recherche</string>
+    <string name="search_no_results">Aucun résultat</string>
+    <string name="private_requires_default_home">Définir comme lanceur par défaut pour accéder</string>
 </resources>

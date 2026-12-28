@@ -229,6 +229,23 @@ class AppIndexTest {
     }
 
     @Test
+    fun `private space placeholder appears when default home role is required`() {
+        val apps = listOf(app("Maps"), app("Secret", pkg = "com.secret", isPrivate = true))
+        val index = buildAppIndex(apps, PrivateSpaceState(requiresDefaultHome = true))
+
+        val privateHeaderIdx = index.privateHeaderRowIndex!!
+        assertEquals(
+            AlphabetListRow.PrivateHeader(isLocked = false, requiresDefaultHome = true),
+            index.flatRows[privateHeaderIdx],
+        )
+        assertEquals(privateHeaderIdx + 1, index.launcherFooterRowIndex)
+        assertTrue(RailEntry.Private in index.railEntries)
+        assertTrue(index.privateApps.isEmpty())
+        assertTrue(index.flatRows.none { it is AlphabetListRow.PrivateApp })
+        assertTrue(index.flatRows.none { it == AlphabetListRow.PrivateLockAction })
+    }
+
+    @Test
     fun `hidden apps are left out of A-Z, Work and recent installs but private apps cannot be hidden`() {
         val spotify = app("Spotify", installTime = 900L)
         val signal = app("Signal")

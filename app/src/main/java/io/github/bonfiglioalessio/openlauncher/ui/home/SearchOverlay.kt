@@ -627,13 +627,17 @@ fun SearchOverlay(
                                     )
                                 }
                                 SearchActionRow(
-                                    iconRes = if (privateSpaceState.isLocked) R.drawable.ic_lock else R.drawable.ic_lock_open,
+                                    iconRes = if (privateSpaceState.isLocked || privateSpaceState.requiresDefaultHome) {
+                                        R.drawable.ic_lock
+                                    } else {
+                                        R.drawable.ic_lock_open
+                                    },
                                     title = privateSpaceName,
                                     subtitle = stringResource(
-                                        if (privateSpaceState.isLocked) {
-                                            R.string.private_tap_to_unlock
-                                        } else {
-                                            R.string.private_unlocked_state
+                                        when {
+                                            privateSpaceState.requiresDefaultHome -> R.string.private_requires_default_home
+                                            privateSpaceState.isLocked -> R.string.private_tap_to_unlock
+                                            else -> R.string.private_unlocked_state
                                         },
                                     ),
                                     onClick = {

@@ -537,4 +537,5 @@
     <string name="settings_search_web">Web search</string>
     <string name="settings_search_web_desc">Show a web search option in Search</string>
     <string name="search_no_results">No results</string>
+    <string name="private_requires_default_home">Set as default launcher to access</string>
 </resources>

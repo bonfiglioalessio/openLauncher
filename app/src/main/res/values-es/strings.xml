@@ -544,4 +544,5 @@
     <string name="settings_search_web">Búsqueda web</string>
     <string name="settings_search_web_desc">Muestra una opción de búsqueda web en Buscar</string>
     <string name="search_no_results">Sin resultados</string>
+    <string name="private_requires_default_home">Establece como lanzador predeterminado para acceder</string>
 </resources>

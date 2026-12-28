@@ -538,4 +538,5 @@
     <string name="settings_search_web">Busca na web</string>
     <string name="settings_search_web_desc">Mostra uma opção de busca na web na Busca</string>
     <string name="search_no_results">Nenhum resultado</string>
+    <string name="private_requires_default_home">Defina como launcher padrão para acessar</string>
 </resources>

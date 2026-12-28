@@ -50,6 +50,7 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
+import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.openSearch
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
@@ -605,7 +606,14 @@ internal fun HomeSearchLayer(
             viewModel.closeSearch()
         },
         privateSpaceState = privateSpaceState,
-        onPrivateSpaceClick = { viewModel.openPrivateSpaceFromSearch() },
+        onPrivateSpaceClick = {
+            if (privateSpaceState.requiresDefaultHome) {
+                viewModel.closeSearch()
+                context.openDefaultLauncherSettings()
+            } else {
+                viewModel.openPrivateSpaceFromSearch()
+            }
+        },
         onQuickAddTodo = { rawTodo, scheduledAt, allDay ->
             viewModel.addTodoTask(rawTodo, scheduledAt, allDay)
             viewModel.closeSearch()

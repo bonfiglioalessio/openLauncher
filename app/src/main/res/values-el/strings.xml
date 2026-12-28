@@ -540,4 +540,5 @@
     <string name="settings_search_web">Αναζήτηση ιστού</string>
     <string name="settings_search_web_desc">Εμφανίζει επιλογή αναζήτησης ιστού στην Αναζήτηση</string>
     <string name="search_no_results">Κανένα αποτέλεσμα</string>
+    <string name="private_requires_default_home">Ορίστε ως προεπιλεγμένο launcher για πρόσβαση</string>
 </resources>

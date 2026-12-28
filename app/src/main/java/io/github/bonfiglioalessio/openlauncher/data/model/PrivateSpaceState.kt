@@ -10,16 +10,19 @@ import androidx.compose.runtime.Immutable
  * @property isLocked the profile is in quiet mode; its apps are not loaded at all.
  * @property isEntryHiddenWhenLocked the user enabled "Hide private space when it's locked"
  *   (API 36+), so no entry point may be shown while locked.
+ * @property requiresDefaultHome true on Android 15+ when OpenLauncher is not the default Home app,
+ *   so the drawer and Search can show a placeholder linking to Default Launcher settings.
  */
 @Immutable
 data class PrivateSpaceState(
     val isPresent: Boolean = false,
     val isLocked: Boolean = false,
     val isEntryHiddenWhenLocked: Boolean = false,
+    val requiresDefaultHome: Boolean = false,
 ) {
     /** Whether the drawer may show the Private section (header and, when unlocked, its apps). */
     val showsSection: Boolean
-        get() = isPresent && !(isLocked && isEntryHiddenWhenLocked)
+        get() = (isPresent && !(isLocked && isEntryHiddenWhenLocked)) || requiresDefaultHome
 
     companion object {
         val Absent = PrivateSpaceState()
@@ -38,7 +41,7 @@ fun matchesPrivateSpaceSearch(
     state: PrivateSpaceState,
     label: String,
 ): Boolean {
-    if (!state.isPresent) return false
+    if (!state.isPresent && !state.requiresDefaultHome) return false
     val trimmed = query.trim()
     if (trimmed.isEmpty()) return false
     val normalizedQuery = normalizeAppLabel(trimmed)

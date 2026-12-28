@@ -12,6 +12,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 - **French Localization**: Added a complete French (`values-fr`) translation and registered `fr` in `localeFilters`.
 - **Dual-Edge Alphabet Customization**: Added a **Single-side alphabet only** toggle (keeps the visible rail on your preferred side while scrubbing from either edge) and an **Edge swipe size** slider (16-64 dp) under Settings -> Navigation & Search (#76).
+- **Private Space Placeholder Before Default Home** (#70): On Android 15+, when OpenLauncher is not yet set as the default launcher, the app drawer and Search now show a Private Space placeholder that opens Default Home settings directly.
 
 ---
 

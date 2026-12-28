@@ -21,7 +21,10 @@ sealed interface AlphabetListRow {
     data object FoldersHeader : AlphabetListRow
     data object WorkHeader : AlphabetListRow
     data class WorkApp(val app: AppInfo) : AlphabetListRow
-    data class PrivateHeader(val isLocked: Boolean) : AlphabetListRow
+    data class PrivateHeader(
+        val isLocked: Boolean,
+        val requiresDefaultHome: Boolean = false,
+    ) : AlphabetListRow
     data class PrivateApp(val app: AppInfo) : AlphabetListRow
     /** "Lock" action closing the unlocked Private section. */
     data object PrivateLockAction : AlphabetListRow
@@ -90,14 +93,19 @@ fun buildAppIndex(
 
     val sortedWorkApps = if (workRaw.isNotEmpty()) workRaw.sorted() else emptyList()
     val workRowCount = if (sortedWorkApps.isNotEmpty()) sortedWorkApps.size + 1 else 0
-    val sortedPrivateApps = if (showPrivateSection && !privateSpace.isLocked && privateRaw.isNotEmpty()) {
+    val sortedPrivateApps = if (
+        showPrivateSection &&
+        !privateSpace.requiresDefaultHome &&
+        !privateSpace.isLocked &&
+        privateRaw.isNotEmpty()
+    ) {
         privateRaw.sorted()
     } else {
         emptyList()
     }
     val privateRowCount = when {
         !showPrivateSection -> 0
-        privateSpace.isLocked -> 1
+        privateSpace.requiresDefaultHome || privateSpace.isLocked -> 1
         else -> sortedPrivateApps.size + 2
     }
     val foldersSectionCount = if (drawerFoldersMode == DrawerFoldersMode.SECTION && folders.isNotEmpty()) {
@@ -163,12 +171,19 @@ fun buildAppIndex(
 
     val privateHeaderRowIndex = if (showPrivateSection) {
         val index = flatRows.size
-        flatRows.add(AlphabetListRow.PrivateHeader(isLocked = privateSpace.isLocked))
-        for (app in sortedPrivateApps) {
-            flatRows.add(AlphabetListRow.PrivateApp(app))
-        }
-        if (!privateSpace.isLocked) {
-            flatRows.add(AlphabetListRow.PrivateLockAction)
+        flatRows.add(
+            AlphabetListRow.PrivateHeader(
+                isLocked = privateSpace.isLocked,
+                requiresDefaultHome = privateSpace.requiresDefaultHome,
+            )
+        )
+        if (!privateSpace.requiresDefaultHome) {
+            for (app in sortedPrivateApps) {
+                flatRows.add(AlphabetListRow.PrivateApp(app))
+            }
+            if (!privateSpace.isLocked) {
+                flatRows.add(AlphabetListRow.PrivateLockAction)
+            }
         }
         index
     } else {
