@@ -234,6 +234,20 @@ internal fun resolveDefaultWeatherPackage(
     return categoryPackage?.takeIf { it.isNotBlank() }
 }
 
+/** Returns true if [preferredPackageName], a known weather provider, or a weather category handler can be launched. */
+fun Context.canOpenWeatherApp(preferredPackageName: String? = null): Boolean {
+    if (!preferredPackageName.isNullOrBlank() &&
+        packageManager.getLaunchIntentForPackage(preferredPackageName) != null
+    ) {
+        return true
+    }
+    if (KNOWN_WEATHER_PACKAGES.any { packageManager.getLaunchIntentForPackage(it) != null }) {
+        return true
+    }
+    val selector = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, CATEGORY_APP_WEATHER)
+    return selector.resolveActivity(packageManager) != null
+}
+
 /**
  * Opens the preferred weather app, an installed known weather provider (Breezy Weather first),
  * or the system weather category handler. Returns false if no weather app is available.

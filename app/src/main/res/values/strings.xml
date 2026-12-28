@@ -585,6 +585,10 @@
     <string name="settings_weather_app">Weather app</string>
     <string name="weather_open_app_cd">Open weather app</string>
     <string name="toast_no_weather_app">No weather app found</string>
+    <string name="weather_updated_just_now">Updated just now</string>
+    <string name="weather_updated_ago">Updated %1$s</string>
+    <string name="weather_settings_action">Weather settings</string>
+    <string name="weather_no_app_hint">No weather app detected. Choose one in Settings.</string>
     <string name="assistant_ask_app">Ask %1$s</string>
     <string name="assistant_voice_app_cd">%1$s voice</string>
     <string name="assistant_open_app_cd">Open %1$s</string>

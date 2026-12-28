@@ -592,6 +592,10 @@
     <string name="settings_weather_app">App del tiempo</string>
     <string name="weather_open_app_cd">Abrir app del tiempo</string>
     <string name="toast_no_weather_app">No se encontró ninguna app del tiempo</string>
+    <string name="weather_updated_just_now">Actualizado ahora</string>
+    <string name="weather_updated_ago">Actualizado %1$s</string>
+    <string name="weather_settings_action">Ajustes del tiempo</string>
+    <string name="weather_no_app_hint">No se detectó ninguna app del tiempo. Elige una en Ajustes.</string>
     <string name="assistant_ask_app">Pregunta a %1$s</string>
     <string name="assistant_voice_app_cd">Voz de %1$s</string>
     <string name="assistant_open_app_cd">Abrir %1$s</string>

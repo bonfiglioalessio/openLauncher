@@ -588,6 +588,10 @@
     <string name="settings_weather_app">Εφαρμογή καιρού</string>
     <string name="weather_open_app_cd">Άνοιγμα εφαρμογής καιρού</string>
     <string name="toast_no_weather_app">Δεν βρέθηκε εφαρμογή καιρού</string>
+    <string name="weather_updated_just_now">Ενημερώθηκε μόλις τώρα</string>
+    <string name="weather_updated_ago">Ενημερώθηκε %1$s</string>
+    <string name="weather_settings_action">Ρυθμίσεις καιρού</string>
+    <string name="weather_no_app_hint">Δεν βρέθηκε εφαρμογή καιρού. Επιλέξτε μία στις Ρυθμίσεις.</string>
     <string name="assistant_ask_app">Ρωτήστε το %1$s</string>
     <string name="assistant_voice_app_cd">Φωνή %1$s</string>
     <string name="assistant_open_app_cd">Άνοιγμα %1$s</string>

@@ -835,12 +835,20 @@ fun HomeScreen(
             )
         }
     }
-    val openWeatherAppWithPref: () -> Unit = {
+    val openWeatherAppOrToast: () -> Unit = {
         val target = homePrefs.weatherAppKey?.let(viewModel::resolveAppByKey)
         if (target != null && target.userSerialNumber != 0L) {
             launchApp(target, false)
         } else if (!context.openWeatherApp(preferredPackageName = target?.packageName)) {
             context.showToast(resources.getString(R.string.toast_no_weather_app))
+        }
+    }
+    val openWeatherAppWithPref: () -> Unit = {
+        val target = homePrefs.weatherAppKey?.let(viewModel::resolveAppByKey)
+        if (target != null && target.userSerialNumber != 0L) {
+            launchApp(target, false)
+        } else if (!context.openWeatherApp(preferredPackageName = target?.packageName)) {
+            modals.showWeatherDetails = true
         }
     }
 
@@ -1305,6 +1313,7 @@ fun HomeScreen(
                             weather = if (homePrefs.showWeather) weatherSnapshot else null,
                             weatherTempUnit = homePrefs.resolvedWeatherTempUnit,
                             onWeatherClick = openWeatherAppWithPref,
+                            onWeatherLongClick = { modals.showWeatherDetails = true },
                         )
                     }
                 }
@@ -2021,6 +2030,12 @@ fun HomeScreen(
             inlineNotifications = inlineNotifications,
             inlineNotificationActions = inlineNotificationActions,
             nowMillis = nowMillis,
+            weatherSnapshot = weatherSnapshot,
+            onOpenWeatherApp = openWeatherAppOrToast,
+            onOpenSettings = {
+                viewModel.returnHome()
+                onNavigateToSettings()
+            },
             onLaunchApp = launchApp,
             onAppLabelRenamed = { app, label -> applyRenamedAppLabel(app, label) },
         )

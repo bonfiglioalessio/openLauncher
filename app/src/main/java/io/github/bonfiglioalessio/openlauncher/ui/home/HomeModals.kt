@@ -32,6 +32,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
@@ -45,6 +46,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.components.WeatherDetailsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantProviderPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantSearchEnginePickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.DefaultAppPickerSheet
@@ -53,6 +55,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.settings.SearchEnginePickerShe
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
+import io.github.bonfiglioalessio.openlauncher.util.canOpenWeatherApp
 import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openAssistantSearch
@@ -84,6 +87,7 @@ internal class HomeModalState {
     var showEditWidgets by mutableStateOf(false)
     var sortFavoritesMode by mutableStateOf(false)
     var showAccessibilityDisclosure by mutableStateOf(false)
+    var showWeatherDetails by mutableStateOf(false)
 
     fun openNewTodo(
         dayMillis: Long? = null,
@@ -122,6 +126,7 @@ internal class HomeModalState {
         showEditWidgets = false
         sortFavoritesMode = false
         showAccessibilityDisclosure = false
+        showWeatherDetails = false
     }
 }
 
@@ -149,6 +154,9 @@ internal fun BoxScope.HomeModalsHost(
     inlineNotifications: Map<String, List<HubNotificationItem>>,
     inlineNotificationActions: InlineNotificationActions,
     nowMillis: Long,
+    weatherSnapshot: WeatherSnapshot? = null,
+    onOpenWeatherApp: () -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     onLaunchApp: (AppInfo, Boolean) -> Unit,
     onAppLabelRenamed: (AppInfo, String) -> Unit = { _, _ -> },
 ) {
@@ -643,6 +651,25 @@ internal fun BoxScope.HomeModalsHost(
                 ScreenLockAccessibilityService.openSettings(context)
             },
             onDismiss = { modals.showAccessibilityDisclosure = false },
+        )
+    }
+
+    InWindowBottomSheet(
+        item = if (modals.showWeatherDetails) weatherSnapshot else null,
+        onDismiss = { modals.showWeatherDetails = false },
+    ) { snapshot ->
+        val canOpen = remember(homePrefs.weatherAppKey, allApps, context) {
+            val target = homePrefs.weatherAppKey?.let(viewModel::resolveAppByKey)
+            target != null || context.canOpenWeatherApp(preferredPackageName = null)
+        }
+        WeatherDetailsSheet(
+            snapshot = snapshot,
+            tempUnit = homePrefs.resolvedWeatherTempUnit,
+            nowMillis = nowMillis,
+            canOpenWeatherApp = canOpen,
+            onOpenWeatherApp = onOpenWeatherApp,
+            onOpenSettings = onOpenSettings,
+            onDismiss = { modals.showWeatherDetails = false },
         )
     }
 }

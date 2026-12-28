@@ -586,6 +586,10 @@
     <string name="settings_weather_app">App de clima</string>
     <string name="weather_open_app_cd">Abrir app de clima</string>
     <string name="toast_no_weather_app">Nenhum app de clima encontrado</string>
+    <string name="weather_updated_just_now">Atualizado agora</string>
+    <string name="weather_updated_ago">Atualizado %1$s</string>
+    <string name="weather_settings_action">Configurações do clima</string>
+    <string name="weather_no_app_hint">Nenhum app de clima detectado. Escolha um nas Configurações.</string>
     <string name="assistant_ask_app">Perguntar a %1$s</string>
     <string name="assistant_voice_app_cd">Voz do %1$s</string>
     <string name="assistant_open_app_cd">Abrir %1$s</string>
