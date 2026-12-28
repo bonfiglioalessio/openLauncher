@@ -1,0 +1,118 @@
+package io.github.bonfiglioalessio.openlauncher.util
+
+import android.content.Intent
+import android.provider.AlarmClock
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34])
+class QuickClockParserTest {
+
+    @Test
+    fun `parses timers with compact and spaced units and labels`() {
+        assertEquals(QuickClockAction.Timer(300), QuickClockParser.parse("5m"))
+        assertEquals(QuickClockAction.Timer(90), QuickClockParser.parse("90s"))
+        assertEquals(QuickClockAction.Timer(5400), QuickClockParser.parse("1h30m"))
+        assertEquals(QuickClockAction.Timer(5445), QuickClockParser.parse("1h 30m 45s"))
+        assertEquals(QuickClockAction.Timer(3600), QuickClockParser.parse("1hr"))
+        assertEquals(QuickClockAction.Timer(120), QuickClockParser.parse("2 mins"))
+        assertEquals(QuickClockAction.Timer(15), QuickClockParser.parse("15 secs"))
+        assertEquals(
+            QuickClockAction.Timer(600, label = "pasta"),
+            QuickClockParser.parse("  10m pasta  "),
+        )
+        assertEquals(
+            QuickClockAction.Timer(300, label = "2 eggs"),
+            QuickClockParser.parse("5m 2 eggs"),
+        )
+    }
+
+    @Test
+    fun `parses 24h and 12h alarms with optional labels`() {
+        assertEquals(QuickClockAction.Alarm(7, 30), QuickClockParser.parse("7:30"))
+        assertEquals(QuickClockAction.Alarm(7, 30), QuickClockParser.parse("07:30"))
+        assertEquals(QuickClockAction.Alarm(14, 0), QuickClockParser.parse("14:00"))
+        assertEquals(
+            QuickClockAction.Alarm(7, 30, label = "palestra"),
+            QuickClockParser.parse("7:30 palestra"),
+        )
+        assertEquals(QuickClockAction.Alarm(0, 15), QuickClockParser.parse("12:15am"))
+        assertEquals(QuickClockAction.Alarm(12, 0), QuickClockParser.parse("12:00pm"))
+        assertEquals(
+            QuickClockAction.Alarm(20, 15, label = "gym"),
+            QuickClockParser.parse("8:15 pm gym"),
+        )
+        assertEquals(QuickClockAction.Alarm(7, 0), QuickClockParser.parse("7am"))
+        assertEquals(
+            QuickClockAction.Alarm(21, 0, label = "coffee"),
+            QuickClockParser.parse("9pm coffee"),
+        )
+    }
+
+    @Test
+    fun `rejects invalid durations times and normal search queries`() {
+        val rejected = listOf(
+            "",
+            "   ",
+            "0m",
+            "0s",
+            "25h",
+            "100ms",
+            "5g",
+            "1password",
+            "1h30",
+            "5mfoo",
+            "30s 1h",
+            "5m 5m",
+            "24:00",
+            "12:60",
+            "0:00am",
+            "13:00pm",
+            "13am",
+            "42",
+            "5+5",
+            "camera",
+        )
+        for (input in rejected) {
+            assertNull("Expected null for '$input'", QuickClockParser.parse(input))
+        }
+    }
+
+    @Test
+    fun `formats durations and alarm times cleanly`() {
+        assertEquals("5m", QuickClockParser.formatDuration(300))
+        assertEquals("1m 30s", QuickClockParser.formatDuration(90))
+        assertEquals("1h 30m", QuickClockParser.formatDuration(5400))
+        assertEquals("45s", QuickClockParser.formatDuration(45))
+
+        assertEquals("07:30", QuickClockParser.formatAlarmTime(7, 30, is24Hour = true))
+        assertEquals("7:30 AM", QuickClockParser.formatAlarmTime(7, 30, is24Hour = false))
+        assertEquals("12:05 AM", QuickClockParser.formatAlarmTime(0, 5, is24Hour = false))
+        assertEquals("12:30 PM", QuickClockParser.formatAlarmTime(12, 30, is24Hour = false))
+        assertEquals("8:15 PM", QuickClockParser.formatAlarmTime(20, 15, is24Hour = false))
+    }
+
+    @Test
+    fun `intent builders set AlarmClock extras with SKIP_UI true`() {
+        val timer = buildSetTimerIntent(totalSeconds = 300, message = "pasta")
+        assertEquals(AlarmClock.ACTION_SET_TIMER, timer.action)
+        assertEquals(300, timer.getIntExtra(AlarmClock.EXTRA_LENGTH, -1))
+        assertTrue(timer.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false))
+        assertEquals("pasta", timer.getStringExtra(AlarmClock.EXTRA_MESSAGE))
+        assertTrue(timer.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+
+        val alarm = buildSetAlarmIntent(hour = 7, minute = 30, message = "palestra")
+        assertEquals(AlarmClock.ACTION_SET_ALARM, alarm.action)
+        assertEquals(7, alarm.getIntExtra(AlarmClock.EXTRA_HOUR, -1))
+        assertEquals(30, alarm.getIntExtra(AlarmClock.EXTRA_MINUTES, -1))
+        assertTrue(alarm.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false))
+        assertEquals("palestra", alarm.getStringExtra(AlarmClock.EXTRA_MESSAGE))
+        assertTrue(alarm.flags and Intent.FLAG_ACTIVITY_NEW_TASK != 0)
+    }
+}

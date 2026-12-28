@@ -555,4 +555,11 @@
     <string name="settings_search_assistant_desc">Show an AI assistant search option in Search</string>
     <string name="settings_assistant_search_engine">Assistant search provider</string>
     <string name="settings_assistant_search_engine_desc">Used when searching with an assistant from Search.</string>
+    <string name="search_timer_start">Timer %1$s</string>
+    <string name="search_alarm_set">Alarm %1$s</string>
+    <string name="search_clock_tap_to_start">Tap to start timer</string>
+    <string name="search_clock_tap_to_set">Tap to set alarm</string>
+    <string name="toast_timer_started">Timer started for %1$s</string>
+    <string name="toast_alarm_set">Alarm set for %1$s</string>
+    <string name="toast_clock_app_not_found">No clock app found</string>
 </resources>

@@ -558,4 +558,11 @@
     <string name="settings_search_assistant_desc">Εμφανίζει επιλογή αναζήτησης με βοηθό AI στην Αναζήτηση</string>
     <string name="settings_assistant_search_engine">Βοηθός αναζήτησης</string>
     <string name="settings_assistant_search_engine_desc">Χρησιμοποιείται όταν αναζητάτε στον βοηθό από την Αναζήτηση.</string>
+    <string name="search_timer_start">Χρονόμετρο %1$s</string>
+    <string name="search_alarm_set">Ξυπνητήρι %1$s</string>
+    <string name="search_clock_tap_to_start">Πατήστε για έναρξη χρονομέτρου</string>
+    <string name="search_clock_tap_to_set">Πατήστε για ορισμό ξυπνητηριού</string>
+    <string name="toast_timer_started">Το χρονόμετρο ξεκίνησε για %1$s</string>
+    <string name="toast_alarm_set">Το ξυπνητήρι ορίστηκε στις %1$s</string>
+    <string name="toast_clock_app_not_found">Δεν βρέθηκε εφαρμογή ρολογιού</string>
 </resources>

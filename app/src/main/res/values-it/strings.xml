@@ -562,4 +562,11 @@
     <string name="settings_search_assistant_desc">Mostra un\'opzione di ricerca su assistente IA nella Ricerca</string>
     <string name="settings_assistant_search_engine">Assistente di ricerca</string>
     <string name="settings_assistant_search_engine_desc">Usato quando cerchi su assistente dalla Ricerca.</string>
+    <string name="search_timer_start">Timer %1$s</string>
+    <string name="search_alarm_set">Sveglia %1$s</string>
+    <string name="search_clock_tap_to_start">Tocca per avviare il timer</string>
+    <string name="search_clock_tap_to_set">Tocca per impostare la sveglia</string>
+    <string name="toast_timer_started">Timer avviato per %1$s</string>
+    <string name="toast_alarm_set">Sveglia impostata alle %1$s</string>
+    <string name="toast_clock_app_not_found">Nessuna app orologio trovata</string>
 </resources>

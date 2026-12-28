@@ -292,6 +292,55 @@ fun Context.openClockApp(): Boolean {
     return fallback.resolveActivity(packageManager) != null && tryStartActivity(fallback)
 }
 
+internal fun buildSetTimerIntent(
+    totalSeconds: Int,
+    message: String? = null,
+    skipUi: Boolean = true,
+): Intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
+    putExtra(AlarmClock.EXTRA_LENGTH, totalSeconds)
+    putExtra(AlarmClock.EXTRA_SKIP_UI, skipUi)
+    if (!message.isNullOrBlank()) {
+        putExtra(AlarmClock.EXTRA_MESSAGE, message.trim())
+    }
+    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
+internal fun buildSetAlarmIntent(
+    hour: Int,
+    minute: Int,
+    message: String? = null,
+    skipUi: Boolean = true,
+): Intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
+    putExtra(AlarmClock.EXTRA_HOUR, hour)
+    putExtra(AlarmClock.EXTRA_MINUTES, minute)
+    putExtra(AlarmClock.EXTRA_SKIP_UI, skipUi)
+    if (!message.isNullOrBlank()) {
+        putExtra(AlarmClock.EXTRA_MESSAGE, message.trim())
+    }
+    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+}
+
+fun Context.startQuickTimer(
+    totalSeconds: Int,
+    message: String? = null,
+): Boolean {
+    val intent = buildSetTimerIntent(totalSeconds = totalSeconds, message = message, skipUi = true)
+    if (tryStartActivity(intent)) return true
+    showToast(AppLocale.localizedString(this, R.string.toast_clock_app_not_found))
+    return false
+}
+
+fun Context.setQuickAlarm(
+    hour: Int,
+    minute: Int,
+    message: String? = null,
+): Boolean {
+    val intent = buildSetAlarmIntent(hour = hour, minute = minute, message = message, skipUi = true)
+    if (tryStartActivity(intent)) return true
+    showToast(AppLocale.localizedString(this, R.string.toast_clock_app_not_found))
+    return false
+}
+
 private fun Context.tryStartActivity(intent: Intent?): Boolean {
     if (intent == null) return false
     return try {

@@ -102,9 +102,14 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.Calculator
+import io.github.bonfiglioalessio.openlauncher.util.QuickClockAction
+import io.github.bonfiglioalessio.openlauncher.util.QuickClockParser
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
+import io.github.bonfiglioalessio.openlauncher.util.setQuickAlarm
 import io.github.bonfiglioalessio.openlauncher.util.showToast
+import io.github.bonfiglioalessio.openlauncher.util.startQuickTimer
 import io.github.bonfiglioalessio.openlauncher.util.SwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.SwipeThresholdTracker
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
@@ -174,12 +179,38 @@ fun SearchOverlay(
     val calculatorResult = remember(query, locale) {
         Calculator.evaluate(query)?.let { Calculator.format(it, locale) }
     }
+    val is24Hour = remember(context) { DateFormat.is24HourFormat(context) }
+    val quickClockAction = remember(query, calculatorResult) {
+        if (calculatorResult == null) QuickClockParser.parse(query) else null
+    }
     val copiedMessage = stringResource(R.string.search_calculator_copied)
     fun copyCalculatorResult(result: String) {
         val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return
         clipboard.setPrimaryClip(ClipData.newPlainText(result, result))
         // Android 13+ confirms clipboard copies itself.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) context.showToast(copiedMessage)
+    }
+    fun triggerQuickClockAction(action: QuickClockAction) {
+        when (action) {
+            is QuickClockAction.Timer -> {
+                if (context.startQuickTimer(action.totalSeconds, action.label)) {
+                    val formatted = QuickClockParser.formatDuration(action.totalSeconds)
+                    context.showToast(
+                        AppLocale.wrap(context).getString(R.string.toast_timer_started, formatted),
+                    )
+                    onClose()
+                }
+            }
+            is QuickClockAction.Alarm -> {
+                if (context.setQuickAlarm(action.hour, action.minute, action.label)) {
+                    val formatted = QuickClockParser.formatAlarmTime(action.hour, action.minute, is24Hour)
+                    context.showToast(
+                        AppLocale.wrap(context).getString(R.string.toast_alarm_set, formatted),
+                    )
+                    onClose()
+                }
+            }
+        }
     }
     val workLabel = stringResource(R.string.work_section_title)
     val workPausedLabel = stringResource(R.string.work_paused_label)
@@ -335,6 +366,9 @@ fun SearchOverlay(
                                         )
                                     } else if (calculatorResult != null) {
                                         copyCalculatorResult(calculatorResult)
+                                    } else if (quickClockAction != null) {
+                                        keyboardController?.hide()
+                                        triggerQuickClockAction(quickClockAction)
                                     } else {
                                         val trimmed = query.trim()
                                         val target = if (trimmed.isEmpty()) {
@@ -583,11 +617,13 @@ fun SearchOverlay(
                     }
                 } else {
                     val hasCalculator = calculatorResult != null
+                    val hasClockAction = quickClockAction != null
+                    val hasQuickTool = hasCalculator || hasClockAction
                     val hasApps = filteredApps.isNotEmpty()
                     val hasPrivateSpace = showPrivateSpaceAction
                     val hasContacts = filteredContacts.isNotEmpty()
                     val hasShortcuts = filteredShortcuts.isNotEmpty()
-                    val hasAnyResult = hasCalculator || hasApps || hasPrivateSpace || hasContacts || hasShortcuts
+                    val hasAnyResult = hasQuickTool || hasApps || hasPrivateSpace || hasContacts || hasShortcuts
                     if (calculatorResult != null) {
                         item(key = "calculator_result") {
                             SearchActionRow(
@@ -598,11 +634,49 @@ fun SearchOverlay(
                             )
                         }
                     }
+                    if (quickClockAction != null) {
+                        item(key = "quick_clock_action") {
+                            val titleBase = when (quickClockAction) {
+                                is QuickClockAction.Timer -> stringResource(
+                                    R.string.search_timer_start,
+                                    QuickClockParser.formatDuration(quickClockAction.totalSeconds),
+                                )
+                                is QuickClockAction.Alarm -> stringResource(
+                                    R.string.search_alarm_set,
+                                    QuickClockParser.formatAlarmTime(
+                                        quickClockAction.hour,
+                                        quickClockAction.minute,
+                                        is24Hour,
+                                    ),
+                                )
+                            }
+                            val title = quickClockAction.label?.let { "$titleBase · $it" } ?: titleBase
+                            val subtitle = stringResource(
+                                when (quickClockAction) {
+                                    is QuickClockAction.Timer -> R.string.search_clock_tap_to_start
+                                    is QuickClockAction.Alarm -> R.string.search_clock_tap_to_set
+                                },
+                            )
+                            val iconRes = when (quickClockAction) {
+                                is QuickClockAction.Timer -> R.drawable.ic_timer
+                                is QuickClockAction.Alarm -> R.drawable.ic_alarm
+                            }
+                            SearchActionRow(
+                                iconRes = iconRes,
+                                title = title,
+                                subtitle = subtitle,
+                                onClick = {
+                                    keyboardController?.hide()
+                                    triggerQuickClockAction(quickClockAction)
+                                },
+                            )
+                        }
+                    }
                     if (hasApps && (hasContacts || hasShortcuts)) {
                         item(key = "search_section_apps") {
                             SearchSectionHeader(
                                 title = stringResource(R.string.search_section_apps),
-                                showTopDivider = hasCalculator,
+                                showTopDivider = hasQuickTool,
                             )
                         }
                     }
@@ -634,7 +708,7 @@ fun SearchOverlay(
                     if (hasPrivateSpace) {
                         item(key = "private_space_action") {
                             Column(modifier = Modifier.fillMaxWidth()) {
-                                if (hasCalculator || hasApps) {
+                                if (hasQuickTool || hasApps) {
                                     HorizontalDivider(
                                         color = HomeTextColor.copy(alpha = 0.12f),
                                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
@@ -666,7 +740,7 @@ fun SearchOverlay(
                         item(key = "search_section_contacts") {
                             SearchSectionHeader(
                                 title = stringResource(R.string.search_section_contacts),
-                                showTopDivider = hasCalculator || hasApps || hasPrivateSpace,
+                                showTopDivider = hasQuickTool || hasApps || hasPrivateSpace,
                             )
                         }
                     }
@@ -688,7 +762,7 @@ fun SearchOverlay(
                         item(key = "search_section_shortcuts") {
                             SearchSectionHeader(
                                 title = stringResource(R.string.search_section_shortcuts),
-                                showTopDivider = hasCalculator || hasApps || hasPrivateSpace || hasContacts,
+                                showTopDivider = hasQuickTool || hasApps || hasPrivateSpace || hasContacts,
                             )
                         }
                     }
