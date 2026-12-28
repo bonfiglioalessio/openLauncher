@@ -8,6 +8,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
@@ -23,7 +24,6 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
-import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlinx.coroutines.CoroutineScope
@@ -88,6 +88,8 @@ class PrefsRepositoryTest {
             assertEquals(BottomBarMode.NONE.id, prefs.bottomBarMode)
             assertTrue(prefs.searchWeb)
             assertEquals(WebSearchEngine.DUCKDUCKGO.id, prefs.webSearchEngine)
+            assertNull(prefs.swipeUpAction)
+            assertNull(prefs.swipeDownAction)
             assertNull(prefs.swipeRightAction)
             assertNull(prefs.swipeLeftAction)
             assertTrue(prefs.showHomeWidgets)
@@ -194,18 +196,20 @@ class PrefsRepositoryTest {
             repo.setIconPackPackage(null)
             assertNull(repo.homePrefs.first().iconPackPackage)
 
-            repo.setSwipeRightAction(HomeSwipeAction.LaunchApp("com.android.settings|0"))
-            repo.setSwipeLeftAction(HomeSwipeAction.AllApps)
+            repo.setHomeSwipeAction(HomeSwipeDirection.RIGHT, QuickButtonAction.LaunchApp("com.android.settings|0"))
+            repo.setHomeSwipeAction(HomeSwipeDirection.LEFT, QuickButtonAction.AllApps)
+            repo.setHomeSwipeAction(HomeSwipeDirection.UP, QuickButtonAction.None)
+            repo.setHomeSwipeAction(HomeSwipeDirection.DOWN, QuickButtonAction.Search)
             val prefsAfterSwipe = repo.homePrefs.first()
             assertEquals("app:com.android.settings|0", prefsAfterSwipe.swipeRightAction)
             assertEquals("all_apps", prefsAfterSwipe.swipeLeftAction)
+            assertEquals("none", prefsAfterSwipe.swipeUpAction)
+            assertEquals("search", prefsAfterSwipe.swipeDownAction)
 
-            repo.setSwipeRightAction(HomeSwipeAction.None)
-            assertEquals("none", repo.homePrefs.first().swipeRightAction)
-
-            repo.setSwipeRightAction(HomeSwipeAction.Default)
-            repo.setSwipeLeftAction(HomeSwipeAction.Default)
+            HomeSwipeDirection.entries.forEach { repo.setHomeSwipeAction(it, null) }
             val prefsAfterReset = repo.homePrefs.first()
+            assertNull(prefsAfterReset.swipeUpAction)
+            assertNull(prefsAfterReset.swipeDownAction)
             assertNull(prefsAfterReset.swipeRightAction)
             assertNull(prefsAfterReset.swipeLeftAction)
         }

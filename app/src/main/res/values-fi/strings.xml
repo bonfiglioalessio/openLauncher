@@ -222,10 +222,11 @@
     <string name="toast_gemini_not_found">Geminiä ei löytynyt</string>
 
     <string name="settings_section_gestures">Eleet</string>
+    <string name="settings_swipe_up">Pyyhkäise ylös aloitusnäytössä</string>
+    <string name="settings_swipe_down">Pyyhkäise alas aloitusnäytössä</string>
     <string name="settings_swipe_right">Pyyhkäise oikealle aloitusnäytössä</string>
     <string name="settings_swipe_left">Pyyhkäise vasemmalle aloitusnäytössä</string>
     <string name="swipe_action_all_apps">Kaikki sovellukset</string>
-    <string name="swipe_action_all_apps_desc">Avaa A–Ö-sovellusluettelo</string>
     <string name="swipe_action_no_results">Vastaavia sovelluksia ei löytynyt</string>
     <string name="action_clear">Tyhjennä</string>
     <string name="settings_quick_button_title">Pikapainike</string>

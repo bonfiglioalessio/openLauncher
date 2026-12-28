@@ -531,6 +531,66 @@ class LauncherBackupTest {
     }
 
     @Test
+    fun `Home swipes round-trip in all directions, remap Work apps and drop Private Space`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.SWIPE_UP_ACTION to "none",
+            PrefsRepository.SWIPE_DOWN_ACTION to "app:com.mail.app|10",
+            PrefsRepository.SWIPE_LEFT_ACTION to "timeline",
+            PrefsRepository.SWIPE_RIGHT_ACTION to "app:com.secret.app|99",
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals("none", decoded.settings.swipeUp)
+        assertEquals("app:com.mail.app|work", decoded.settings.swipeDown)
+        assertEquals("timeline", decoded.settings.swipeLeft)
+        assertNull(decoded.settings.swipeRight)
+
+        val plan = planRestore(decoded, target(listOf(app("com.mail.app", serial = 13L))))
+        assertEquals("none", plan.prefValues[PrefsRepository.SWIPE_UP_ACTION])
+        assertEquals("app:com.mail.app|13", plan.prefValues[PrefsRepository.SWIPE_DOWN_ACTION])
+        assertEquals("timeline", plan.prefValues[PrefsRepository.SWIPE_LEFT_ACTION])
+        assertFalse(PrefsRepository.SWIPE_RIGHT_ACTION in plan.prefValues)
+        assertEquals(0, plan.skippedApps)
+    }
+
+    @Test
+    fun `backups without vertical swipes restore left and right and leave up and down on their defaults`() {
+        val old = """
+            {
+              "format": "openlauncher-backup",
+              "version": 1,
+              "settings": {
+                "swipe_right_action": "none",
+                "swipe_left_action": "all_apps",
+                "swipe_up_action": "edit_quick_button"
+              }
+            }
+        """.trimIndent()
+        val settings = (decodeLauncherBackup(old) as BackupDecodeResult.Success).backup.settings
+        assertNull(settings.swipeUp)
+        assertNull(settings.swipeDown)
+
+        val plan = planRestore(
+            LauncherBackup(appVersion = "1.7.0", language = null, settings = settings, home = emptyList(), todos = null),
+            target(emptyList()),
+        )
+        assertEquals("none", plan.prefValues[PrefsRepository.SWIPE_RIGHT_ACTION])
+        assertEquals("all_apps", plan.prefValues[PrefsRepository.SWIPE_LEFT_ACTION])
+        // Restoring clears these keys first, so a missing value means the default gesture.
+        for (key in listOf(PrefsRepository.SWIPE_UP_ACTION, PrefsRepository.SWIPE_DOWN_ACTION)) {
+            assertFalse(key in plan.prefValues)
+            assertTrue(key in RESTORED_PREF_KEYS)
+        }
+    }
+
+    @Test
     fun `quick button flag and actions remap Work apps, drop Private Space and count missing apps`() {
         val prefs = mutablePreferencesOf(
             PrefsRepository.SHOW_QUICK_BUTTON to true,

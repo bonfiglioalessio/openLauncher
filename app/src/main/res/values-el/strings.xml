@@ -222,10 +222,11 @@
     <string name="toast_gemini_not_found">Το Gemini δεν βρέθηκε</string>
 
     <string name="settings_section_gestures">Χειρονομίες</string>
+    <string name="settings_swipe_up">Σάρωση προς τα πάνω στην Αρχική</string>
+    <string name="settings_swipe_down">Σάρωση προς τα κάτω στην Αρχική</string>
     <string name="settings_swipe_right">Σάρωση δεξιά στην Αρχική</string>
     <string name="settings_swipe_left">Σάρωση αριστερά στην Αρχική</string>
     <string name="swipe_action_all_apps">Όλες οι εφαρμογές</string>
-    <string name="swipe_action_all_apps_desc">Άνοιγμα λίστας εφαρμογών Α–Ω</string>
     <string name="swipe_action_no_results">Δεν υπάρχουν αντίστοιχες εφαρμογές</string>
     <string name="action_clear">Εκκαθάριση</string>
 

@@ -127,6 +127,7 @@ import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
@@ -169,8 +170,6 @@ import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
-import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
-import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIsHomeSurface
@@ -188,7 +187,6 @@ import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
 import io.github.bonfiglioalessio.openlauncher.util.openVoiceAssistantPackage
 import io.github.bonfiglioalessio.openlauncher.util.openQuickWebSearch
 import io.github.bonfiglioalessio.openlauncher.util.openUrl
-import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.startSystemIntentSender
 import io.github.bonfiglioalessio.openlauncher.util.toggleTorch
@@ -536,11 +534,7 @@ fun HomeScreen(
     }
 
     val needsHubSync = (homePrefs.showQuickChips && homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }) ||
-        (homePrefs.showQuickButton && (
-            homePrefs.resolvedQuickButtonTap.requiresNotificationAccess ||
-                homePrefs.resolvedQuickButtonSwipeUp.requiresNotificationAccess ||
-                homePrefs.resolvedQuickButtonLongPress.requiresNotificationAccess
-            )) ||
+        homePrefs.gestureActions.any { it.requiresNotificationAccess } ||
         uiMode is HomeUiMode.NotificationHub
     LaunchedEffect(needsHubSync) {
         NotificationPreviewStore.setHubEnabled(needsHubSync)
@@ -889,19 +883,37 @@ fun HomeScreen(
     )
 
     val currentUiMode by rememberUpdatedState(uiMode)
-    val currentOnHorizontalSwipe by rememberUpdatedState<(HorizontalSwipeDirection) -> Unit> { direction ->
-        val raw = when (direction) {
-            HorizontalSwipeDirection.RIGHT -> homePrefs.swipeRightAction
-            HorizontalSwipeDirection.LEFT -> homePrefs.swipeLeftAction
-        }
-        val action = resolveHomeSwipeAction(
-            direction = direction,
-            configured = HomeSwipeAction.fromStorageValue(raw),
-            leftHandMode = homePrefs.leftHandMode,
-        )
+    val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
+    val runGestureAction: (QuickButtonAction) -> Unit = { action ->
         when (action) {
-            HomeSwipeAction.AllApps -> viewModel.openAlphabetList()
-            is HomeSwipeAction.LaunchApp -> {
+            QuickButtonAction.None -> Unit
+            QuickButtonAction.Search -> viewModel.openSearch()
+            QuickButtonAction.WebSearch -> context.openQuickWebSearch(webSearchEngine)
+            QuickButtonAction.Assistant -> openAssistantText()
+            QuickButtonAction.LockScreen -> {
+                if (!ScreenLockAccessibilityService.lockScreen()) {
+                    modals.showAccessibilityDisclosure = true
+                }
+            }
+            QuickButtonAction.ExpandNotifications -> context.expandNotificationDrawer()
+            QuickButtonAction.EditQuickButton -> modals.showEditQuickButton = true
+            QuickButtonAction.AllApps -> viewModel.openAlphabetList()
+            QuickButtonAction.Timeline -> viewModel.openTimeline()
+            QuickButtonAction.Hub -> viewModel.openNotificationHub()
+            QuickButtonAction.Torch -> {
+                val next = context.toggleTorch(!isTorchOn)
+                if (next != null) {
+                    isTorchOn = next
+                } else {
+                    context.showToast(resources.getString(R.string.toast_no_torch))
+                }
+            }
+            QuickButtonAction.AddTodo -> modals.openNewTodo()
+            QuickButtonAction.Settings -> {
+                viewModel.returnHome()
+                onNavigateToSettings()
+            }
+            is QuickButtonAction.LaunchApp -> {
                 val target = viewModel.resolveAppByKey(action.appKey)
                 if (target != null) {
                     launchApp(target, false)
@@ -909,10 +921,10 @@ fun HomeScreen(
                     context.showToast(resources.getString(R.string.app_not_found))
                 }
             }
-            HomeSwipeAction.None,
-            HomeSwipeAction.Default -> Unit
         }
     }
+    val currentHomePrefs by rememberUpdatedState(homePrefs)
+    val currentRunGestureAction by rememberUpdatedState(runGestureAction)
     val swipeThresholdPx = with(density) { 40.dp.toPx() }
     val staticPullThresholdPx = with(density) { 48.dp.toPx() }
     val scrollablePullThresholdPx = with(density) { 80.dp.toPx() }
@@ -960,7 +972,10 @@ fun HomeScreen(
                             availableY = available.y,
                             canScrollForward = homeListState.canScrollForward,
                             canScrollBackward = homeListState.canScrollBackward,
-                        )
+                        ) &&
+                        currentHomePrefs.resolvedSwipe(
+                            if (available.y < 0f) HomeSwipeDirection.UP else HomeSwipeDirection.DOWN,
+                        ) != QuickButtonAction.None
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
@@ -976,11 +991,13 @@ fun HomeScreen(
                         canScrollForward = homeListState.canScrollForward,
                         canScrollBackward = homeListState.canScrollBackward,
                     )
-                    if (direction != null) {
-                        when (direction) {
-                            SwipeDirection.UP -> viewModel.openSearch()
-                            SwipeDirection.DOWN -> context.expandNotificationDrawer()
-                        }
+                    val action = when (direction) {
+                        SwipeDirection.UP -> currentHomePrefs.resolvedSwipe(HomeSwipeDirection.UP)
+                        SwipeDirection.DOWN -> currentHomePrefs.resolvedSwipe(HomeSwipeDirection.DOWN)
+                        null -> QuickButtonAction.None
+                    }
+                    if (action != QuickButtonAction.None) {
+                        currentRunGestureAction(action)
                         homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
                         return Velocity(0f, available.y)
                     }
@@ -998,7 +1015,6 @@ fun HomeScreen(
 
     val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
-    val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
     val assistantSearchEngine = remember(homePrefs.assistantSearchEngine) {
         AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine)
     }
@@ -1075,17 +1091,13 @@ fun HomeScreen(
                             if (maxOf(absX, absY) >= swipeThresholdPx) {
                                 triggered = true
                                 change.consume()
-                                if (absY >= absX) {
-                                    if (totalDy > 0f) context.expandNotificationDrawer()
-                                    else viewModel.openSearch()
-                                } else {
-                                    val direction = if (totalDx > 0f) {
-                                        HorizontalSwipeDirection.RIGHT
-                                    } else {
-                                        HorizontalSwipeDirection.LEFT
-                                    }
-                                    currentOnHorizontalSwipe(direction)
+                                val direction = when {
+                                    absY >= absX && totalDy > 0f -> HomeSwipeDirection.DOWN
+                                    absY >= absX -> HomeSwipeDirection.UP
+                                    totalDx > 0f -> HomeSwipeDirection.RIGHT
+                                    else -> HomeSwipeDirection.LEFT
                                 }
+                                currentRunGestureAction(currentHomePrefs.resolvedSwipe(direction))
                             }
                         },
                     )
@@ -1618,45 +1630,6 @@ fun HomeScreen(
                                 allApps.firstOrNull { it.appKey == target.appKey }
                             }
                         }
-                        val executeQuickButtonAction: (QuickButtonAction) -> Unit = { action ->
-                            when (action) {
-                                QuickButtonAction.None -> Unit
-                                QuickButtonAction.Search -> viewModel.openSearch()
-                                QuickButtonAction.WebSearch -> context.openQuickWebSearch(webSearchEngine)
-                                QuickButtonAction.Assistant -> openAssistantText()
-                                QuickButtonAction.LockScreen -> {
-                                    if (!ScreenLockAccessibilityService.lockScreen()) {
-                                        modals.showAccessibilityDisclosure = true
-                                    }
-                                }
-                                QuickButtonAction.ExpandNotifications -> context.expandNotificationDrawer()
-                                QuickButtonAction.EditQuickButton -> modals.showEditQuickButton = true
-                                QuickButtonAction.AllApps -> viewModel.openAlphabetList()
-                                QuickButtonAction.Timeline -> viewModel.openTimeline()
-                                QuickButtonAction.Hub -> viewModel.openNotificationHub()
-                                QuickButtonAction.Torch -> {
-                                    val next = context.toggleTorch(!isTorchOn)
-                                    if (next != null) {
-                                        isTorchOn = next
-                                    } else {
-                                        context.showToast(resources.getString(R.string.toast_no_torch))
-                                    }
-                                }
-                                QuickButtonAction.AddTodo -> modals.openNewTodo()
-                                QuickButtonAction.Settings -> {
-                                    viewModel.returnHome()
-                                    onNavigateToSettings()
-                                }
-                                is QuickButtonAction.LaunchApp -> {
-                                    val target = viewModel.resolveAppByKey(action.appKey)
-                                    if (target != null) {
-                                        launchApp(target, false)
-                                    } else {
-                                        context.showToast(resources.getString(R.string.app_not_found))
-                                    }
-                                }
-                            }
-                        }
                         QuickActionButton(
                             tapAction = tapAction,
                             swipeUpAction = swipeUpAction,
@@ -1666,9 +1639,9 @@ fun HomeScreen(
                             resolvedLongPressApp = resolvedLongPressApp,
                             hubNotificationCount = hubNotifications.size,
                             isTorchOn = isTorchOn,
-                            onTap = { executeQuickButtonAction(tapAction) },
-                            onSwipeUp = { executeQuickButtonAction(swipeUpAction) },
-                            onLongClick = { executeQuickButtonAction(longPressAction) },
+                            onTap = { runGestureAction(tapAction) },
+                            onSwipeUp = { runGestureAction(swipeUpAction) },
+                            onLongClick = { runGestureAction(longPressAction) },
                             modifier = Modifier
                                 .align(if (homePrefs.leftHandMode) Alignment.Start else Alignment.End)
                                 .padding(horizontal = 64.dp),

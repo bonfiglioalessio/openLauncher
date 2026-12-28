@@ -222,10 +222,11 @@
     <string name="toast_gemini_not_found">Gemini not found</string>
 
     <string name="settings_section_gestures">Gestures</string>
+    <string name="settings_swipe_up">Swipe up on Home</string>
+    <string name="settings_swipe_down">Swipe down on Home</string>
     <string name="settings_swipe_right">Swipe right on Home</string>
     <string name="settings_swipe_left">Swipe left on Home</string>
     <string name="swipe_action_all_apps">All apps</string>
-    <string name="swipe_action_all_apps_desc">Open the A–Z app list</string>
     <string name="swipe_action_no_results">No matching apps</string>
     <string name="action_clear">Clear</string>
     <string name="settings_quick_button_title">Quick button</string>

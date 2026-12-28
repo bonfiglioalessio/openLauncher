@@ -347,12 +347,12 @@ private fun QuickButtonSlotRow(
 }
 
 @Composable
-private fun QuickButtonActionPickerContent(
+internal fun QuickButtonActionPickerContent(
     title: String,
     selectedAction: QuickButtonAction,
     includeEditQuickButton: Boolean,
     apps: List<AppInfo>,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onSelect: (QuickButtonAction) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -396,18 +396,20 @@ private fun QuickButtonActionPickerContent(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.size(36.dp),
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.action_back),
-                    tint = SheetInk,
-                    modifier = Modifier.size(20.dp),
-                )
+            if (onBack != null) {
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_arrow_back),
+                        contentDescription = stringResource(R.string.action_back),
+                        tint = SheetInk,
+                        modifier = Modifier.size(20.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(6.dp))
             }
-            Spacer(modifier = Modifier.width(6.dp))
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge,

@@ -23,6 +23,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Quick Timer & Alarm in Search**: Type durations (such as `5m`, `90s`, `1h30m`, `10m pasta`) or times (such as `7:30`, `14:00`, `7:30 palestra`, `8:15 pm gym`) directly in Search to start a timer or set an alarm instantly via standard `AlarmClock` intents with `EXTRA_SKIP_UI = true`.
 - **Favorites Vertical Spacing** (#57): Added a **Favorites spacing** setting (**Compact**, **Default**, **Relaxed**) under Settings -> Home & Notifications -> Favorites (included in backups) to adjust the vertical spacing of favorite apps, folders, and shortcuts on Home.
 - **Quick Chips Position, Shape & Alignment** (#57): Added configurable **Position** (**Top**, **Above favorites**, **Bottom**), **Shape** (**Square**, **Rounded**, **Pill**), and **Alignment** (**Start**, **Center**) options inside the Quick chips editor (accessible from Settings or by long-pressing any chip, included in backups).
+- **Configurable Home Swipes in All Four Directions** (#57): **Swipe up** and **Swipe down** on Home can now be customized alongside left and right under Settings -> Navigation & Search -> Gestures, and all four directions share the Quick button actions (**Search**, **Web search**, **Assistant**, **Lock screen**, **Expand notifications**, **All apps**, **Timeline**, **Hub**, **Torch**, **Add To-Do**, **Settings**, any app, or **Off**). Defaults and existing choices are unchanged, up and down still fire only when the favorites list is at its edge, and everything is included in backups.
 
 ---
 

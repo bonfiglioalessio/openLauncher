@@ -224,10 +224,11 @@
     <string name="toast_gemini_not_found">No se encontró Gemini</string>
 
     <string name="settings_section_gestures">Gestos</string>
+    <string name="settings_swipe_up">Deslizar hacia arriba en Inicio</string>
+    <string name="settings_swipe_down">Deslizar hacia abajo en Inicio</string>
     <string name="settings_swipe_right">Deslizar a la derecha en Inicio</string>
     <string name="settings_swipe_left">Deslizar a la izquierda en Inicio</string>
     <string name="swipe_action_all_apps">Todas las apps</string>
-    <string name="swipe_action_all_apps_desc">Abre la lista de apps de la A a la Z</string>
     <string name="swipe_action_no_results">Ninguna app coincide</string>
     <string name="action_clear">Borrar</string>
     <string name="settings_quick_button_title">Botón rápido</string>

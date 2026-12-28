@@ -222,10 +222,11 @@
     <string name="toast_gemini_not_found">Gemini introuvable</string>
 
     <string name="settings_section_gestures">Gestes</string>
+    <string name="settings_swipe_up">Balayage vers le haut sur l\'accueil</string>
+    <string name="settings_swipe_down">Balayage vers le bas sur l\'accueil</string>
     <string name="settings_swipe_right">Balayage vers la droite sur l\'accueil</string>
     <string name="settings_swipe_left">Balayage vers la gauche sur l\'accueil</string>
     <string name="swipe_action_all_apps">Toutes les applications</string>
-    <string name="swipe_action_all_apps_desc">Ouvrir la liste A–Z des applications</string>
     <string name="swipe_action_no_results">Aucune application correspondante</string>
     <string name="action_clear">Effacer</string>
     <string name="settings_quick_button_title">Bouton rapide</string>

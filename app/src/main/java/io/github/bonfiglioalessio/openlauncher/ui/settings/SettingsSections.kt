@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -51,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
@@ -705,6 +707,14 @@ internal fun HomeSettingsContent(
     )
 }
 
+@StringRes
+internal fun homeSwipeTitleRes(direction: HomeSwipeDirection): Int = when (direction) {
+    HomeSwipeDirection.UP -> R.string.settings_swipe_up
+    HomeSwipeDirection.DOWN -> R.string.settings_swipe_down
+    HomeSwipeDirection.LEFT -> R.string.settings_swipe_left
+    HomeSwipeDirection.RIGHT -> R.string.settings_swipe_right
+}
+
 @Composable
 internal fun NavigationAndSearchSettingsContent(
     homePrefs: HomePrefs,
@@ -712,8 +722,6 @@ internal fun NavigationAndSearchSettingsContent(
     selectedWebSearchEngine: WebSearchEngine,
     selectedAssistantSearchEngine: AssistantSearchEngine,
     isContactsGranted: Boolean,
-    swipeRightSubtitle: String,
-    swipeLeftSubtitle: String,
     quickButtonSubtitle: String,
     isAccessibilityEnabled: Boolean,
     accessibilityMissing: Boolean,
@@ -726,8 +734,8 @@ internal fun NavigationAndSearchSettingsContent(
     onSearchAssistantChange: (Boolean) -> Unit,
     onOpenAssistantSearchEngineDialog: () -> Unit,
     onSearchContactsChange: (Boolean) -> Unit,
-    onEditSwipeRight: () -> Unit,
-    onEditSwipeLeft: () -> Unit,
+    swipeSubtitle: @Composable (HomeSwipeDirection) -> String,
+    onEditSwipe: (HomeSwipeDirection) -> Unit,
     onOpenEditQuickButton: () -> Unit,
     onDoubleTapToLockChange: (Boolean) -> Unit,
     onOpenAccessibilityDisclosure: () -> Unit,
@@ -756,13 +764,8 @@ internal fun NavigationAndSearchSettingsContent(
         },
         onClick = onOpenBottomBarDialog,
     )
-    val showAssistantAppSetting = selectedBottomBarMode != BottomBarMode.NONE || (
-        homePrefs.showQuickButton && (
-            homePrefs.resolvedQuickButtonTap == QuickButtonAction.Assistant ||
-                homePrefs.resolvedQuickButtonSwipeUp == QuickButtonAction.Assistant ||
-                homePrefs.resolvedQuickButtonLongPress == QuickButtonAction.Assistant
-            )
-        )
+    val showAssistantAppSetting = selectedBottomBarMode != BottomBarMode.NONE ||
+        QuickButtonAction.Assistant in homePrefs.gestureActions
     if (showAssistantAppSetting) {
         SettingsAction(
             title = stringResource(R.string.settings_assistant_app),
@@ -776,13 +779,8 @@ internal fun NavigationAndSearchSettingsContent(
         checked = homePrefs.searchWeb,
         onCheckedChange = onSearchWebChange,
     )
-    val showSearchEngineSetting = homePrefs.searchWeb || (
-        homePrefs.showQuickButton && (
-            homePrefs.resolvedQuickButtonTap == QuickButtonAction.WebSearch ||
-                homePrefs.resolvedQuickButtonSwipeUp == QuickButtonAction.WebSearch ||
-                homePrefs.resolvedQuickButtonLongPress == QuickButtonAction.WebSearch
-            )
-        )
+    val showSearchEngineSetting = homePrefs.searchWeb ||
+        QuickButtonAction.WebSearch in homePrefs.gestureActions
     if (showSearchEngineSetting) {
         SettingsAction(
             title = stringResource(R.string.settings_web_search_engine),
@@ -818,16 +816,13 @@ internal fun NavigationAndSearchSettingsContent(
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     SectionHeader(stringResource(R.string.settings_section_gestures))
-    SettingsAction(
-        title = stringResource(R.string.settings_swipe_right),
-        subtitle = swipeRightSubtitle,
-        onClick = onEditSwipeRight,
-    )
-    SettingsAction(
-        title = stringResource(R.string.settings_swipe_left),
-        subtitle = swipeLeftSubtitle,
-        onClick = onEditSwipeLeft,
-    )
+    HomeSwipeDirection.entries.forEach { direction ->
+        SettingsAction(
+            title = stringResource(homeSwipeTitleRes(direction)),
+            subtitle = swipeSubtitle(direction),
+            onClick = { onEditSwipe(direction) },
+        )
+    }
     SettingsAction(
         title = stringResource(R.string.settings_quick_button_title),
         subtitle = quickButtonSubtitle,

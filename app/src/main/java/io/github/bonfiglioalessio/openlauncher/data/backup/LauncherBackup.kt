@@ -104,6 +104,8 @@ data class BackupSettingValues(
     val customIcons: Map<PortableAppKey, String> = emptyMap(),
     /** Storage keys (`action:<id>` or `app:<portable key>`); null keeps the default chips. */
     val quickChips: List<String>? = null,
+    val swipeUp: String? = null,
+    val swipeDown: String? = null,
     val swipeRight: String? = null,
     val swipeLeft: String? = null,
     val quickButtonTap: String? = null,
@@ -137,6 +139,8 @@ private const val SETTING_HIDDEN_APPS = "hidden_apps"
 private const val SETTING_CUSTOM_LABELS = "custom_app_labels"
 private const val SETTING_CUSTOM_ICONS = "custom_app_icons"
 private const val SETTING_QUICK_CHIPS = "quick_chips"
+private const val SETTING_SWIPE_UP = "swipe_up_action"
+private const val SETTING_SWIPE_DOWN = "swipe_down_action"
 private const val SETTING_SWIPE_RIGHT = "swipe_right_action"
 private const val SETTING_SWIPE_LEFT = "swipe_left_action"
 private const val SETTING_QUICK_BUTTON_TAP = "quick_button_tap_action"
@@ -176,6 +180,8 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
         settings.put(SETTING_CUSTOM_ICONS, icons)
     }
     s.quickChips?.let { settings.put(SETTING_QUICK_CHIPS, JSONArray(it)) }
+    s.swipeUp?.let { settings.put(SETTING_SWIPE_UP, it) }
+    s.swipeDown?.let { settings.put(SETTING_SWIPE_DOWN, it) }
     s.swipeRight?.let { settings.put(SETTING_SWIPE_RIGHT, it) }
     s.swipeLeft?.let { settings.put(SETTING_SWIPE_LEFT, it) }
     s.quickButtonTap?.let { settings.put(SETTING_QUICK_BUTTON_TAP, it) }
@@ -313,6 +319,8 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         customLabels = labels,
         customIcons = icons,
         quickChips = chips,
+        swipeUp = json.optStringOrNull(SETTING_SWIPE_UP)?.takeIf(::isValidSwipeValue),
+        swipeDown = json.optStringOrNull(SETTING_SWIPE_DOWN)?.takeIf(::isValidSwipeValue),
         swipeRight = json.optStringOrNull(SETTING_SWIPE_RIGHT)?.takeIf(::isValidSwipeValue),
         swipeLeft = json.optStringOrNull(SETTING_SWIPE_LEFT)?.takeIf(::isValidSwipeValue),
         quickButtonTap = json.optStringOrNull(SETTING_QUICK_BUTTON_TAP)?.takeIf(::isValidQuickButtonValue),
@@ -330,9 +338,6 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
 
 internal const val CHIP_ACTION_PREFIX = "action:"
 internal const val CHIP_APP_PREFIX = "app:"
-internal const val SWIPE_NONE = "none"
-internal const val SWIPE_ALL_APPS = "all_apps"
-internal const val SWIPE_APP_PREFIX = "app:"
 
 private fun isValidChipKey(value: String): Boolean = when {
     value.startsWith(CHIP_ACTION_PREFIX) -> value.length > CHIP_ACTION_PREFIX.length
@@ -340,11 +345,8 @@ private fun isValidChipKey(value: String): Boolean = when {
     else -> false
 }
 
-private fun isValidSwipeValue(value: String): Boolean = when {
-    value == SWIPE_NONE || value == SWIPE_ALL_APPS -> true
-    value.startsWith(SWIPE_APP_PREFIX) -> PortableAppKey.decode(value.removePrefix(SWIPE_APP_PREFIX)) != null
-    else -> false
-}
+private fun isValidSwipeValue(value: String): Boolean =
+    value != QuickButtonAction.ID_EDIT_QUICK_BUTTON && isValidQuickButtonValue(value)
 
 private fun isValidQuickButtonValue(value: String): Boolean = when {
     QuickButtonAction.isBuiltInId(value) -> true

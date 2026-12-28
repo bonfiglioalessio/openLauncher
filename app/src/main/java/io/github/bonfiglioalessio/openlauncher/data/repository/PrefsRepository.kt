@@ -15,10 +15,13 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_L
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_SWIPE_UP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_TAP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.areaTextSpForScale
+import io.github.bonfiglioalessio.openlauncher.data.model.defaultHomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.data.model.parseHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.data.model.clampAreaTextSp
 import io.github.bonfiglioalessio.openlauncher.data.model.clampTextScalePercent
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWidgetCornerRadiusDp
@@ -52,7 +55,6 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
-import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -119,6 +121,9 @@ data class HomePrefs(
     val assistantSearchEngine: String = AssistantSearchEngine.GEMINI.id,
     /** Search lists matching contacts; also needs READ_CONTACTS. */
     val searchContacts: Boolean = false,
+    /** Home swipe actions as `QuickButtonAction` storage values; null follows the direction's default. */
+    val swipeUpAction: String? = null,
+    val swipeDownAction: String? = null,
     val swipeRightAction: String? = null,
     val swipeLeftAction: String? = null,
     val showHomeWidgets: Boolean = true,
@@ -186,6 +191,25 @@ data class HomePrefs(
     val resolvedQuickChipsAlignment: QuickChipsAlignment
         get() = QuickChipsAlignment.fromId(quickChipsAlignment)
 
+    fun resolvedSwipe(direction: HomeSwipeDirection): QuickButtonAction {
+        val stored = when (direction) {
+            HomeSwipeDirection.UP -> swipeUpAction
+            HomeSwipeDirection.DOWN -> swipeDownAction
+            HomeSwipeDirection.LEFT -> swipeLeftAction
+            HomeSwipeDirection.RIGHT -> swipeRightAction
+        }
+        return parseHomeSwipeAction(stored) ?: defaultHomeSwipeAction(direction, leftHandMode)
+    }
+
+    /** Every action a Home swipe or the visible Quick button can run, to tell which access they need. */
+    val gestureActions: List<QuickButtonAction>
+        get() = HomeSwipeDirection.entries.map(::resolvedSwipe) +
+            if (showQuickButton) {
+                listOf(resolvedQuickButtonTap, resolvedQuickButtonSwipeUp, resolvedQuickButtonLongPress)
+            } else {
+                emptyList()
+            }
+
     /** True when at least one surface shows notifications inline, so their texts must be read. */
     val anyInlineNotifications: Boolean
         get() = inlineNotificationsFavorites || inlineNotificationsFolders || inlineNotificationsAppList
@@ -250,6 +274,8 @@ class PrefsRepository internal constructor(
         val ASSISTANT_SEARCH_ENGINE = stringPreferencesKey("assistant_search_engine")
         val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val SWIPE_UP_ACTION = stringPreferencesKey("swipe_up_action")
+        val SWIPE_DOWN_ACTION = stringPreferencesKey("swipe_down_action")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
         val SWIPE_LEFT_ACTION = stringPreferencesKey("swipe_left_action")
         /** `AppInfo.appKey`s (`package|userSerial`) the user hid from the drawer. */
@@ -379,8 +405,10 @@ class PrefsRepository internal constructor(
             searchAssistant = p[SEARCH_ASSISTANT] ?: true,
             assistantSearchEngine = AssistantSearchEngine.fromId(p[ASSISTANT_SEARCH_ENGINE]).id,
             searchContacts = p[SEARCH_CONTACTS] ?: false,
-            swipeRightAction = HomeSwipeAction.fromStorageValue(p[SWIPE_RIGHT_ACTION]).toStorageValue(),
-            swipeLeftAction = HomeSwipeAction.fromStorageValue(p[SWIPE_LEFT_ACTION]).toStorageValue(),
+            swipeUpAction = parseHomeSwipeAction(p[SWIPE_UP_ACTION])?.toStorageValue(),
+            swipeDownAction = parseHomeSwipeAction(p[SWIPE_DOWN_ACTION])?.toStorageValue(),
+            swipeRightAction = parseHomeSwipeAction(p[SWIPE_RIGHT_ACTION])?.toStorageValue(),
+            swipeLeftAction = parseHomeSwipeAction(p[SWIPE_LEFT_ACTION])?.toStorageValue(),
             showHomeWidgets = p[SHOW_HOME_WIDGETS] ?: true,
             showQuickChips = p[SHOW_QUICK_CHIPS] ?: false,
             quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
@@ -600,20 +628,16 @@ class PrefsRepository internal constructor(
         dataStore.edit { it[ASSISTANT_SEARCH_ENGINE] = AssistantSearchEngine.fromId(engineId).id }
     }
 
-    suspend fun setSwipeRightAction(action: HomeSwipeAction) {
-        setSwipeAction(SWIPE_RIGHT_ACTION, action)
-    }
-
-    suspend fun setSwipeLeftAction(action: HomeSwipeAction) {
-        setSwipeAction(SWIPE_LEFT_ACTION, action)
-    }
-
-    private suspend fun setSwipeAction(
-        key: Preferences.Key<String>,
-        action: HomeSwipeAction,
-    ) {
+    /** Null puts [direction] back on its default action. */
+    suspend fun setHomeSwipeAction(direction: HomeSwipeDirection, action: QuickButtonAction?) {
+        val key = when (direction) {
+            HomeSwipeDirection.UP -> SWIPE_UP_ACTION
+            HomeSwipeDirection.DOWN -> SWIPE_DOWN_ACTION
+            HomeSwipeDirection.LEFT -> SWIPE_LEFT_ACTION
+            HomeSwipeDirection.RIGHT -> SWIPE_RIGHT_ACTION
+        }
         dataStore.edit { prefs ->
-            val value = action.toStorageValue()
+            val value = action?.toStorageValue()
             if (value == null) {
                 prefs.remove(key)
             } else {

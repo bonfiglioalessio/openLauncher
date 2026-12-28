@@ -12,6 +12,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
+import io.github.bonfiglioalessio.openlauncher.data.model.parseHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.data.model.parseQuickChips
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_LONG_PRESS
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_SWIPE_UP
@@ -24,7 +25,6 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
-import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 
 /**
  * User serial numbers of this install's profiles. Android assigns them per device, so a backup
@@ -69,6 +69,8 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
     PrefsRepository.CUSTOM_APP_LABELS,
     PrefsRepository.CUSTOM_APP_ICONS,
     PrefsRepository.QUICK_CHIPS_RAW,
+    PrefsRepository.SWIPE_UP_ACTION,
+    PrefsRepository.SWIPE_DOWN_ACTION,
     PrefsRepository.SWIPE_RIGHT_ACTION,
     PrefsRepository.SWIPE_LEFT_ACTION,
     PrefsRepository.QUICK_BUTTON_TAP_ACTION,
@@ -125,6 +127,8 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
             .mapNotNull { (appKey, id) -> profiles.toPortable(appKey)?.let { it to id } }
             .toMap(),
         quickChips = quickChips,
+        swipeUp = exportSwipe(prefs[PrefsRepository.SWIPE_UP_ACTION], profiles),
+        swipeDown = exportSwipe(prefs[PrefsRepository.SWIPE_DOWN_ACTION], profiles),
         swipeRight = exportSwipe(prefs[PrefsRepository.SWIPE_RIGHT_ACTION], profiles),
         swipeLeft = exportSwipe(prefs[PrefsRepository.SWIPE_LEFT_ACTION], profiles),
         quickButtonTap = exportQuickButton(
@@ -149,24 +153,19 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
 }
 
 private fun exportSwipe(raw: String?, profiles: ProfileSerials): String? =
-    when (val action = HomeSwipeAction.fromStorageValue(raw)) {
-        HomeSwipeAction.Default -> null
-        HomeSwipeAction.None -> SWIPE_NONE
-        HomeSwipeAction.AllApps -> SWIPE_ALL_APPS
-        is HomeSwipeAction.LaunchApp -> profiles.toPortable(action.appKey)?.let { SWIPE_APP_PREFIX + it.encode() }
-    }
+    parseHomeSwipeAction(raw)?.let { exportAction(it, profiles) }
 
 private fun exportQuickButton(
     raw: String?,
     default: QuickButtonAction,
     profiles: ProfileSerials,
-): String? {
-    if (raw == null) return null
-    return when (val action = QuickButtonAction.fromStorageValue(raw, default)) {
-        is QuickButtonAction.LaunchApp ->
-            profiles.toPortable(action.appKey)?.let { QuickButtonAction.APP_PREFIX + it.encode() }
-        else -> action.toStorageValue()
-    }
+): String? =
+    raw?.let { exportAction(QuickButtonAction.fromStorageValue(it, default), profiles) }
+
+private fun exportAction(action: QuickButtonAction, profiles: ProfileSerials): String? = when (action) {
+    is QuickButtonAction.LaunchApp ->
+        profiles.toPortable(action.appKey)?.let { QuickButtonAction.APP_PREFIX + it.encode() }
+    else -> action.toStorageValue()
 }
 
 /** Favorites and folders in Home order; apps of other profiles (Private Space) are left out. */
@@ -311,24 +310,22 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
             .joinToString("\n") { it.storageKey }
     }
 
-    fun restoreSwipe(raw: String?): String? = when {
-        raw == null -> null
-        raw.startsWith(SWIPE_APP_PREFIX) -> PortableAppKey.decode(raw.removePrefix(SWIPE_APP_PREFIX))
-            ?.let(::resolve)
-            ?.let { HomeSwipeAction.LaunchApp(it.appKey).toStorageValue() }
-        else -> HomeSwipeAction.fromStorageValue(raw).toStorageValue()
-    }
-    restoreSwipe(s.swipeRight)?.let { values[PrefsRepository.SWIPE_RIGHT_ACTION] = it }
-    restoreSwipe(s.swipeLeft)?.let { values[PrefsRepository.SWIPE_LEFT_ACTION] = it }
-
-    fun restoreQuickButton(raw: String?, default: QuickButtonAction): String? = when {
+    fun restoreAction(raw: String?, parse: (String) -> QuickButtonAction?): String? = when {
         raw == null -> null
         raw.startsWith(QuickButtonAction.APP_PREFIX) ->
             PortableAppKey.decode(raw.removePrefix(QuickButtonAction.APP_PREFIX))
                 ?.let(::resolve)
                 ?.let { QuickButtonAction.LaunchApp(it.appKey).toStorageValue() }
-        else -> QuickButtonAction.fromStorageValue(raw, default).toStorageValue()
+        else -> parse(raw)?.toStorageValue()
     }
+    fun restoreSwipe(raw: String?): String? = restoreAction(raw, ::parseHomeSwipeAction)
+    restoreSwipe(s.swipeUp)?.let { values[PrefsRepository.SWIPE_UP_ACTION] = it }
+    restoreSwipe(s.swipeDown)?.let { values[PrefsRepository.SWIPE_DOWN_ACTION] = it }
+    restoreSwipe(s.swipeRight)?.let { values[PrefsRepository.SWIPE_RIGHT_ACTION] = it }
+    restoreSwipe(s.swipeLeft)?.let { values[PrefsRepository.SWIPE_LEFT_ACTION] = it }
+
+    fun restoreQuickButton(raw: String?, default: QuickButtonAction): String? =
+        restoreAction(raw) { QuickButtonAction.fromStorageValue(it, default) }
     restoreQuickButton(s.quickButtonTap, DEFAULT_QUICK_BUTTON_TAP)?.let {
         values[PrefsRepository.QUICK_BUTTON_TAP_ACTION] = it
     }

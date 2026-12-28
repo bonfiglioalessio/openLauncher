@@ -59,6 +59,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
 import io.github.bonfiglioalessio.openlauncher.data.calendar.countShownCalendars
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
@@ -83,8 +84,6 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
-import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
-import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
@@ -96,7 +95,6 @@ import io.github.bonfiglioalessio.openlauncher.util.importCustomFont
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
-import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -176,7 +174,7 @@ fun SettingsScreen(
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var showSupportSheet by remember { mutableStateOf(false) }
-    var editingSwipeDirection by remember { mutableStateOf<HorizontalSwipeDirection?>(null) }
+    var editingSwipeDirection by remember { mutableStateOf<HomeSwipeDirection?>(null) }
 
     var isNotifAccessEnabled by remember {
         mutableStateOf(MediaNotificationListener.isEnabled(context))
@@ -337,33 +335,6 @@ fun SettingsScreen(
             }
         }
     }
-    val resolvedSwipeRight = remember(homePrefs.swipeRightAction, homePrefs.leftHandMode) {
-        resolveHomeSwipeAction(
-            direction = HorizontalSwipeDirection.RIGHT,
-            configured = HomeSwipeAction.fromStorageValue(homePrefs.swipeRightAction),
-            leftHandMode = homePrefs.leftHandMode,
-        )
-    }
-    val resolvedSwipeLeft = remember(homePrefs.swipeLeftAction, homePrefs.leftHandMode) {
-        resolveHomeSwipeAction(
-            direction = HorizontalSwipeDirection.LEFT,
-            configured = HomeSwipeAction.fromStorageValue(homePrefs.swipeLeftAction),
-            leftHandMode = homePrefs.leftHandMode,
-        )
-    }
-    val swipeOffLabel = stringResource(R.string.settings_off)
-    val swipeAllAppsLabel = stringResource(R.string.swipe_action_all_apps)
-    val formatSwipeSubtitle: (HomeSwipeAction) -> String = { action ->
-        when (action) {
-            HomeSwipeAction.None,
-            HomeSwipeAction.Default -> swipeOffLabel
-            HomeSwipeAction.AllApps -> swipeAllAppsLabel
-            is HomeSwipeAction.LaunchApp -> {
-                appList.firstOrNull { it.appKey == action.appKey }?.appLabel
-                    ?: action.appKey.substringBefore('|')
-            }
-        }
-    }
     val fontPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -475,21 +446,13 @@ fun SettingsScreen(
 
     val hasHubChip = homePrefs.showQuickChips &&
         homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }
-    val hasHubQuickButton = homePrefs.showQuickButton && (
-        homePrefs.resolvedQuickButtonTap.requiresNotificationAccess ||
-            homePrefs.resolvedQuickButtonSwipeUp.requiresNotificationAccess ||
-            homePrefs.resolvedQuickButtonLongPress.requiresNotificationAccess
-        )
+    val hasHubGesture = homePrefs.gestureActions.any { it.requiresNotificationAccess }
     val needsNotifAccess = homePrefs.showMediaWidget || homePrefs.showNotificationPreviews ||
-        hasHubChip || hasHubQuickButton || homePrefs.anyInlineNotifications
+        hasHubChip || hasHubGesture || homePrefs.anyInlineNotifications
     val notifAccessMissing = needsNotifAccess && !isNotifAccessEnabled
-    val quickButtonNeedsAccessibility = homePrefs.showQuickButton && (
-        homePrefs.resolvedQuickButtonTap.requiresAccessibility ||
-            homePrefs.resolvedQuickButtonSwipeUp.requiresAccessibility ||
-            homePrefs.resolvedQuickButtonLongPress.requiresAccessibility
-        )
+    val gestureNeedsAccessibility = homePrefs.gestureActions.any { it.requiresAccessibility }
     val accessibilityMissing = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-        (homePrefs.doubleTapToLock || quickButtonNeedsAccessibility) &&
+        (homePrefs.doubleTapToLock || gestureNeedsAccessibility) &&
         !isAccessibilityEnabled
     val contactsPermissionMissing = homePrefs.searchContacts && !isContactsGranted
 
@@ -702,7 +665,7 @@ fun SettingsScreen(
                                 }
                             }
                             val quickButtonSubtitle = if (!homePrefs.showQuickButton || quickButtonParts.isEmpty()) {
-                                swipeOffLabel
+                                stringResource(R.string.settings_off)
                             } else {
                                 quickButtonParts.joinToString(" · ")
                             }
@@ -712,8 +675,6 @@ fun SettingsScreen(
                                 selectedWebSearchEngine = selectedWebSearchEngine,
                                 selectedAssistantSearchEngine = selectedAssistantSearchEngine,
                                 isContactsGranted = isContactsGranted,
-                                swipeRightSubtitle = formatSwipeSubtitle(resolvedSwipeRight),
-                                swipeLeftSubtitle = formatSwipeSubtitle(resolvedSwipeLeft),
                                 quickButtonSubtitle = quickButtonSubtitle,
                                 isAccessibilityEnabled = isAccessibilityEnabled,
                                 accessibilityMissing = accessibilityMissing,
@@ -738,8 +699,10 @@ fun SettingsScreen(
                                         scope.launch { prefsRepository.setSearchContacts(enabled) }
                                     }
                                 },
-                                onEditSwipeRight = { editingSwipeDirection = HorizontalSwipeDirection.RIGHT },
-                                onEditSwipeLeft = { editingSwipeDirection = HorizontalSwipeDirection.LEFT },
+                                swipeSubtitle = { direction ->
+                                    formatQuickButtonActionLabel(homePrefs.resolvedSwipe(direction), appList)
+                                },
+                                onEditSwipe = { direction -> editingSwipeDirection = direction },
                                 onOpenEditQuickButton = { showEditQuickButton = true },
                                 onDoubleTapToLockChange = { enabled ->
                                     scope.launch { prefsRepository.setDoubleTapToLock(enabled) }
@@ -1148,29 +1111,21 @@ fun SettingsScreen(
 
     val activeSwipeDirection = editingSwipeDirection
     if (activeSwipeDirection != null) {
-        val sheetTitle = when (activeSwipeDirection) {
-            HorizontalSwipeDirection.RIGHT -> stringResource(R.string.settings_swipe_right)
-            HorizontalSwipeDirection.LEFT -> stringResource(R.string.settings_swipe_left)
-        }
-        val currentSelection = when (activeSwipeDirection) {
-            HorizontalSwipeDirection.RIGHT -> resolvedSwipeRight
-            HorizontalSwipeDirection.LEFT -> resolvedSwipeLeft
-        }
         NiagaraBottomSheet(onDismiss = { editingSwipeDirection = null }) {
             CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
-                SwipeActionPickerSheet(
-                    title = sheetTitle,
-                    selectedAction = currentSelection,
+                QuickButtonActionPickerContent(
+                    title = stringResource(homeSwipeTitleRes(activeSwipeDirection)),
+                    selectedAction = homePrefs.resolvedSwipe(activeSwipeDirection),
+                    includeEditQuickButton = false,
                     // Private Space apps are never persisted (gesture bindings live in prefs).
                     apps = appList.filterNot { it.isPrivateSpace },
+                    onBack = null,
                     onSelect = { chosen ->
-                        scope.launch {
-                            when (activeSwipeDirection) {
-                                HorizontalSwipeDirection.RIGHT -> prefsRepository.setSwipeRightAction(chosen)
-                                HorizontalSwipeDirection.LEFT -> prefsRepository.setSwipeLeftAction(chosen)
-                            }
-                        }
+                        scope.launch { prefsRepository.setHomeSwipeAction(activeSwipeDirection, chosen) }
                         editingSwipeDirection = null
+                        if (chosen.requiresAccessibility && !isAccessibilityEnabled) {
+                            showAccessibilityDisclosure = true
+                        }
                     },
                 )
             }
