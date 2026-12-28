@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import androidx.compose.runtime.ReadOnlyComposable
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -48,7 +50,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 
-private val GlanceCardBackground = Color(0xCC16161A)
+private val GlanceCardBackground: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.card
 private val GlanceCardBorder = Color.White.copy(alpha = 0.14f)
 private val GlanceBorderHighlight = Color.White.copy(alpha = 0.55f)
 

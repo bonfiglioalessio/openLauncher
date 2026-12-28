@@ -65,7 +65,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   └── DragDropList.kt              # Lightweight drag-reorder list for EditFavoritesSheet
 │   ├── settings/SettingsScreen.kt       # Minimal settings (favorites sheet, system bars, left-hand, media + notif previews, icon packs, clock fonts, text scale + separate Home/drawer sizes, default home)
 │   ├── theme/{Color,Theme,Type}.kt      # Monochrome dark-friendly palette & font scaling (AreaTextScale: per-area typography for Home / drawer)
-│   └── theme/DynamicColor.kt            # Opt-in Material You (API 31+): sheet colors from the M3 scheme, HomeControlColors tint for chips/Quick button/overlay cards
+│   └── theme/DynamicColor.kt            # Opt-in Material You (API 31+): sheet colors from the M3 scheme, HomeControlColors tint for chips/Quick button/bottom bar/Home and overlay cards
 └── util/
     ├── AppIconCache.kt                  # 3 MB byte-bounded LRU ImageBitmap cache + icon pack overlay + single-IPC prewarmAll + profile eviction
     ├── Calculator.kt                    # Search calculator: recursive-descent + - * / ^ parser and locale formatting

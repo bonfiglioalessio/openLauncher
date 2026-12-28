@@ -76,7 +76,7 @@
     <string name="theme_light">Clair</string>
     <string name="settings_theme_desc">S\'applique aux paramètres, menus et panneaux. Le texte et les icônes de l\'accueil suivent le fond d\'écran.</string>
     <string name="settings_dynamic_color">Couleurs dynamiques</string>
-    <string name="settings_dynamic_color_desc">Les paramètres, menus et panneaux prennent les couleurs du fond d\'écran, avec une légère teinte sur la barre d\'actions et le bouton rapide</string>
+    <string name="settings_dynamic_color_desc">Les paramètres, menus et panneaux prennent les couleurs du fond d\'écran, avec une légère teinte sur les commandes de l\'accueil</string>
     <string name="settings_hide_status_bar">Masquer la barre d\'état sur l\'accueil</string>
     <string name="settings_hide_status_bar_desc">Plein écran, sans heure ni icônes système</string>
     <string name="settings_hide_nav_bar">Masquer la barre de navigation sur l\'accueil</string>

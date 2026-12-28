@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 
 @Composable
 fun GeminiBar(
@@ -153,7 +154,7 @@ private fun HomeBottomPill(
             .fillMaxWidth()
             .height(56.dp)
             .clip(pillShape)
-            .background(Color(0xCC16161A))
+            .background(LocalHomeControlColors.current.card)
             .border(1.dp, Color.White.copy(alpha = 0.14f), pillShape)
             .padding(start = 18.dp, end = if (trailingActions != null) 8.dp else 18.dp),
         verticalAlignment = Alignment.CenterVertically,

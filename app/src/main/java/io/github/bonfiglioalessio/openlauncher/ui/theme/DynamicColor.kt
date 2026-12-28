@@ -20,13 +20,14 @@ import androidx.compose.ui.platform.LocalContext
 fun supportsDynamicColor(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt >= Build.VERSION_CODES.S
 
 /**
- * Fills of the controls drawn over the wallpaper: Quick chips, the Quick button and the cards of
- * the Search, Timeline and Hub overlays. They stay dark in both themes because their content is
- * white; dynamic color only tints them (see [tintedHomeControlColors]).
+ * Fills of the controls drawn over the wallpaper: Quick chips, the Quick button, the bottom bar,
+ * the media and To-Do cards, and the cards of the Search, Timeline and Hub overlays. They stay
+ * dark in both themes because their content is white; dynamic color only tints them (see
+ * [tintedHomeControlColors]).
  */
 @Immutable
 data class HomeControlColors(
-    /** Translucent chips and cards. */
+    /** Translucent chips, bars and cards. */
     val card: Color,
     /** Translucent round buttons. */
     val button: Color,

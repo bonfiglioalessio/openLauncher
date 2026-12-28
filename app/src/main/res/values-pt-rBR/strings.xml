@@ -76,7 +76,7 @@
     <string name="theme_light">Claro</string>
     <string name="settings_theme_desc">Aplica-se a Configurações, menus e painéis. O texto e os ícones da tela inicial seguem o papel de parede.</string>
     <string name="settings_dynamic_color">Cores dinâmicas</string>
-    <string name="settings_dynamic_color_desc">Configurações, menus e painéis usam as cores do papel de parede, com um tom leve nos atalhos rápidos e no botão rápido</string>
+    <string name="settings_dynamic_color_desc">Configurações, menus e painéis usam as cores do papel de parede, com um tom leve nos controles da tela inicial</string>
     <string name="settings_hide_status_bar">Ocultar barra de status na tela inicial</string>
     <string name="settings_hide_status_bar_desc">Tela cheia sem relógio e ícones do sistema</string>
     <string name="settings_hide_nav_bar">Ocultar barra de navegação na tela inicial</string>

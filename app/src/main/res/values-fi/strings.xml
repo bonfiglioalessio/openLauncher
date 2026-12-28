@@ -76,7 +76,7 @@
     <string name="theme_light">Vaalea</string>
     <string name="settings_theme_desc">Koskee asetuksia, valikoita ja paneeleja. Aloitusnäytön teksti ja kuvakkeet mukautuvat taustakuvaan.</string>
     <string name="settings_dynamic_color">Dynaamiset värit</string>
-    <string name="settings_dynamic_color_desc">Asetukset, valikot ja paneelit saavat värinsä taustakuvasta, ja pikapainikkeet sävytetään kevyesti</string>
+    <string name="settings_dynamic_color_desc">Asetukset, valikot ja paneelit saavat värinsä taustakuvasta, ja aloitusnäytön säätimet sävytetään kevyesti</string>
     <string name="settings_hide_status_bar">Piilota tilapalkki aloitusnäytössä</string>
     <string name="settings_hide_status_bar_desc">Koko näytön tila ilman kelloa ja järjestelmäkuvakkeita</string>
     <string name="settings_hide_nav_bar">Piilota navigointipalkki aloitusnäytössä</string>

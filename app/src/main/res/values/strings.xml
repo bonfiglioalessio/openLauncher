@@ -76,7 +76,7 @@
     <string name="theme_light">Light</string>
     <string name="settings_theme_desc">Applies to Settings, menus and sheets. Home text and icons follow the wallpaper.</string>
     <string name="settings_dynamic_color">Dynamic color</string>
-    <string name="settings_dynamic_color_desc">Settings, menus and sheets take their colors from the wallpaper, with a light tint on Quick chips and the Quick button</string>
+    <string name="settings_dynamic_color_desc">Settings, menus and sheets take their colors from the wallpaper, with a light tint on Home controls</string>
     <string name="settings_hide_status_bar">Hide status bar on Home</string>
     <string name="settings_hide_status_bar_desc">Full screen without clock and system icons</string>
     <string name="settings_hide_nav_bar">Hide navigation bar on Home</string>

@@ -55,6 +55,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -166,7 +167,7 @@ fun MediaPlayerWidget(
                 }
             }
             .clip(cardShape)
-            .background(Color(0xCC16161A))
+            .background(LocalHomeControlColors.current.card)
             .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
