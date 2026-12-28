@@ -16,6 +16,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -422,6 +423,30 @@ class LauncherBackupTest {
         assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_PLACEMENT])
         assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_SHAPE])
         assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_ALIGNMENT])
+    }
+
+    @Test
+    fun `weather preferences round-trip across profiles while cached snapshot is excluded`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.SHOW_WEATHER to true,
+            PrefsRepository.WEATHER_TEMP_UNIT to WeatherTempUnit.CELSIUS.id,
+            PrefsRepository.WEATHER_APP_KEY to "org.breezyweather|10",
+            PrefsRepository.WEATHER_SNAPSHOT_RAW to """{"tempKelvin":291.15,"conditionCode":800,"receivedAtMillis":12345}""",
+        )
+        val exported = exportSettings(prefs, oldPhone)
+        assertFalse(PrefsRepository.WEATHER_SNAPSHOT_RAW.name in exported.choices)
+        assertFalse(PrefsRepository.WEATHER_SNAPSHOT_RAW.name in exported.flags)
+        assertEquals(true, exported.flags[PrefsRepository.SHOW_WEATHER.name])
+        assertEquals(WeatherTempUnit.CELSIUS.id, exported.choices[PrefsRepository.WEATHER_TEMP_UNIT.name])
+
+        val decoded = roundTrip(
+            LauncherBackup(appVersion = "1.8.0", language = "en", settings = exported, home = emptyList(), todos = null),
+        )
+        val plan = planRestore(decoded, target(listOf(app("org.breezyweather", serial = 13L))))
+        assertEquals(true, plan.prefValues[PrefsRepository.SHOW_WEATHER])
+        assertEquals(WeatherTempUnit.CELSIUS.id, plan.prefValues[PrefsRepository.WEATHER_TEMP_UNIT])
+        assertEquals("org.breezyweather|13", plan.prefValues[PrefsRepository.WEATHER_APP_KEY])
+        assertNull(plan.prefValues[PrefsRepository.WEATHER_SNAPSHOT_RAW])
     }
 
     @Test

@@ -38,6 +38,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -394,6 +395,13 @@ internal fun favoritesSpacingDesc(spacing: FavoritesSpacing): String = when (spa
     FavoritesSpacing.COMPACT -> stringResource(R.string.favorites_spacing_compact_desc)
     FavoritesSpacing.DEFAULT -> stringResource(R.string.favorites_spacing_default_desc)
     FavoritesSpacing.RELAXED -> stringResource(R.string.favorites_spacing_relaxed_desc)
+}
+
+@Composable
+internal fun weatherTempUnitLabel(unit: WeatherTempUnit): String = when (unit) {
+    WeatherTempUnit.AUTO -> stringResource(R.string.weather_unit_auto)
+    WeatherTempUnit.CELSIUS -> stringResource(R.string.weather_unit_celsius)
+    WeatherTempUnit.FAHRENHEIT -> stringResource(R.string.weather_unit_fahrenheit)
 }
 
 @Composable

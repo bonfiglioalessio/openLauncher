@@ -113,6 +113,7 @@ data class BackupSettingValues(
     val quickButtonLongPress: String? = null,
     val assistantApp: PortableAppKey? = null,
     val calendarApp: PortableAppKey? = null,
+    val weatherApp: PortableAppKey? = null,
     val mutedHubPackages: List<String> = emptyList(),
 )
 
@@ -148,6 +149,7 @@ private const val SETTING_QUICK_BUTTON_SWIPE_UP = "quick_button_swipe_up_action"
 private const val SETTING_QUICK_BUTTON_LONG_PRESS = "quick_button_long_press_action"
 private const val SETTING_ASSISTANT_APP = "assistant_app"
 private const val SETTING_CALENDAR_APP = "calendar_app"
+private const val SETTING_WEATHER_APP = "weather_app"
 private const val SETTING_MUTED_HUB = "muted_hub_packages"
 
 fun encodeLauncherBackup(backup: LauncherBackup): String {
@@ -189,6 +191,7 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     s.quickButtonLongPress?.let { settings.put(SETTING_QUICK_BUTTON_LONG_PRESS, it) }
     s.assistantApp?.let { settings.put(SETTING_ASSISTANT_APP, it.encode()) }
     s.calendarApp?.let { settings.put(SETTING_CALENDAR_APP, it.encode()) }
+    s.weatherApp?.let { settings.put(SETTING_WEATHER_APP, it.encode()) }
     if (s.mutedHubPackages.isNotEmpty()) {
         settings.put(SETTING_MUTED_HUB, JSONArray(s.mutedHubPackages.sorted()))
     }
@@ -328,6 +331,7 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         quickButtonLongPress = json.optStringOrNull(SETTING_QUICK_BUTTON_LONG_PRESS)?.takeIf(::isValidQuickButtonValue),
         assistantApp = json.optStringOrNull(SETTING_ASSISTANT_APP)?.let(PortableAppKey::decode),
         calendarApp = json.optStringOrNull(SETTING_CALENDAR_APP)?.let(PortableAppKey::decode),
+        weatherApp = json.optStringOrNull(SETTING_WEATHER_APP)?.let(PortableAppKey::decode),
         mutedHubPackages = json.optJSONArray(SETTING_MUTED_HUB)
             ?.strings()
             ?.filter(::isPlausiblePackageName)

@@ -575,6 +575,16 @@
     <string name="settings_system_default">Par défaut du système</string>
     <string name="settings_assistant_app">Application d\'assistant</string>
     <string name="settings_calendar_app">Application de calendrier</string>
+    <string name="settings_show_weather">Météo sur l\'accueil</string>
+    <string name="settings_show_weather_desc">Afficher la météo locale à côté de l\'horloge depuis Breezy Weather ou une app compatible (hors ligne)</string>
+    <string name="settings_show_weather_waiting">En attente de données météo. Dans Breezy Weather, activez Paramètres -&gt; Widgets et fond d\'écran animé -&gt; Partage de données -&gt; Envoyer les données Gadgetbridge -&gt; OpenLauncher.</string>
+    <string name="settings_weather_unit">Unité de température</string>
+    <string name="weather_unit_auto">Automatique</string>
+    <string name="weather_unit_celsius">Celsius (°C)</string>
+    <string name="weather_unit_fahrenheit">Fahrenheit (°F)</string>
+    <string name="settings_weather_app">Application météo</string>
+    <string name="weather_open_app_cd">Ouvrir l\'application météo</string>
+    <string name="toast_no_weather_app">Aucune application météo trouvée</string>
     <string name="assistant_ask_app">Demander à %1$s</string>
     <string name="assistant_voice_app_cd">Voix %1$s</string>
     <string name="assistant_open_app_cd">Ouvrir %1$s</string>

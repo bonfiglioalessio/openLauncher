@@ -77,5 +77,15 @@
                 android:resource="@xml/screen_lock_accessibility_service" />
         </service>
 
+        <!-- Opt-in offline weather updates from Breezy Weather and Gadgetbridge-compatible apps. -->
+        <receiver
+            android:name=".data.weather.WeatherBroadcastReceiver"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="nodomain.freeyourgadget.gadgetbridge.ACTION_GENERIC_WEATHER" />
+            </intent-filter>
+        </receiver>
+
     </application>
 </manifest>

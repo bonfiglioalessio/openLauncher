@@ -59,6 +59,9 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
 import io.github.bonfiglioalessio.openlauncher.data.calendar.countShownCalendars
+import io.github.bonfiglioalessio.openlauncher.data.weather.formatWeatherTemperature
+import io.github.bonfiglioalessio.openlauncher.data.weather.isWeatherSnapshotFresh
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
@@ -129,6 +132,7 @@ fun SettingsScreen(
     val backupRepository = viewModel.backupRepository
 
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
+    val weatherSnapshot by viewModel.weatherSnapshot.collectAsStateWithLifecycle()
     val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
     val favorites by viewModel.favorites.collectAsStateWithLifecycle()
     val folders by viewModel.folders.collectAsStateWithLifecycle()
@@ -161,6 +165,8 @@ fun SettingsScreen(
     var showAssistantAppPicker by remember { mutableStateOf(false) }
     var showAssistantOtherAppPicker by remember { mutableStateOf(false) }
     var showCalendarAppPicker by remember { mutableStateOf(false) }
+    var showWeatherTempUnitDialog by remember { mutableStateOf(false) }
+    var showWeatherAppPicker by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showAppFontDialog by remember { mutableStateOf(false) }
@@ -647,6 +653,35 @@ fun SettingsScreen(
                                 ?.let { key -> appList.firstOrNull { it.appKey == key }?.appLabel ?: key.substringBefore('|') }
                                 ?: stringResource(R.string.settings_system_default),
                             onOpenCalendarAppPicker = { showCalendarAppPicker = true },
+                            weatherSubtitle = run {
+                                val snap = weatherSnapshot
+                                val locale = rememberAppLocale()
+                                when {
+                                    !homePrefs.showWeather -> stringResource(R.string.settings_show_weather_desc)
+                                    snap != null && isWeatherSnapshotFresh(snap, System.currentTimeMillis()) -> {
+                                        val temp = formatWeatherTemperature(
+                                            tempKelvin = snap.tempKelvin,
+                                            unit = homePrefs.resolvedWeatherTempUnit,
+                                            locale = locale,
+                                            includeUnitSymbol = true,
+                                        )
+                                        buildList {
+                                            add(temp)
+                                            if (snap.conditionLabel.isNotBlank()) add(snap.conditionLabel)
+                                            if (snap.location.isNotBlank()) add(snap.location)
+                                        }.joinToString(" · ")
+                                    }
+                                    else -> stringResource(R.string.settings_show_weather_waiting)
+                                }
+                            },
+                            weatherAppSubtitle = homePrefs.weatherAppKey
+                                ?.let { key -> appList.firstOrNull { it.appKey == key }?.appLabel ?: key.substringBefore('|') }
+                                ?: stringResource(R.string.settings_system_default),
+                            onShowWeatherChange = { enabled ->
+                                scope.launch { prefsRepository.setShowWeather(enabled) }
+                            },
+                            onOpenWeatherTempUnitDialog = { showWeatherTempUnitDialog = true },
+                            onOpenWeatherAppPicker = { showWeatherAppPicker = true },
                             onOpenNotifAccess = { MediaNotificationListener.openSettings(context) },
                             onShowNotificationPreviewsChange = { enabled ->
                                 scope.launch { prefsRepository.setShowNotificationPreviews(enabled) }
@@ -1195,6 +1230,37 @@ fun SettingsScreen(
                             scope.launch { prefsRepository.setCalendarAppKey(selectedKey) }
                         }
                         showCalendarAppPicker = false
+                    },
+                )
+            }
+        }
+    }
+
+    if (showWeatherTempUnitDialog) {
+        WeatherTempUnitPickerSheet(
+            selectedUnit = homePrefs.resolvedWeatherTempUnit,
+            onSelect = { unit ->
+                scope.launch { prefsRepository.setWeatherTempUnit(unit) }
+                showWeatherTempUnitDialog = false
+            },
+            onDismiss = { showWeatherTempUnitDialog = false },
+        )
+    }
+
+    if (showWeatherAppPicker) {
+        NiagaraBottomSheet(onDismiss = { showWeatherAppPicker = false }) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                DefaultAppPickerSheet(
+                    title = stringResource(R.string.settings_weather_app),
+                    selectedAppKey = homePrefs.weatherAppKey,
+                    apps = appList.filterNot { it.isPrivateSpace },
+                    onSelect = { selectedKey ->
+                        val isPrivate = selectedKey != null &&
+                            appList.any { it.isPrivateSpace && it.appKey == selectedKey }
+                        if (!isPrivate) {
+                            scope.launch { prefsRepository.setWeatherAppKey(selectedKey) }
+                        }
+                        showWeatherAppPicker = false
                     },
                 )
             }

@@ -213,6 +213,49 @@ fun Context.openLockScreenSettings() = openSettingsPage(ACTION_LOCK_SCREEN_SETTI
 
 fun Context.openNotificationSettings() = openSettingsPage(ACTION_NOTIFICATION_SETTINGS)
 
+internal val KNOWN_WEATHER_PACKAGES: List<String> = listOf(
+    "org.breezyweather",
+    "org.breezyweather.debug",
+    "wangdaye.com.geometricweather",
+    "com.google.android.apps.weather",
+    "com.sec.android.daemonapp",
+    "com.miui.weather2",
+)
+
+private const val CATEGORY_APP_WEATHER = "android.intent.category.APP_WEATHER"
+
+internal fun resolveDefaultWeatherPackage(
+    installedPackages: Collection<String>,
+    categoryPackage: String?,
+): String? {
+    for (pkg in KNOWN_WEATHER_PACKAGES) {
+        if (pkg in installedPackages) return pkg
+    }
+    return categoryPackage?.takeIf { it.isNotBlank() }
+}
+
+/**
+ * Opens the preferred weather app, an installed known weather provider (Breezy Weather first),
+ * or the system weather category handler. Returns false if no weather app is available.
+ */
+fun Context.openWeatherApp(preferredPackageName: String? = null): Boolean {
+    if (!preferredPackageName.isNullOrBlank()) {
+        val explicit = packageManager.getLaunchIntentForPackage(preferredPackageName)
+        if (explicit != null && tryStartActivity(explicit.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
+            return true
+        }
+    }
+    for (pkg in KNOWN_WEATHER_PACKAGES) {
+        val launch = packageManager.getLaunchIntentForPackage(pkg) ?: continue
+        if (tryStartActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
+            return true
+        }
+    }
+    val selector = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, CATEGORY_APP_WEATHER)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return tryStartActivity(selector)
+}
+
 /** Opens the settings page for [action], or the main Settings screen where the ROM lacks it. */
 private fun Context.openSettingsPage(action: String) {
     for (candidate in listOf(action, Settings.ACTION_SETTINGS)) {

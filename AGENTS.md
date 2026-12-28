@@ -33,6 +33,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   └── SearchHistoryDao.kt          # recordLaunch upsert + observeAll sorted by searchCount/lastSearchedAt
 │   ├── media/MediaPlaybackMonitor.kt    # Active MediaSession tracker (PlaybackState + resilient metadata + 160px artwork)
 │   ├── notification/NotificationPreviewStore.kt # Ephemeral in-memory notification summaries (zero disk storage)
+│   ├── weather/                         # Opt-in offline weather (WeatherModels parser/formatter + WeatherBroadcastReceiver for ACTION_GENERIC_WEATHER)
 │   ├── model/
 │   │   ├── AppInfo.kt                   # @Immutable metadata-only model + normalizeAppLabel / initials / fuzzy scorer
 │   │   ├── AppIndex.kt                  # Pre-computed A-Z/'#' sections, railEntries, flatRows, recentInstalls
@@ -129,6 +130,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
     - `MediaNotificationListener` and `NotificationPreviewStore` must store **zero** notifications on disk (no Room/DataStore/file persistence, no `Bitmap`/`PendingIntent` retention) — ephemeral single-line summaries in RAM only. Titles and texts are read (`Notification.extras`) only while `NotificationPreviewStore.needsDetails` is true (Hub chip/overlay or an inline-notifications surface on); the count-only badges never read them.
     - Backups (`data/backup/`) go through the system file picker only (no storage permission, no network). Never export search history, notifications, widget ids or Private Space apps; a new persisted setting must be added to `BackupSetting.all` (or the app-key settings in `BackupMapping`) or deliberately left out.
     - Contacts in Search are opt-in (`HomePrefs.searchContacts` + `READ_CONTACTS`): `ContactsRepository` reads names only while `HomeUiMode.Search` is open, once per opening (never per keystroke), and they stay in memory only: never Room/DataStore, search history or backups.
+    - Weather in Home header is opt-in (`HomePrefs.showWeather`, off by default, zero `INTERNET`/location permissions): `WeatherBroadcastReceiver` ignores `ACTION_GENERIC_WEATHER` broadcasts while off, caches only the latest snapshot in local DataStore (never exported in backups), and clears it when turned off.
     - Never bypass Android permission checks or grant `enabled_notification_listeners` via `adb shell cmd notification allow_listener` or similar; users grant Notification Access in system Settings.
 12. **Device Deployment**: Always check `adb devices -l`, pass `-s <serial>` explicitly, verify `ro.product.model`, and never run `adb uninstall` automatically on signature mismatch.
 13. **No Proprietary Assets**: Never read, inspect, or copy code/assets from third-party APK dumps.

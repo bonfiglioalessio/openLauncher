@@ -48,6 +48,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
@@ -500,6 +501,36 @@ internal fun FavoritesSpacingPickerSheet(
                     subtitle = favoritesSpacingDesc(spacing),
                     selected = selectedSpacing == spacing,
                     onClick = { onSelect(spacing) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun WeatherTempUnitPickerSheet(
+    selectedUnit: WeatherTempUnit,
+    onSelect: (WeatherTempUnit) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_weather_unit),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            WeatherTempUnit.entries.forEach { unit ->
+                PickerOptionRow(
+                    title = weatherTempUnitLabel(unit),
+                    selected = selectedUnit == unit,
+                    onClick = { onSelect(unit) },
                 )
             }
         }

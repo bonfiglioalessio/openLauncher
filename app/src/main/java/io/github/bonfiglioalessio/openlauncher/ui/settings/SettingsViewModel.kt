@@ -21,6 +21,7 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeEditDraft
@@ -74,6 +75,9 @@ class SettingsViewModel internal constructor(
 
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomePrefs())
+
+    val weatherSnapshot: StateFlow<WeatherSnapshot?> = prefsRepository.weatherSnapshot
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val calendars: StateFlow<List<DeviceCalendar>> = calendarRepository.calendars
 

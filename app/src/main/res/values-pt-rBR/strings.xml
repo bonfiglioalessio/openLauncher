@@ -576,6 +576,16 @@
     <string name="settings_system_default">Padrão do sistema</string>
     <string name="settings_assistant_app">App de assistente</string>
     <string name="settings_calendar_app">App de calendário</string>
+    <string name="settings_show_weather">Clima na tela inicial</string>
+    <string name="settings_show_weather_desc">Mostra o clima local ao lado do relógio a partir do Breezy Weather ou apps compatíveis (offline)</string>
+    <string name="settings_show_weather_waiting">Aguardando dados do clima. No Breezy Weather, ative Configurações -&gt; Widgets e papel de parede -&gt; Compartilhamento de dados -&gt; Enviar dados Gadgetbridge -&gt; OpenLauncher.</string>
+    <string name="settings_weather_unit">Unidade de temperatura</string>
+    <string name="weather_unit_auto">Automática</string>
+    <string name="weather_unit_celsius">Celsius (°C)</string>
+    <string name="weather_unit_fahrenheit">Fahrenheit (°F)</string>
+    <string name="settings_weather_app">App de clima</string>
+    <string name="weather_open_app_cd">Abrir app de clima</string>
+    <string name="toast_no_weather_app">Nenhum app de clima encontrado</string>
     <string name="assistant_ask_app">Perguntar a %1$s</string>
     <string name="assistant_voice_app_cd">Voz do %1$s</string>
     <string name="assistant_open_app_cd">Abrir %1$s</string>

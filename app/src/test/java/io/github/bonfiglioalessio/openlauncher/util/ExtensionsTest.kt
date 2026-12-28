@@ -276,4 +276,29 @@ class ExtensionsTest {
         val started = Shadows.shadowOf(app).nextStartedActivity
         assertEquals(AlarmClock.ACTION_SHOW_ALARMS, started.action)
     }
+
+    @Test
+    fun `resolveDefaultWeatherPackage prefers Breezy Weather, then system category fallback`() {
+        assertEquals(
+            "org.breezyweather",
+            resolveDefaultWeatherPackage(
+                installedPackages = listOf("com.google.android.apps.weather", "org.breezyweather"),
+                categoryPackage = "com.example.weather",
+            ),
+        )
+        assertEquals(
+            "com.example.weather",
+            resolveDefaultWeatherPackage(
+                installedPackages = emptyList(),
+                categoryPackage = "com.example.weather",
+            ),
+        )
+        assertEquals(
+            null,
+            resolveDefaultWeatherPackage(
+                installedPackages = emptyList(),
+                categoryPackage = " ",
+            ),
+        )
+    }
 }

@@ -587,6 +587,11 @@ internal fun HomeSettingsContent(
     onOpenCalendarPicker: () -> Unit,
     calendarAppSubtitle: String,
     onOpenCalendarAppPicker: () -> Unit,
+    weatherSubtitle: String,
+    weatherAppSubtitle: String,
+    onShowWeatherChange: (Boolean) -> Unit,
+    onOpenWeatherTempUnitDialog: () -> Unit,
+    onOpenWeatherAppPicker: () -> Unit,
     onOpenNotifAccess: () -> Unit,
     onShowNotificationPreviewsChange: (Boolean) -> Unit,
     onOpenInlineNotificationsDialog: () -> Unit,
@@ -672,6 +677,24 @@ internal fun HomeSettingsContent(
         subtitle = calendarAppSubtitle,
         onClick = onOpenCalendarAppPicker,
     )
+    SettingsToggle(
+        title = stringResource(R.string.settings_show_weather),
+        subtitle = weatherSubtitle,
+        checked = homePrefs.showWeather,
+        onCheckedChange = onShowWeatherChange,
+    )
+    if (homePrefs.showWeather) {
+        SettingsAction(
+            title = stringResource(R.string.settings_weather_unit),
+            subtitle = weatherTempUnitLabel(homePrefs.resolvedWeatherTempUnit),
+            onClick = onOpenWeatherTempUnitDialog,
+        )
+        SettingsAction(
+            title = stringResource(R.string.settings_weather_app),
+            subtitle = weatherAppSubtitle,
+            onClick = onOpenWeatherAppPicker,
+        )
+    }
     val carouselHeightPreset = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight)
     val carouselHeightLabel = stringResource(widgetHeightLabelRes(carouselHeightPreset))
     SettingsAction(

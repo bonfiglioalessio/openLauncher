@@ -45,6 +45,10 @@ import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWid
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
+import io.github.bonfiglioalessio.openlauncher.data.weather.deserializeWeatherSnapshot
+import io.github.bonfiglioalessio.openlauncher.data.weather.serializeWeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -118,6 +122,9 @@ data class HomePrefs(
     val bottomBarMode: String = BottomBarMode.NONE.id,
     val assistantAppKey: String? = null,
     val calendarAppKey: String? = null,
+    val showWeather: Boolean = false,
+    val weatherTempUnit: String = WeatherTempUnit.AUTO.id,
+    val weatherAppKey: String? = null,
     val searchWeb: Boolean = true,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
     val searchAssistant: Boolean = true,
@@ -193,6 +200,9 @@ data class HomePrefs(
 
     val resolvedQuickChipsAlignment: QuickChipsAlignment
         get() = QuickChipsAlignment.fromId(quickChipsAlignment)
+
+    val resolvedWeatherTempUnit: WeatherTempUnit
+        get() = WeatherTempUnit.fromId(weatherTempUnit)
 
     fun resolvedSwipe(direction: HomeSwipeDirection): QuickButtonAction {
         val stored = when (direction) {
@@ -271,6 +281,11 @@ class PrefsRepository internal constructor(
         val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
         val ASSISTANT_APP_KEY = stringPreferencesKey("assistant_app_key")
         val CALENDAR_APP_KEY = stringPreferencesKey("calendar_app_key")
+        val SHOW_WEATHER = booleanPreferencesKey("show_weather")
+        val WEATHER_TEMP_UNIT = stringPreferencesKey("weather_temp_unit")
+        val WEATHER_APP_KEY = stringPreferencesKey("weather_app_key")
+        /** Cached local weather JSON from broadcast provider; never exported in backups. */
+        val WEATHER_SNAPSHOT_RAW = stringPreferencesKey("weather_snapshot_raw")
         val SEARCH_WEB = booleanPreferencesKey("search_web")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
         val SEARCH_ASSISTANT = booleanPreferencesKey("search_assistant")
@@ -414,6 +429,9 @@ class PrefsRepository internal constructor(
             bottomBarMode = resolvedBottomBarMode,
             assistantAppKey = p[ASSISTANT_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
             calendarAppKey = p[CALENDAR_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
+            showWeather = p[SHOW_WEATHER] ?: false,
+            weatherTempUnit = WeatherTempUnit.fromId(p[WEATHER_TEMP_UNIT]).id,
+            weatherAppKey = p[WEATHER_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
             searchWeb = p[SEARCH_WEB] ?: true,
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
             searchAssistant = p[SEARCH_ASSISTANT] ?: true,
@@ -746,6 +764,43 @@ class PrefsRepository internal constructor(
         val clean = appKey?.trim()?.takeIf { it.isNotEmpty() && it.contains('|') }
         dataStore.edit { prefs ->
             if (clean == null) prefs.remove(ASSISTANT_APP_KEY) else prefs[ASSISTANT_APP_KEY] = clean
+        }
+    }
+
+    val weatherSnapshot: Flow<WeatherSnapshot?> = dataStore.data
+        .map { p ->
+            if (p[SHOW_WEATHER] == true) deserializeWeatherSnapshot(p[WEATHER_SNAPSHOT_RAW]) else null
+        }
+        .distinctUntilChanged()
+
+    suspend fun isWeatherEnabledOnce(): Boolean =
+        dataStore.data.first()[SHOW_WEATHER] ?: false
+
+    suspend fun setShowWeather(show: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[SHOW_WEATHER] = show
+            if (!show) prefs.remove(WEATHER_SNAPSHOT_RAW)
+        }
+    }
+
+    suspend fun setWeatherTempUnit(unit: WeatherTempUnit) {
+        dataStore.edit { it[WEATHER_TEMP_UNIT] = unit.id }
+    }
+
+    suspend fun setWeatherAppKey(appKey: String?) {
+        val clean = appKey?.trim()?.takeIf { it.isNotEmpty() && it.contains('|') }
+        dataStore.edit { prefs ->
+            if (clean == null) prefs.remove(WEATHER_APP_KEY) else prefs[WEATHER_APP_KEY] = clean
+        }
+    }
+
+    suspend fun setWeatherSnapshot(snapshot: WeatherSnapshot?) {
+        dataStore.edit { prefs ->
+            if (snapshot == null) {
+                prefs.remove(WEATHER_SNAPSHOT_RAW)
+            } else {
+                prefs[WEATHER_SNAPSHOT_RAW] = serializeWeatherSnapshot(snapshot)
+            }
         }
     }
 

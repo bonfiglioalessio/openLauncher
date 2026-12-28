@@ -17,6 +17,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
@@ -95,6 +96,9 @@ class PrefsRepositoryTest {
             assertTrue(prefs.showHomeWidgets)
             assertFalse(prefs.showQuickChips)
             assertEquals(DEFAULT_QUICK_CHIPS, prefs.quickChips)
+            assertFalse(prefs.showWeather)
+            assertEquals(WeatherTempUnit.AUTO, prefs.resolvedWeatherTempUnit)
+            assertNull(prefs.weatherAppKey)
             assertEquals(QuickChipsPlacement.BOTTOM, prefs.resolvedQuickChipsPlacement)
             assertEquals(QuickChipsShape.ROUNDED, prefs.resolvedQuickChipsShape)
             assertEquals(QuickChipsAlignment.START, prefs.resolvedQuickChipsAlignment)
@@ -440,6 +444,24 @@ class PrefsRepositoryTest {
             assertEquals(FavoritesSpacing.DEFAULT, FavoritesSpacing.fromId("unknown"))
             assertEquals(FavoritesSpacing.COMPACT, FavoritesSpacing.fromId("compact"))
             assertEquals(FavoritesSpacing.RELAXED, FavoritesSpacing.fromId("relaxed"))
+        }
+
+    @Test
+    fun `weather preferences persist toggle, unit, and preferred app`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setShowWeather(true)
+            repo.setWeatherTempUnit(WeatherTempUnit.FAHRENHEIT)
+            repo.setWeatherAppKey("org.breezyweather|0")
+
+            val prefs = repo.homePrefs.first()
+            assertTrue(prefs.showWeather)
+            assertEquals(WeatherTempUnit.FAHRENHEIT, prefs.resolvedWeatherTempUnit)
+            assertEquals("org.breezyweather|0", prefs.weatherAppKey)
+
+            repo.setWeatherAppKey("invalid_no_pipe")
+            assertNull(repo.homePrefs.first().weatherAppKey)
         }
 
     @Test

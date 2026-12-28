@@ -575,6 +575,16 @@
     <string name="settings_system_default">System default</string>
     <string name="settings_assistant_app">Assistant app</string>
     <string name="settings_calendar_app">Calendar app</string>
+    <string name="settings_show_weather">Weather in Home header</string>
+    <string name="settings_show_weather_desc">Show local weather next to the clock from Breezy Weather or compatible apps (offline)</string>
+    <string name="settings_show_weather_waiting">Waiting for weather data. In Breezy Weather, enable Settings -&gt; Widgets &amp; Live Wallpaper -&gt; Data sharing -&gt; Send Gadgetbridge data -&gt; OpenLauncher.</string>
+    <string name="settings_weather_unit">Temperature unit</string>
+    <string name="weather_unit_auto">Automatic</string>
+    <string name="weather_unit_celsius">Celsius (°C)</string>
+    <string name="weather_unit_fahrenheit">Fahrenheit (°F)</string>
+    <string name="settings_weather_app">Weather app</string>
+    <string name="weather_open_app_cd">Open weather app</string>
+    <string name="toast_no_weather_app">No weather app found</string>
     <string name="assistant_ask_app">Ask %1$s</string>
     <string name="assistant_voice_app_cd">%1$s voice</string>
     <string name="assistant_open_app_cd">Open %1$s</string>

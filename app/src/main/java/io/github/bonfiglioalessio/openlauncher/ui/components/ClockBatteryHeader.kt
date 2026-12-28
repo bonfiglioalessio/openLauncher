@@ -8,13 +8,18 @@ import android.graphics.Paint as AndroidPaint
 import android.graphics.Path as AndroidPath
 import android.graphics.RectF
 import android.os.BatteryManager
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,12 +30,15 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -42,6 +50,13 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherConditionKind
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
+import io.github.bonfiglioalessio.openlauncher.data.weather.formatWeatherTemperature
+import io.github.bonfiglioalessio.openlauncher.data.weather.isWeatherSnapshotFresh
+import io.github.bonfiglioalessio.openlauncher.data.weather.resolveWeatherConditionKind
 import io.github.bonfiglioalessio.openlauncher.ui.theme.DigitalSevenSegment
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
@@ -68,6 +83,9 @@ fun ClockBatteryHeader(
     appFontPreset: String = AppFontPreset.DEFAULT.id,
     clockStyle: String = ClockStyle.OUTLINE.id,
     clockFormat: String = ClockFormat.SYSTEM.id,
+    weather: WeatherSnapshot? = null,
+    weatherTempUnit: WeatherTempUnit = WeatherTempUnit.AUTO,
+    onWeatherClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -186,6 +204,17 @@ fun ClockBatteryHeader(
         resolveClockFontSpec(context, clockFontPreset, appFontPreset, clockFontWeight)
     }
     val resolvedStyle = remember(clockStyle) { ClockStyle.fromId(clockStyle) }
+    val subtitleStyle = MaterialTheme.typography.titleMedium.copy(
+        fontSize = 16.sp,
+        lineHeight = 22.sp,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = (-0.15).sp,
+        fontFeatureSettings = "tnum",
+        shadow = LocalOverlayText.current.shadow,
+    )
+    val activeWeather = remember(weather, currentTimeMs / 60_000L) {
+        weather?.takeIf { isWeatherSnapshotFresh(it, maxOf(currentTimeMs, System.currentTimeMillis())) }
+    }
 
     Column(modifier = modifier) {
         ClockTimeText(
@@ -204,26 +233,94 @@ fun ClockBatteryHeader(
                 onClick = onClockClick,
             ),
         )
-        Text(
-            text = dateAnnotated,
-            style = MaterialTheme.typography.titleMedium.copy(
-                fontSize = 16.sp,
-                lineHeight = 22.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = (-0.15).sp,
-                fontFeatureSettings = "tnum",
-                shadow = LocalOverlayText.current.shadow,
-            ),
-            color = LocalOverlayText.current.text,
-            modifier = Modifier
-                .padding(top = 8.dp)
-                .clickable(
+        Row(
+            modifier = Modifier.padding(top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = dateAnnotated,
+                style = subtitleStyle,
+                color = LocalOverlayText.current.text,
+                modifier = Modifier.clickable(
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null,
                     onClick = onDateClick,
                 ),
-        )
+            )
+            if (activeWeather != null) {
+                val conditionKind = resolveWeatherConditionKind(
+                    code = activeWeather.conditionCode,
+                    nowSec = currentTimeMs / 1000L,
+                    sunRiseSec = activeWeather.sunRiseSec,
+                    sunSetSec = activeWeather.sunSetSec,
+                )
+                val tempDisplay = formatWeatherTemperature(
+                    tempKelvin = activeWeather.tempKelvin,
+                    unit = weatherTempUnit,
+                    locale = locale,
+                    includeUnitSymbol = false,
+                )
+                val tempFull = formatWeatherTemperature(
+                    tempKelvin = activeWeather.tempKelvin,
+                    unit = weatherTempUnit,
+                    locale = locale,
+                    includeUnitSymbol = true,
+                )
+                val openWeatherLabel = stringResource(R.string.weather_open_app_cd)
+                val weatherA11y = buildList {
+                    add(tempFull)
+                    if (activeWeather.conditionLabel.isNotBlank()) add(activeWeather.conditionLabel)
+                    if (activeWeather.location.isNotBlank()) add(activeWeather.location)
+                    add(openWeatherLabel)
+                }.joinToString(", ")
+                Text(
+                    text = "  ·  ",
+                    style = subtitleStyle,
+                    color = overlayTextColor.copy(alpha = 0.50f),
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = weatherA11y
+                        }
+                        .clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = { onWeatherClick?.invoke() },
+                        ),
+                ) {
+                    Icon(
+                        painter = painterResource(weatherConditionIconRes(conditionKind)),
+                        contentDescription = null,
+                        tint = overlayTextColor.copy(alpha = 0.92f),
+                        modifier = Modifier.size(16.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text(
+                        text = tempDisplay,
+                        style = subtitleStyle,
+                        color = overlayTextColor.copy(alpha = 0.92f),
+                    )
+                }
+            }
+        }
     }
+}
+
+@DrawableRes
+internal fun weatherConditionIconRes(kind: WeatherConditionKind): Int = when (kind) {
+    WeatherConditionKind.CLEAR_DAY -> R.drawable.ic_weather_clear_day
+    WeatherConditionKind.CLEAR_NIGHT -> R.drawable.ic_weather_clear_night
+    WeatherConditionKind.PARTLY_CLOUDY_DAY -> R.drawable.ic_weather_partly_cloudy_day
+    WeatherConditionKind.PARTLY_CLOUDY_NIGHT -> R.drawable.ic_weather_partly_cloudy_night
+    WeatherConditionKind.CLOUDY -> R.drawable.ic_weather_cloudy
+    WeatherConditionKind.RAIN -> R.drawable.ic_weather_rain
+    WeatherConditionKind.THUNDERSTORM -> R.drawable.ic_weather_thunderstorm
+    WeatherConditionKind.SNOW -> R.drawable.ic_weather_snow
+    WeatherConditionKind.FOG -> R.drawable.ic_weather_fog
+    WeatherConditionKind.WIND -> R.drawable.ic_weather_wind
+    WeatherConditionKind.UNKNOWN -> R.drawable.ic_weather_cloudy
 }
 
 @Composable
