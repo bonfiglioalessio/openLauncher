@@ -169,6 +169,7 @@ fun SettingsScreen(
     var showAssistantSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
+    var showFavoritesSpacingDialog by remember { mutableStateOf(false) }
     var showDrawerFoldersModeDialog by remember { mutableStateOf(false) }
     var showFolderIconStyleDialog by remember { mutableStateOf(false) }
     var showFolderOpenStyleDialog by remember { mutableStateOf(false) }
@@ -651,6 +652,7 @@ fun SettingsScreen(
                             totalCalendarCount = calendars.size,
                             onOpenEditFavorites = { showEditFavorites = true },
                             onOpenFavoritesDisplayModeDialog = { showFavoritesDisplayModeDialog = true },
+                            onOpenFavoritesSpacingDialog = { showFavoritesSpacingDialog = true },
                             onShowFavoritesOnHomeChange = { enabled ->
                                 scope.launch { prefsRepository.setShowFavoritesOnHome(enabled) }
                             },
@@ -1058,6 +1060,17 @@ fun SettingsScreen(
                 showFavoritesDisplayModeDialog = false
             },
             onDismiss = { showFavoritesDisplayModeDialog = false },
+        )
+    }
+
+    if (showFavoritesSpacingDialog) {
+        FavoritesSpacingPickerSheet(
+            selectedSpacing = homePrefs.resolvedFavoritesSpacing,
+            onSelect = { spacing ->
+                scope.launch { prefsRepository.setFavoritesSpacing(spacing) }
+                showFavoritesSpacingDialog = false
+            },
+            onDismiss = { showFavoritesSpacingDialog = false },
         )
     }
 

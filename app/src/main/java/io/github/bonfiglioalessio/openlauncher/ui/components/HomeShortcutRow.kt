@@ -103,6 +103,7 @@ fun HomeShortcutRow(
     fillWidth: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
+    verticalPadding: Dp = DEFAULT_ROW_VERTICAL_PADDING,
     modifier: Modifier = Modifier,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -120,6 +121,7 @@ fun HomeShortcutRow(
         fillWidth = fillWidth,
         showIcon = showIcon,
         iconOnly = iconOnly,
+        verticalPadding = verticalPadding,
     )
 
     Row(
@@ -143,7 +145,7 @@ fun HomeShortcutRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
             )
-            .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
+            .padding(top = verticalPadding, bottom = verticalPadding, end = touchStyle.endPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {

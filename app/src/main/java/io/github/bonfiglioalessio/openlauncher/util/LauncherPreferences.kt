@@ -180,3 +180,15 @@ enum class FavoritesDisplayMode(val id: String) {
             entries.firstOrNull { it.id == id } ?: DEFAULT
     }
 }
+
+/** Vertical row padding for favorite items (apps, folders, shortcuts) on Home. */
+enum class FavoritesSpacing(val id: String, val verticalPaddingDp: Int) {
+    COMPACT("compact", 6),
+    DEFAULT("default", 10),
+    RELAXED("relaxed", 16);
+
+    companion object {
+        fun fromId(id: String?): FavoritesSpacing =
+            entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}

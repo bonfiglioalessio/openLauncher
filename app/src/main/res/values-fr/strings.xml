@@ -62,6 +62,13 @@
     <string name="favorites_display_icons_only_desc">Masquer les noms des applications</string>
     <string name="favorites_display_names_only">Noms seuls</string>
     <string name="favorites_display_names_only_desc">Masquer les icônes des applications</string>
+    <string name="settings_favorites_spacing">Espacement des favoris</string>
+    <string name="favorites_spacing_compact">Compact</string>
+    <string name="favorites_spacing_compact_desc">Afficher plus d\'éléments sur l\'accueil</string>
+    <string name="favorites_spacing_default">Par défaut</string>
+    <string name="favorites_spacing_default_desc">Espacement vertical équilibré</string>
+    <string name="favorites_spacing_relaxed">Aéré</string>
+    <string name="favorites_spacing_relaxed_desc">Plus d\'espace entre les éléments</string>
     <string name="settings_section_appearance">Apparence</string>
     <string name="settings_theme">Thème</string>
     <string name="theme_system">Selon le système</string>

@@ -49,6 +49,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -468,6 +469,37 @@ internal fun FavoritesDisplayModePickerSheet(
                     subtitle = favoritesDisplayModeDesc(mode),
                     selected = selectedMode == mode,
                     onClick = { onSelect(mode) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun FavoritesSpacingPickerSheet(
+    selectedSpacing: FavoritesSpacing,
+    onSelect: (FavoritesSpacing) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_favorites_spacing),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            FavoritesSpacing.entries.forEach { spacing ->
+                PickerOptionRow(
+                    title = favoritesSpacingLabel(spacing),
+                    subtitle = favoritesSpacingDesc(spacing),
+                    selected = selectedSpacing == spacing,
+                    onClick = { onSelect(spacing) },
                 )
             }
         }

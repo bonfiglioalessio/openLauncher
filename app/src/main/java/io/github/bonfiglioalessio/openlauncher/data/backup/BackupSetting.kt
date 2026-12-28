@@ -21,6 +21,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -104,6 +105,9 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.FAVORITES_DISPLAY_MODE) { id ->
                 FavoritesDisplayMode.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.FAVORITES_SPACING) { id ->
+                FavoritesSpacing.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.DRAWER_FOLDERS_MODE) { id ->
                 DrawerFoldersMode.entries.idOrNull(id) { it.id }

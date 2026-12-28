@@ -171,6 +171,7 @@ fun FolderRow(
     onLongClick: () -> Unit,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
+    verticalPadding: Dp = DEFAULT_ROW_VERTICAL_PADDING,
     modifier: Modifier = Modifier,
     folderIconStyle: FolderIconStyle = FolderIconStyle.CARD,
 ) {
@@ -197,6 +198,7 @@ fun FolderRow(
         fillWidth = fillWidth,
         showIcon = showIcon,
         iconOnly = iconOnly,
+        verticalPadding = verticalPadding,
     )
     val transitionHost = LocalIconTransitionHost.current
     val isHomeSurface = LocalIsHomeSurface.current
@@ -260,7 +262,7 @@ fun FolderRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
             )
-            .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
+            .padding(top = verticalPadding, bottom = verticalPadding, end = touchStyle.endPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {

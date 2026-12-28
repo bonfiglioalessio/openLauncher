@@ -62,6 +62,13 @@
     <string name="favorites_display_icons_only_desc">Ocultar os nomes dos apps</string>
     <string name="favorites_display_names_only">Somente nomes</string>
     <string name="favorites_display_names_only_desc">Ocultar os ícones dos apps</string>
+    <string name="settings_favorites_spacing">Espaçamento dos favoritos</string>
+    <string name="favorites_spacing_compact">Compacto</string>
+    <string name="favorites_spacing_compact_desc">Exibe mais itens na Tela inicial</string>
+    <string name="favorites_spacing_default">Padrão</string>
+    <string name="favorites_spacing_default_desc">Espaçamento vertical equilibrado</string>
+    <string name="favorites_spacing_relaxed">Amplo</string>
+    <string name="favorites_spacing_relaxed_desc">Mais espaço entre os itens</string>
     <string name="settings_section_appearance">Aparência</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Padrão do sistema</string>

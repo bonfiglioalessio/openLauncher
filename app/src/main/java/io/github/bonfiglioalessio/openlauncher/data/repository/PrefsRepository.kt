@@ -48,6 +48,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
@@ -129,6 +130,7 @@ data class HomePrefs(
     val hiddenCalendarIds: Set<Long> = emptySet(),
     val showFavoriteLabels: Boolean = true,
     val favoritesDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
+    val favoritesSpacing: String = FavoritesSpacing.DEFAULT.id,
     /** When false, Home shows no favorites, folders or shortcuts; the drawer still has them. */
     val showFavoritesOnHome: Boolean = true,
     /** How folders placed in the drawer are listed: sorted into A–Z or in their own section. */
@@ -144,6 +146,9 @@ data class HomePrefs(
 ) {
     val resolvedFavoritesDisplayMode: FavoritesDisplayMode
         get() = FavoritesDisplayMode.fromId(favoritesDisplayMode)
+
+    val resolvedFavoritesSpacing: FavoritesSpacing
+        get() = FavoritesSpacing.fromId(favoritesSpacing)
 
     val showFavoriteIcons: Boolean
         get() = resolvedFavoritesDisplayMode.showIcon
@@ -250,6 +255,7 @@ class PrefsRepository internal constructor(
         val HIDDEN_CALENDAR_IDS = stringSetPreferencesKey("hidden_calendar_ids")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
+        val FAVORITES_SPACING = stringPreferencesKey("favorites_spacing")
         val SHOW_FAVORITES_ON_HOME = booleanPreferencesKey("show_favorites_on_home")
         val DRAWER_FOLDERS_MODE = stringPreferencesKey("drawer_folders_mode")
         val FOLDER_ICON_STYLE = stringPreferencesKey("folder_icon_style")
@@ -378,6 +384,7 @@ class PrefsRepository internal constructor(
                 .mapNotNullTo(HashSet()) { it.toLongOrNull() },
             showFavoriteLabels = resolvedFavoritesDisplayMode.showLabel,
             favoritesDisplayMode = resolvedFavoritesDisplayMode.id,
+            favoritesSpacing = FavoritesSpacing.fromId(p[FAVORITES_SPACING]).id,
             showFavoritesOnHome = p[SHOW_FAVORITES_ON_HOME] ?: true,
             drawerFoldersMode = DrawerFoldersMode.fromId(p[DRAWER_FOLDERS_MODE]).id,
             folderIconStyle = FolderIconStyle.fromId(p[FOLDER_ICON_STYLE]).id,
@@ -719,6 +726,10 @@ class PrefsRepository internal constructor(
             prefs[FAVORITES_DISPLAY_MODE] = mode.id
             prefs[SHOW_FAVORITE_LABELS] = mode.showLabel
         }
+    }
+
+    suspend fun setFavoritesSpacing(spacing: FavoritesSpacing) {
+        dataStore.edit { it[FAVORITES_SPACING] = spacing.id }
     }
 
     suspend fun setShowFavoritesOnHome(show: Boolean) {

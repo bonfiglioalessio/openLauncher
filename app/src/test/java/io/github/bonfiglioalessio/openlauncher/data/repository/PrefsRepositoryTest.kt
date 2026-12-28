@@ -19,6 +19,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
 import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -96,6 +97,8 @@ class PrefsRepositoryTest {
             assertTrue(prefs.showFavoriteLabels)
             assertTrue(prefs.showFavoriteIcons)
             assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.favoritesDisplayMode)
+            assertEquals(FavoritesSpacing.DEFAULT.id, prefs.favoritesSpacing)
+            assertEquals(FavoritesSpacing.DEFAULT, prefs.resolvedFavoritesSpacing)
             assertEquals(FolderIconStyle.CARD.id, prefs.folderIconStyle)
             assertEquals(FolderIconStyle.CARD, prefs.resolvedFolderIconStyle)
             assertTrue(prefs.showClock)
@@ -401,6 +404,32 @@ class PrefsRepositoryTest {
             assertEquals(FavoritesDisplayMode.DEFAULT, FavoritesDisplayMode.fromId(null))
             assertEquals(FavoritesDisplayMode.DEFAULT, FavoritesDisplayMode.fromId("unknown"))
             assertEquals(FavoritesDisplayMode.NAMES_ONLY, FavoritesDisplayMode.fromId("names_only"))
+        }
+
+    @Test
+    fun `favoritesSpacing switches across compact, relaxed, and default`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setFavoritesSpacing(FavoritesSpacing.COMPACT)
+            val compact = repo.homePrefs.first()
+            assertEquals(FavoritesSpacing.COMPACT.id, compact.favoritesSpacing)
+            assertEquals(FavoritesSpacing.COMPACT, compact.resolvedFavoritesSpacing)
+
+            repo.setFavoritesSpacing(FavoritesSpacing.RELAXED)
+            val relaxed = repo.homePrefs.first()
+            assertEquals(FavoritesSpacing.RELAXED.id, relaxed.favoritesSpacing)
+            assertEquals(FavoritesSpacing.RELAXED, relaxed.resolvedFavoritesSpacing)
+
+            repo.setFavoritesSpacing(FavoritesSpacing.DEFAULT)
+            val defaultSpacing = repo.homePrefs.first()
+            assertEquals(FavoritesSpacing.DEFAULT.id, defaultSpacing.favoritesSpacing)
+            assertEquals(FavoritesSpacing.DEFAULT, defaultSpacing.resolvedFavoritesSpacing)
+
+            assertEquals(FavoritesSpacing.DEFAULT, FavoritesSpacing.fromId(null))
+            assertEquals(FavoritesSpacing.DEFAULT, FavoritesSpacing.fromId("unknown"))
+            assertEquals(FavoritesSpacing.COMPACT, FavoritesSpacing.fromId("compact"))
+            assertEquals(FavoritesSpacing.RELAXED, FavoritesSpacing.fromId("relaxed"))
         }
 
     @Test

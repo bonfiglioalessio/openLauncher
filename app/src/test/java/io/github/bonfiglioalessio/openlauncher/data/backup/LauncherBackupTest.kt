@@ -19,6 +19,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -325,6 +326,48 @@ class LauncherBackupTest {
             FavoritesDisplayMode.NAMES_ONLY.id,
             plan.prefValues[PrefsRepository.FAVORITES_DISPLAY_MODE],
         )
+    }
+
+    @Test
+    fun `favoritesSpacing round-trips through backup codec and ignores unknown ids`() {
+        listOf(FavoritesSpacing.COMPACT, FavoritesSpacing.RELAXED).forEach { spacing ->
+            val original = LauncherBackup(
+                appVersion = null,
+                language = null,
+                settings = BackupSettingValues(
+                    choices = mapOf(
+                        PrefsRepository.FAVORITES_SPACING.name to spacing.id,
+                    ),
+                ),
+                home = emptyList(),
+                todos = null,
+            )
+            val decoded = roundTrip(original)
+            assertEquals(
+                spacing.id,
+                decoded.settings.choices[PrefsRepository.FAVORITES_SPACING.name],
+            )
+            val plan = planRestore(decoded, target(emptyList()))
+            assertEquals(
+                spacing.id,
+                plan.prefValues[PrefsRepository.FAVORITES_SPACING],
+            )
+        }
+
+        val unknownBackup = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.FAVORITES_SPACING.name to "ultra_dense",
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val unknownDecoded = roundTrip(unknownBackup)
+        val unknownPlan = planRestore(unknownDecoded, target(emptyList()))
+        assertNull(unknownPlan.prefValues[PrefsRepository.FAVORITES_SPACING])
     }
 
     @Test

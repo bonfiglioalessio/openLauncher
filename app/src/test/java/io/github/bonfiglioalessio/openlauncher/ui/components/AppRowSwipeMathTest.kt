@@ -77,4 +77,39 @@ class AppRowSwipeMathTest {
         assertFalse(shouldFillRowWidth(600.dp))
         assertFalse(shouldFillRowWidth(900.dp))
     }
+
+    @Test
+    fun `resolveRowTouchTargetStyle adjusts minHeight in names-only mode based on verticalPadding`() {
+        val compactNamesOnly = resolveRowTouchTargetStyle(
+            fillWidth = true,
+            showIcon = false,
+            iconOnly = false,
+            verticalPadding = 6.dp,
+        )
+        assertEquals(40.dp, compactNamesOnly.minHeight)
+
+        val defaultNamesOnly = resolveRowTouchTargetStyle(
+            fillWidth = true,
+            showIcon = false,
+            iconOnly = false,
+            verticalPadding = 10.dp,
+        )
+        assertEquals(48.dp, defaultNamesOnly.minHeight)
+
+        val relaxedNamesOnly = resolveRowTouchTargetStyle(
+            fillWidth = true,
+            showIcon = false,
+            iconOnly = false,
+            verticalPadding = 16.dp,
+        )
+        assertEquals(48.dp, relaxedNamesOnly.minHeight)
+
+        val compactWithIcon = resolveRowTouchTargetStyle(
+            fillWidth = true,
+            showIcon = true,
+            iconOnly = false,
+            verticalPadding = 6.dp,
+        )
+        assertEquals(Dp.Unspecified, compactWithIcon.minHeight)
+    }
 }

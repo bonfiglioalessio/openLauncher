@@ -221,6 +221,8 @@ private fun ProfileBadge(
 
 internal val WIDE_SCREEN_ROW_WRAP_BREAKPOINT: Dp = 600.dp
 
+internal val DEFAULT_ROW_VERTICAL_PADDING: Dp = 10.dp
+
 internal fun shouldFillRowWidth(containerWidth: Dp): Boolean =
     containerWidth < WIDE_SCREEN_ROW_WRAP_BREAKPOINT
 
@@ -236,28 +238,36 @@ internal fun resolveRowTouchTargetStyle(
     fillWidth: Boolean,
     showIcon: Boolean,
     iconOnly: Boolean,
-): RowTouchTargetStyle = when {
-    iconOnly -> RowTouchTargetStyle(
-        fillWidth = false,
-        minWidth = 48.dp,
-        minHeight = Dp.Unspecified,
-        clipRounded = true,
-        endPadding = 16.dp,
-    )
-    fillWidth -> RowTouchTargetStyle(
-        fillWidth = true,
-        minWidth = Dp.Unspecified,
-        minHeight = if (!showIcon) 48.dp else Dp.Unspecified,
-        clipRounded = false,
-        endPadding = 0.dp,
-    )
-    else -> RowTouchTargetStyle(
-        fillWidth = false,
-        minWidth = 48.dp,
-        minHeight = if (!showIcon) 48.dp else Dp.Unspecified,
-        clipRounded = true,
-        endPadding = 12.dp,
-    )
+    verticalPadding: Dp = DEFAULT_ROW_VERTICAL_PADDING,
+): RowTouchTargetStyle {
+    val namesOnlyMinHeight = if (verticalPadding < DEFAULT_ROW_VERTICAL_PADDING) {
+        (28.dp + verticalPadding * 2).coerceAtLeast(36.dp)
+    } else {
+        48.dp
+    }
+    return when {
+        iconOnly -> RowTouchTargetStyle(
+            fillWidth = false,
+            minWidth = 48.dp,
+            minHeight = Dp.Unspecified,
+            clipRounded = true,
+            endPadding = 16.dp,
+        )
+        fillWidth -> RowTouchTargetStyle(
+            fillWidth = true,
+            minWidth = Dp.Unspecified,
+            minHeight = if (!showIcon) namesOnlyMinHeight else Dp.Unspecified,
+            clipRounded = false,
+            endPadding = 0.dp,
+        )
+        else -> RowTouchTargetStyle(
+            fillWidth = false,
+            minWidth = 48.dp,
+            minHeight = if (!showIcon) namesOnlyMinHeight else Dp.Unspecified,
+            clipRounded = true,
+            endPadding = 12.dp,
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -275,6 +285,7 @@ fun AppRow(
     fillWidth: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
+    verticalPadding: Dp = DEFAULT_ROW_VERTICAL_PADDING,
     modifier: Modifier = Modifier,
     /** Optional control at the end of the row (e.g. the inline-notifications toggle); it handles its own taps. */
     trailing: (@Composable () -> Unit)? = null,
@@ -360,6 +371,7 @@ fun AppRow(
         fillWidth = fillWidth,
         showIcon = showIcon,
         iconOnly = iconOnly,
+        verticalPadding = verticalPadding,
     )
     val rowContent: @Composable RowScope.() -> Unit = {
         if (showIcon) {
@@ -441,7 +453,7 @@ fun AppRow(
                     onSwipeAction = onSwipeAction,
                     swipeDirection = swipeDirection,
                 )
-                .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
+                .padding(top = verticalPadding, bottom = verticalPadding, end = touchStyle.endPadding),
             verticalAlignment = Alignment.CenterVertically,
             content = rowContent,
         )
@@ -474,7 +486,7 @@ fun AppRow(
                         onSwipeAction = onSwipeAction,
                         swipeDirection = swipeDirection,
                     )
-                    .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
+                    .padding(top = verticalPadding, bottom = verticalPadding, end = touchStyle.endPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 content = rowContent,
             )

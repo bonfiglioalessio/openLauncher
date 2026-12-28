@@ -62,6 +62,13 @@
     <string name="favorites_display_icons_only_desc">Piilota sovellusten nimet</string>
     <string name="favorites_display_names_only">Vain nimet</string>
     <string name="favorites_display_names_only_desc">Piilota sovellusten kuvakkeet</string>
+    <string name="settings_favorites_spacing">Suosikkien välistys</string>
+    <string name="favorites_spacing_compact">Tiivis</string>
+    <string name="favorites_spacing_compact_desc">Enemmän kohteita aloitusnäytölle</string>
+    <string name="favorites_spacing_default">Oletus</string>
+    <string name="favorites_spacing_default_desc">Tasapainoinen pystyvälistys</string>
+    <string name="favorites_spacing_relaxed">Väljä</string>
+    <string name="favorites_spacing_relaxed_desc">Enemmän tilaa kohteiden välillä</string>
     <string name="settings_section_appearance">Ulkoasu</string>
     <string name="settings_theme">Teema</string>
     <string name="theme_system">Järjestelmän oletus</string>

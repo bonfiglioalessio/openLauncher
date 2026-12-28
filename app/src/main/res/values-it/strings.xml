@@ -62,6 +62,13 @@
     <string name="favorites_display_icons_only_desc">Nascondi i nomi delle app</string>
     <string name="favorites_display_names_only">Solo nomi</string>
     <string name="favorites_display_names_only_desc">Nascondi le icone delle app</string>
+    <string name="settings_favorites_spacing">Spaziatura preferiti</string>
+    <string name="favorites_spacing_compact">Compatta</string>
+    <string name="favorites_spacing_compact_desc">Mostra più elementi sulla Home</string>
+    <string name="favorites_spacing_default">Predefinita</string>
+    <string name="favorites_spacing_default_desc">Spaziatura verticale bilanciata</string>
+    <string name="favorites_spacing_relaxed">Ampia</string>
+    <string name="favorites_spacing_relaxed_desc">Più respiro tra gli elementi</string>
     <string name="settings_section_appearance">Aspetto</string>
     <string name="settings_theme">Tema</string>
     <string name="theme_system">Predefinito di sistema</string>

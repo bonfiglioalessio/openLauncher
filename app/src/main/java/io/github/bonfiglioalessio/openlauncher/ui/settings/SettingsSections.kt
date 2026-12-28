@@ -541,6 +541,7 @@ internal fun HomeSettingsContent(
     totalCalendarCount: Int,
     onOpenEditFavorites: () -> Unit,
     onOpenFavoritesDisplayModeDialog: () -> Unit,
+    onOpenFavoritesSpacingDialog: () -> Unit,
     onShowFavoritesOnHomeChange: (Boolean) -> Unit,
     onOpenDrawerFoldersModeDialog: () -> Unit,
     onOpenFolderIconStyleDialog: () -> Unit,
@@ -577,6 +578,11 @@ internal fun HomeSettingsContent(
         title = stringResource(R.string.settings_favorites_display_mode),
         subtitle = favoritesDisplayModeLabel(homePrefs.resolvedFavoritesDisplayMode),
         onClick = onOpenFavoritesDisplayModeDialog,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_favorites_spacing),
+        subtitle = favoritesSpacingLabel(homePrefs.resolvedFavoritesSpacing),
+        onClick = onOpenFavoritesSpacingDialog,
     )
     SettingsAction(
         title = stringResource(R.string.settings_drawer_folders),

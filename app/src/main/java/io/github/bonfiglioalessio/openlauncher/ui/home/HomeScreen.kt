@@ -1303,6 +1303,7 @@ fun HomeScreen(
                 }
 
                 if (homePrefs.showFavoritesOnHome) {
+                    val favoritesVerticalPadding = homePrefs.resolvedFavoritesSpacing.verticalPaddingDp.dp
                     if (homeEntries.isEmpty()) {
                         item(key = "home_empty_favorites") {
                             Column(modifier = Modifier.fillMaxWidth()) {
@@ -1373,6 +1374,7 @@ fun HomeScreen(
                                             }
                                         },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                        verticalPadding = favoritesVerticalPadding,
                                     )
                                 }
 
@@ -1392,6 +1394,7 @@ fun HomeScreen(
                                         onLongClick = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
                                         onSwipeAction = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                        verticalPadding = favoritesVerticalPadding,
                                         folderIconStyle = homePrefs.resolvedFolderIconStyle,
                                     )
                                 }
@@ -1417,6 +1420,7 @@ fun HomeScreen(
                                         onLongClick = if (sorting) noOp else { { modals.modalShortcut = entry } },
                                         onSwipeAction = if (sorting) noOp else { { modals.modalShortcut = entry } },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                        verticalPadding = favoritesVerticalPadding,
                                     )
                                 }
                             }

@@ -62,6 +62,13 @@
     <string name="favorites_display_icons_only_desc">Απόκρυψη ονομάτων εφαρμογών</string>
     <string name="favorites_display_names_only">Μόνο ονόματα</string>
     <string name="favorites_display_names_only_desc">Απόκρυψη εικονιδίων εφαρμογών</string>
+    <string name="settings_favorites_spacing">Απόσταση αγαπημένων</string>
+    <string name="favorites_spacing_compact">Συμπαγής</string>
+    <string name="favorites_spacing_compact_desc">Χωράει περισσότερα στοιχεία στην Αρχική</string>
+    <string name="favorites_spacing_default">Προεπιλογή</string>
+    <string name="favorites_spacing_default_desc">Ισορροπημένη κατακόρυφη απόσταση</string>
+    <string name="favorites_spacing_relaxed">Ευρύχωρη</string>
+    <string name="favorites_spacing_relaxed_desc">Περισσότερος χώρος ανάμεσα στα στοιχεία</string>
     <string name="settings_section_appearance">Εμφάνιση</string>
     <string name="settings_theme">Θέμα</string>
     <string name="theme_system">Προεπιλογή συστήματος</string>
