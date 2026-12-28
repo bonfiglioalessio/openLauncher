@@ -12,7 +12,6 @@ import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -21,6 +20,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -72,8 +72,6 @@ import io.github.bonfiglioalessio.openlauncher.data.weather.isWeatherSnapshotFre
 import io.github.bonfiglioalessio.openlauncher.data.weather.resolveWeatherConditionKind
 import io.github.bonfiglioalessio.openlauncher.ui.theme.DigitalSevenSegment
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
-import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
-import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
@@ -196,8 +194,6 @@ fun ClockBatteryHeader(
     val minutesFormat = remember(locale) { SimpleDateFormat("mm", locale) }
     val dateFormat = remember(locale) { SimpleDateFormat("EEE d MMM", locale) }
     val overlayTextColor = LocalOverlayText.current.text
-    val homeDarkText = LocalHomeDarkText.current
-    val homeControlColors = LocalHomeControlColors.current
     val haptic = LocalHapticFeedback.current
     val formattedDate = remember(date, locale) {
         dateFormat.format(date)
@@ -229,7 +225,7 @@ fun ClockBatteryHeader(
         weather?.takeIf { isWeatherSnapshotFresh(it, maxOf(currentTimeMs, System.currentTimeMillis())) }
     }
 
-    Column(modifier = modifier) {
+    Column(modifier = modifier.fillMaxWidth()) {
         ClockTimeText(
             hours = hoursFormat.format(date),
             minutes = minutesFormat.format(date),
@@ -247,13 +243,17 @@ fun ClockBatteryHeader(
             ),
         )
         Row(
-            modifier = Modifier.padding(top = 6.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
                     .weight(1f, fill = false)
+                    .padding(end = if (activeWeather != null) 12.dp else 0.dp)
                     .clip(RoundedCornerShape(8.dp))
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
@@ -315,33 +315,16 @@ fun ClockBatteryHeader(
                     if (activeWeather.location.isNotBlank()) add(activeWeather.location)
                     add(openWeatherLabel)
                 }.joinToString(", ")
-                val pillBg = if (homeDarkText) Color.White.copy(alpha = 0.58f) else homeControlColors.card
-                val pillBorder = if (homeDarkText) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.16f)
-                val pillContent = overlayTextColor.copy(alpha = if (homeDarkText) 0.92f else 0.95f)
-                val pillTextStyle = subtitleStyle.copy(
-                    fontSize = 14.5.sp,
-                    lineHeight = 16.sp,
-                    fontWeight = FontWeight.Medium,
-                    letterSpacing = (-0.1).sp,
-                    shadow = null,
-                    lineHeightStyle = LineHeightStyle(
-                        alignment = LineHeightStyle.Alignment.Center,
-                        trim = LineHeightStyle.Trim.Both,
-                    ),
-                )
-                Spacer(modifier = Modifier.width(10.dp))
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
                         .semantics(mergeDescendants = true) {
                             contentDescription = weatherA11y
                         }
-                        .clip(CircleShape)
-                        .background(pillBg)
-                        .border(0.8.dp, pillBorder, CircleShape)
+                        .clip(RoundedCornerShape(8.dp))
                         .combinedClickable(
                             interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(color = pillContent),
+                            indication = ripple(color = overlayTextColor),
                             onClick = { onWeatherClick?.invoke() },
                             onLongClick = onWeatherLongClick?.let { callback ->
                                 {
@@ -350,19 +333,19 @@ fun ClockBatteryHeader(
                                 }
                             },
                         )
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
+                        .padding(start = 6.dp, top = 4.dp, bottom = 4.dp),
                 ) {
                     Icon(
                         painter = painterResource(weatherConditionIconRes(conditionKind)),
                         contentDescription = null,
-                        tint = pillContent,
+                        tint = overlayTextColor.copy(alpha = 0.94f),
                         modifier = Modifier.size(16.dp),
                     )
                     Spacer(modifier = Modifier.width(5.dp))
                     Text(
                         text = tempDisplay,
-                        style = pillTextStyle,
-                        color = pillContent,
+                        style = subtitleStyle.copy(lineHeight = 18.sp),
+                        color = overlayTextColor.copy(alpha = 0.94f),
                         maxLines = 1,
                         softWrap = false,
                     )
