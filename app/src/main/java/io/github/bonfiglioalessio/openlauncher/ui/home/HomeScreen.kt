@@ -136,7 +136,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationActionInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
+import io.github.bonfiglioalessio.openlauncher.ui.components.PendingNotificationReply
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
@@ -874,11 +876,25 @@ fun HomeScreen(
         }
     }
     val currentOpenNotificationApp by rememberUpdatedState(openNotificationApp)
+    val invokeNotificationAction: (HubNotificationItem, NotificationActionInfo) -> Unit = { item, action ->
+        if (NotificationPreviewStore.invokeAction(context, item.key, action.index)) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        } else {
+            context.showToast(resources.getString(R.string.toast_notif_action_unavailable))
+        }
+    }
+    val startNotificationReply: (HubNotificationItem, NotificationActionInfo) -> Unit = { item, action ->
+        modals.replyTarget = PendingNotificationReply(item, action)
+    }
+    val currentInvokeNotificationAction by rememberUpdatedState(invokeNotificationAction)
+    val currentStartNotificationReply by rememberUpdatedState(startNotificationReply)
     val inlineNotificationActions = remember(viewModel) {
         InlineNotificationActions(
             onOpen = { item -> currentOpenNotificationApp(item) },
             onDismiss = { item -> viewModel.dismissHubNotification(item.key) },
             onClearApp = { appKey -> viewModel.dismissAppNotifications(appKey) },
+            onAction = { item, action -> currentInvokeNotificationAction(item, action) },
+            onReply = { item, action -> currentStartNotificationReply(item, action) },
         )
     }
 
@@ -2007,6 +2023,8 @@ fun HomeScreen(
                     },
                     onUnmutePackage = { pkg -> viewModel.setHubPackageMuted(pkg, muted = false) },
                     onClose = { viewModel.returnHome() },
+                    onInvokeAction = invokeNotificationAction,
+                    onStartReply = startNotificationReply,
                 )
             }
         }

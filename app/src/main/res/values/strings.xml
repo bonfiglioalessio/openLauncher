@@ -368,6 +368,10 @@
     <string name="inline_notif_dismiss">Dismiss notification</string>
     <string name="sheet_close_cd">Close sheet</string>
     <string name="inline_notif_clear_app">Clear all</string>
+    <string name="notif_reply_hint">Write a reply…</string>
+    <string name="notif_reply_send">Send reply</string>
+    <string name="toast_notif_reply_sent">Reply sent</string>
+    <string name="toast_notif_action_unavailable">Notification action unavailable</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d more</item>
         <item quantity="other">+%1$d more</item>

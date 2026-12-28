@@ -301,18 +301,21 @@ internal fun pendingIntentStartOptions(sdkInt: Int = Build.VERSION.SDK_INT): Bun
 }
 
 /**
- * Sends [pendingIntent] (e.g. a notification's `contentIntent` or a media session's
- * `sessionActivity`) from [this] context with [pendingIntentStartOptions], which API 34+ requires
- * for another app's PendingIntent. Returns false when there is no PendingIntent or when `send`
- * throws, so callers can fall back to launching the app directly.
+ * Sends [pendingIntent] (e.g. a notification's `contentIntent`, action intent or a media
+ * session's `sessionActivity`) from [this] context with [pendingIntentStartOptions], which
+ * API 34+ requires for another app's PendingIntent. Returns false when there is no PendingIntent
+ * or when `send` throws, so callers can fall back cleanly.
  */
-internal fun Context.sendPendingIntent(pendingIntent: PendingIntent?): Boolean {
+internal fun Context.sendPendingIntent(
+    pendingIntent: PendingIntent?,
+    fillInIntent: Intent? = null,
+): Boolean {
     if (pendingIntent == null) return false
     return try {
         pendingIntent.send(
             this,
             0,
-            null,
+            fillInIntent,
             null,
             null,
             null,

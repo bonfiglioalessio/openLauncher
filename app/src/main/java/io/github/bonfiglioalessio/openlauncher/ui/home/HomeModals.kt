@@ -12,7 +12,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -31,6 +33,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
@@ -44,6 +47,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.NotificationReplySheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.PendingNotificationReply
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.WeatherDetailsSheet
@@ -91,6 +96,7 @@ internal class HomeModalState {
     var showWeatherDetails by mutableStateOf(false)
     var showEditWeatherApp by mutableStateOf(false)
     var showEditWeatherTempUnit by mutableStateOf(false)
+    var replyTarget by mutableStateOf<PendingNotificationReply?>(null)
 
     fun openNewTodo(
         dayMillis: Long? = null,
@@ -132,6 +138,7 @@ internal class HomeModalState {
         showWeatherDetails = false
         showEditWeatherApp = false
         showEditWeatherTempUnit = false
+        replyTarget = null
     }
 }
 
@@ -310,6 +317,11 @@ internal fun BoxScope.HomeModalsHost(
                         },
                         onDismiss = inlineNotificationActions.onDismiss,
                         onClearApp = inlineNotificationActions.onClearApp,
+                        onAction = inlineNotificationActions.onAction,
+                        onReply = { item, action ->
+                            modals.openFolderId = null
+                            inlineNotificationActions.onReply(item, action)
+                        },
                     )
                 },
                 onAppClick = { app ->
@@ -709,6 +721,31 @@ internal fun BoxScope.HomeModalsHost(
                 modals.showEditWeatherTempUnit = false
             },
             onDismiss = { modals.showEditWeatherTempUnit = false },
+        )
+    }
+
+    val activeReplyTarget = modals.replyTarget
+    if (activeReplyTarget != null) {
+        val haptic = LocalHapticFeedback.current
+        val resources = LocalResources.current
+        NotificationReplySheet(
+            target = activeReplyTarget,
+            onSend = { replyText, fromChoice ->
+                val ok = NotificationPreviewStore.sendReply(
+                    context = context,
+                    key = activeReplyTarget.item.key,
+                    actionIndex = activeReplyTarget.action.index,
+                    replyText = replyText,
+                    fromChoice = fromChoice,
+                )
+                if (ok) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    context.showToast(resources.getString(R.string.toast_notif_reply_sent))
+                } else {
+                    context.showToast(resources.getString(R.string.toast_notif_action_unavailable))
+                }
+            },
+            onDismiss = { modals.replyTarget = null },
         )
     }
 }

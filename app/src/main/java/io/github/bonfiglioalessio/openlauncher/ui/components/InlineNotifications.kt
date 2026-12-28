@@ -8,15 +8,21 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +37,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -55,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationActionInfo
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 
 /** Newest notifications an expanded row shows; the rest stay in the Hub. */
@@ -66,6 +74,8 @@ class InlineNotificationActions(
     val onOpen: (HubNotificationItem) -> Unit,
     val onDismiss: (HubNotificationItem) -> Unit,
     val onClearApp: (appKey: String) -> Unit,
+    val onAction: (HubNotificationItem, NotificationActionInfo) -> Unit = { _, _ -> },
+    val onReply: (HubNotificationItem, NotificationActionInfo) -> Unit = { _, _ -> },
 )
 
 /**
@@ -262,79 +272,114 @@ private fun InlineNotificationList(
             val heading = item.title.ifEmpty { item.text }
             val body = if (item.title.isEmpty()) "" else item.text
             val relTime = formatRelativeNotificationTime(item.postTime, nowMillis)
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(
-                        interactionSource = null,
-                        indication = rippleIndication,
-                        onClickLabel = openLabel,
-                        onClick = { actions.onOpen(item) },
-                    )
-                    .semantics(mergeDescendants = true) {
-                        collectionItemInfo = CollectionItemInfo(
-                            rowIndex = index,
-                            rowSpan = 1,
-                            columnIndex = 0,
-                            columnSpan = 1,
-                        )
-                        customActions = listOf(
-                            CustomAccessibilityAction(dismissLabel) {
-                                actions.onDismiss(item)
-                                true
-                            },
-                        )
-                    }
-                    .padding(start = 4.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.Top,
+                    .padding(bottom = if (item.actions.isNotEmpty()) 4.dp else 0.dp),
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = heading,
-                            style = titleStyle,
-                            color = overlayText.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = relTime,
-                            style = metaStyle,
-                            color = overlayText.textDim,
-                            maxLines = 1,
-                        )
-                    }
-                    if (body.isNotEmpty()) {
-                        Text(
-                            text = body,
-                            style = bodyStyle,
-                            color = overlayText.textDim,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Box(
+                Row(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
                         .clickable(
                             interactionSource = null,
                             indication = rippleIndication,
-                            role = Role.Button,
-                            onClick = { actions.onDismiss(item) },
+                            onClickLabel = openLabel,
+                            onClick = { actions.onOpen(item) },
                         )
-                        .semantics { contentDescription = dismissLabel },
-                    contentAlignment = Alignment.Center,
+                        .semantics(mergeDescendants = true) {
+                            collectionItemInfo = CollectionItemInfo(
+                                rowIndex = index,
+                                rowSpan = 1,
+                                columnIndex = 0,
+                                columnSpan = 1,
+                            )
+                            customActions = buildList {
+                                add(
+                                    CustomAccessibilityAction(dismissLabel) {
+                                        actions.onDismiss(item)
+                                        true
+                                    },
+                                )
+                                item.actions.forEach { action ->
+                                    add(
+                                        CustomAccessibilityAction(action.title) {
+                                            if (action.isReply) {
+                                                actions.onReply(item, action)
+                                            } else {
+                                                actions.onAction(item, action)
+                                            }
+                                            true
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        .padding(start = 4.dp, top = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Icon(
-                        painter = painterResource(R.drawable.ic_close),
-                        contentDescription = null,
-                        tint = overlayText.textDim,
-                        modifier = Modifier.size(16.dp),
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = heading,
+                                style = titleStyle,
+                                color = overlayText.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = relTime,
+                                style = metaStyle,
+                                color = overlayText.textDim,
+                                maxLines = 1,
+                            )
+                        }
+                        if (body.isNotEmpty()) {
+                            Text(
+                                text = body,
+                                style = bodyStyle,
+                                color = overlayText.textDim,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                    Box(
+                        modifier = Modifier
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable(
+                                interactionSource = null,
+                                indication = rippleIndication,
+                                role = Role.Button,
+                                onClick = { actions.onDismiss(item) },
+                            )
+                            .semantics { contentDescription = dismissLabel },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_close),
+                            contentDescription = null,
+                            tint = overlayText.textDim,
+                            modifier = Modifier.size(16.dp),
+                        )
+                    }
+                }
+                if (item.actions.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(2.dp))
+                    NotificationActionChipsRow(
+                        actions = item.actions,
+                        contentColor = overlayText.text,
+                        onActionClick = { action ->
+                            if (action.isReply) {
+                                actions.onReply(item, action)
+                            } else {
+                                actions.onAction(item, action)
+                            }
+                        },
+                        modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
                     )
                 }
             }
@@ -380,6 +425,60 @@ private fun InlineNotificationList(
                     style = metaStyle,
                     color = overlayText.text,
                     fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun NotificationActionChipsRow(
+    actions: List<NotificationActionInfo>,
+    contentColor: Color,
+    onActionClick: (NotificationActionInfo) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (actions.isEmpty()) return
+    val shape = RoundedCornerShape(10.dp)
+    val rippleIndication = remember(contentColor) { ripple(color = contentColor.copy(alpha = 0.22f)) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        actions.forEach { action ->
+            Row(
+                modifier = Modifier
+                    .clip(shape)
+                    .background(contentColor.copy(alpha = 0.10f))
+                    .border(0.8.dp, contentColor.copy(alpha = 0.18f), shape)
+                    .clickable(
+                        interactionSource = null,
+                        indication = rippleIndication,
+                        role = Role.Button,
+                        onClick = { onActionClick(action) },
+                    )
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (action.isReply) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_reply),
+                        contentDescription = null,
+                        tint = contentColor.copy(alpha = 0.90f),
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+                Text(
+                    text = action.title,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = contentColor.copy(alpha = 0.94f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

@@ -352,6 +352,10 @@
     <string name="inline_notif_dismiss">Απόρριψη ειδοποίησης</string>
     <string name="sheet_close_cd">Κλείσιμο φύλλου</string>
     <string name="inline_notif_clear_app">Εκκαθάριση όλων</string>
+    <string name="notif_reply_hint">Γράψτε μια απάντηση…</string>
+    <string name="notif_reply_send">Αποστολή απάντησης</string>
+    <string name="toast_notif_reply_sent">Η απάντηση στάλθηκε</string>
+    <string name="toast_notif_action_unavailable">Η ενέργεια ειδοποίησης δεν είναι διαθέσιμη</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d ακόμη</item>
         <item quantity="other">+%1$d ακόμη</item>

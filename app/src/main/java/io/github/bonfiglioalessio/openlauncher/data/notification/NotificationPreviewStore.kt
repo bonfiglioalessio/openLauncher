@@ -15,6 +15,26 @@ data class AppNotificationPreview(
 )
 
 @Immutable
+data class NotificationActionInfo(
+    val index: Int,
+    val title: String,
+    val supportsFreeFormReply: Boolean = false,
+    val replyLabel: String = "",
+    val quickReplies: List<String> = emptyList(),
+) {
+    val isReply: Boolean get() = supportsFreeFormReply || quickReplies.isNotEmpty()
+}
+
+data class RawNotificationAction(
+    val index: Int,
+    val title: String?,
+    val hasIntent: Boolean,
+    val supportsFreeFormReply: Boolean = false,
+    val replyLabel: String? = null,
+    val choices: List<String> = emptyList(),
+)
+
+@Immutable
 data class HubNotificationItem(
     val key: String,
     val packageName: String,
@@ -23,6 +43,7 @@ data class HubNotificationItem(
     val title: String,
     val text: String,
     val postTime: Long,
+    val actions: List<NotificationActionInfo> = emptyList(),
 ) {
     val appKey: String get() = "$packageName|$userSerialNumber"
 }
@@ -37,13 +58,55 @@ data class RawNotificationInfo(
     val postTime: Long,
     val key: String = "",
     val appLabel: String = "",
+    val actions: List<RawNotificationAction> = emptyList(),
 )
 
 private val WHITESPACE_REGEX = Regex("\\s+")
 private const val MAX_SUMMARY_CHARS = 80
+internal const val MAX_NOTIFICATION_ACTIONS = 3
+internal const val MAX_ACTION_TITLE_CHARS = 28
+internal const val MAX_REPLY_LABEL_CHARS = 48
+internal const val MAX_QUICK_REPLIES = 3
+internal const val MAX_QUICK_REPLY_CHARS = 40
 
 private fun String.collapseSingleLine(): String =
     WHITESPACE_REGEX.replace(trim(), " ")
+
+private fun String.clipWithEllipsis(maxChars: Int): String =
+    if (length > maxChars) take(maxChars - 1).trimEnd() + "…" else this
+
+internal fun sanitizeNotificationActions(
+    actions: List<RawNotificationAction>,
+): List<NotificationActionInfo> {
+    if (actions.isEmpty()) return emptyList()
+    val result = ArrayList<NotificationActionInfo>(minOf(actions.size, MAX_NOTIFICATION_ACTIONS))
+    for (action in actions) {
+        if (!action.hasIntent) continue
+        if (action.index < 0) continue
+        val cleanTitle = action.title.orEmpty().collapseSingleLine()
+        if (cleanTitle.isEmpty()) continue
+        val cleanReplyLabel = action.replyLabel.orEmpty()
+            .collapseSingleLine()
+            .clipWithEllipsis(MAX_REPLY_LABEL_CHARS)
+        val cleanChoices = action.choices
+            .map { it.collapseSingleLine() }
+            .filter { it.isNotEmpty() }
+            .distinct()
+            .take(MAX_QUICK_REPLIES)
+            .map { it.clipWithEllipsis(MAX_QUICK_REPLY_CHARS) }
+        result.add(
+            NotificationActionInfo(
+                index = action.index,
+                title = cleanTitle.clipWithEllipsis(MAX_ACTION_TITLE_CHARS),
+                supportsFreeFormReply = action.supportsFreeFormReply,
+                replyLabel = cleanReplyLabel,
+                quickReplies = cleanChoices,
+            ),
+        )
+        if (result.size >= MAX_NOTIFICATION_ACTIONS) break
+    }
+    return result
+}
 
 private fun isIgnoredNotification(info: RawNotificationInfo, selfPackageName: String): Boolean {
     if (info.packageName.isBlank() || info.packageName == selfPackageName) return true
@@ -134,6 +197,7 @@ fun buildHubNotifications(
                 title = cleanTitle,
                 text = cleanText,
                 postTime = item.postTime,
+                actions = sanitizeNotificationActions(item.actions),
             )
         )
     }
@@ -160,8 +224,8 @@ fun groupNotificationsByApp(
 /**
  * Ephemeral in-memory holder for active notification previews under Home favorites,
  * the in-RAM Notification Hub and the inline lists under app rows. Stores zero data to disk
- * and holds zero Bitmaps or PendingIntents (a live `contentIntent` is read from the connected
- * listener only when a notification is tapped).
+ * and holds zero Bitmaps or PendingIntents (live `contentIntent`, action intents and
+ * `RemoteInput` objects are read from the connected listener only when tapped or replied to).
  */
 object NotificationPreviewStore {
     private val _previews = MutableStateFlow<Map<String, AppNotificationPreview>>(emptyMap())
@@ -202,6 +266,12 @@ object NotificationPreviewStore {
 
     @Volatile
     private var openHook: ((Context, String) -> Boolean)? = null
+
+    @Volatile
+    private var actionHook: ((Context, String, Int) -> Boolean)? = null
+
+    @Volatile
+    private var replyHook: ((Context, String, Int, String, Boolean) -> Boolean)? = null
 
     fun setEnabled(enabled: Boolean) {
         isEnabled = enabled
@@ -249,9 +319,35 @@ object NotificationPreviewStore {
         openHook = hook
     }
 
+    fun registerActionHook(hook: ((Context, String, Int) -> Boolean)?) {
+        actionHook = hook
+    }
+
+    fun registerReplyHook(hook: ((Context, String, Int, String, Boolean) -> Boolean)?) {
+        replyHook = hook
+    }
+
     fun openNotification(context: Context, key: String): Boolean {
         if (key.isBlank()) return false
         return openHook?.invoke(context, key) ?: false
+    }
+
+    fun invokeAction(context: Context, key: String, actionIndex: Int): Boolean {
+        if (key.isBlank() || actionIndex < 0) return false
+        return actionHook?.invoke(context, key, actionIndex) ?: false
+    }
+
+    fun sendReply(
+        context: Context,
+        key: String,
+        actionIndex: Int,
+        replyText: String,
+        fromChoice: Boolean = false,
+    ): Boolean {
+        if (key.isBlank() || actionIndex < 0) return false
+        val cleaned = replyText.trim()
+        if (cleaned.isEmpty()) return false
+        return replyHook?.invoke(context, key, actionIndex, cleaned, fromChoice) ?: false
     }
 
     fun update(previews: Map<String, AppNotificationPreview>) {

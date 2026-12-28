@@ -347,4 +347,90 @@ class NotificationPreviewLogicTest {
             NotificationPreviewStore.setHomeActive(false)
         }
     }
+
+    @Test
+    fun `sanitizeNotificationActions filters invalid entries preserves indices and caps limits`() {
+        val raw = listOf(
+            RawNotificationAction(index = 0, title = "  ", hasIntent = true),
+            RawNotificationAction(index = 1, title = "No intent", hasIntent = false),
+            RawNotificationAction(
+                index = 2,
+                title = "  Reply   to   chat  ",
+                hasIntent = true,
+                supportsFreeFormReply = true,
+                replyLabel = "  Type a quick message here that is longer than forty eight characters total  ",
+                choices = listOf(" Ok ", "", "On my way", "Ok", "Thanks", "Extra choice"),
+            ),
+            RawNotificationAction(
+                index = 3,
+                title = "Mark as read with a very long action title label",
+                hasIntent = true,
+            ),
+            RawNotificationAction(index = 4, title = "Mute", hasIntent = true),
+            RawNotificationAction(index = 5, title = "Archive", hasIntent = true),
+        )
+
+        val sanitized = sanitizeNotificationActions(raw)
+
+        assertEquals(MAX_NOTIFICATION_ACTIONS, sanitized.size)
+        assertEquals(listOf(2, 3, 4), sanitized.map { it.index })
+
+        val reply = sanitized[0]
+        assertEquals("Reply to chat", reply.title)
+        assertTrue(reply.isReply)
+        assertTrue(reply.supportsFreeFormReply)
+        assertTrue(reply.replyLabel.length <= MAX_REPLY_LABEL_CHARS)
+        assertTrue(reply.replyLabel.endsWith("…"))
+        assertEquals(listOf("Ok", "On my way", "Thanks"), reply.quickReplies)
+
+        val markRead = sanitized[1]
+        assertFalse(markRead.isReply)
+        assertTrue(markRead.title.length <= MAX_ACTION_TITLE_CHARS)
+        assertTrue(markRead.title.endsWith("…"))
+
+        assertEquals("Mute", sanitized[2].title)
+    }
+
+    @Test
+    fun `buildHubNotifications attaches sanitized actions`() {
+        val built = buildHubNotifications(
+            notifications = listOf(
+                RawNotificationInfo(
+                    packageName = "org.signal",
+                    userSerialNumber = 0L,
+                    title = "Alex",
+                    text = "See you at 8?",
+                    flags = 0,
+                    category = null,
+                    postTime = 500L,
+                    key = "sig|1",
+                    appLabel = "Signal",
+                    actions = listOf(
+                        RawNotificationAction(
+                            index = 0,
+                            title = "Mark read",
+                            hasIntent = true,
+                        ),
+                        RawNotificationAction(
+                            index = 1,
+                            title = "Reply",
+                            hasIntent = true,
+                            supportsFreeFormReply = true,
+                            replyLabel = "Reply",
+                            choices = listOf("Yes", "No"),
+                        ),
+                    ),
+                ),
+            ),
+            selfPackageName = "io.github.bonfiglioalessio.openlauncher",
+        )
+
+        assertEquals(1, built.size)
+        assertEquals(2, built[0].actions.size)
+        assertEquals("Mark read", built[0].actions[0].title)
+        assertFalse(built[0].actions[0].isReply)
+        assertEquals("Reply", built[0].actions[1].title)
+        assertTrue(built[0].actions[1].isReply)
+        assertEquals(listOf("Yes", "No"), built[0].actions[1].quickReplies)
+    }
 }

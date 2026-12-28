@@ -70,7 +70,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationActionInfo
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
+import io.github.bonfiglioalessio.openlauncher.ui.components.NotificationActionChipsRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.formatRelativeNotificationTime
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -95,6 +97,8 @@ fun NotificationHubOverlay(
     onMutePackage: (packageName: String, appLabel: String) -> Unit,
     onUnmutePackage: (String) -> Unit,
     onClose: () -> Unit,
+    onInvokeAction: (HubNotificationItem, NotificationActionInfo) -> Unit = { _, _ -> },
+    onStartReply: (HubNotificationItem, NotificationActionInfo) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     BackHandler(onBack = onClose)
@@ -278,6 +282,8 @@ fun NotificationHubOverlay(
                         onOpen = { onOpenNotificationApp(item) },
                         onDismiss = { onDismissNotification(item.key) },
                         onMute = { onMutePackage(item.packageName, item.appLabel) },
+                        onInvokeAction = { action -> onInvokeAction(item, action) },
+                        onStartReply = { action -> onStartReply(item, action) },
                     )
                 }
             }
@@ -336,6 +342,8 @@ private fun HubNotificationCard(
     onOpen: () -> Unit,
     onDismiss: () -> Unit,
     onMute: () -> Unit,
+    onInvokeAction: (NotificationActionInfo) -> Unit = {},
+    onStartReply: (NotificationActionInfo) -> Unit = {},
 ) {
     val haptic = LocalHapticFeedback.current
     val density = LocalDensity.current
@@ -457,6 +465,21 @@ private fun HubNotificationCard(
                 color = HomeTextColorDim,
                 maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
+            )
+        }
+
+        if (item.actions.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(10.dp))
+            NotificationActionChipsRow(
+                actions = item.actions,
+                contentColor = HomeTextColor,
+                onActionClick = { action ->
+                    if (action.isReply) {
+                        onStartReply(action)
+                    } else {
+                        onInvokeAction(action)
+                    }
+                },
             )
         }
     }

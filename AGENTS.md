@@ -32,7 +32,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── FavoriteDao.kt               # Transactional replaceAll/delete/observe (profile-isolated)
 │   │   └── SearchHistoryDao.kt          # recordLaunch upsert + observeAll sorted by searchCount/lastSearchedAt
 │   ├── media/MediaPlaybackMonitor.kt    # Active MediaSession tracker (PlaybackState + resilient metadata + 160px artwork)
-│   ├── notification/NotificationPreviewStore.kt # Ephemeral in-memory notification summaries (zero disk storage)
+│   ├── notification/NotificationPreviewStore.kt # Ephemeral in-memory notification summaries, action metadata, and live hooks (zero disk storage)
 │   ├── weather/                         # Opt-in offline weather (WeatherModels parser/formatter + WeatherBroadcastReceiver for ACTION_GENERIC_WEATHER)
 │   ├── model/
 │   │   ├── AppInfo.kt                   # @Immutable metadata-only model + normalizeAppLabel / initials / fuzzy scorer
@@ -58,7 +58,8 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   ├── components/
 │   │   ├── NiagaraWaveRail.kt           # GPU wave rail (Y+X thumb tracking, circular pop-out bubble, Pixel haptics, Back-safe exclusion)
 │   │   ├── AppRow.kt                    # Lazy AppIcon + remembered TextStyles/ripple (+ optional trailing slot)
-│   │   ├── InlineNotifications.kt       # ExpandableAppRow: chevron toggle + newest 3 notifications under a row (favorites, folder sheet, A–Z)
+│   │   ├── InlineNotifications.kt       # ExpandableAppRow: chevron toggle + newest 3 notifications with action/reply chips under a row (favorites, folder sheet, A–Z)
+│   │   ├── NotificationReplySheet.kt    # Ephemeral direct reply (RemoteInput) + quick-reply chips modal for inline notifications and Hub
 │   │   ├── InWindowBottomSheet.kt       # Sheet inside the Home window (folder popup): no per-open ModalBottomSheet window/Binder call
 │   │   ├── AppActionModal.kt            # Niagara 3-action long-press modal (Preferiti, Info app, Disinstalla)
 │   │   ├── ClockBatteryHeader.kt        # BroadcastReceiver-driven clock/date/battery (no polling loop)

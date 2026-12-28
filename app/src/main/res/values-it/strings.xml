@@ -370,6 +370,10 @@
     <string name="inline_notif_dismiss">Ignora notifica</string>
     <string name="sheet_close_cd">Chiudi pannello</string>
     <string name="inline_notif_clear_app">Cancella tutte</string>
+    <string name="notif_reply_hint">Scrivi una risposta…</string>
+    <string name="notif_reply_send">Invia risposta</string>
+    <string name="toast_notif_reply_sent">Risposta inviata</string>
+    <string name="toast_notif_action_unavailable">Azione notifica non disponibile</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d altra</item>
         <item quantity="many">+%1$d altre</item>

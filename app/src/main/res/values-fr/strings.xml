@@ -364,6 +364,10 @@
     <string name="inline_notif_dismiss">Fermer la notification</string>
     <string name="sheet_close_cd">Fermer le panneau</string>
     <string name="inline_notif_clear_app">Tout effacer</string>
+    <string name="notif_reply_hint">Écrire une réponse…</string>
+    <string name="notif_reply_send">Envoyer la réponse</string>
+    <string name="toast_notif_reply_sent">Réponse envoyée</string>
+    <string name="toast_notif_action_unavailable">Action de notification indisponible</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d autre</item>
         <item quantity="other">+%1$d autres</item>

@@ -370,6 +370,10 @@
     <string name="inline_notif_dismiss">Descartar notificación</string>
     <string name="sheet_close_cd">Cerrar panel</string>
     <string name="inline_notif_clear_app">Borrar todas</string>
+    <string name="notif_reply_hint">Escribe una respuesta…</string>
+    <string name="notif_reply_send">Enviar respuesta</string>
+    <string name="toast_notif_reply_sent">Respuesta enviada</string>
+    <string name="toast_notif_action_unavailable">Acción de notificación no disponible</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d más</item>
         <item quantity="many">+%1$d más</item>

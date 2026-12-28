@@ -364,6 +364,10 @@
     <string name="inline_notif_dismiss">Ohita ilmoitus</string>
     <string name="sheet_close_cd">Sulje paneeli</string>
     <string name="inline_notif_clear_app">Tyhjennä kaikki</string>
+    <string name="notif_reply_hint">Kirjoita vastaus…</string>
+    <string name="notif_reply_send">Lähetä vastaus</string>
+    <string name="toast_notif_reply_sent">Vastaus lähetetty</string>
+    <string name="toast_notif_action_unavailable">Ilmoitustoiminto ei ole käytettävissä</string>
     <plurals name="inline_notif_more">
         <item quantity="one">+%1$d lisää</item>
         <item quantity="other">+%1$d lisää</item>
