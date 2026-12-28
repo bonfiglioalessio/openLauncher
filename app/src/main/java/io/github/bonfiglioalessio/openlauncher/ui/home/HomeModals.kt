@@ -52,6 +52,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.ui.settings.DefaultAppPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.EditQuickButtonSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SearchEnginePickerSheet
+import io.github.bonfiglioalessio.openlauncher.ui.settings.WeatherTempUnitPickerSheet
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -88,6 +89,8 @@ internal class HomeModalState {
     var sortFavoritesMode by mutableStateOf(false)
     var showAccessibilityDisclosure by mutableStateOf(false)
     var showWeatherDetails by mutableStateOf(false)
+    var showEditWeatherApp by mutableStateOf(false)
+    var showEditWeatherTempUnit by mutableStateOf(false)
 
     fun openNewTodo(
         dayMillis: Long? = null,
@@ -127,6 +130,8 @@ internal class HomeModalState {
         sortFavoritesMode = false
         showAccessibilityDisclosure = false
         showWeatherDetails = false
+        showEditWeatherApp = false
+        showEditWeatherTempUnit = false
     }
 }
 
@@ -658,18 +663,52 @@ internal fun BoxScope.HomeModalsHost(
         item = if (modals.showWeatherDetails) weatherSnapshot else null,
         onDismiss = { modals.showWeatherDetails = false },
     ) { snapshot ->
-        val canOpen = remember(homePrefs.weatherAppKey, allApps, context) {
-            val target = homePrefs.weatherAppKey?.let(viewModel::resolveAppByKey)
-            target != null || context.canOpenWeatherApp(preferredPackageName = null)
+        val weatherTarget = remember(homePrefs.weatherAppKey, allApps) {
+            homePrefs.weatherAppKey?.let(viewModel::resolveAppByKey)
         }
+        val canOpen = remember(weatherTarget, context) {
+            weatherTarget != null || context.canOpenWeatherApp(preferredPackageName = null)
+        }
+        val weatherAppLabel = weatherTarget?.appLabel
+            ?: stringResource(R.string.settings_system_default)
         WeatherDetailsSheet(
             snapshot = snapshot,
             tempUnit = homePrefs.resolvedWeatherTempUnit,
             nowMillis = nowMillis,
             canOpenWeatherApp = canOpen,
+            weatherAppLabel = weatherAppLabel,
             onOpenWeatherApp = onOpenWeatherApp,
+            onChooseWeatherApp = { modals.showEditWeatherApp = true },
+            onChooseTempUnit = { modals.showEditWeatherTempUnit = true },
             onOpenSettings = onOpenSettings,
             onDismiss = { modals.showWeatherDetails = false },
+        )
+    }
+
+    if (modals.showEditWeatherApp) {
+        NiagaraBottomSheet(onDismiss = { modals.showEditWeatherApp = false }) {
+            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                DefaultAppPickerSheet(
+                    title = stringResource(R.string.settings_weather_app),
+                    selectedAppKey = homePrefs.weatherAppKey,
+                    apps = allApps.filterNot { it.isPrivateSpace },
+                    onSelect = { key ->
+                        viewModel.setWeatherAppKey(key)
+                        modals.showEditWeatherApp = false
+                    },
+                )
+            }
+        }
+    }
+
+    if (modals.showEditWeatherTempUnit) {
+        WeatherTempUnitPickerSheet(
+            selectedUnit = homePrefs.resolvedWeatherTempUnit,
+            onSelect = { unit ->
+                viewModel.setWeatherTempUnit(unit)
+                modals.showEditWeatherTempUnit = false
+            },
+            onDismiss = { modals.showEditWeatherTempUnit = false },
         )
     }
 }

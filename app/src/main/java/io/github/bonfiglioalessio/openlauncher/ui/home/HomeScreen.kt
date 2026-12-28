@@ -204,6 +204,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineI
 @Composable
 fun HomeScreen(
     onNavigateToSettings: () -> Unit,
+    onNavigateToWeatherSettings: () -> Unit = onNavigateToSettings,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -2034,7 +2035,7 @@ fun HomeScreen(
             onOpenWeatherApp = openWeatherAppOrToast,
             onOpenSettings = {
                 viewModel.returnHome()
-                onNavigateToSettings()
+                onNavigateToWeatherSettings()
             },
             onLaunchApp = launchApp,
             onAppLabelRenamed = { app, label -> applyRenamedAppLabel(app, label) },

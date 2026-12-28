@@ -107,6 +107,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
+enum class SettingsInitialSection {
+    HUB,
+    WEATHER,
+}
+
 private enum class SettingsDestination(val depth: Int) {
     HUB(0),
     APPEARANCE(1),
@@ -120,6 +125,7 @@ private enum class SettingsDestination(val depth: Int) {
 fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    initialSection: SettingsInitialSection = SettingsInitialSection.HUB,
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -143,9 +149,12 @@ fun SettingsScreen(
     val calendars by viewModel.calendars.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    var selectedCategory by rememberSaveable { mutableStateOf<SettingsCategory?>(null) }
+    val directToCategory = initialSection != SettingsInitialSection.HUB
+    var selectedCategory by rememberSaveable(initialSection) {
+        mutableStateOf(if (initialSection == SettingsInitialSection.WEATHER) SettingsCategory.HOME else null)
+    }
     var showClockScreen by rememberSaveable { mutableStateOf(false) }
-    BackHandler(enabled = selectedCategory != null || showClockScreen) {
+    BackHandler(enabled = showClockScreen || (selectedCategory != null && !directToCategory)) {
         if (showClockScreen) {
             showClockScreen = false
         } else {
@@ -510,7 +519,7 @@ fun SettingsScreen(
                 onBack = {
                     if (showClockScreen) {
                         showClockScreen = false
-                    } else if (selectedCategory != null) {
+                    } else if (selectedCategory != null && !directToCategory) {
                         selectedCategory = null
                     } else {
                         onBack()
@@ -623,6 +632,7 @@ fun SettingsScreen(
 
                         SettingsDestination.HOME -> HomeSettingsContent(
                             homePrefs = homePrefs,
+                            focusWeather = initialSection == SettingsInitialSection.WEATHER,
                             homeItemsCount = favorites.size + folders.count { it.isOnHome } + homeShortcuts.size,
                             notifAccessMissing = notifAccessMissing,
                             isCalendarGranted = isCalendarGranted,

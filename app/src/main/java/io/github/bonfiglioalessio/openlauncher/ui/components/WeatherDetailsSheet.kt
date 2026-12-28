@@ -31,6 +31,7 @@ import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.data.weather.formatWeatherTemperature
 import io.github.bonfiglioalessio.openlauncher.data.weather.resolveWeatherConditionKind
+import io.github.bonfiglioalessio.openlauncher.ui.settings.weatherTempUnitLabel
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 
 @Composable
@@ -39,7 +40,10 @@ fun WeatherDetailsSheet(
     tempUnit: WeatherTempUnit,
     nowMillis: Long,
     canOpenWeatherApp: Boolean,
+    weatherAppLabel: String,
     onOpenWeatherApp: () -> Unit,
+    onChooseWeatherApp: () -> Unit,
+    onChooseTempUnit: () -> Unit,
     onOpenSettings: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -143,6 +147,24 @@ fun WeatherDetailsSheet(
             )
         }
         WeatherDetailsRow(
+            iconRes = R.drawable.ic_apps,
+            label = stringResource(R.string.settings_weather_app),
+            subtitle = weatherAppLabel,
+            onClick = {
+                onDismiss()
+                onChooseWeatherApp()
+            },
+        )
+        WeatherDetailsRow(
+            iconRes = R.drawable.ic_weather_clear_day,
+            label = stringResource(R.string.settings_weather_unit),
+            subtitle = weatherTempUnitLabel(tempUnit),
+            onClick = {
+                onDismiss()
+                onChooseTempUnit()
+            },
+        )
+        WeatherDetailsRow(
             iconRes = R.drawable.ic_settings,
             label = stringResource(R.string.weather_settings_action),
             onClick = {
@@ -157,6 +179,7 @@ fun WeatherDetailsSheet(
 private fun WeatherDetailsRow(
     iconRes: Int,
     label: String,
+    subtitle: String? = null,
     onClick: () -> Unit,
 ) {
     Row(
@@ -173,12 +196,23 @@ private fun WeatherDetailsRow(
             modifier = Modifier.size(22.dp),
         )
         Spacer(modifier = Modifier.width(16.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodyLarge,
-            color = SheetInk,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodyLarge,
+                color = SheetInk,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (!subtitle.isNullOrBlank()) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SheetInk.copy(alpha = 0.62f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
     }
 }

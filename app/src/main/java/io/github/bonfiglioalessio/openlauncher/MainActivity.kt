@@ -38,6 +38,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetTarget
 import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsInitialSection
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
@@ -243,10 +244,17 @@ class MainActivity : ComponentActivity() {
                             BackHandler { }
                             HomeScreen(
                                 onNavigateToSettings = { navController.navigate("settings") },
+                                onNavigateToWeatherSettings = { navController.navigate("settings/weather") },
                             )
                         }
                         composable("settings") {
                             SettingsScreen(
+                                onBack = { navController.popBackStack() },
+                            )
+                        }
+                        composable("settings/weather") {
+                            SettingsScreen(
+                                initialSection = SettingsInitialSection.WEATHER,
                                 onBack = { navController.popBackStack() },
                             )
                         }

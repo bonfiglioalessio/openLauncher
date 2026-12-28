@@ -22,6 +22,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +36,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import kotlinx.coroutines.delay
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -567,6 +571,7 @@ internal fun ClockSettingsContent(
 @Composable
 internal fun HomeSettingsContent(
     homePrefs: HomePrefs,
+    focusWeather: Boolean = false,
     homeItemsCount: Int,
     notifAccessMissing: Boolean,
     isCalendarGranted: Boolean,
@@ -596,6 +601,13 @@ internal fun HomeSettingsContent(
     onShowNotificationPreviewsChange: (Boolean) -> Unit,
     onOpenInlineNotificationsDialog: () -> Unit,
 ) {
+    val weatherBringIntoView = remember { BringIntoViewRequester() }
+    LaunchedEffect(focusWeather) {
+        if (focusWeather) {
+            delay(150)
+            weatherBringIntoView.bringIntoView()
+        }
+    }
     SectionHeader(stringResource(R.string.settings_section_favorites))
     SettingsToggle(
         title = stringResource(R.string.settings_show_favorites_on_home),
@@ -677,23 +689,25 @@ internal fun HomeSettingsContent(
         subtitle = calendarAppSubtitle,
         onClick = onOpenCalendarAppPicker,
     )
-    SettingsToggle(
-        title = stringResource(R.string.settings_show_weather),
-        subtitle = weatherSubtitle,
-        checked = homePrefs.showWeather,
-        onCheckedChange = onShowWeatherChange,
-    )
-    if (homePrefs.showWeather) {
-        SettingsAction(
-            title = stringResource(R.string.settings_weather_unit),
-            subtitle = weatherTempUnitLabel(homePrefs.resolvedWeatherTempUnit),
-            onClick = onOpenWeatherTempUnitDialog,
+    Column(modifier = Modifier.bringIntoViewRequester(weatherBringIntoView)) {
+        SettingsToggle(
+            title = stringResource(R.string.settings_show_weather),
+            subtitle = weatherSubtitle,
+            checked = homePrefs.showWeather,
+            onCheckedChange = onShowWeatherChange,
         )
-        SettingsAction(
-            title = stringResource(R.string.settings_weather_app),
-            subtitle = weatherAppSubtitle,
-            onClick = onOpenWeatherAppPicker,
-        )
+        if (homePrefs.showWeather) {
+            SettingsAction(
+                title = stringResource(R.string.settings_weather_unit),
+                subtitle = weatherTempUnitLabel(homePrefs.resolvedWeatherTempUnit),
+                onClick = onOpenWeatherTempUnitDialog,
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_weather_app),
+                subtitle = weatherAppSubtitle,
+                onClick = onOpenWeatherAppPicker,
+            )
+        }
     }
     val carouselHeightPreset = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight)
     val carouselHeightLabel = stringResource(widgetHeightLabelRes(carouselHeightPreset))
