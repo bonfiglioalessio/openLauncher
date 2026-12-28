@@ -814,10 +814,11 @@ class HomeViewModel internal constructor(
         initialApps: List<AppInfo>,
         fallbackName: String,
         placement: FolderPlacement = FolderPlacement.HOME,
+        customIcon: String? = null,
     ) {
         val repo = folderRepository ?: return
         viewModelScope.launch(ioDispatcher) {
-            repo.createFolder(name, initialApps, fallbackName, placement)
+            repo.createFolder(name, initialApps, fallbackName, placement, customIcon)
         }
     }
 

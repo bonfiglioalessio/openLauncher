@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.LauncherApps
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -17,6 +18,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -34,14 +38,20 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,12 +61,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -68,6 +80,22 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.zIndex
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
+import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
+import io.github.bonfiglioalessio.openlauncher.data.model.withCustomLabel
+import io.github.bonfiglioalessio.openlauncher.ui.components.ButtonFill
+import io.github.bonfiglioalessio.openlauncher.ui.components.DragDropListState
+import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
+import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
+import java.text.Collator
 import kotlin.math.abs
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -188,6 +216,8 @@ fun HomeScreen(
     val folders by viewModel.folders.collectAsStateWithLifecycle()
     val resolvedFolders by viewModel.resolvedFolders.collectAsStateWithLifecycle()
     val folderAppsByFolderId by viewModel.folderAppsByFolderId.collectAsStateWithLifecycle()
+    val favorites by viewModel.favorites.collectAsStateWithLifecycle()
+    val homeShortcuts by viewModel.homeShortcuts.collectAsStateWithLifecycle()
     val folderIdsByAppKey by viewModel.folderIdsByAppKey.collectAsStateWithLifecycle()
     val favoriteKeys by viewModel.favoriteKeys.collectAsStateWithLifecycle()
     val hiddenAppKeys by viewModel.hiddenAppKeys.collectAsStateWithLifecycle()
@@ -208,6 +238,184 @@ fun HomeScreen(
 
     val haptic = LocalHapticFeedback.current
     val modals = rememberHomeModalState()
+    val sortFavorites = remember { mutableStateListOf<HomeEntry>() }
+    var sortOriginalKeys by remember { mutableStateOf(emptyList<String>()) }
+    val pendingSortFolders = remember { mutableStateListOf<PendingSortFolder>() }
+    val pendingSortRenames = remember { mutableMapOf<String, Pair<AppInfo, String>>() }
+    val pendingSortDrawerFolders = remember { mutableListOf<PendingSortDrawerFolder>() }
+    var nextSortFolderId by remember { mutableLongStateOf(-1L) }
+    var showNewFolderSheet by remember { mutableStateOf(false) }
+    val sortAllAppsByKey = remember(allApps) {
+        allApps.filterNot { it.isPrivateSpace }.associateBy { it.appKey }
+    }
+    val sortPrivateKeys = remember(allApps) {
+        allApps.filter { it.isPrivateSpace }.mapTo(HashSet()) { it.appKey }
+    }
+    val folderFallbackName = stringResource(R.string.folder_default_name)
+    LaunchedEffect(modals.sortFavoritesMode) {
+        pendingSortFolders.clear()
+        pendingSortRenames.clear()
+        pendingSortDrawerFolders.clear()
+        if (modals.sortFavoritesMode) {
+            sortFavorites.clear()
+            sortFavorites.addAll(homeEntries)
+            sortOriginalKeys = homeEntries.map { it.stableKey }
+            nextSortFolderId = -1L
+            showNewFolderSheet = false
+        }
+    }
+    fun saveSortOrder() {
+        if (!modals.sortFavoritesMode) return
+        val orderedKeys = sortFavorites.map { it.stableKey }
+        val orderedKeySet = orderedKeys.toSet()
+        val removedKeys = sortOriginalKeys.filterNot { it in orderedKeySet }.toSet()
+        val base = HomeEditDraft.fromStored(
+            favorites = favorites,
+            folders = folders.filter { it.isOnHome },
+            folderAppsByFolderId = folderAppsByFolderId,
+            shortcuts = homeShortcuts,
+        )
+        val pruned = if (removedKeys.isEmpty()) {
+            base
+        } else {
+            base.copy(entries = base.entries.filterNot { it.stableKey in removedKeys })
+        }
+        val withNewFolders = if (pendingSortFolders.isEmpty()) {
+            pruned
+        } else {
+            pruned.copy(
+                entries = pruned.entries + pendingSortFolders.map { folder ->
+                    HomeEditEntry.Folder(
+                        id = folder.tempId,
+                        name = folder.name,
+                        placement = folder.placement.id,
+                        customIcon = folder.customIcon,
+                    )
+                },
+                folderApps = pruned.folderApps + pendingSortFolders.associate { folder ->
+                    folder.tempId to folder.apps.mapIndexed { idx, app ->
+                        app.copy(folderId = folder.tempId, position = idx)
+                    }
+                },
+            )
+        }
+        val draft = withNewFolders.reorderedByHomeKeys(orderedKeys)
+        pendingSortRenames.values.forEach { (app, label) ->
+            viewModel.setCustomAppLabel(app, label)
+        }
+        pendingSortDrawerFolders.forEach { folder ->
+            viewModel.createFolder(
+                name = folder.name,
+                initialApps = folder.apps,
+                fallbackName = folderFallbackName,
+                placement = FolderPlacement.DRAWER,
+                customIcon = folder.customIcon,
+            )
+        }
+        viewModel.saveHomeLayout(draft, folderFallbackName)
+        modals.sortFavoritesMode = false
+    }
+    fun sortSortFavorites() {
+        if (sortFavorites.size <= 1) return
+        val collator = Collator.getInstance().apply { strength = Collator.PRIMARY }
+        val labelFor: (HomeEntry) -> String = { entry ->
+            when (entry) {
+                is HomeEntry.App -> entry.appInfo.appLabel
+                is HomeEntry.Folder -> entry.name
+                is HomeEntry.Shortcut -> entry.label
+            }
+        }
+        val sorted = sortFavorites.sortedWith { a, b ->
+            val cmp = collator.compare(labelFor(a).trim(), labelFor(b).trim())
+            if (cmp != 0) cmp else a.stableKey.compareTo(b.stableKey)
+        }
+        if (sorted.map { it.stableKey } != sortFavorites.map { it.stableKey }) {
+            sortFavorites.clear()
+            sortFavorites.addAll(sorted)
+        }
+    }
+    fun addPendingFolder(
+        name: String,
+        apps: List<FolderApp>,
+        placement: FolderPlacement,
+        customIcon: String?,
+    ) {
+        val cleanApps = apps
+            .filterNot { it.appKey in sortPrivateKeys }
+            .mapIndexed { idx, app ->
+                app.copy(
+                    position = idx,
+                    userHandleString = app.userHandleString.ifBlank { "0" },
+                )
+            }
+        val tempId = nextSortFolderId
+        nextSortFolderId = tempId - 1L
+        val normalizedName = normalizeFolderName(name, folderFallbackName)
+        if (placement == FolderPlacement.DRAWER) {
+            pendingSortDrawerFolders.add(
+                PendingSortDrawerFolder(
+                    name = normalizedName,
+                    apps = cleanApps.mapNotNull { sortAllAppsByKey[it.appKey] },
+                    customIcon = customIcon,
+                )
+            )
+            showNewFolderSheet = false
+            return
+        }
+        val addedKeys = cleanApps.mapTo(HashSet()) { it.appKey }
+        val movedEntries = sortFavorites.filter { entry ->
+            entry is HomeEntry.App && entry.appInfo.appKey in addedKeys
+        }
+        pendingSortFolders.add(
+            PendingSortFolder(
+                tempId = tempId,
+                name = normalizedName,
+                apps = cleanApps,
+                placement = placement,
+                customIcon = customIcon,
+                restoredEntries = movedEntries,
+            )
+        )
+        sortFavorites.removeAll { entry ->
+            entry is HomeEntry.App && entry.appInfo.appKey in addedKeys
+        }
+        sortFavorites.add(
+            HomeEntry.Folder(
+                id = tempId,
+                name = normalizedName,
+                position = sortFavorites.size,
+                apps = cleanApps.mapNotNull { sortAllAppsByKey[it.appKey] },
+                totalStoredCount = cleanApps.size,
+                customIcon = customIcon,
+            )
+        )
+        showNewFolderSheet = false
+    }
+    fun removeSortEntry(entry: HomeEntry) {
+        val index = sortFavorites.indexOfFirst { it.stableKey == entry.stableKey }
+        if (index < 0) return
+        sortFavorites.removeAt(index)
+        if (entry !is HomeEntry.Folder || entry.id >= 0L) return
+        val pendingIndex = pendingSortFolders.indexOfFirst { it.tempId == entry.id }
+        if (pendingIndex < 0) return
+        val pending = pendingSortFolders.removeAt(pendingIndex)
+        val seenKeys = sortFavorites.mapTo(HashSet()) { it.stableKey }
+        val restored = pending.restoredEntries.filter { seenKeys.add(it.stableKey) }
+        sortFavorites.addAll(index.coerceAtMost(sortFavorites.size), restored)
+    }
+    fun applyRenamedAppLabel(app: AppInfo, rawLabel: String) {
+        val index = sortFavorites.indexOfFirst { it is HomeEntry.App && it.appInfo.appKey == app.appKey }
+        if (index < 0) return
+        val current = sortFavorites[index] as HomeEntry.App
+        val clean = sanitizeCustomAppLabel(rawLabel)
+        val resolved = clean.takeIf { it.isNotEmpty() && it != current.appInfo.systemLabel }
+            ?: current.appInfo.systemLabel
+        sortFavorites[index] = current.copy(appInfo = current.appInfo.withCustomLabel(resolved))
+        if (modals.sortFavoritesMode) {
+            pendingSortRenames[app.appKey] = app to resolved
+        }
+    }
+    BackHandler(modals.sortFavoritesMode) { modals.sortFavoritesMode = false }
     var activeIconPackKey by remember { mutableStateOf(AppIconCache.activeIconPackPackage()) }
     var iconPackSynced by remember { mutableStateOf(false) }
     var syncedIconPackPref by remember { mutableStateOf<String?>(null) }
@@ -215,7 +423,54 @@ fun HomeScreen(
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var isTorchOn by remember { mutableStateOf(false) }
     val carouselBoundsHolder = remember { object { var rect: Rect = Rect.Zero } }
+    val upcomingItem = remember(homePrefs.showHomeWidgets, todoTasks, calendarEvents, nowMillis) {
+        if (homePrefs.showHomeWidgets) pickUpcomingGlanceItem(todoTasks, calendarEvents, nowMillis)
+        else null
+    }
+    val hasUpcomingCard = upcomingItem != null
+    val hasTodoCard = homePrefs.showHomeWidgets && if (upcomingItem is UpcomingGlanceItem.Task) {
+        todoTasks.any { it.id != upcomingItem.task.id }
+    } else {
+        todoTasks.isNotEmpty()
+    }
+    val hasGlanceContent = hasUpcomingCard || hasTodoCard
+    val carouselHeight = remember(homePrefs.widgetCarouselHeight) {
+        WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight)
+    }
+    val hostManager = viewModel.widgetHostManager
+    val hasCarouselWidgets = resolvedHomeWidgets.isNotEmpty() && hostManager != null
+    LaunchedEffect(hasCarouselWidgets) {
+        if (!hasCarouselWidgets) {
+            carouselBoundsHolder.rect = Rect.Zero
+        }
+    }
+    val topSpacerFraction = computeHomeTopSpacerFraction(
+        showClock = homePrefs.showClock,
+        clockPositionPercent = homePrefs.clockPositionPercent,
+        hasCarouselWidgets = hasCarouselWidgets,
+        carouselHeight = carouselHeight,
+        hasUpcomingCard = hasUpcomingCard,
+        hasTodoCard = hasTodoCard,
+    )
+    val favoritesStartIndex = (if (homePrefs.showClock) 1 else 0) +
+        (if (hasCarouselWidgets || hasGlanceContent || homePrefs.showClock) 1 else 0)
     val homeListState = rememberLazyListState()
+    val favoritesSortDragState = rememberDragDropListState(
+        listState = homeListState,
+        canMoveTo = { index ->
+            index in favoritesStartIndex until favoritesStartIndex + sortFavorites.size
+        },
+        onMove = { fromListIndex, toListIndex ->
+            val info = homeListState.layoutInfo.visibleItemsInfo
+            val fromKey = info.firstOrNull { it.index == fromListIndex }?.key as? String
+            val toKey = info.firstOrNull { it.index == toListIndex }?.key as? String
+            val from = sortFavorites.indexOfFirst { it.stableKey == fromKey }
+            val to = sortFavorites.indexOfFirst { it.stableKey == toKey }
+            if (from >= 0 && to >= 0 && from != to) {
+                sortFavorites.add(to, sortFavorites.removeAt(from))
+            }
+        },
+    )
     val homeOverscroll = rememberOverscrollEffect()
     var expandedFavoriteKeys by remember { mutableStateOf(emptySet<String>()) }
     var activeScrubSide by remember { mutableStateOf<RailSide?>(null) }
@@ -233,7 +488,7 @@ fun HomeScreen(
     val railVisibility = resolveDualRailVisibility(
         leftHandMode = homePrefs.leftHandMode,
         alphabetOnBothSides = homePrefs.alphabetOnBothSides,
-        showAlphabetOnHome = homePrefs.showAlphabetOnHome,
+        showAlphabetOnHome = homePrefs.showAlphabetOnHome && !modals.sortFavoritesMode,
         isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing,
         isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse,
         activeScrubSide = activeScrubSide,
@@ -705,7 +960,8 @@ fun HomeScreen(
                         }
                     }
                 }
-                .pointerInput(swipeThresholdPx) {
+                .pointerInput(swipeThresholdPx, modals.sortFavoritesMode) {
+                    if (modals.sortFavoritesMode) return@pointerInput
                     var totalDx = 0f
                     var totalDy = 0f
                     var triggered = false
@@ -744,20 +1000,43 @@ fun HomeScreen(
                         },
                     )
                 }
-                .pointerInput(homePrefs.doubleTapToLock) {
-                    if (homePrefs.doubleTapToLock) {
-                        detectTapGestures(
-                            onDoubleTap = { tapOffset ->
+                .pointerInput(
+                    homePrefs.doubleTapToLock,
+                    homePrefs.showFavoritesOnHome,
+                    modals.sortFavoritesMode,
+                    homeEntries.isNotEmpty(),
+                ) {
+                    if (modals.sortFavoritesMode) return@pointerInput
+                    val canEditFromLongPress = homePrefs.showFavoritesOnHome && homeEntries.isNotEmpty()
+                    detectTapGestures(
+                        onDoubleTap = if (homePrefs.doubleTapToLock) {
+                            { tapOffset ->
                                 if (currentUiMode is HomeUiMode.Home &&
-                                    (carouselBoundsHolder.rect == Rect.Zero || !carouselBoundsHolder.rect.contains(tapOffset))
+                                    (carouselBoundsHolder.rect == Rect.Zero ||
+                                        !carouselBoundsHolder.rect.contains(tapOffset))
                                 ) {
                                     if (!ScreenLockAccessibilityService.lockScreen()) {
                                         modals.showAccessibilityDisclosure = true
                                     }
                                 }
-                            },
-                        )
-                    }
+                            }
+                        } else {
+                            null
+                        },
+                        onLongPress = if (canEditFromLongPress) {
+                            { tapOffset ->
+                                if (currentUiMode is HomeUiMode.Home &&
+                                    (carouselBoundsHolder.rect == Rect.Zero ||
+                                        !carouselBoundsHolder.rect.contains(tapOffset))
+                                ) {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    modals.sortFavoritesMode = true
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                    )
                 },
         ) {
             val showBottomBar = bottomBarMode != BottomBarMode.NONE
@@ -788,37 +1067,7 @@ fun HomeScreen(
             val bottomListPadding = maxOf(
                 32.dp + navBarBottomDp,
                 bottomDockHeightDp + 16.dp,
-            )
-
-            val upcomingItem = remember(homePrefs.showHomeWidgets, todoTasks, calendarEvents, nowMillis) {
-                if (homePrefs.showHomeWidgets) pickUpcomingGlanceItem(todoTasks, calendarEvents, nowMillis)
-                else null
-            }
-            val hasUpcomingCard = upcomingItem != null
-            val hasTodoCard = homePrefs.showHomeWidgets && if (upcomingItem is UpcomingGlanceItem.Task) {
-                todoTasks.any { it.id != upcomingItem.task.id }
-            } else {
-                todoTasks.isNotEmpty()
-            }
-            val hasGlanceContent = hasUpcomingCard || hasTodoCard
-            val carouselHeight = remember(homePrefs.widgetCarouselHeight) {
-                WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight)
-            }
-            val hostManager = viewModel.widgetHostManager
-            val hasCarouselWidgets = resolvedHomeWidgets.isNotEmpty() && hostManager != null
-            LaunchedEffect(hasCarouselWidgets) {
-                if (!hasCarouselWidgets) {
-                    carouselBoundsHolder.rect = Rect.Zero
-                }
-            }
-            val topSpacerFraction = computeHomeTopSpacerFraction(
-                showClock = homePrefs.showClock,
-                clockPositionPercent = homePrefs.clockPositionPercent,
-                hasCarouselWidgets = hasCarouselWidgets,
-                carouselHeight = carouselHeight,
-                hasUpcomingCard = hasUpcomingCard,
-                hasTodoCard = hasTodoCard,
-            )
+            ) + if (modals.sortFavoritesMode) 140.dp else 0.dp
 
             val (startPad, endPad) = listInsets(
                 leftHandMode = railVisibility.activeSide == RailSide.LEFT,
@@ -848,7 +1097,8 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(top = safeTopDp)
-                    .pointerInput(homeListState, homeSwipeController) {
+                    .pointerInput(homeListState, homeSwipeController, modals.sortFavoritesMode) {
+                        if (modals.sortFavoritesMode) return@pointerInput
                         try {
                             awaitEachGesture {
                                 awaitFirstDown(
@@ -874,7 +1124,10 @@ fun HomeScreen(
                         }
                     }
                     .overscroll(homeOverscroll)
-                    .nestedScroll(homeNestedScroll),
+                    .then(
+                        if (modals.sortFavoritesMode) Modifier
+                        else Modifier.nestedScroll(homeNestedScroll),
+                    ),
             ) {
                 if (homePrefs.showClock) {
                     item(key = "home_clock_header") {
@@ -988,10 +1241,14 @@ fun HomeScreen(
                             }
                         }
                     } else {
-                        items(
-                            items = homeEntries,
-                            key = { it.stableKey },
-                        ) { entry ->
+                        itemsIndexed(
+                            items = if (modals.sortFavoritesMode) sortFavorites else homeEntries,
+                            key = { _, entry -> entry.stableKey },
+                        ) { index, entry ->
+                            val sorting = modals.sortFavoritesMode
+                            val sortListIndex = if (sorting) favoritesStartIndex + index else null
+                            val noOp: () -> Unit = {}
+                            val rowContent: @Composable () -> Unit = {
                             when (entry) {
                                 is HomeEntry.App -> {
                                     val resolved = entry.appInfo
@@ -1004,7 +1261,7 @@ fun HomeScreen(
                                         app = resolved,
                                         badgeCount = notifCount,
                                         notifications = inlineNotifications[resolved.appKey].orEmpty(),
-                                        inlineEnabled = homePrefs.inlineNotificationsFavorites,
+                                        inlineEnabled = homePrefs.inlineNotificationsFavorites && !sorting,
                                         expanded = resolved.appKey in expandedFavoriteKeys,
                                         onExpandedChange = { open ->
                                             expandedFavoriteKeys = if (open) {
@@ -1018,14 +1275,22 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
-                                        onClick = { launchApp(resolved, false) },
-                                        onLongClick = {
-                                            modals.modalFolderContextId = null
-                                            modals.modalApp = resolved
+                                        onClick = if (sorting) noOp else { { launchApp(resolved, false) } },
+                                        onLongClick = if (sorting) {
+                                            noOp
+                                        } else {
+                                            {
+                                                modals.modalFolderContextId = null
+                                                modals.modalApp = resolved
+                                            }
                                         },
-                                        onSwipeAction = {
-                                            modals.modalFolderContextId = null
-                                            modals.modalApp = resolved
+                                        onSwipeAction = if (sorting) {
+                                            noOp
+                                        } else {
+                                            {
+                                                modals.modalFolderContextId = null
+                                                modals.modalApp = resolved
+                                            }
                                         },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     )
@@ -1043,9 +1308,9 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
-                                        onClick = { modals.openFolderId = entry.id },
-                                        onLongClick = { modals.editingFolderId = entry.id },
-                                        onSwipeAction = { modals.editingFolderId = entry.id },
+                                        onClick = if (sorting) noOp else { { modals.openFolderId = entry.id } },
+                                        onLongClick = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
+                                        onSwipeAction = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                         folderIconStyle = homePrefs.resolvedFolderIconStyle,
                                     )
@@ -1058,18 +1323,39 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
-                                        onClick = {
-                                            if (!viewModel.launchHomeShortcut(entry)) {
-                                                context.showToast(
-                                                    entry.disabledMessage ?: unavailableText
-                                                )
+                                        onClick = if (sorting) {
+                                            noOp
+                                        } else {
+                                            {
+                                                if (!viewModel.launchHomeShortcut(entry)) {
+                                                    context.showToast(
+                                                        entry.disabledMessage ?: unavailableText
+                                                    )
+                                                }
                                             }
                                         },
-                                        onLongClick = { modals.modalShortcut = entry },
-                                        onSwipeAction = { modals.modalShortcut = entry },
+                                        onLongClick = if (sorting) noOp else { { modals.modalShortcut = entry } },
+                                        onSwipeAction = if (sorting) noOp else { { modals.modalShortcut = entry } },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
                                     )
                                 }
+                            }
+                            }
+                            if (sorting && sortListIndex != null) {
+                                SortableFavoriteRow(
+                                    dragDropState = favoritesSortDragState,
+                                    listIndex = sortListIndex,
+                                    onRemove = { removeSortEntry(entry) },
+                                    onRename = if (entry is HomeEntry.App) {
+                                        { modals.renameApp = (entry as HomeEntry.App).appInfo }
+                                    } else {
+                                        null
+                                    },
+                                ) {
+                                    rowContent()
+                                }
+                            } else {
+                                rowContent()
                             }
                         }
                     }
@@ -1077,7 +1363,72 @@ fun HomeScreen(
             }
             }
 
-            if (hasBottomDock) {
+            if (modals.sortFavoritesMode) {
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 18.dp)
+                        .fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SortModePill(
+                            text = stringResource(R.string.edit_favorites_sort_az),
+                            iconRes = R.drawable.ic_sort_by_alpha,
+                            compact = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = { sortSortFavorites() },
+                        )
+                        SortModePill(
+                            text = stringResource(R.string.new_folder),
+                            iconRes = R.drawable.ic_folder,
+                            compact = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = { showNewFolderSheet = true },
+                        )
+                        SortModePill(
+                            text = stringResource(R.string.action_cancel),
+                            compact = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = { modals.sortFavoritesMode = false },
+                        )
+                    }
+                    SortModePill(
+                        text = stringResource(R.string.save_order),
+                        modifier = Modifier.fillMaxWidth(),
+                        onClick = { saveSortOrder() },
+                    )
+                }
+            }
+
+            if (modals.sortFavoritesMode && showNewFolderSheet) {
+                NiagaraBottomSheet(
+                    onDismiss = { showNewFolderSheet = false },
+                    sheetGesturesEnabled = false,
+                ) {
+                    CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                        EditFolderSheet(
+                            isNewFolder = true,
+                            initialName = "",
+                            initialApps = emptyList(),
+                            allApps = allApps,
+                            onSave = { name, apps, placement, customIcon ->
+                                addPendingFolder(name, apps, placement, customIcon)
+                            },
+                            onUngroup = null,
+                            onDelete = null,
+                            onDismiss = { showNewFolderSheet = false },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+            }
+
+            if (hasBottomDock && !modals.sortFavoritesMode) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -1278,7 +1629,8 @@ fun HomeScreen(
         }
 
         // 3. GPU-Driven Wave Alphabet Rail (optionally visible on Home, always touchable on edge)
-        if (uiMode !is HomeUiMode.Search &&
+        if (!modals.sortFavoritesMode &&
+            uiMode !is HomeUiMode.Search &&
             uiMode !is HomeUiMode.RecentInstalls &&
             uiMode !is HomeUiMode.Timeline &&
             uiMode !is HomeUiMode.NotificationHub
@@ -1523,6 +1875,7 @@ fun HomeScreen(
             inlineNotificationActions = inlineNotificationActions,
             nowMillis = nowMillis,
             onLaunchApp = launchApp,
+            onAppLabelRenamed = { app, label -> applyRenamedAppLabel(app, label) },
         )
         }
     }
@@ -1563,5 +1916,116 @@ internal fun computeHomeTopSpacerFraction(
         val t = (clamped - DEFAULT_CLOCK_POSITION_PERCENT) /
             (MAX_CLOCK_POSITION_PERCENT - DEFAULT_CLOCK_POSITION_PERCENT).toFloat()
         baseFraction + (maxFraction - baseFraction) * t
+    }
+}
+
+@Composable
+private fun SortableFavoriteRow(
+    dragDropState: DragDropListState,
+    listIndex: Int,
+    onRemove: () -> Unit,
+    onRename: (() -> Unit)? = null,
+    content: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .zIndex(if (dragDropState.draggingItemIndex == listIndex) 1f else 0f)
+            .offset { IntOffset(0, dragDropState.offsetForItem(listIndex).y) },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(modifier = Modifier.weight(1f)) { content() }
+        if (onRename != null) {
+            Icon(
+                painter = painterResource(R.drawable.ic_edit),
+                contentDescription = stringResource(R.string.rename_app),
+                tint = HomeTextColor.copy(alpha = 0.86f),
+                modifier = Modifier
+                    .padding(start = 2.dp, end = 2.dp)
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(ButtonFill, CircleShape)
+                    .clickable { onRename() }
+                    .padding(8.dp),
+            )
+        }
+        Icon(
+            painter = painterResource(R.drawable.ic_drag_handle),
+            contentDescription = stringResource(R.string.action_reorder),
+            tint = HomeTextColor.copy(alpha = 0.72f),
+            modifier = Modifier
+                .padding(start = 2.dp, end = 2.dp)
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(ButtonFill, CircleShape)
+                .dragHandle(dragDropState, listIndex)
+                .padding(5.dp),
+        )
+        Icon(
+            painter = painterResource(R.drawable.ic_close),
+            contentDescription = stringResource(R.string.action_remove),
+            tint = HomeTextColor.copy(alpha = 0.72f),
+            modifier = Modifier
+                .padding(end = 10.dp)
+                .size(36.dp)
+                .clip(CircleShape)
+                .background(ButtonFill, CircleShape)
+                .clickable { onRemove() }
+                .padding(8.dp),
+        )
+    }
+}
+
+private data class PendingSortFolder(
+    val tempId: Long,
+    val name: String,
+    val apps: List<FolderApp>,
+    val placement: FolderPlacement,
+    val customIcon: String?,
+    val restoredEntries: List<HomeEntry>,
+)
+
+private data class PendingSortDrawerFolder(
+    val name: String,
+    val apps: List<AppInfo>,
+    val customIcon: String?,
+)
+
+@Composable
+private fun SortModePill(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    iconRes: Int? = null,
+    compact: Boolean = false,
+) {
+    val shape = RoundedCornerShape(26.dp)
+    Row(
+        modifier = modifier
+            .height(if (compact) 44.dp else 48.dp)
+            .clip(shape)
+            .background(ButtonFill)
+            .border(1.dp, HomeTextColor.copy(alpha = 0.22f), shape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = if (compact) 6.dp else 0.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (iconRes != null) {
+            Icon(
+                painter = painterResource(iconRes),
+                contentDescription = null,
+                tint = HomeTextColor,
+                modifier = Modifier.size(if (compact) 16.dp else 18.dp),
+            )
+            Spacer(modifier = Modifier.width(if (compact) 5.dp else 8.dp))
+        }
+        Text(
+            text = text,
+            color = HomeTextColor,
+            style = if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

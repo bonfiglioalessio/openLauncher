@@ -33,6 +33,7 @@ class DragDropListState(
     private val listState: LazyListState,
     private val scope: CoroutineScope,
     private val canAcceptDrop: (index: Int) -> Boolean = { false },
+    private val canMoveTo: (index: Int) -> Boolean = { true },
     private val onMove: (from: Int, to: Int) -> Unit,
     private val onDropOnTarget: (from: Int, target: Int) -> Unit = { _, _ -> },
 ) {
@@ -100,6 +101,10 @@ class DragDropListState(
             return
         }
 
+        if (!canMoveTo(targetItem.index)) {
+            hoveredDropTargetIndex = null
+            return
+        }
         if (canAcceptDrop(targetItem.index) && !canAcceptDrop(draggingItem.index)) {
             hoveredDropTargetIndex = targetItem.index
         } else {
@@ -120,11 +125,13 @@ class DragDropListState(
 fun rememberDragDropListState(
     listState: LazyListState,
     canAcceptDrop: (index: Int) -> Boolean = { false },
+    canMoveTo: (index: Int) -> Boolean = { true },
     onDropOnTarget: (from: Int, target: Int) -> Unit = { _, _ -> },
     onMove: (from: Int, to: Int) -> Unit,
 ): DragDropListState {
     val scope = rememberCoroutineScope()
     val currentCanAcceptDrop by rememberUpdatedState(canAcceptDrop)
+    val currentCanMoveTo by rememberUpdatedState(canMoveTo)
     val currentOnDropOnTarget by rememberUpdatedState(onDropOnTarget)
     val currentOnMove by rememberUpdatedState(onMove)
     return remember(listState) {
@@ -132,6 +139,7 @@ fun rememberDragDropListState(
             listState = listState,
             scope = scope,
             canAcceptDrop = { index -> currentCanAcceptDrop(index) },
+            canMoveTo = { index -> currentCanMoveTo(index) },
             onMove = { from, to -> currentOnMove(from, to) },
             onDropOnTarget = { from, target -> currentOnDropOnTarget(from, target) },
         )

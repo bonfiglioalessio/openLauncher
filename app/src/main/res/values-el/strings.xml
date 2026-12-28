@@ -541,4 +541,6 @@
     <string name="settings_search_web_desc">Εμφανίζει επιλογή αναζήτησης ιστού στην Αναζήτηση</string>
     <string name="search_no_results">Κανένα αποτέλεσμα</string>
     <string name="private_requires_default_home">Ορίστε ως προεπιλεγμένο launcher για πρόσβαση</string>
+    <string name="sort_mode">Επεξεργασία αγαπημένων</string>
+    <string name="save_order">Αποθήκευση σειράς</string>
 </resources>

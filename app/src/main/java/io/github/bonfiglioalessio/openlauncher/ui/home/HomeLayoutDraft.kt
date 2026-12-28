@@ -267,6 +267,27 @@ data class HomeEditDraft(
     }
 }
 
+
+/** Replaces the order of the entries identified by [orderedKeys] in-place, leaving all other entries in their slots. */
+internal fun HomeEditDraft.reorderedByHomeKeys(orderedKeys: List<String>): HomeEditDraft {
+    if (orderedKeys.isEmpty()) return this
+    val byKey = entries.associateBy { it.stableKey }
+    val ordered = orderedKeys.mapNotNull { byKey[it] }
+    if (ordered.isEmpty()) return this
+    val orderedSet = ordered.mapTo(HashSet()) { it.stableKey }
+    val result = ArrayList<HomeEditEntry>(entries.size)
+    var next = 0
+    for (entry in entries) {
+        if (entry.stableKey in orderedSet) {
+            if (next < ordered.size) result.add(ordered[next++])
+        } else {
+            result.add(entry)
+        }
+    }
+    while (next < ordered.size) result.add(ordered[next++])
+    return if (result == entries) this else copy(entries = result)
+}
+
 private val HomeEditEntry.App.topLevelAppKey: String
     get() = "${favorite.packageName}|${favorite.userHandleString.ifBlank { "0" }}"
 

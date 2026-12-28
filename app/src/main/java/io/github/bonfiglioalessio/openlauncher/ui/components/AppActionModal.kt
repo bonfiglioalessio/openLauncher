@@ -60,6 +60,7 @@ fun AppActionModal(
     homeShortcutKeys: Set<String> = emptySet(),
     onToggleShortcutOnHome: ((AppShortcutItem) -> Unit)? = null,
     onCreateShortcut: ((ShortcutConfigItem) -> Unit)? = null,
+    onSortFavorites: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -207,6 +208,17 @@ fun AppActionModal(
                         },
                     )
                 }
+            }
+
+            if (onSortFavorites != null) {
+                ModalActionRow(
+                    iconRes = R.drawable.ic_sort_by_alpha,
+                    label = stringResource(R.string.sort_mode),
+                    onClick = {
+                        onDismiss()
+                        onSortFavorites()
+                    },
+                )
             }
 
             // Private Space apps are never persisted, so they keep their system name.

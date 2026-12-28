@@ -528,6 +528,8 @@
     <string name="folder_widget_height">Hauteur du widget</string>
     <string name="media_dismiss">Fermer le lecteur multimédia</string>
     <string name="edit_favorites_sort_az">Trier de A à Z</string>
+    <string name="sort_mode">Modifier les favoris</string>
+    <string name="save_order">Enregistrer l\'ordre</string>
     <string name="settings_show_clock">Afficher l\'horloge sur l\'accueil</string>
     <string name="settings_show_clock_desc">Affiche l\'heure, la date et la batterie en haut de l\'accueil</string>
     <string name="clock_hidden">Masquée</string>

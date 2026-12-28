@@ -160,4 +160,31 @@ class HomeLayoutDraftTest {
             ),
         )
     }
+
+    @Test
+    fun `reorderedByHomeKeys moves listed entries into their home slots and keeps other entries in place`() {
+        val favA = FavoriteApp(position = 0, packageName = "com.a", displayName = "A", userHandleString = "0")
+        val favB = FavoriteApp(position = 1, packageName = "com.b", displayName = "B", userHandleString = "0")
+        val folder = HomeFolder(id = 2L, name = "Folder", position = 2)
+        val offHome = FavoriteApp(position = 3, packageName = "com.off", displayName = "Off", userHandleString = "0")
+
+        val draft = HomeEditDraft.fromStored(
+            favorites = listOf(favA, favB, offHome),
+            folders = listOf(folder),
+            folderAppsByFolderId = emptyMap(),
+        )
+        assertEquals(
+            listOf("app:com.a|0", "app:com.b|0", "folder:2", "app:com.off|0"),
+            draft.entries.map { it.stableKey },
+        )
+
+        val reordered = draft.reorderedByHomeKeys(
+            listOf("folder:2", "app:com.b|0", "app:com.a|0"),
+        )
+        assertEquals(
+            listOf("folder:2", "app:com.b|0", "app:com.a|0", "app:com.off|0"),
+            reordered.entries.map { it.stableKey },
+        )
+        assertSame(draft, draft.reorderedByHomeKeys(listOf("app:com.a|0", "app:com.b|0", "folder:2")))
+    }
 }

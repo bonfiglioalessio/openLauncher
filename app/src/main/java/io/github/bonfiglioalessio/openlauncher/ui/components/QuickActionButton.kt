@@ -44,7 +44,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 
-private val ButtonFill = Color(0xBB1C1C1E)
+internal val ButtonFill = Color(0xBB1C1C1E)
 private val ButtonFillUnread = Color(0xE0222228)
 private val ButtonOnWhiteInk = Color(0xFF141416)
 
