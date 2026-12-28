@@ -555,4 +555,6 @@
     <string name="settings_search_assistant_desc">Afficher une option de recherche par assistant IA dans la recherche</string>
     <string name="settings_assistant_search_engine">Assistant de recherche</string>
     <string name="settings_assistant_search_engine_desc">Utilisé lors de la recherche avec un assistant depuis la recherche.</string>
+    <string name="assistant_provider_web">Web</string>
+    <string name="assistant_provider_other_app">Autre application…</string>
 </resources>

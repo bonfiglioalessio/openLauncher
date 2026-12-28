@@ -555,4 +555,6 @@
     <string name="settings_search_assistant_desc">Show an AI assistant search option in Search</string>
     <string name="settings_assistant_search_engine">Assistant search provider</string>
     <string name="settings_assistant_search_engine_desc">Used when searching with an assistant from Search.</string>
+    <string name="assistant_provider_web">Web</string>
+    <string name="assistant_provider_other_app">Other app…</string>
 </resources>

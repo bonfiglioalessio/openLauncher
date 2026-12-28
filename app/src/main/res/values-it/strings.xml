@@ -562,4 +562,6 @@
     <string name="settings_search_assistant_desc">Mostra un\'opzione di ricerca su assistente IA nella Ricerca</string>
     <string name="settings_assistant_search_engine">Assistente di ricerca</string>
     <string name="settings_assistant_search_engine_desc">Usato quando cerchi su assistente dalla Ricerca.</string>
+    <string name="assistant_provider_web">Web</string>
+    <string name="assistant_provider_other_app">Altra app…</string>
 </resources>

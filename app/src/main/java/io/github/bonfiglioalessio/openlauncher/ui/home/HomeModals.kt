@@ -45,6 +45,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantProviderPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantSearchEnginePickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.DefaultAppPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.EditQuickButtonSheet
@@ -78,6 +79,7 @@ internal class HomeModalState {
     var showEditQuickChips by mutableStateOf(false)
     var showEditQuickButton by mutableStateOf(false)
     var showEditAssistantApp by mutableStateOf(false)
+    var showEditAssistantOtherApp by mutableStateOf(false)
     var showEditWebSearchEngine by mutableStateOf(false)
     var showEditWidgets by mutableStateOf(false)
     var sortFavoritesMode by mutableStateOf(false)
@@ -115,6 +117,7 @@ internal class HomeModalState {
         showEditQuickChips = false
         showEditQuickButton = false
         showEditAssistantApp = false
+        showEditAssistantOtherApp = false
         showEditWebSearchEngine = false
         showEditWidgets = false
         sortFavoritesMode = false
@@ -552,9 +555,26 @@ internal fun BoxScope.HomeModalsHost(
         }
     }
 
-    // 8c. Quick-pick default Assistant app from Home bottom bar long-press
+    // 8c. Quick-pick default Assistant provider from Home bottom bar long-press
     if (modals.showEditAssistantApp) {
-        NiagaraBottomSheet(onDismiss = { modals.showEditAssistantApp = false }) {
+        AssistantProviderPickerSheet(
+            selectedEngine = AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine),
+            selectedCustomAppKey = homePrefs.assistantAppKey,
+            apps = allApps,
+            onSelectProvider = { engine ->
+                viewModel.setAssistantProvider(engine.id)
+                modals.showEditAssistantApp = false
+            },
+            onSelectOtherApp = {
+                modals.showEditAssistantApp = false
+                modals.showEditAssistantOtherApp = true
+            },
+            onDismiss = { modals.showEditAssistantApp = false },
+        )
+    }
+
+    if (modals.showEditAssistantOtherApp) {
+        NiagaraBottomSheet(onDismiss = { modals.showEditAssistantOtherApp = false }) {
             CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
                 DefaultAppPickerSheet(
                     title = stringResource(R.string.settings_assistant_app),
@@ -562,7 +582,7 @@ internal fun BoxScope.HomeModalsHost(
                     apps = allApps.filterNot { it.isPrivateSpace },
                     onSelect = { key ->
                         viewModel.setAssistantAppKey(key)
-                        modals.showEditAssistantApp = false
+                        modals.showEditAssistantOtherApp = false
                     },
                 )
             }

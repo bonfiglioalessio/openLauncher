@@ -43,16 +43,18 @@ fun GeminiBar(
     onLiveClick: () -> Unit,
     modifier: Modifier = Modifier,
     assistantApp: AppInfo? = null,
+    assistantLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
-    val label = assistantApp?.let {
-        stringResource(R.string.assistant_ask_app, it.appLabel)
+    val displayLabel = assistantApp?.appLabel ?: assistantLabel
+    val label = displayLabel?.let {
+        stringResource(R.string.assistant_ask_app, it)
     } ?: stringResource(R.string.gemini_ask)
-    val voiceCd = assistantApp?.let {
-        stringResource(R.string.assistant_voice_app_cd, it.appLabel)
+    val voiceCd = displayLabel?.let {
+        stringResource(R.string.assistant_voice_app_cd, it)
     } ?: stringResource(R.string.gemini_voice_cd)
-    val openCd = assistantApp?.let {
-        stringResource(R.string.assistant_open_app_cd, it.appLabel)
+    val openCd = displayLabel?.let {
+        stringResource(R.string.assistant_open_app_cd, it)
     } ?: stringResource(R.string.gemini_open_cd)
 
     HomeBottomPill(

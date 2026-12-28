@@ -558,4 +558,6 @@
     <string name="settings_search_assistant_desc">Εμφανίζει επιλογή αναζήτησης με βοηθό AI στην Αναζήτηση</string>
     <string name="settings_assistant_search_engine">Βοηθός αναζήτησης</string>
     <string name="settings_assistant_search_engine_desc">Χρησιμοποιείται όταν αναζητάτε στον βοηθό από την Αναζήτηση.</string>
+    <string name="assistant_provider_web">Ιστός</string>
+    <string name="assistant_provider_other_app">Άλλη εφαρμογή…</string>
 </resources>

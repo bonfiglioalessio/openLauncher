@@ -70,6 +70,16 @@ fun Context.openSearch(
     }
 }
 
+fun Context.openUrl(url: String) {
+    try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    } catch (_: Exception) {
+        showToast(AppLocale.localizedString(this, R.string.toast_no_browser))
+    }
+}
+
 fun Context.openAssistantSearch(
     query: String,
     engine: AssistantSearchEngine = AssistantSearchEngine.GEMINI,

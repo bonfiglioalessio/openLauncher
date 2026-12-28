@@ -2,6 +2,7 @@ package io.github.bonfiglioalessio.openlauncher.util
 
 import android.net.Uri
 import androidx.compose.runtime.Immutable
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 
 enum class HorizontalSwipeDirection {
     LEFT,
@@ -93,6 +94,7 @@ enum class AssistantSearchEngine(
     val searchUrlTemplate: String,
     val homeUrl: String,
     val sharePackage: String? = null,
+    val appPackages: List<String> = emptyList(),
 ) {
     GEMINI(
         id = "gemini",
@@ -100,19 +102,56 @@ enum class AssistantSearchEngine(
         searchUrlTemplate = "https://www.google.com/search?udm=50&q=%s",
         homeUrl = "https://gemini.google.com/",
         sharePackage = "com.google.android.apps.bard",
+        appPackages = listOf("com.google.android.apps.bard"),
     ),
-    CHATGPT("chatgpt", "ChatGPT", "https://chatgpt.com/?q=%s", "https://chatgpt.com/"),
-    PERPLEXITY("perplexity", "Perplexity", "https://www.perplexity.ai/search?q=%s", "https://www.perplexity.ai/"),
-    CLAUDE("claude", "Claude", "https://claude.ai/new?q=%s", "https://claude.ai/"),
+    CHATGPT(
+        id = "chatgpt",
+        label = "ChatGPT",
+        searchUrlTemplate = "https://chatgpt.com/?q=%s",
+        homeUrl = "https://chatgpt.com/",
+        appPackages = listOf("com.openai.chatgpt"),
+    ),
+    PERPLEXITY(
+        id = "perplexity",
+        label = "Perplexity",
+        searchUrlTemplate = "https://www.perplexity.ai/search?q=%s",
+        homeUrl = "https://www.perplexity.ai/",
+        appPackages = listOf("ai.perplexity.app.android"),
+    ),
+    CLAUDE(
+        id = "claude",
+        label = "Claude",
+        searchUrlTemplate = "https://claude.ai/new?q=%s",
+        homeUrl = "https://claude.ai/",
+        appPackages = listOf("com.anthropic.claude"),
+    ),
     DUCK_AI("duck_ai", "Duck.ai", "https://duckduckgo.com/?ia=chat&prompt=1&q=%s", "https://duck.ai/"),
-    MISTRAL("mistral", "Mistral", "https://chat.mistral.ai/chat?q=%s", "https://chat.mistral.ai/");
+    MISTRAL(
+        id = "mistral",
+        label = "Mistral",
+        searchUrlTemplate = "https://chat.mistral.ai/chat?q=%s",
+        homeUrl = "https://chat.mistral.ai/",
+        appPackages = listOf("ai.mistral.chat"),
+    );
 
     fun buildSearchUrl(query: String): String =
         searchUrlTemplate.format(Uri.encode(query.trim()))
 
+    fun resolveInstalledApp(apps: List<AppInfo>): AppInfo? {
+        if (appPackages.isEmpty()) return null
+        val candidates = apps.filterNot { it.isPrivateSpace }
+        return appPackages.firstNotNullOfOrNull { pkg ->
+            candidates.firstOrNull { it.packageName == pkg && it.userSerialNumber == 0L }
+                ?: candidates.firstOrNull { it.packageName == pkg }
+        }
+    }
+
     companion object {
         fun fromId(id: String?): AssistantSearchEngine =
             entries.firstOrNull { it.id == id } ?: GEMINI
+
+        fun fromPackage(packageName: String): AssistantSearchEngine? =
+            entries.firstOrNull { packageName in it.appPackages }
     }
 }
 

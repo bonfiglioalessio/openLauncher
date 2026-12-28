@@ -555,4 +555,6 @@
     <string name="settings_search_assistant_desc">Näytä tekoälyavustajan hakuvaihtoehto haussa</string>
     <string name="settings_assistant_search_engine">Avustajahaun tarjoaja</string>
     <string name="settings_assistant_search_engine_desc">Käytetään haettaessa avustajalla hausta.</string>
+    <string name="assistant_provider_web">Verkko</string>
+    <string name="assistant_provider_other_app">Muu sovellus…</string>
 </resources>

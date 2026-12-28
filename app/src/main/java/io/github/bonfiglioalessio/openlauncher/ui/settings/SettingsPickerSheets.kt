@@ -13,6 +13,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -572,6 +573,69 @@ internal fun AssistantSearchEnginePickerSheet(
                 style = MaterialTheme.typography.bodySmall,
                 color = SheetInk.copy(alpha = 0.62f),
                 modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun AssistantProviderPickerSheet(
+    selectedEngine: AssistantSearchEngine,
+    selectedCustomAppKey: String?,
+    apps: List<AppInfo>,
+    onSelectProvider: (AssistantSearchEngine) -> Unit,
+    onSelectOtherApp: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val customApp = remember(selectedCustomAppKey, apps) {
+        selectedCustomAppKey?.let { key -> apps.firstOrNull { it.appKey == key } }
+    }
+    val matchedProvider = remember(customApp) {
+        customApp?.let { AssistantSearchEngine.fromPackage(it.packageName) }
+    }
+    val customSelected = selectedCustomAppKey != null && matchedProvider == null
+
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_assistant_app),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            AssistantSearchEngine.entries.forEach { engine ->
+                val installed = remember(engine, apps) { engine.resolveInstalledApp(apps) }
+                val isSelected = if (selectedCustomAppKey == null) {
+                    selectedEngine == engine
+                } else {
+                    matchedProvider == engine
+                }
+                PickerOptionRow(
+                    title = engine.label,
+                    subtitle = if (installed == null) stringResource(R.string.assistant_provider_web) else null,
+                    selected = isSelected,
+                    onClick = { onSelectProvider(engine) },
+                )
+            }
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 8.dp),
+                color = SheetInk.copy(alpha = 0.10f),
+            )
+            PickerOptionRow(
+                title = stringResource(R.string.assistant_provider_other_app),
+                subtitle = if (customSelected) {
+                    customApp?.appLabel ?: selectedCustomAppKey.substringBefore('|')
+                } else {
+                    null
+                },
+                selected = customSelected,
+                onClick = onSelectOtherApp,
             )
         }
     }
