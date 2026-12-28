@@ -75,6 +75,8 @@
     <string name="theme_dark">Tumma</string>
     <string name="theme_light">Vaalea</string>
     <string name="settings_theme_desc">Koskee asetuksia, valikoita ja paneeleja. Aloitusnäytön teksti ja kuvakkeet mukautuvat taustakuvaan.</string>
+    <string name="settings_dynamic_color">Dynaamiset värit</string>
+    <string name="settings_dynamic_color_desc">Asetukset, valikot ja paneelit saavat värinsä taustakuvasta, ja pikapainikkeet sävytetään kevyesti</string>
     <string name="settings_hide_status_bar">Piilota tilapalkki aloitusnäytössä</string>
     <string name="settings_hide_status_bar_desc">Koko näytön tila ilman kelloa ja järjestelmäkuvakkeita</string>
     <string name="settings_hide_nav_bar">Piilota navigointipalkki aloitusnäytössä</string>
@@ -184,6 +186,12 @@
     <string name="settings_wallpaper_dim">Tummenna taustakuvaa</string>
     <string name="settings_off">Pois</string>
     <string name="settings_wallpaper_dim_desc">Lisää taustakuvan päälle tumman kerroksen luettavuuden parantamiseksi</string>
+    <string name="settings_wallpaper">Taustakuva</string>
+    <string name="settings_wallpaper_desc">Valitse taustakuva järjestelmän valitsimella tai Kuvat-sovelluksella</string>
+    <string name="settings_subsection_system_settings">Järjestelmän asetukset</string>
+    <string name="settings_lock_screen">Lukitusnäyttö</string>
+    <string name="settings_system_notifications">Ilmoitukset</string>
+    <string name="settings_opens_system_settings">Avaa järjestelmän asetukset</string>
     <string name="settings_section_system">Järjestelmä</string>
     <string name="settings_refresh_apps">Päivitä sovellusluettelo</string>
     <string name="settings_refresh_apps_desc">Lataa asennetut sovellukset uudelleen ja tyhjennä välimuistissa olevat kuvakkeet</string>
@@ -219,6 +227,7 @@
     <string name="toast_cannot_open_app_info">Sovelluksen tietoja ei voi avata</string>
     <string name="toast_cannot_uninstall">Sovelluksen asennusta ei voi poistaa</string>
     <string name="toast_cannot_open_launcher_settings">Käynnistysohjelman asetuksia ei voi avata</string>
+    <string name="toast_cannot_open_system_settings">Järjestelmän asetuksia ei voi avata</string>
     <string name="toast_gemini_not_found">Geminiä ei löytynyt</string>
 
     <string name="settings_section_gestures">Eleet</string>

@@ -76,8 +76,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
 
 @Composable
 fun EditFolderSheet(
@@ -250,10 +251,10 @@ fun EditFolderSheet(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(optionShape)
-                                .background(if (selected) SheetInk else SheetInk.copy(alpha = 0.08f))
+                                .background(if (selected) SheetAccent else SheetInk.copy(alpha = 0.08f))
                                 .border(
                                     width = 1.dp,
-                                    color = if (selected) SheetInk else SheetInk.copy(alpha = 0.14f),
+                                    color = if (selected) SheetAccent else SheetInk.copy(alpha = 0.14f),
                                     shape = optionShape,
                                 )
                                 .clickable { placement = option }
@@ -264,7 +265,7 @@ fun EditFolderSheet(
                                 text = stringResource(folderPlacementLabelRes(option)),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) SheetOnInk else SheetInk.copy(alpha = 0.78f),
+                                color = if (selected) SheetOnAccent else SheetInk.copy(alpha = 0.78f),
                             )
                         }
                     }
@@ -628,7 +629,7 @@ fun EditFolderSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SheetInk)
+                        .background(SheetAccent)
                         .clickable { showingPicker = true }
                         .padding(vertical = 11.dp, horizontal = 16.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -637,7 +638,7 @@ fun EditFolderSheet(
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
                         contentDescription = null,
-                        tint = SheetOnInk,
+                        tint = SheetOnAccent,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -645,7 +646,7 @@ fun EditFolderSheet(
                         text = stringResource(R.string.folder_add_apps),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = SheetOnInk,
+                        color = SheetOnAccent,
                     )
                 }
 

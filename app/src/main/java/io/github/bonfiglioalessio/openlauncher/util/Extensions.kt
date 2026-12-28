@@ -187,6 +187,40 @@ fun Context.openDefaultLauncherSettings() {
     }
 }
 
+/** AOSP settings pages without a public constant; OEM ROMs such as MIUI may not have them. */
+private const val ACTION_LOCK_SCREEN_SETTINGS = "android.settings.LOCK_SCREEN_SETTINGS"
+private const val ACTION_NOTIFICATION_SETTINGS = "android.settings.NOTIFICATION_SETTINGS"
+
+internal fun buildWallpaperChooserIntent(title: String): Intent =
+    Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+/**
+ * Opens the system chooser of wallpaper apps (wallpaper picker, live wallpapers, Photos…). The
+ * chosen app sets the wallpaper itself, so this needs neither SET_WALLPAPER nor storage access.
+ */
+fun Context.openWallpaperPicker() {
+    val pick = Intent(Intent.ACTION_SET_WALLPAPER)
+    // A chooser with no targets still opens, empty, so check first.
+    val hasPicker = packageManager.queryIntentActivities(pick, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()
+    if (hasPicker) {
+        val title = AppLocale.localizedString(this, R.string.settings_wallpaper)
+        if (tryStartActivity(buildWallpaperChooserIntent(title))) return
+    }
+    openSettingsPage(Settings.ACTION_DISPLAY_SETTINGS)
+}
+
+fun Context.openLockScreenSettings() = openSettingsPage(ACTION_LOCK_SCREEN_SETTINGS)
+
+fun Context.openNotificationSettings() = openSettingsPage(ACTION_NOTIFICATION_SETTINGS)
+
+/** Opens the settings page for [action], or the main Settings screen where the ROM lacks it. */
+private fun Context.openSettingsPage(action: String) {
+    for (candidate in listOf(action, Settings.ACTION_SETTINGS)) {
+        if (tryStartActivity(Intent(candidate).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return
+    }
+    showToast(AppLocale.localizedString(this, R.string.toast_cannot_open_system_settings))
+}
+
 /**
  * Launch options for starting another app's PendingIntent or IntentSender from the foreground
  * launcher. API 34+ blocks the start without this opt-in while `PendingIntent.send()` still

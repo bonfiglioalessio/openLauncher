@@ -75,6 +75,8 @@
     <string name="theme_dark">Dark</string>
     <string name="theme_light">Light</string>
     <string name="settings_theme_desc">Applies to Settings, menus and sheets. Home text and icons follow the wallpaper.</string>
+    <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_dynamic_color_desc">Settings, menus and sheets take their colors from the wallpaper, with a light tint on Quick chips and the Quick button</string>
     <string name="settings_hide_status_bar">Hide status bar on Home</string>
     <string name="settings_hide_status_bar_desc">Full screen without clock and system icons</string>
     <string name="settings_hide_nav_bar">Hide navigation bar on Home</string>
@@ -184,6 +186,12 @@
     <string name="settings_wallpaper_dim">Dim wallpaper</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_dim_desc">Adds a dark scrim over the wallpaper to improve legibility</string>
+    <string name="settings_wallpaper">Wallpaper</string>
+    <string name="settings_wallpaper_desc">Choose a wallpaper with your system picker or Photos</string>
+    <string name="settings_subsection_system_settings">System settings</string>
+    <string name="settings_lock_screen">Lock screen</string>
+    <string name="settings_system_notifications">Notifications</string>
+    <string name="settings_opens_system_settings">Opens system settings</string>
     <string name="settings_section_system">System</string>
     <string name="settings_refresh_apps">Refresh app list</string>
     <string name="settings_refresh_apps_desc">Reload installed apps and clear cached icons</string>
@@ -219,6 +227,7 @@
     <string name="toast_cannot_open_app_info">Cannot open app info</string>
     <string name="toast_cannot_uninstall">Cannot uninstall app</string>
     <string name="toast_cannot_open_launcher_settings">Cannot open launcher settings</string>
+    <string name="toast_cannot_open_system_settings">Cannot open system settings</string>
     <string name="toast_gemini_not_found">Gemini not found</string>
 
     <string name="settings_section_gestures">Gestures</string>

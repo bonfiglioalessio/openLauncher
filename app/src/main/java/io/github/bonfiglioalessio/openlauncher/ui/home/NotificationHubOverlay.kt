@@ -40,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -73,12 +74,14 @@ import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.ui.components.formatRelativeNotificationTime
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-private val HubCardBg = Color(0xCC16161A)
+private val HubCardBg: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.card
 private val HubCardBorder = Color.White.copy(alpha = 0.14f)
 
 @Composable

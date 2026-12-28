@@ -80,6 +80,7 @@ class LauncherBackupTest {
             PrefsRepository.SHOW_CLOCK to false,
             PrefsRepository.CLOCK_POSITION_PERCENT to 25,
             PrefsRepository.THEME_MODE to "light",
+            PrefsRepository.DYNAMIC_COLOR to true,
             PrefsRepository.APP_FONT_PRESET to AppFontPreset.SYSTEM.id,
             PrefsRepository.WALLPAPER_DIM_PERCENT to 20,
             PrefsRepository.WIDGET_CORNER_RADIUS_DP to 16,
@@ -137,6 +138,7 @@ class LauncherBackupTest {
         assertEquals(false, plan.prefValues[PrefsRepository.SHOW_CLOCK])
         assertEquals(25, plan.prefValues[PrefsRepository.CLOCK_POSITION_PERCENT])
         assertEquals("light", plan.prefValues[PrefsRepository.THEME_MODE])
+        assertEquals(true, plan.prefValues[PrefsRepository.DYNAMIC_COLOR])
         assertEquals(AppFontPreset.SYSTEM.id, plan.prefValues[PrefsRepository.APP_FONT_PRESET])
         assertEquals(20, plan.prefValues[PrefsRepository.WALLPAPER_DIM_PERCENT])
         assertEquals(16, plan.prefValues[PrefsRepository.WIDGET_CORNER_RADIUS_DP])

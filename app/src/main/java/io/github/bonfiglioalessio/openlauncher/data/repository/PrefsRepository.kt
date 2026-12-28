@@ -72,6 +72,7 @@ data class RootUiPrefs(
     val fontScale: Float = 1f,
     val appFontPreset: AppFontPreset = AppFontPreset.DEFAULT,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val dynamicColor: Boolean = false,
     val wallpaperDimPercent: Int = 0,
     val homeWidgetCount: Int = 0,
 )
@@ -103,6 +104,8 @@ data class HomePrefs(
     val inlineNotificationsFavorites: Boolean = false,
     val inlineNotificationsFolders: Boolean = false,
     val inlineNotificationsAppList: Boolean = false,
+    /** Material You colors from the wallpaper (Android 12+) instead of the monochrome palette. */
+    val dynamicColor: Boolean = false,
     val wallpaperDimPercent: Int = 0,
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val clockFormat: String = ClockFormat.SYSTEM.id,
@@ -274,6 +277,7 @@ class PrefsRepository internal constructor(
         val ASSISTANT_SEARCH_ENGINE = stringPreferencesKey("assistant_search_engine")
         val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
         val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val SWIPE_UP_ACTION = stringPreferencesKey("swipe_up_action")
         val SWIPE_DOWN_ACTION = stringPreferencesKey("swipe_down_action")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
@@ -333,6 +337,14 @@ class PrefsRepository internal constructor(
         dataStore.edit { it[THEME_MODE] = mode.id }
     }
 
+    val dynamicColor: Flow<Boolean> = dataStore.data
+        .map { it[DYNAMIC_COLOR] ?: false }
+        .distinctUntilChanged()
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        dataStore.edit { it[DYNAMIC_COLOR] = enabled }
+    }
+
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
         textScaleOf(prefs)
     }.distinctUntilChanged()
@@ -346,6 +358,7 @@ class PrefsRepository internal constructor(
             fontScale = textScaleOf(prefs),
             appFontPreset = AppFontPreset.fromId(prefs[APP_FONT_PRESET]),
             themeMode = ThemeMode.fromId(prefs[THEME_MODE]),
+            dynamicColor = prefs[DYNAMIC_COLOR] ?: false,
             wallpaperDimPercent = (prefs[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             homeWidgetCount = parseStoredHomeWidgets(prefs[HOME_WIDGETS_RAW]).size,
         )
@@ -387,6 +400,7 @@ class PrefsRepository internal constructor(
             inlineNotificationsFavorites = p[INLINE_NOTIFICATIONS_FAVORITES] ?: false,
             inlineNotificationsFolders = p[INLINE_NOTIFICATIONS_FOLDERS] ?: false,
             inlineNotificationsAppList = p[INLINE_NOTIFICATIONS_APP_LIST] ?: false,
+            dynamicColor = p[DYNAMIC_COLOR] ?: false,
             wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,

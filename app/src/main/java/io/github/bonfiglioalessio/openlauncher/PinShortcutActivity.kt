@@ -93,6 +93,7 @@ class PinShortcutActivity : ComponentActivity() {
                 resolveAppFontFamily(applicationContext, appFontPreset)
             }
             val themeMode by prefsRepository.themeMode.collectAsState(initial = ThemeMode.SYSTEM)
+            val dynamicColor by prefsRepository.dynamicColor.collectAsState(initial = false)
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.DARK -> true
@@ -118,6 +119,7 @@ class PinShortcutActivity : ComponentActivity() {
             var busy by remember { mutableStateOf(false) }
             OpenLauncherTheme(
                 darkTheme = darkTheme,
+                dynamicColor = dynamicColor,
                 fontScale = fontScale,
                 appFontFamily = appFontFamily,
             ) {

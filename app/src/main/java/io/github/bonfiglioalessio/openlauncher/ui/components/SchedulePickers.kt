@@ -18,8 +18,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
 
 /**
  * Date and time pickers shared by the quick-add row and the To-Do editor.
@@ -43,11 +44,11 @@ fun ScheduleDatePickerDialog(
         navigationContentColor = SheetInk,
         yearContentColor = SheetInk,
         currentYearContentColor = SheetInk,
-        selectedYearContentColor = SheetOnInk,
-        selectedYearContainerColor = SheetInk,
+        selectedYearContentColor = SheetOnAccent,
+        selectedYearContainerColor = SheetAccent,
         dayContentColor = SheetInk,
-        selectedDayContentColor = SheetOnInk,
-        selectedDayContainerColor = SheetInk,
+        selectedDayContentColor = SheetOnAccent,
+        selectedDayContainerColor = SheetAccent,
         todayContentColor = SheetInk,
         todayDateBorderColor = SheetInk.copy(alpha = 0.55f),
     )
@@ -91,10 +92,10 @@ fun ScheduleTimePickerDialog(
     )
     val colors = TimePickerDefaults.colors(
         clockDialColor = SheetInk.copy(alpha = 0.08f),
-        selectorColor = SheetInk,
+        selectorColor = SheetAccent,
         containerColor = containerColor,
         periodSelectorBorderColor = SheetInk.copy(alpha = 0.14f),
-        clockDialSelectedContentColor = SheetOnInk,
+        clockDialSelectedContentColor = SheetOnAccent,
         clockDialUnselectedContentColor = SheetInk,
         periodSelectorSelectedContainerColor = SheetInk.copy(alpha = 0.18f),
         periodSelectorUnselectedContainerColor = SheetInk.copy(alpha = 0.08f),

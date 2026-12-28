@@ -46,8 +46,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
 
 @Composable
 fun AddToFolderSheet(
@@ -185,10 +186,10 @@ fun AddToFolderSheet(
                     modifier = Modifier
                         .weight(1f)
                         .clip(optionShape)
-                        .background(if (selected) SheetInk else SheetInk.copy(alpha = 0.08f))
+                        .background(if (selected) SheetAccent else SheetInk.copy(alpha = 0.08f))
                         .border(
                             width = 1.dp,
-                            color = if (selected) SheetInk else SheetInk.copy(alpha = 0.14f),
+                            color = if (selected) SheetAccent else SheetInk.copy(alpha = 0.14f),
                             shape = optionShape,
                         )
                         .clickable { newFolderPlacement = option }
@@ -199,7 +200,7 @@ fun AddToFolderSheet(
                         text = stringResource(addFolderPlacementLabelRes(option)),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) SheetOnInk else SheetInk.copy(alpha = 0.78f),
+                        color = if (selected) SheetOnAccent else SheetInk.copy(alpha = 0.78f),
                     )
                 }
             }
@@ -239,7 +240,7 @@ fun AddToFolderSheet(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
-                    .background(SheetInk)
+                    .background(SheetAccent)
                     .clickable {
                         onCreateFolderWithApp(newFolderName, newFolderPlacement)
                         onDismiss()
@@ -250,7 +251,7 @@ fun AddToFolderSheet(
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = null,
-                    tint = SheetOnInk,
+                    tint = SheetOnAccent,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -258,7 +259,7 @@ fun AddToFolderSheet(
                     text = stringResource(R.string.folder_default_name),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = SheetOnInk,
+                    color = SheetOnAccent,
                 )
             }
         }

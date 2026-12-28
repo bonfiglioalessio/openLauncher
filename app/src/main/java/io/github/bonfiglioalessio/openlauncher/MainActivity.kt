@@ -210,6 +210,7 @@ class MainActivity : ComponentActivity() {
             val appLocale = remember { AppLocale.uiLocale(this) }
             OpenLauncherTheme(
                 darkTheme = darkTheme,
+                dynamicColor = rootUiPrefs.dynamicColor,
                 fontScale = fontScale,
                 appFontFamily = appFontFamily,
             ) {

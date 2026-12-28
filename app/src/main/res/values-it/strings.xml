@@ -75,6 +75,8 @@
     <string name="theme_dark">Scuro</string>
     <string name="theme_light">Chiaro</string>
     <string name="settings_theme_desc">Vale per Impostazioni, menu e pannelli. Testo e icone della Home seguono lo sfondo.</string>
+    <string name="settings_dynamic_color">Colori dinamici</string>
+    <string name="settings_dynamic_color_desc">Impostazioni, menu e pannelli prendono i colori dallo sfondo, con una leggera tinta su chip rapidi e pulsante rapido</string>
     <string name="settings_hide_status_bar">Nascondi barra di stato in Home</string>
     <string name="settings_hide_status_bar_desc">Schermo intero senza orologio e icone di sistema</string>
     <string name="settings_hide_nav_bar">Nascondi barra di navigazione in Home</string>
@@ -186,6 +188,12 @@
     <string name="settings_wallpaper_dim">Oscura sfondo</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_dim_desc">Aggiunge un velo scuro sopra lo sfondo per migliorare la leggibilità</string>
+    <string name="settings_wallpaper">Sfondo</string>
+    <string name="settings_wallpaper_desc">Scegli uno sfondo con il selettore di sistema o Foto</string>
+    <string name="settings_subsection_system_settings">Impostazioni di sistema</string>
+    <string name="settings_lock_screen">Schermata di blocco</string>
+    <string name="settings_system_notifications">Notifiche</string>
+    <string name="settings_opens_system_settings">Apre le impostazioni di sistema</string>
     <string name="settings_section_system">Sistema</string>
     <string name="settings_refresh_apps">Aggiorna lista app</string>
     <string name="settings_refresh_apps_desc">Ricarica le app installate e svuota la cache icone</string>
@@ -221,6 +229,7 @@
     <string name="toast_cannot_open_app_info">Impossibile aprire le info app</string>
     <string name="toast_cannot_uninstall">Impossibile disinstallare l\'app</string>
     <string name="toast_cannot_open_launcher_settings">Impossibile aprire le impostazioni launcher</string>
+    <string name="toast_cannot_open_system_settings">Impossibile aprire le impostazioni di sistema</string>
     <string name="toast_gemini_not_found">Gemini non trovato</string>
 
     <string name="settings_section_gestures">Gesti</string>

@@ -24,6 +24,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Favorites Vertical Spacing** (#57): Added a **Favorites spacing** setting (**Compact**, **Default**, **Relaxed**) under Settings -> Home & Notifications -> Favorites (included in backups) to adjust the vertical spacing of favorite apps, folders, and shortcuts on Home.
 - **Quick Chips Position, Shape & Alignment** (#57): Added configurable **Position** (**Top**, **Above favorites**, **Bottom**), **Shape** (**Square**, **Rounded**, **Pill**), and **Alignment** (**Start**, **Center**) options inside the Quick chips editor (accessible from Settings or by long-pressing any chip, included in backups).
 - **Configurable Home Swipes in All Four Directions** (#57): **Swipe up** and **Swipe down** on Home can now be customized alongside left and right under Settings -> Navigation & Search -> Gestures, and all four directions share the Quick button actions (**Search**, **Web search**, **Assistant**, **Lock screen**, **Expand notifications**, **All apps**, **Timeline**, **Hub**, **Torch**, **Add To-Do**, **Settings**, any app, or **Off**). Defaults and existing choices are unchanged, up and down still fire only when the favorites list is at its edge, and everything is included in backups.
+- **Wallpaper Picker & Dynamic Color** (#57): Added a **Wallpaper** action under Settings -> Appearance that opens the system wallpaper chooser (no new permissions), an opt-in **Dynamic color** toggle on Android 12+ (included in backups) that applies Material You wallpaper colors to Settings, sheets, dialogs and overlays with a light tint on Quick chips and the Quick button, and shortcuts to the system lock screen and notification settings. The monochrome theme stays the default.
+
+### Fixed
+
+- **Live Light/Dark Switching**: The launcher now follows the system light/dark switch right away when an app language is selected, instead of at the next launch.
 
 ---
 

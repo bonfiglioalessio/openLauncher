@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import android.Manifest
 import android.text.format.DateFormat
@@ -41,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -80,7 +82,8 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 
-private val TimelineCardBg = Color(0xCC16161A)
+private val TimelineCardBg: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.card
 private val TimelineCardBorder = Color.White.copy(alpha = 0.14f)
 private val TimelineSpineColor = Color.White.copy(alpha = 0.16f)
 private const val DAY_MS = 86_400_000L

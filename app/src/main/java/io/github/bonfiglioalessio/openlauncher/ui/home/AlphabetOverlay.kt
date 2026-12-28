@@ -76,6 +76,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.computeSectionChar
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.ButtonFill
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
@@ -622,7 +623,7 @@ fun AlphabetOverlay(
                 .size(52.dp)
                 .graphicsLayer { alpha = otherSectionsAlphaState.value }
                 .clip(CircleShape)
-                .background(Color(0xBB1C1C1E))
+                .background(ButtonFill)
                 .border(1.dp, HomeTextColor.copy(alpha = 0.22f), CircleShape)
                 .clickable(
                     interactionSource = searchBtnInteraction,

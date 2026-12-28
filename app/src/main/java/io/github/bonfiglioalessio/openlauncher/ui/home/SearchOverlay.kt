@@ -94,6 +94,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.matchesPrivateSpaceSea
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.SearchShortcutRow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleDatePickerDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
@@ -345,7 +346,7 @@ fun SearchOverlay(
 
             Surface(
                 shape = RoundedCornerShape(28.dp),
-                color = Color(0x991C1C1E),
+                color = LocalHomeControlColors.current.searchField,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -973,7 +974,7 @@ fun SearchOverlay(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(Color(0xCC242426))
+                    .background(LocalHomeControlColors.current.searchButton)
                     .border(1.dp, HomeTextColor.copy(alpha = 0.24f), CircleShape)
                     .clickable {
                         focusRequester.requestFocus()

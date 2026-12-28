@@ -84,8 +84,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.DragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
 
 @Composable
 fun EditWidgetsSheet(
@@ -608,7 +609,7 @@ private fun AddWidgetCtaButton(
             .fillMaxWidth()
             .clip(shape)
             .background(
-                if (enabled) SheetInk else SheetInk.copy(alpha = 0.10f),
+                if (enabled) SheetAccent else SheetInk.copy(alpha = 0.10f),
             )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 16.dp),
@@ -619,7 +620,7 @@ private fun AddWidgetCtaButton(
             Icon(
                 painter = painterResource(R.drawable.ic_add),
                 contentDescription = null,
-                tint = SheetOnInk,
+                tint = SheetOnAccent,
                 modifier = Modifier.size(18.dp),
             )
             Spacer(modifier = Modifier.width(8.dp))
@@ -628,7 +629,7 @@ private fun AddWidgetCtaButton(
             text = label,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.SemiBold,
-            color = if (enabled) SheetOnInk else SheetInk.copy(alpha = 0.45f),
+            color = if (enabled) SheetOnAccent else SheetInk.copy(alpha = 0.45f),
         )
     }
 }

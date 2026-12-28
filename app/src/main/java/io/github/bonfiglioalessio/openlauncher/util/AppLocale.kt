@@ -94,10 +94,14 @@ object AppLocale {
         }
         val locale = Locale.forLanguageTag(tag)
         Locale.setDefault(locale)
-        val configuration = Configuration(base.resources.configuration)
-        configuration.setLocale(locale)
-        return base.createConfigurationContext(configuration)
+        return base.createConfigurationContext(localeOverride(locale))
     }
+
+    /**
+     * Overrides the locale only. A copy of the full configuration would also pin values such as
+     * `uiMode`, so a light/dark switch would not reach the UI until the next launch.
+     */
+    internal fun localeOverride(locale: Locale): Configuration = Configuration().apply { setLocale(locale) }
 
     /**
      * Resolves UI copy with the saved language. Use it for non-Activity

@@ -94,6 +94,9 @@ import io.github.bonfiglioalessio.openlauncher.util.importCustomAppFont
 import io.github.bonfiglioalessio.openlauncher.util.importCustomFont
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
+import io.github.bonfiglioalessio.openlauncher.util.openLockScreenSettings
+import io.github.bonfiglioalessio.openlauncher.util.openNotificationSettings
+import io.github.bonfiglioalessio.openlauncher.util.openWallpaperPicker
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import kotlinx.coroutines.Dispatchers
@@ -580,6 +583,9 @@ fun SettingsScreen(
                                 selectedClockFormat = selectedClockFormat,
                                 selectedAppFontLabel = selectedAppFontLabel,
                                 onOpenThemeDialog = { showThemeDialog = true },
+                                onDynamicColorChange = { enabled ->
+                                    scope.launch { prefsRepository.setDynamicColor(enabled) }
+                                },
                                 onOpenIconPackDialog = { showIconPackDialog = true },
                                 onOpenClockDialog = { showClockScreen = true },
                             onOpenAppFontDialog = { showAppFontDialog = true },
@@ -595,6 +601,9 @@ fun SettingsScreen(
                             onDrawerTextSpChangeFinished = { sp ->
                                 scope.launch { prefsRepository.setDrawerTextSizeSp(sp) }
                             },
+                            onOpenWallpaperPicker = { context.openWallpaperPicker() },
+                            onOpenLockScreenSettings = { context.openLockScreenSettings() },
+                            onOpenNotificationSettings = { context.openNotificationSettings() },
                             onWallpaperDimChangeFinished = { percent ->
                                 scope.launch { prefsRepository.setWallpaperDimPercent(percent) }
                             },

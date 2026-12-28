@@ -44,6 +44,7 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
             else -> pack
         }
     )
+    if (prefs.dynamicColor) add("Dynamic color")
     if (prefs.showMediaWidget) add("Media widget")
     if (prefs.showAlphabetOnHome) add("Alphabet on Home")
     if (prefs.alphabetOnBothSides) add("Alphabet scroll on both sides")

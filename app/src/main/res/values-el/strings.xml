@@ -75,6 +75,8 @@
     <string name="theme_dark">Σκούρο</string>
     <string name="theme_light">Φωτεινό</string>
     <string name="settings_theme_desc">Ισχύει για τις Ρυθμίσεις, τα μενού και τα φύλλα. Το κείμενο και τα εικονίδια της Αρχικής ακολουθούν την ταπετσαρία.</string>
+    <string name="settings_dynamic_color">Δυναμικό χρώμα</string>
+    <string name="settings_dynamic_color_desc">Οι Ρυθμίσεις, τα μενού και τα φύλλα παίρνουν χρώματα από την ταπετσαρία, με ελαφριά απόχρωση στις γρήγορες ετικέτες και το γρήγορο κουμπί</string>
     <string name="settings_hide_status_bar">Απόκρυψη γραμμής κατάστασης στην Αρχική</string>
     <string name="settings_hide_status_bar_desc">Πλήρης οθόνη χωρίς ρολόι και εικονίδια συστήματος</string>
     <string name="settings_hide_nav_bar">Απόκρυψη γραμμής πλοήγησης στην Αρχική</string>
@@ -184,6 +186,12 @@
     <string name="settings_wallpaper_dim">Σκούρυνση ταπετσαρίας</string>
     <string name="settings_off">Ανενεργό</string>
     <string name="settings_wallpaper_dim_desc">Προσθέτει ένα σκούρο πέπλο πάνω από την ταπετσαρία για καλύτερη αναγνωσιμότητα</string>
+    <string name="settings_wallpaper">Ταπετσαρία</string>
+    <string name="settings_wallpaper_desc">Επιλέξτε ταπετσαρία με τον επιλογέα συστήματος ή τις Φωτογραφίες</string>
+    <string name="settings_subsection_system_settings">Ρυθμίσεις συστήματος</string>
+    <string name="settings_lock_screen">Οθόνη κλειδώματος</string>
+    <string name="settings_system_notifications">Ειδοποιήσεις</string>
+    <string name="settings_opens_system_settings">Ανοίγει τις ρυθμίσεις συστήματος</string>
     <string name="settings_section_system">Σύστημα</string>
     <string name="settings_refresh_apps">Ανανέωση λίστας εφαρμογών</string>
     <string name="settings_refresh_apps_desc">Επαναφόρτωση εγκατεστημένων εφαρμογών και εκκαθάριση αποθηκευμένων εικονιδίων</string>
@@ -219,6 +227,7 @@
     <string name="toast_cannot_open_app_info">Δεν είναι δυνατό το άνοιγμα των πληροφοριών εφαρμογής</string>
     <string name="toast_cannot_uninstall">Δεν είναι δυνατή η απεγκατάσταση της εφαρμογής</string>
     <string name="toast_cannot_open_launcher_settings">Δεν είναι δυνατό το άνοιγμα των ρυθμίσεων εκκινητή</string>
+    <string name="toast_cannot_open_system_settings">Δεν είναι δυνατό το άνοιγμα των ρυθμίσεων συστήματος</string>
     <string name="toast_gemini_not_found">Το Gemini δεν βρέθηκε</string>
 
     <string name="settings_section_gestures">Χειρονομίες</string>

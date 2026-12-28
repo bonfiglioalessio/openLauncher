@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,12 +46,18 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificat
 import io.github.bonfiglioalessio.openlauncher.ui.home.ResolvedQuickChip
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 
-private val ChipFill = Color(0xCC16161A)
-private val ChipFillUnread = Color(0xE0222228)
+private val ChipFill: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.card
+private val ChipFillUnread: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.unread
 private val ChipBorder = Color.White.copy(alpha = 0.14f)
 private val ChipBorderHighlight = Color.White.copy(alpha = 0.55f)
-private val ChipOnWhiteInk = Color(0xFF141416)
+private val ChipActive: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.active
+private val ChipOnActive: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.onActive
 
 internal fun resolveQuickChipAppNotificationCount(
     appKey: String,
@@ -159,7 +166,7 @@ fun QuickChipsRow(
                             .clip(chipShape)
                             .background(
                                 when {
-                                    torchActive -> Color.White
+                                    torchActive -> ChipActive
                                     hubUnread -> ChipFillUnread
                                     else -> ChipFill
                                 }
@@ -167,7 +174,7 @@ fun QuickChipsRow(
                             .border(
                                 width = 1.dp,
                                 color = when {
-                                    torchActive -> Color.White
+                                    torchActive -> ChipActive
                                     hubUnread -> ChipBorderHighlight
                                     else -> ChipBorder
                                 },
@@ -188,7 +195,7 @@ fun QuickChipsRow(
                                 painter = painterResource(iconRes),
                                 contentDescription = null,
                                 tint = when {
-                                    torchActive -> ChipOnWhiteInk
+                                    torchActive -> ChipOnActive
                                     hubUnread -> HomeTextColor
                                     else -> HomeTextColorDim
                                 },
@@ -201,7 +208,7 @@ fun QuickChipsRow(
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isHighlighted) FontWeight.SemiBold else FontWeight.Medium,
                             color = when {
-                                torchActive -> ChipOnWhiteInk
+                                torchActive -> ChipOnActive
                                 hubUnread -> HomeTextColor
                                 else -> HomeTextColorDim
                             },
