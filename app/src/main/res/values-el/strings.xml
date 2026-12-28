@@ -355,6 +355,17 @@
     <string name="edit_chips_add_actions">Προσθήκη ενέργειας</string>
     <string name="edit_chips_add_apps">Προσθήκη εφαρμογής</string>
     <string name="edit_chips_search_apps">Φιλτράρισμα εφαρμογών…</string>
+    <string name="edit_chips_placement">Θέση</string>
+    <string name="quick_chips_placement_top">Πάνω</string>
+    <string name="quick_chips_placement_above_favorites">Πάνω από αγαπημένα</string>
+    <string name="quick_chips_placement_bottom">Κάτω</string>
+    <string name="edit_chips_shape">Σχήμα</string>
+    <string name="quick_chips_shape_square">Τετράγωνο</string>
+    <string name="quick_chips_shape_rounded">Στρογγυλεμένο</string>
+    <string name="quick_chips_shape_pill">Κάψουλα</string>
+    <string name="edit_chips_alignment">Στοίχιση</string>
+    <string name="quick_chips_alignment_start">Αρχή</string>
+    <string name="quick_chips_alignment_center">Κέντρο</string>
 
     <string name="settings_section_home_widgets">Γραφικά στοιχεία &amp; Γρήγορη γραμμή</string>
     <string name="settings_show_home_widgets">Εμφάνιση γραφικών στοιχείων ΤΩΡΑ &amp; Εκκρεμοτήτων</string>

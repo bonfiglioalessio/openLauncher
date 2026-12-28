@@ -1,5 +1,11 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import androidx.compose.foundation.gestures.snapping.SnapPosition
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -28,5 +34,18 @@ class QuickChipsBadgeTest {
         assertEquals("WhatsApp · 3", formatQuickChipAppLabel("WhatsApp", 3))
         assertEquals("WhatsApp · 99", formatQuickChipAppLabel("WhatsApp", 99))
         assertEquals("WhatsApp · 99+", formatQuickChipAppLabel("WhatsApp", 142))
+    }
+
+    @Test
+    fun `resolveQuickChipCornerShape maps each shape preset`() {
+        assertEquals(RoundedCornerShape(6.dp), resolveQuickChipCornerShape(QuickChipsShape.SQUARE))
+        assertEquals(RoundedCornerShape(16.dp), resolveQuickChipCornerShape(QuickChipsShape.ROUNDED))
+        assertEquals(CircleShape, resolveQuickChipCornerShape(QuickChipsShape.PILL))
+    }
+
+    @Test
+    fun `resolveQuickChipsSnapPosition matches horizontal alignment`() {
+        assertEquals(SnapPosition.Start, resolveQuickChipsSnapPosition(QuickChipsAlignment.START))
+        assertEquals(SnapPosition.Center, resolveQuickChipsSnapPosition(QuickChipsAlignment.CENTER))
     }
 }

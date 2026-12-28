@@ -367,6 +367,17 @@
     <string name="edit_chips_add_actions">Ajouter une action</string>
     <string name="edit_chips_add_apps">Ajouter une appli</string>
     <string name="edit_chips_search_apps">Filtrer les applications…</string>
+    <string name="edit_chips_placement">Position</string>
+    <string name="quick_chips_placement_top">En haut</string>
+    <string name="quick_chips_placement_above_favorites">Au-dessus des favoris</string>
+    <string name="quick_chips_placement_bottom">En bas</string>
+    <string name="edit_chips_shape">Forme</string>
+    <string name="quick_chips_shape_square">Carrée</string>
+    <string name="quick_chips_shape_rounded">Arrondie</string>
+    <string name="quick_chips_shape_pill">Pilule</string>
+    <string name="edit_chips_alignment">Alignement</string>
+    <string name="quick_chips_alignment_start">Début</string>
+    <string name="quick_chips_alignment_center">Centre</string>
 
     <string name="settings_section_home_widgets">Widgets et barre d\'actions</string>
     <string name="settings_show_home_widgets">Afficher les widgets MAINTENANT et Tâches</string>

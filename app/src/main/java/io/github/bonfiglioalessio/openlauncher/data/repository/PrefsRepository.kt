@@ -30,6 +30,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.parseQuickChips
@@ -121,6 +124,9 @@ data class HomePrefs(
     val showHomeWidgets: Boolean = true,
     val showQuickChips: Boolean = false,
     val quickChips: List<QuickChip> = DEFAULT_QUICK_CHIPS,
+    val quickChipsPlacement: String = QuickChipsPlacement.BOTTOM.id,
+    val quickChipsShape: String = QuickChipsShape.ROUNDED.id,
+    val quickChipsAlignment: String = QuickChipsAlignment.START.id,
     val showQuickButton: Boolean = false,
     val quickButtonTapAction: String = QuickButtonAction.ID_SEARCH,
     val quickButtonSwipeUpAction: String = QuickButtonAction.ID_WEB_SEARCH,
@@ -170,6 +176,15 @@ data class HomePrefs(
 
     val resolvedQuickButtonLongPress: QuickButtonAction
         get() = QuickButtonAction.fromStorageValue(quickButtonLongPressAction, DEFAULT_QUICK_BUTTON_LONG_PRESS)
+
+    val resolvedQuickChipsPlacement: QuickChipsPlacement
+        get() = QuickChipsPlacement.fromId(quickChipsPlacement)
+
+    val resolvedQuickChipsShape: QuickChipsShape
+        get() = QuickChipsShape.fromId(quickChipsShape)
+
+    val resolvedQuickChipsAlignment: QuickChipsAlignment
+        get() = QuickChipsAlignment.fromId(quickChipsAlignment)
 
     /** True when at least one surface shows notifications inline, so their texts must be read. */
     val anyInlineNotifications: Boolean
@@ -246,6 +261,9 @@ class PrefsRepository internal constructor(
         val SHOW_HOME_WIDGETS = booleanPreferencesKey("show_home_widgets")
         val SHOW_QUICK_CHIPS = booleanPreferencesKey("show_quick_chips")
         val QUICK_CHIPS_RAW = stringPreferencesKey("quick_chips_raw")
+        val QUICK_CHIPS_PLACEMENT = stringPreferencesKey("quick_chips_placement")
+        val QUICK_CHIPS_SHAPE = stringPreferencesKey("quick_chips_shape")
+        val QUICK_CHIPS_ALIGNMENT = stringPreferencesKey("quick_chips_alignment")
         val SHOW_QUICK_BUTTON = booleanPreferencesKey("show_quick_button")
         val QUICK_BUTTON_TAP_ACTION = stringPreferencesKey("quick_button_tap_action")
         val QUICK_BUTTON_SWIPE_UP_ACTION = stringPreferencesKey("quick_button_swipe_up_action")
@@ -366,6 +384,9 @@ class PrefsRepository internal constructor(
             showHomeWidgets = p[SHOW_HOME_WIDGETS] ?: true,
             showQuickChips = p[SHOW_QUICK_CHIPS] ?: false,
             quickChips = parseQuickChips(p[QUICK_CHIPS_RAW]),
+            quickChipsPlacement = QuickChipsPlacement.fromId(p[QUICK_CHIPS_PLACEMENT]).id,
+            quickChipsShape = QuickChipsShape.fromId(p[QUICK_CHIPS_SHAPE]).id,
+            quickChipsAlignment = QuickChipsAlignment.fromId(p[QUICK_CHIPS_ALIGNMENT]).id,
             showQuickButton = p[SHOW_QUICK_BUTTON] ?: false,
             quickButtonTapAction = QuickButtonAction.fromStorageValue(
                 p[QUICK_BUTTON_TAP_ACTION],
@@ -653,6 +674,18 @@ class PrefsRepository internal constructor(
 
     suspend fun setQuickChips(chips: List<QuickChip>) {
         dataStore.edit { it[QUICK_CHIPS_RAW] = serializeQuickChips(chips) }
+    }
+
+    suspend fun setQuickChipsStyle(
+        placement: QuickChipsPlacement,
+        shape: QuickChipsShape,
+        alignment: QuickChipsAlignment,
+    ) {
+        dataStore.edit { prefs ->
+            prefs[QUICK_CHIPS_PLACEMENT] = placement.id
+            prefs[QUICK_CHIPS_SHAPE] = shape.id
+            prefs[QUICK_CHIPS_ALIGNMENT] = alignment.id
+        }
     }
 
     suspend fun setShowQuickButton(show: Boolean) {

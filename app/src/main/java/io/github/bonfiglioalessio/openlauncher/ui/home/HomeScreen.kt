@@ -130,6 +130,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
@@ -455,8 +456,17 @@ fun HomeScreen(
         hasUpcomingCard = hasUpcomingCard,
         hasTodoCard = hasTodoCard,
     )
-    val favoritesStartIndex = (if (homePrefs.showClock) 1 else 0) +
-        (if (hasCarouselWidgets || hasGlanceContent || homePrefs.showClock) 1 else 0)
+    val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
+    val quickChipsPlacement = homePrefs.resolvedQuickChipsPlacement
+    val showChipsAtTop = showChipsBar && quickChipsPlacement == QuickChipsPlacement.TOP
+    val showChipsAboveFavorites = showChipsBar && quickChipsPlacement == QuickChipsPlacement.ABOVE_FAVORITES
+    val showChipsAtBottom = showChipsBar && quickChipsPlacement == QuickChipsPlacement.BOTTOM
+    val favoritesStartIndex = computeFavoritesStartIndex(
+        showClock = homePrefs.showClock,
+        hasCarouselWidgets = hasCarouselWidgets,
+        hasGlanceContent = hasGlanceContent,
+        hasChipsAboveFavorites = showChipsAboveFavorites,
+    )
     val homeListState = rememberLazyListState()
     val favoritesSortDragState = rememberDragDropListState(
         listState = homeListState,
@@ -1131,12 +1141,51 @@ fun HomeScreen(
             val showMedia = homePrefs.showMediaWidget &&
                 mediaState != null &&
                 currentMediaKey != dismissedMediaKey
-            val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
             val showQuickButton = homePrefs.showQuickButton
-            val hasBottomDock = showQuickButton || showMedia || showChipsBar || showBottomBar
+            val hasBottomDock = showQuickButton || showMedia || showChipsAtBottom || showBottomBar
             var bottomDockHeightPx by remember { mutableIntStateOf(0) }
             LaunchedEffect(hasBottomDock) {
                 if (!hasBottomDock) bottomDockHeightPx = 0
+            }
+            var topChipsHeightPx by remember { mutableIntStateOf(0) }
+            LaunchedEffect(showChipsAtTop) {
+                if (!showChipsAtTop) topChipsHeightPx = 0
+            }
+            val topChipsHeightDp = with(density) { topChipsHeightPx.toDp() }
+            val renderQuickChipsRow: @Composable (PaddingValues) -> Unit = { padding ->
+                QuickChipsRow(
+                    chips = resolvedQuickChips,
+                    hubNotificationCount = hubNotifications.size,
+                    isTorchOn = isTorchOn,
+                    notificationPreviews = notificationPreviews,
+                    showNotificationBadges = homePrefs.showNotificationPreviews,
+                    shape = homePrefs.resolvedQuickChipsShape,
+                    alignment = homePrefs.resolvedQuickChipsAlignment,
+                    contentPadding = padding,
+                    onActionClick = { action ->
+                        when (action) {
+                            QuickChipAction.ALL_APPS -> viewModel.openAlphabetList()
+                            QuickChipAction.TIMELINE -> viewModel.openTimeline()
+                            QuickChipAction.HUB -> viewModel.openNotificationHub()
+                            QuickChipAction.ADD_TODO -> modals.openNewTodo()
+                            QuickChipAction.TORCH -> {
+                                val next = context.toggleTorch(!isTorchOn)
+                                if (next != null) {
+                                    isTorchOn = next
+                                } else {
+                                    context.showToast(resources.getString(R.string.toast_no_torch))
+                                }
+                            }
+                            QuickChipAction.SEARCH -> viewModel.openSearch()
+                            QuickChipAction.SETTINGS -> {
+                                viewModel.returnHome()
+                                onNavigateToSettings()
+                            }
+                        }
+                    },
+                    onAppClick = { app -> launchApp(app, false) },
+                    onCustomizeChips = { modals.showEditQuickChips = true },
+                )
             }
             var lastMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
             if (mediaState != null) {
@@ -1162,7 +1211,14 @@ fun HomeScreen(
                 WindowInsets.statusBars.union(WindowInsets.displayCutout)
             }
             val safeTopDp = safeTopInsets.asPaddingValues().calculateTopPadding()
-            val contentTopPaddingDp = (containerHeightDp * topSpacerFraction - safeTopDp).coerceAtLeast(16.dp)
+            val topChipsOffsetDp = maxOf(safeTopDp + 8.dp, 16.dp)
+            val minTopContentPaddingDp = if (showChipsAtTop && !modals.sortFavoritesMode) {
+                (topChipsOffsetDp - safeTopDp) + topChipsHeightDp + 16.dp
+            } else {
+                16.dp
+            }
+            val contentTopPaddingDp = (containerHeightDp * topSpacerFraction - safeTopDp)
+                .coerceAtLeast(minTopContentPaddingDp)
 
             CompositionLocalProvider(LocalIsHomeSurface provides true) {
                 LazyColumn(
@@ -1299,6 +1355,15 @@ fun HomeScreen(
                 } else if (homePrefs.showClock) {
                     item(key = "home_header_spacer") {
                         Spacer(modifier = Modifier.height(24.dp))
+                    }
+                }
+
+                if (showChipsAboveFavorites) {
+                    item(key = "home_quick_chips") {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            renderQuickChipsRow(PaddingValues(0.dp))
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
                     }
                 }
 
@@ -1512,6 +1577,18 @@ fun HomeScreen(
                 }
             }
 
+            if (showChipsAtTop && !modals.sortFavoritesMode) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(top = topChipsOffsetDp)
+                        .onSizeChanged { topChipsHeightPx = if (showChipsAtTop) it.height else 0 },
+                ) {
+                    renderQuickChipsRow(PaddingValues(start = startPad, end = endPad))
+                }
+            }
+
             if (hasBottomDock && !modals.sortFavoritesMode) {
                 Column(
                     modifier = Modifier
@@ -1598,38 +1675,8 @@ fun HomeScreen(
                         )
                     }
 
-                    if (showChipsBar) {
-                        QuickChipsRow(
-                            chips = resolvedQuickChips,
-                            hubNotificationCount = hubNotifications.size,
-                            isTorchOn = isTorchOn,
-                            notificationPreviews = notificationPreviews,
-                            showNotificationBadges = homePrefs.showNotificationPreviews,
-                            contentPadding = PaddingValues(horizontal = 24.dp),
-                            onActionClick = { action ->
-                                when (action) {
-                                    QuickChipAction.ALL_APPS -> viewModel.openAlphabetList()
-                                    QuickChipAction.TIMELINE -> viewModel.openTimeline()
-                                    QuickChipAction.HUB -> viewModel.openNotificationHub()
-                                    QuickChipAction.ADD_TODO -> modals.openNewTodo()
-                                    QuickChipAction.TORCH -> {
-                                        val next = context.toggleTorch(!isTorchOn)
-                                        if (next != null) {
-                                            isTorchOn = next
-                                        } else {
-                                            context.showToast(resources.getString(R.string.toast_no_torch))
-                                        }
-                                    }
-                                    QuickChipAction.SEARCH -> viewModel.openSearch()
-                                    QuickChipAction.SETTINGS -> {
-                                        viewModel.returnHome()
-                                        onNavigateToSettings()
-                                    }
-                                }
-                            },
-                            onAppClick = { app -> launchApp(app, false) },
-                            onCustomizeChips = { modals.showEditQuickChips = true },
-                        )
+                    if (showChipsAtBottom) {
+                        renderQuickChipsRow(PaddingValues(horizontal = 24.dp))
                     }
 
                     AnimatedVisibility(
@@ -1994,6 +2041,15 @@ fun HomeScreen(
         }
     }
 }
+
+internal fun computeFavoritesStartIndex(
+    showClock: Boolean,
+    hasCarouselWidgets: Boolean,
+    hasGlanceContent: Boolean,
+    hasChipsAboveFavorites: Boolean,
+): Int = (if (showClock) 1 else 0) +
+    (if (hasCarouselWidgets || hasGlanceContent || showClock) 1 else 0) +
+    (if (hasChipsAboveFavorites) 1 else 0)
 
 internal fun computeHomeTopSpacerFraction(
     showClock: Boolean,

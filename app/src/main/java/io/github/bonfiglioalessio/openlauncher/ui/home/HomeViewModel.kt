@@ -30,6 +30,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.contacts.ContactsRepository
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchContact
@@ -1116,6 +1119,16 @@ class HomeViewModel internal constructor(
         val sanitized = chips.filterNot { it is QuickChip.App && it.appKey in privateKeys }
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.setQuickChips(sanitized)
+        }
+    }
+
+    fun saveQuickChipsStyle(
+        placement: QuickChipsPlacement,
+        shape: QuickChipsShape,
+        alignment: QuickChipsAlignment,
+    ) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setQuickChipsStyle(placement, shape, alignment)
         }
     }
 

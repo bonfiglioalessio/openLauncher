@@ -11,6 +11,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
@@ -90,6 +93,9 @@ class PrefsRepositoryTest {
             assertTrue(prefs.showHomeWidgets)
             assertFalse(prefs.showQuickChips)
             assertEquals(DEFAULT_QUICK_CHIPS, prefs.quickChips)
+            assertEquals(QuickChipsPlacement.BOTTOM, prefs.resolvedQuickChipsPlacement)
+            assertEquals(QuickChipsShape.ROUNDED, prefs.resolvedQuickChipsShape)
+            assertEquals(QuickChipsAlignment.START, prefs.resolvedQuickChipsAlignment)
             assertFalse(prefs.showQuickButton)
             assertEquals(DEFAULT_QUICK_BUTTON_TAP, prefs.resolvedQuickButtonTap)
             assertEquals(DEFAULT_QUICK_BUTTON_SWIPE_UP, prefs.resolvedQuickButtonSwipeUp)
@@ -430,6 +436,32 @@ class PrefsRepositoryTest {
             assertEquals(FavoritesSpacing.DEFAULT, FavoritesSpacing.fromId("unknown"))
             assertEquals(FavoritesSpacing.COMPACT, FavoritesSpacing.fromId("compact"))
             assertEquals(FavoritesSpacing.RELAXED, FavoritesSpacing.fromId("relaxed"))
+        }
+
+    @Test
+    fun `setQuickChipsStyle persists placement, shape, and alignment`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setQuickChipsStyle(
+                placement = QuickChipsPlacement.TOP,
+                shape = QuickChipsShape.PILL,
+                alignment = QuickChipsAlignment.CENTER,
+            )
+            val updated = repo.homePrefs.first()
+            assertEquals(QuickChipsPlacement.TOP, updated.resolvedQuickChipsPlacement)
+            assertEquals(QuickChipsShape.PILL, updated.resolvedQuickChipsShape)
+            assertEquals(QuickChipsAlignment.CENTER, updated.resolvedQuickChipsAlignment)
+
+            repo.setQuickChipsStyle(
+                placement = QuickChipsPlacement.ABOVE_FAVORITES,
+                shape = QuickChipsShape.SQUARE,
+                alignment = QuickChipsAlignment.START,
+            )
+            val second = repo.homePrefs.first()
+            assertEquals(QuickChipsPlacement.ABOVE_FAVORITES, second.resolvedQuickChipsPlacement)
+            assertEquals(QuickChipsShape.SQUARE, second.resolvedQuickChipsShape)
+            assertEquals(QuickChipsAlignment.START, second.resolvedQuickChipsAlignment)
         }
 
     @Test

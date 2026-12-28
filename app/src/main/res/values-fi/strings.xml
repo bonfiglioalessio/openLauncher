@@ -367,6 +367,17 @@
     <string name="edit_chips_add_actions">Lisää toiminto</string>
     <string name="edit_chips_add_apps">Lisää sovellus</string>
     <string name="edit_chips_search_apps">Suodata sovelluksia…</string>
+    <string name="edit_chips_placement">Sijainti</string>
+    <string name="quick_chips_placement_top">Ylhäällä</string>
+    <string name="quick_chips_placement_above_favorites">Suosikkien yläpuolella</string>
+    <string name="quick_chips_placement_bottom">Alhaalla</string>
+    <string name="edit_chips_shape">Muoto</string>
+    <string name="quick_chips_shape_square">Kulmikas</string>
+    <string name="quick_chips_shape_rounded">Pyöristetty</string>
+    <string name="quick_chips_shape_pill">Pilleri</string>
+    <string name="edit_chips_alignment">Tasaus</string>
+    <string name="quick_chips_alignment_start">Alku</string>
+    <string name="quick_chips_alignment_center">Keskitetty</string>
 
     <string name="settings_section_home_widgets">Widgetit ja pikapalkki</string>
     <string name="settings_show_home_widgets">Näytä NYT- ja tehtäväwidgetit</string>

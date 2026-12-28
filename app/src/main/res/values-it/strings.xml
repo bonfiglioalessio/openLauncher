@@ -374,6 +374,17 @@
     <string name="edit_chips_add_actions">Aggiungi azione</string>
     <string name="edit_chips_add_apps">Aggiungi app</string>
     <string name="edit_chips_search_apps">Filtra app…</string>
+    <string name="edit_chips_placement">Posizione</string>
+    <string name="quick_chips_placement_top">In alto</string>
+    <string name="quick_chips_placement_above_favorites">Sopra i preferiti</string>
+    <string name="quick_chips_placement_bottom">In basso</string>
+    <string name="edit_chips_shape">Forma</string>
+    <string name="quick_chips_shape_square">Quadrata</string>
+    <string name="quick_chips_shape_rounded">Arrotondata</string>
+    <string name="quick_chips_shape_pill">Pillola</string>
+    <string name="edit_chips_alignment">Allineamento</string>
+    <string name="quick_chips_alignment_start">Inizio</string>
+    <string name="quick_chips_alignment_center">Centro</string>
 
     <string name="settings_section_home_widgets">Widget e Barra Rapida</string>
     <string name="settings_show_home_widgets">Mostra widget ORA e To-Do</string>

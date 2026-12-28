@@ -9,6 +9,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
@@ -117,6 +120,15 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.FOLDER_OPEN_STYLE) { id ->
                 FolderOpenStyle.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.QUICK_CHIPS_PLACEMENT) { id ->
+                QuickChipsPlacement.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.QUICK_CHIPS_SHAPE) { id ->
+                QuickChipsShape.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.QUICK_CHIPS_ALIGNMENT) { id ->
+                QuickChipsAlignment.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.ICON_PACK_PACKAGE) { id ->
                 id.trim().takeIf { it == BUILTIN_OUTLINE_ICON_PACK || isPlausiblePackageName(it) }

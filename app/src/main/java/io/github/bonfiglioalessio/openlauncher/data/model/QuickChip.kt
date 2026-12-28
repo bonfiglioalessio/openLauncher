@@ -71,3 +71,38 @@ fun parseQuickChips(raw: String?): List<QuickChip> {
     }
     return result
 }
+
+/** Where the quick chips bar sits on Home. */
+enum class QuickChipsPlacement(val id: String) {
+    TOP("top"),
+    ABOVE_FAVORITES("above_favorites"),
+    BOTTOM("bottom");
+
+    companion object {
+        fun fromId(id: String?): QuickChipsPlacement =
+            entries.firstOrNull { it.id == id } ?: BOTTOM
+    }
+}
+
+/** Corner shape of quick chip items. */
+enum class QuickChipsShape(val id: String) {
+    SQUARE("square"),
+    ROUNDED("rounded"),
+    PILL("pill");
+
+    companion object {
+        fun fromId(id: String?): QuickChipsShape =
+            entries.firstOrNull { it.id == id } ?: ROUNDED
+    }
+}
+
+/** Horizontal alignment of quick chips when they fit on one line. */
+enum class QuickChipsAlignment(val id: String) {
+    START("start"),
+    CENTER("center");
+
+    companion object {
+        fun fromId(id: String?): QuickChipsAlignment =
+            entries.firstOrNull { it.id == id } ?: START
+    }
+}

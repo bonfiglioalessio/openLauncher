@@ -32,4 +32,24 @@ class QuickChipTest {
             parseQuickChips(noisy),
         )
     }
+
+    @Test
+    fun `quick chips style enums parse known ids and fall back to defaults`() {
+        assertEquals(QuickChipsPlacement.TOP, QuickChipsPlacement.fromId("top"))
+        assertEquals(QuickChipsPlacement.ABOVE_FAVORITES, QuickChipsPlacement.fromId("above_favorites"))
+        assertEquals(QuickChipsPlacement.BOTTOM, QuickChipsPlacement.fromId("bottom"))
+        assertEquals(QuickChipsPlacement.BOTTOM, QuickChipsPlacement.fromId(null))
+        assertEquals(QuickChipsPlacement.BOTTOM, QuickChipsPlacement.fromId("unknown"))
+
+        assertEquals(QuickChipsShape.SQUARE, QuickChipsShape.fromId("square"))
+        assertEquals(QuickChipsShape.ROUNDED, QuickChipsShape.fromId("rounded"))
+        assertEquals(QuickChipsShape.PILL, QuickChipsShape.fromId("pill"))
+        assertEquals(QuickChipsShape.ROUNDED, QuickChipsShape.fromId(null))
+        assertEquals(QuickChipsShape.ROUNDED, QuickChipsShape.fromId("unknown"))
+
+        assertEquals(QuickChipsAlignment.START, QuickChipsAlignment.fromId("start"))
+        assertEquals(QuickChipsAlignment.CENTER, QuickChipsAlignment.fromId("center"))
+        assertEquals(QuickChipsAlignment.START, QuickChipsAlignment.fromId(null))
+        assertEquals(QuickChipsAlignment.START, QuickChipsAlignment.fromId("unknown"))
+    }
 }

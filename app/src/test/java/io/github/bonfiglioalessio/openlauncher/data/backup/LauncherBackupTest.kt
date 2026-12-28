@@ -7,6 +7,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
@@ -368,6 +371,55 @@ class LauncherBackupTest {
         val unknownDecoded = roundTrip(unknownBackup)
         val unknownPlan = planRestore(unknownDecoded, target(emptyList()))
         assertNull(unknownPlan.prefValues[PrefsRepository.FAVORITES_SPACING])
+    }
+
+    @Test
+    fun `quickChips style preferences round-trip through backup codec and ignore unknown ids`() {
+        val original = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.QUICK_CHIPS_PLACEMENT.name to QuickChipsPlacement.TOP.id,
+                    PrefsRepository.QUICK_CHIPS_SHAPE.name to QuickChipsShape.PILL.id,
+                    PrefsRepository.QUICK_CHIPS_ALIGNMENT.name to QuickChipsAlignment.CENTER.id,
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val decoded = roundTrip(original)
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(
+            QuickChipsPlacement.TOP.id,
+            plan.prefValues[PrefsRepository.QUICK_CHIPS_PLACEMENT],
+        )
+        assertEquals(
+            QuickChipsShape.PILL.id,
+            plan.prefValues[PrefsRepository.QUICK_CHIPS_SHAPE],
+        )
+        assertEquals(
+            QuickChipsAlignment.CENTER.id,
+            plan.prefValues[PrefsRepository.QUICK_CHIPS_ALIGNMENT],
+        )
+
+        val unknown = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.QUICK_CHIPS_PLACEMENT.name to "floating",
+                    PrefsRepository.QUICK_CHIPS_SHAPE.name to "hexagon",
+                    PrefsRepository.QUICK_CHIPS_ALIGNMENT.name to "justify",
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val unknownPlan = planRestore(roundTrip(unknown), target(emptyList()))
+        assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_PLACEMENT])
+        assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_SHAPE])
+        assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_ALIGNMENT])
     }
 
     @Test

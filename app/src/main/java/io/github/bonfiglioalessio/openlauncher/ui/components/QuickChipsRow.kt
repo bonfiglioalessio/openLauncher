@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
@@ -36,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.home.ResolvedQuickChip
@@ -62,6 +66,24 @@ internal fun formatQuickChipAppLabel(
     return "$appLabel · $badge"
 }
 
+internal fun resolveQuickChipCornerShape(shape: QuickChipsShape): Shape = when (shape) {
+    QuickChipsShape.SQUARE -> RoundedCornerShape(6.dp)
+    QuickChipsShape.ROUNDED -> RoundedCornerShape(16.dp)
+    QuickChipsShape.PILL -> CircleShape
+}
+
+internal fun resolveQuickChipsArrangement(alignment: QuickChipsAlignment): Arrangement.Horizontal =
+    when (alignment) {
+        QuickChipsAlignment.START -> Arrangement.spacedBy(6.dp)
+        QuickChipsAlignment.CENTER -> Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally)
+    }
+
+internal fun resolveQuickChipsSnapPosition(alignment: QuickChipsAlignment): SnapPosition =
+    when (alignment) {
+        QuickChipsAlignment.START -> SnapPosition.Start
+        QuickChipsAlignment.CENTER -> SnapPosition.Center
+    }
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun QuickChipsRow(
@@ -75,15 +97,18 @@ fun QuickChipsRow(
     contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp),
     notificationPreviews: Map<String, AppNotificationPreview> = emptyMap(),
     showNotificationBadges: Boolean = false,
+    shape: QuickChipsShape = QuickChipsShape.ROUNDED,
+    alignment: QuickChipsAlignment = QuickChipsAlignment.START,
 ) {
     if (chips.isEmpty()) return
 
     val haptic = LocalHapticFeedback.current
-    val chipShape = RoundedCornerShape(16.dp)
+    val chipShape = resolveQuickChipCornerShape(shape)
+    val horizontalChipPadding = if (shape == QuickChipsShape.PILL) 12.dp else 10.dp
     val listState = rememberLazyListState()
     val flingBehavior = rememberSnapFlingBehavior(
         lazyListState = listState,
-        snapPosition = SnapPosition.Start,
+        snapPosition = resolveQuickChipsSnapPosition(alignment),
     )
 
     LazyRow(
@@ -91,7 +116,7 @@ fun QuickChipsRow(
         flingBehavior = flingBehavior,
         modifier = modifier.fillMaxWidth(),
         contentPadding = contentPadding,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = resolveQuickChipsArrangement(alignment),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items(
@@ -155,7 +180,7 @@ fun QuickChipsRow(
                                     onCustomizeChips()
                                 },
                             )
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .padding(horizontal = horizontalChipPadding, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (iconRes != null) {
@@ -210,7 +235,7 @@ fun QuickChipsRow(
                                     onCustomizeChips()
                                 },
                             )
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
+                            .padding(horizontal = horizontalChipPadding, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         AppIcon(app = item.app, size = 16.dp)

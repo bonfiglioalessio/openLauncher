@@ -512,6 +512,10 @@ internal fun BoxScope.HomeModalsHost(
                 EditQuickChipsSheet(
                     currentChips = homePrefs.quickChips,
                     allApps = allApps,
+                    placement = homePrefs.resolvedQuickChipsPlacement,
+                    shape = homePrefs.resolvedQuickChipsShape,
+                    alignment = homePrefs.resolvedQuickChipsAlignment,
+                    onSaveStyle = { p, s, a -> viewModel.saveQuickChipsStyle(p, s, a) },
                     onSave = { updated ->
                         viewModel.saveQuickChips(updated)
                         modals.showEditQuickChips = false

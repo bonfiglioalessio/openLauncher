@@ -371,6 +371,17 @@
     <string name="edit_chips_add_actions">Add action</string>
     <string name="edit_chips_add_apps">Add app</string>
     <string name="edit_chips_search_apps">Filter apps…</string>
+    <string name="edit_chips_placement">Position</string>
+    <string name="quick_chips_placement_top">Top</string>
+    <string name="quick_chips_placement_above_favorites">Above favorites</string>
+    <string name="quick_chips_placement_bottom">Bottom</string>
+    <string name="edit_chips_shape">Shape</string>
+    <string name="quick_chips_shape_square">Square</string>
+    <string name="quick_chips_shape_rounded">Rounded</string>
+    <string name="quick_chips_shape_pill">Pill</string>
+    <string name="edit_chips_alignment">Alignment</string>
+    <string name="quick_chips_alignment_start">Start</string>
+    <string name="quick_chips_alignment_center">Center</string>
 
     <string name="settings_section_home_widgets">Widgets &amp; Quick Bar</string>
     <string name="settings_show_home_widgets">Show NOW &amp; To-Do widgets</string>

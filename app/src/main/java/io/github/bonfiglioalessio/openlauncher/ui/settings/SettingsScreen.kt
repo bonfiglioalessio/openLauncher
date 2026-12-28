@@ -843,6 +843,12 @@ fun SettingsScreen(
                     onToggleShowQuickChips = { enabled ->
                         scope.launch { prefsRepository.setShowQuickChips(enabled) }
                     },
+                    placement = homePrefs.resolvedQuickChipsPlacement,
+                    shape = homePrefs.resolvedQuickChipsShape,
+                    alignment = homePrefs.resolvedQuickChipsAlignment,
+                    onSaveStyle = { p, s, a ->
+                        scope.launch { prefsRepository.setQuickChipsStyle(p, s, a) }
+                    },
                     onSave = { updated ->
                         viewModel.saveQuickChips(updated)
                         showEditQuickChips = false
