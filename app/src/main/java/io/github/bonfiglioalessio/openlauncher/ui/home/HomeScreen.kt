@@ -134,11 +134,14 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
+import io.github.bonfiglioalessio.openlauncher.data.model.shouldTriggerMindfulDelay
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationActionInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
+import io.github.bonfiglioalessio.openlauncher.ui.components.PendingMindfulLaunch
 import io.github.bonfiglioalessio.openlauncher.ui.components.PendingNotificationReply
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
@@ -814,8 +817,7 @@ fun HomeScreen(
     }
 
     val transitionHost = LocalIconTransitionHost.current
-    val launchApp: (AppInfo, Boolean) -> Unit = { app, fromSearch ->
-        val preferHome = !fromSearch && uiMode is HomeUiMode.Home && modals.openFolderId == null
+    val executeLaunchApp: (AppInfo, Boolean, Boolean) -> Unit = { app, fromSearch, preferHome ->
         val transition = transitionHost?.buildTransitionFor(app, preferHome = preferHome)
         val ok = AppLauncher.launch(
             context = context,
@@ -829,6 +831,65 @@ fun HomeScreen(
             viewModel.returnHome()
         } else {
             context.showToast(resources.getString(R.string.app_not_found))
+        }
+    }
+    val launchApp: (AppInfo, Boolean) -> Unit = { app, fromSearch ->
+        val preferHome = !fromSearch && uiMode is HomeUiMode.Home && modals.openFolderId == null
+        if (shouldTriggerMindfulDelay(homePrefs.mindfulDelayEnabled, homePrefs.mindfulDelayAppKeys, app)) {
+            keyboardController?.hide()
+            modals.pendingMindfulLaunch = PendingMindfulLaunch.App(
+                app = app,
+                fromSearch = fromSearch,
+                preferHomeTransition = preferHome,
+            )
+        } else {
+            executeLaunchApp(app, fromSearch, preferHome)
+        }
+    }
+    val executeLaunchHomeShortcut: (HomeEntry.Shortcut) -> Unit = { entry ->
+        if (!viewModel.launchHomeShortcut(entry)) {
+            context.showToast(
+                entry.disabledMessage ?: resources.getString(R.string.shortcut_unavailable),
+            )
+        }
+    }
+    val launchHomeShortcut: (HomeEntry.Shortcut) -> Unit = { entry ->
+        if (entry.isEnabled &&
+            shouldTriggerMindfulDelay(homePrefs.mindfulDelayEnabled, homePrefs.mindfulDelayAppKeys, entry.app)
+        ) {
+            keyboardController?.hide()
+            modals.pendingMindfulLaunch = PendingMindfulLaunch.HomeShortcut(
+                app = entry.app,
+                entry = entry,
+            )
+        } else {
+            executeLaunchHomeShortcut(entry)
+        }
+    }
+    val executeLaunchSearchShortcut: (SearchShortcut) -> Unit = { shortcut ->
+        if (!viewModel.launchSearchShortcut(shortcut)) {
+            context.showToast(resources.getString(R.string.shortcut_unavailable))
+        }
+    }
+    val launchSearchShortcut: (SearchShortcut) -> Unit = { shortcut ->
+        if (shouldTriggerMindfulDelay(homePrefs.mindfulDelayEnabled, homePrefs.mindfulDelayAppKeys, shortcut.app)) {
+            keyboardController?.hide()
+            modals.pendingMindfulLaunch = PendingMindfulLaunch.SearchShortcutTarget(
+                app = shortcut.app,
+                shortcut = shortcut,
+            )
+        } else {
+            executeLaunchSearchShortcut(shortcut)
+        }
+    }
+    val executePendingMindfulLaunch: (PendingMindfulLaunch) -> Unit = { pending ->
+        when (pending) {
+            is PendingMindfulLaunch.App ->
+                executeLaunchApp(pending.app, pending.fromSearch, pending.preferHomeTransition)
+            is PendingMindfulLaunch.HomeShortcut ->
+                executeLaunchHomeShortcut(pending.entry)
+            is PendingMindfulLaunch.SearchShortcutTarget ->
+                executeLaunchSearchShortcut(pending.shortcut)
         }
     }
 
@@ -1594,23 +1655,12 @@ fun HomeScreen(
                                 }
 
                                 is HomeEntry.Shortcut -> {
-                                    val unavailableText = stringResource(R.string.shortcut_unavailable)
                                     HomeShortcutRow(
                                         entry = entry,
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
-                                        onClick = if (sorting) {
-                                            noOp
-                                        } else {
-                                            {
-                                                if (!viewModel.launchHomeShortcut(entry)) {
-                                                    context.showToast(
-                                                        entry.disabledMessage ?: unavailableText
-                                                    )
-                                                }
-                                            }
-                                        },
+                                        onClick = if (sorting) noOp else { { launchHomeShortcut(entry) } },
                                         onLongClick = if (sorting) noOp else { { modals.modalShortcut = entry } },
                                         onSwipeAction = if (sorting) noOp else { { modals.modalShortcut = entry } },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
@@ -1899,13 +1949,7 @@ fun HomeScreen(
                     onAppLongClick = { modals.modalApp = it },
                     onFolderClick = { modals.openFolderId = it },
                     onFolderLongClick = { modals.editingFolderId = it },
-                    onShortcutClick = { entry ->
-                        if (!viewModel.launchHomeShortcut(entry)) {
-                            context.showToast(
-                                entry.disabledMessage ?: resources.getString(R.string.shortcut_unavailable),
-                            )
-                        }
-                    },
+                    onShortcutClick = launchHomeShortcut,
                     onShortcutLongClick = { modals.modalShortcut = it },
                     onOpenRecentInstalls = { viewModel.openRecentInstalls() },
                     folderIconStyle = homePrefs.resolvedFolderIconStyle,
@@ -2096,6 +2140,7 @@ fun HomeScreen(
                         assistantSearchEnabled = homePrefs.searchAssistant,
                         assistantSearchEngine = assistantSearchEngine,
                         onLaunchApp = { launchApp(it, true) },
+                        onLaunchSearchShortcut = launchSearchShortcut,
                         onAppLongClick = { modals.modalApp = it },
                     )
                 }
@@ -2208,6 +2253,8 @@ fun HomeScreen(
                 onNavigateToWeatherSettings()
             },
             onLaunchApp = launchApp,
+            onLaunchHomeShortcut = launchHomeShortcut,
+            onExecutePendingMindfulLaunch = executePendingMindfulLaunch,
             onAppLabelRenamed = { app, label -> applyRenamedAppLabel(app, label) },
         )
         }

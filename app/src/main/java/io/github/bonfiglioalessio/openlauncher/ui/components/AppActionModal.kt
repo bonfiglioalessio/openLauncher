@@ -52,6 +52,8 @@ fun AppActionModal(
     onDismiss: () -> Unit,
     isHidden: Boolean = false,
     onToggleHidden: (() -> Unit)? = null,
+    isMindfulDelayed: Boolean = false,
+    onToggleMindfulDelay: (() -> Unit)? = null,
     onAddToFolder: (() -> Unit)? = null,
     onRemoveFromFolder: (() -> Unit)? = null,
     onRename: (() -> Unit)? = null,
@@ -253,6 +255,19 @@ fun AppActionModal(
                     ),
                     onClick = {
                         onToggleHidden()
+                        onDismiss()
+                    },
+                )
+            }
+
+            if (!app.isPrivateSpace && onToggleMindfulDelay != null) {
+                ModalActionRow(
+                    iconRes = R.drawable.ic_timer,
+                    label = stringResource(
+                        if (isMindfulDelayed) R.string.mindful_delay_remove else R.string.mindful_delay_add
+                    ),
+                    onClick = {
+                        onToggleMindfulDelay()
                         onDismiss()
                     },
                 )

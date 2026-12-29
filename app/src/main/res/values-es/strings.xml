@@ -567,7 +567,7 @@
     <string name="settings_category_navigation_search">Navegación y búsqueda</string>
     <string name="settings_category_system_backup">Sistema y copia</string>
     <string name="settings_category_appearance_desc">Tema, iconos, reloj, tamaño de texto, pantalla</string>
-    <string name="settings_category_home_desc">Favoritos, widgets, chips rápidos, multimedia, notificaciones</string>
+    <string name="settings_category_home_desc">Favoritos, widgets, chips rápidos, multimedia, notificaciones, pausa consciente</string>
     <string name="settings_category_navigation_search_desc">Búsqueda, gestos, apps ocultas, barra alfabética</string>
     <string name="settings_category_system_backup_desc">Exportar, importar, actualizar apps, launcher predeterminado, idioma</string>
     <string name="settings_subsection_style">Estilo</string>
@@ -701,4 +701,22 @@
     <string name="pick_favorite_apps_title">Seleccionar apps</string>
     <string name="pick_favorite_apps_hint">Buscar apps...</string>
     <string name="sort_favorites_empty_hint">Toca Añadir apps o Nueva carpeta abajo para armar tu pantalla de inicio.</string>
+
+    <string name="settings_section_focus">Enfoque</string>
+    <string name="settings_mindful_delay">Pausa consciente</string>
+    <string name="settings_mindful_delay_desc">Muestra una breve pausa antes de abrir las apps seleccionadas</string>
+    <string name="settings_mindful_delay_duration">Duración de la pausa</string>
+    <string name="settings_mindful_delay_duration_value">%1$ds</string>
+    <string name="settings_mindful_delay_apps">Apps seleccionadas</string>
+    <string name="settings_mindful_delay_apps_none">Ninguna seleccionada</string>
+    <plurals name="settings_mindful_delay_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="many">%1$d apps</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="mindful_delay_picker_title">Apps con pausa consciente</string>
+    <string name="mindful_delay_opening_in">Abriendo en %1$ds</string>
+    <string name="mindful_delay_open_anyway">Abrir igual</string>
+    <string name="mindful_delay_add">Añadir pausa consciente</string>
+    <string name="mindful_delay_remove">Quitar pausa consciente</string>
 </resources>

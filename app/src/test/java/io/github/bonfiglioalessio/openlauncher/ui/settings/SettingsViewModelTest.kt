@@ -154,4 +154,21 @@ class SettingsViewModelTest {
         viewModel.refreshCalendars()
         coVerify(exactly = 1) { calendarRepository.refresh() }
     }
+
+    @Test
+    fun `saveMindfulDelayApps strips Private Space apps before persisting`() = runTest {
+        val personal = app("Social", "com.social")
+        val work = app("Chat", "com.chat", serial = 10L)
+        val privateApp = app("Secret", "com.secret", serial = 15L, isPrivate = true)
+        appListFlow.value = listOf(personal, work, privateApp)
+        val job = backgroundScope.launch { viewModel.appList.collect {} }
+        viewModel.appList.first { it.size == 3 }
+
+        viewModel.saveMindfulDelayApps(listOf(personal, work, privateApp))
+
+        coVerify(exactly = 1) {
+            prefsRepository.setMindfulDelayAppKeys(setOf(personal.appKey, work.appKey))
+        }
+        job.cancel()
+    }
 }

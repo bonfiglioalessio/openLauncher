@@ -1169,6 +1169,14 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun setAppMindfulDelay(app: AppInfo, enabled: Boolean) {
+        // Private Space apps are never persisted to disk.
+        if (app.isPrivateSpace) return
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setAppMindfulDelay(app.appKey, enabled)
+        }
+    }
+
     fun reorderFavorites(reordered: List<FavoriteApp>) {
         viewModelScope.launch(ioDispatcher) {
             favoriteDao.replaceAll(reordered.mapIndexed { index, fav -> fav.copy(position = index) })

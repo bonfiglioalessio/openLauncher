@@ -66,6 +66,7 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
 } + listOf(
     PrefsRepository.SHOW_GEMINI_BAR,
     PrefsRepository.HIDDEN_APP_KEYS,
+    PrefsRepository.MINDFUL_DELAY_APP_KEYS,
     PrefsRepository.CUSTOM_APP_LABELS,
     PrefsRepository.CUSTOM_APP_ICONS,
     PrefsRepository.QUICK_CHIPS_RAW,
@@ -118,6 +119,9 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
         numbers = numbers,
         choices = choices,
         hiddenApps = prefs[PrefsRepository.HIDDEN_APP_KEYS].orEmpty()
+            .mapNotNull(profiles::toPortable)
+            .distinct(),
+        mindfulDelayApps = prefs[PrefsRepository.MINDFUL_DELAY_APP_KEYS].orEmpty()
             .mapNotNull(profiles::toPortable)
             .distinct(),
         customLabels = decodeCustomAppLabels(prefs[PrefsRepository.CUSTOM_APP_LABELS].orEmpty())
@@ -283,6 +287,9 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
 
     val hidden = s.hiddenApps.mapNotNullTo(HashSet()) { key -> resolve(key)?.appKey }
     if (hidden.isNotEmpty()) values[PrefsRepository.HIDDEN_APP_KEYS] = hidden
+
+    val mindfulDelay = s.mindfulDelayApps.mapNotNullTo(HashSet()) { key -> resolve(key)?.appKey }
+    if (mindfulDelay.isNotEmpty()) values[PrefsRepository.MINDFUL_DELAY_APP_KEYS] = mindfulDelay
 
     val labels = s.customLabels.mapNotNull { (key, label) -> resolve(key)?.let { it.appKey to label } }.toMap()
     if (labels.isNotEmpty()) values[PrefsRepository.CUSTOM_APP_LABELS] = encodeCustomAppLabels(labels)

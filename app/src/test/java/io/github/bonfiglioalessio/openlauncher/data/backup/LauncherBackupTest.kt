@@ -905,4 +905,82 @@ class LauncherBackupTest {
         assertFalse(RESTORED_PREF_KEYS.contains(PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS))
     }
 
+    @Test
+    fun `mindful delay setting, clamped duration, and profile-remapped apps round-trip through backup`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.MINDFUL_DELAY_ENABLED to true,
+            PrefsRepository.MINDFUL_DELAY_SECONDS to 6,
+            PrefsRepository.MINDFUL_DELAY_APP_KEYS to setOf(
+                "com.social.app|0",
+                "com.work.chat|10",
+                "com.private.vault|99",
+            ),
+        )
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+
+        assertEquals(true, backup.settings.flags[PrefsRepository.MINDFUL_DELAY_ENABLED.name])
+        assertEquals(6, backup.settings.numbers[PrefsRepository.MINDFUL_DELAY_SECONDS.name])
+        assertEquals(
+            listOf(
+                PortableAppKey("com.social.app", BackupProfile.PERSONAL),
+                PortableAppKey("com.work.chat", BackupProfile.WORK),
+            ),
+            backup.settings.mindfulDelayApps.sortedBy { it.encode() },
+        )
+
+        val installed = listOf(
+            app("com.social.app", serial = 0L),
+            app("com.work.chat", serial = 13L),
+        )
+        val plan = planRestore(backup, target(installed))
+        assertEquals(true, plan.prefValues[PrefsRepository.MINDFUL_DELAY_ENABLED])
+        assertEquals(6, plan.prefValues[PrefsRepository.MINDFUL_DELAY_SECONDS])
+        assertEquals(
+            setOf("com.social.app|0", "com.work.chat|13"),
+            plan.prefValues[PrefsRepository.MINDFUL_DELAY_APP_KEYS],
+        )
+        assertEquals(0, plan.skippedApps)
+
+        val missingPlan = planRestore(
+            backup,
+            target(listOf(app("com.social.app", serial = 0L)), profiles = ProfileSerials(0L, work = null)),
+        )
+        assertEquals(setOf("com.social.app|0"), missingPlan.prefValues[PrefsRepository.MINDFUL_DELAY_APP_KEYS])
+        assertEquals(1, missingPlan.skippedApps)
+
+        val clampedLow = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(PrefsRepository.MINDFUL_DELAY_SECONDS.name to 0),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(2, clampedLow.settings.numbers[PrefsRepository.MINDFUL_DELAY_SECONDS.name])
+
+        val clampedHigh = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(PrefsRepository.MINDFUL_DELAY_SECONDS.name to 99),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(15, clampedHigh.settings.numbers[PrefsRepository.MINDFUL_DELAY_SECONDS.name])
+    }
+
 }

@@ -20,6 +20,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.SearchFolderInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppIcons
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppLabels
+import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeMindfulDelayAppKeys
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
@@ -149,6 +150,21 @@ class SettingsViewModel internal constructor(
         val sanitized = chips.filterNot { it is QuickChip.App && it.appKey in privateKeys }
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.setQuickChips(sanitized)
+        }
+    }
+
+    fun saveMindfulDelayApps(selectedApps: List<AppInfo>) {
+        // Private Space apps must never be persisted to mindful delay settings.
+        val privateKeys = appList.value
+            .asSequence()
+            .filter { it.isPrivateSpace }
+            .mapTo(HashSet()) { it.appKey }
+        val sanitized = sanitizeMindfulDelayAppKeys(
+            keys = selectedApps.filterNot { it.isPrivateSpace }.mapTo(LinkedHashSet()) { it.appKey },
+            privateAppKeys = privateKeys,
+        )
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setMindfulDelayAppKeys(sanitized)
         }
     }
 

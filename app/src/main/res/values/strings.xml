@@ -558,7 +558,7 @@
     <string name="settings_category_navigation_search">Navigation &amp; Search</string>
     <string name="settings_category_system_backup">System &amp; Backup</string>
     <string name="settings_category_appearance_desc">Theme, icon pack, clock, text size, display</string>
-    <string name="settings_category_home_desc">Favorites, widgets, quick chips, media, notifications</string>
+    <string name="settings_category_home_desc">Favorites, widgets, quick chips, media, notifications, mindful delay</string>
     <string name="settings_category_navigation_search_desc">Search, gestures, hidden apps, alphabet rail</string>
     <string name="settings_category_system_backup_desc">Export, import, refresh apps, default launcher, language</string>
     <string name="settings_subsection_style">Style</string>
@@ -692,4 +692,21 @@
     <string name="pick_favorite_apps_title">Select apps</string>
     <string name="pick_favorite_apps_hint">Search apps...</string>
     <string name="sort_favorites_empty_hint">Tap Add apps or New folder below to build your Home screen.</string>
+
+    <string name="settings_section_focus">Focus</string>
+    <string name="settings_mindful_delay">Mindful delay</string>
+    <string name="settings_mindful_delay_desc">Show a brief pause before opening selected apps</string>
+    <string name="settings_mindful_delay_duration">Pause duration</string>
+    <string name="settings_mindful_delay_duration_value">%1$ds</string>
+    <string name="settings_mindful_delay_apps">Selected apps</string>
+    <string name="settings_mindful_delay_apps_none">None selected</string>
+    <plurals name="settings_mindful_delay_apps_count">
+        <item quantity="one">%1$d app</item>
+        <item quantity="other">%1$d apps</item>
+    </plurals>
+    <string name="mindful_delay_picker_title">Mindful delay apps</string>
+    <string name="mindful_delay_opening_in">Opening in %1$ds</string>
+    <string name="mindful_delay_open_anyway">Open anyway</string>
+    <string name="mindful_delay_add">Add mindful delay</string>
+    <string name="mindful_delay_remove">Remove mindful delay</string>
 </resources>

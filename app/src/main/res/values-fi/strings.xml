@@ -554,7 +554,7 @@
     <string name="settings_category_navigation_search">Navigointi ja haku</string>
     <string name="settings_category_system_backup">Järjestelmä ja varmuuskopio</string>
     <string name="settings_category_appearance_desc">Teema, kuvakepaketti, kello, tekstikoko ja näyttö</string>
-    <string name="settings_category_home_desc">Suosikit, widgetit, pikapainikkeet, media ja ilmoitukset</string>
+    <string name="settings_category_home_desc">Suosikit, widgetit, pikapainikkeet, media, ilmoitukset ja tietoinen viive</string>
     <string name="settings_category_navigation_search_desc">Haku, eleet, piilotetut sovellukset ja aakkospalkki</string>
     <string name="settings_category_system_backup_desc">Vienti, tuonti, sovellusluettelon päivitys, oletuskäynnistysohjelma ja kieli</string>
     <string name="settings_subsection_style">Tyyli</string>
@@ -692,4 +692,21 @@
     <string name="pick_favorite_apps_title">Valitse sovellukset</string>
     <string name="pick_favorite_apps_hint">Hae sovelluksia...</string>
     <string name="sort_favorites_empty_hint">Napauta alta Lisää sovelluksia tai Uusi kansio rakentaaksesi aloitusnäytön.</string>
+
+    <string name="settings_section_focus">Keskittyminen</string>
+    <string name="settings_mindful_delay">Tietoinen viive</string>
+    <string name="settings_mindful_delay_desc">Näytä lyhyt tauko ennen valittujen sovellusten avaamista</string>
+    <string name="settings_mindful_delay_duration">Tauon kesto</string>
+    <string name="settings_mindful_delay_duration_value">%1$ds</string>
+    <string name="settings_mindful_delay_apps">Valitut sovellukset</string>
+    <string name="settings_mindful_delay_apps_none">Ei valittuja</string>
+    <plurals name="settings_mindful_delay_apps_count">
+        <item quantity="one">%1$d sovellus</item>
+        <item quantity="other">%1$d sovellusta</item>
+    </plurals>
+    <string name="mindful_delay_picker_title">Viivästettävät sovellukset</string>
+    <string name="mindful_delay_opening_in">Avataan %1$ds kuluttua</string>
+    <string name="mindful_delay_open_anyway">Avaa silti</string>
+    <string name="mindful_delay_add">Lisää tietoinen viive</string>
+    <string name="mindful_delay_remove">Poista tietoinen viive</string>
 </resources>

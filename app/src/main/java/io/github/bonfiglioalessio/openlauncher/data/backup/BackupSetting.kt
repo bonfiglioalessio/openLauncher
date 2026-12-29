@@ -5,9 +5,11 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
@@ -81,6 +83,8 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SHOW_CLOCK),
             Flag(PrefsRepository.SHOW_WEATHER),
             Flag(PrefsRepository.DYNAMIC_COLOR),
+            Flag(PrefsRepository.MINDFUL_DELAY_ENABLED),
+            Number(PrefsRepository.MINDFUL_DELAY_SECONDS, MIN_MINDFUL_DELAY_SECONDS..MAX_MINDFUL_DELAY_SECONDS),
             Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),
             Number(PrefsRepository.HOME_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.DRAWER_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),

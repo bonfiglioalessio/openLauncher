@@ -542,7 +542,7 @@
     <string name="settings_category_navigation_search">Πλοήγηση &amp; Αναζήτηση</string>
     <string name="settings_category_system_backup">Σύστημα &amp; Αντίγραφα ασφαλείας</string>
     <string name="settings_category_appearance_desc">Θέμα, πακέτο εικονιδίων, ρολόι, μέγεθος κειμένου, οθόνη</string>
-    <string name="settings_category_home_desc">Αγαπημένα, γραφικά στοιχεία, γρήγορες ετικέτες, πολυμέσα, ειδοποιήσεις</string>
+    <string name="settings_category_home_desc">Αγαπημένα, γραφικά στοιχεία, γρήγορες ετικέτες, πολυμέσα, ειδοποιήσεις, συνειδητή παύση</string>
     <string name="settings_category_navigation_search_desc">Αναζήτηση, χειρονομίες, κρυφές εφαρμογές, στήλη αλφαβήτου</string>
     <string name="settings_category_system_backup_desc">Εξαγωγή, εισαγωγή, ανανέωση εφαρμογών, προεπιλεγμένος εκκινητής, γλώσσα</string>
     <string name="settings_subsection_style">Στυλ</string>
@@ -695,4 +695,21 @@
     <string name="pick_favorite_apps_title">Επιλογή εφαρμογών</string>
     <string name="pick_favorite_apps_hint">Αναζήτηση εφαρμογών...</string>
     <string name="sort_favorites_empty_hint">Πατήστε Προσθήκη εφαρμογών ή Νέος φάκελος παρακάτω για να φτιάξετε την Αρχική.</string>
+
+    <string name="settings_section_focus">Εστίαση</string>
+    <string name="settings_mindful_delay">Συνειδητή παύση</string>
+    <string name="settings_mindful_delay_desc">Εμφανίζει μια σύντομη παύση πριν από το άνοιγμα των επιλεγμένων εφαρμογών</string>
+    <string name="settings_mindful_delay_duration">Διάρκεια παύσης</string>
+    <string name="settings_mindful_delay_duration_value">%1$dδ</string>
+    <string name="settings_mindful_delay_apps">Επιλεγμένες εφαρμογές</string>
+    <string name="settings_mindful_delay_apps_none">Καμία επιλεγμένη</string>
+    <plurals name="settings_mindful_delay_apps_count">
+        <item quantity="one">%1$d εφαρμογή</item>
+        <item quantity="other">%1$d εφαρμογές</item>
+    </plurals>
+    <string name="mindful_delay_picker_title">Εφαρμογές συνειδητής παύσης</string>
+    <string name="mindful_delay_opening_in">Άνοιγμα σε %1$dδ</string>
+    <string name="mindful_delay_open_anyway">Άνοιγμα ούτως ή άλλως</string>
+    <string name="mindful_delay_add">Προσθήκη συνειδητής παύσης</string>
+    <string name="mindful_delay_remove">Αφαίρεση συνειδητής παύσης</string>
 </resources>

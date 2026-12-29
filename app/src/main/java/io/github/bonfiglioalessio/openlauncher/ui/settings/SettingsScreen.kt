@@ -80,6 +80,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditQuickChipsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
+import io.github.bonfiglioalessio.openlauncher.ui.home.PickFavoriteAppsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
@@ -170,6 +171,7 @@ fun SettingsScreen(
     var showEditQuickChips by remember { mutableStateOf(false) }
     var showEditQuickButton by remember { mutableStateOf(false) }
     var showEditWidgets by remember { mutableStateOf(false) }
+    var showMindfulDelayAppsPicker by remember { mutableStateOf(false) }
     var widgetProviders by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
     var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
@@ -717,6 +719,18 @@ fun SettingsScreen(
                             onOpenInlineNotificationsDialog = {
                                 showInlineNotificationsDialog = true
                             },
+                            mindfulDelayAppsCount = remember(appList, homePrefs.mindfulDelayAppKeys) {
+                                appList.count { !it.isPrivateSpace && it.appKey in homePrefs.mindfulDelayAppKeys }
+                            },
+                            onMindfulDelayEnabledChange = { enabled ->
+                                scope.launch { prefsRepository.setMindfulDelayEnabled(enabled) }
+                            },
+                            onMindfulDelaySecondsChangeFinished = { seconds ->
+                                scope.launch { prefsRepository.setMindfulDelaySeconds(seconds) }
+                            },
+                            onOpenMindfulDelayAppsPicker = {
+                                showMindfulDelayAppsPicker = true
+                            },
                         )
 
                         SettingsDestination.NAVIGATION_AND_SEARCH -> {
@@ -984,6 +998,32 @@ fun SettingsScreen(
             onShowApp = { app -> scope.launch { prefsRepository.setAppHidden(app.appKey, false) } },
             onDismiss = { showHiddenApps = false },
         )
+    }
+
+    if (showMindfulDelayAppsPicker) {
+        NiagaraBottomSheet(
+            onDismiss = { showMindfulDelayAppsPicker = false },
+            sheetGesturesEnabled = false,
+        ) {
+            CompositionLocalProvider(LocalIconPackKey provides homePrefs.iconPackPackage) {
+                val initialSelectedKeys = remember(showMindfulDelayAppsPicker, homePrefs.mindfulDelayAppKeys) {
+                    homePrefs.mindfulDelayAppKeys
+                }
+                PickFavoriteAppsSheet(
+                    allApps = appList,
+                    initialSelectedKeys = initialSelectedKeys,
+                    title = stringResource(R.string.mindful_delay_picker_title),
+                    includePausedProfiles = true,
+                    selectedFirst = true,
+                    onSave = { selected ->
+                        viewModel.saveMindfulDelayApps(selected)
+                        showMindfulDelayAppsPicker = false
+                    },
+                    onDismiss = { showMindfulDelayAppsPicker = false },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        }
     }
 
     if (showCalendarPicker && isCalendarGranted) {

@@ -99,6 +99,7 @@ data class BackupSettingValues(
     val numbers: Map<String, Int> = emptyMap(),
     val choices: Map<String, String> = emptyMap(),
     val hiddenApps: List<PortableAppKey> = emptyList(),
+    val mindfulDelayApps: List<PortableAppKey> = emptyList(),
     val customLabels: Map<PortableAppKey, String> = emptyMap(),
     /** `AppIconOverride.id`s picked for apps. */
     val customIcons: Map<PortableAppKey, String> = emptyMap(),
@@ -137,6 +138,7 @@ private const val FIELD_HOME = "home"
 private const val FIELD_TODOS = "todos"
 
 private const val SETTING_HIDDEN_APPS = "hidden_apps"
+private const val SETTING_MINDFUL_DELAY_APPS = "mindful_delay_apps"
 private const val SETTING_CUSTOM_LABELS = "custom_app_labels"
 private const val SETTING_CUSTOM_ICONS = "custom_app_icons"
 private const val SETTING_QUICK_CHIPS = "quick_chips"
@@ -166,6 +168,9 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     s.choices.toSortedMap().forEach { (name, value) -> settings.put(name, value) }
     if (s.hiddenApps.isNotEmpty()) {
         settings.put(SETTING_HIDDEN_APPS, JSONArray(s.hiddenApps.map { it.encode() }.sorted()))
+    }
+    if (s.mindfulDelayApps.isNotEmpty()) {
+        settings.put(SETTING_MINDFUL_DELAY_APPS, JSONArray(s.mindfulDelayApps.map { it.encode() }.sorted()))
     }
     if (s.customLabels.isNotEmpty()) {
         val labels = JSONObject()
@@ -291,6 +296,12 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         ?.distinct()
         .orEmpty()
 
+    val mindfulDelayApps = json.optJSONArray(SETTING_MINDFUL_DELAY_APPS)
+        ?.strings()
+        ?.mapNotNull(PortableAppKey::decode)
+        ?.distinct()
+        .orEmpty()
+
     val labels = HashMap<PortableAppKey, String>()
     json.optJSONObject(SETTING_CUSTOM_LABELS)?.let { obj ->
         for (rawKey in obj.keys()) {
@@ -319,6 +330,7 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         numbers = numbers,
         choices = choices,
         hiddenApps = hidden,
+        mindfulDelayApps = mindfulDelayApps,
         customLabels = labels,
         customIcons = icons,
         quickChips = chips,

@@ -51,7 +51,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredOverlay
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_SEARCH_FILE_FOLDERS
+import io.github.bonfiglioalessio.openlauncher.data.model.clampMindfulDelaySeconds
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
@@ -183,6 +185,11 @@ data class HomePrefs(
     val widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
     /** Device-local timestamp of the last "Clear all" in Recently installed; never exported in backups. */
     val recentInstallsClearedAtMs: Long = 0L,
+    /** Opt-in pause before launching selected distracting apps. */
+    val mindfulDelayEnabled: Boolean = false,
+    val mindfulDelaySeconds: Int = DEFAULT_MINDFUL_DELAY_SECONDS,
+    /** Profile-scoped `AppInfo.appKey`s (`package|userSerial`) delayed on launch; Private Space excluded. */
+    val mindfulDelayAppKeys: Set<String> = emptySet(),
 ) {
     val resolvedFavoritesDisplayMode: FavoritesDisplayMode
         get() = FavoritesDisplayMode.fromId(favoritesDisplayMode)
@@ -358,6 +365,10 @@ class PrefsRepository internal constructor(
         val WIDGET_CORNER_RADIUS_DP = intPreferencesKey("widget_corner_radius_dp")
         /** Device-local timestamp of the last "Clear all" in Recently installed; never exported in backups. */
         val RECENT_INSTALLS_CLEARED_AT_MS = longPreferencesKey("recent_installs_cleared_at_ms")
+        val MINDFUL_DELAY_ENABLED = booleanPreferencesKey("mindful_delay_enabled")
+        val MINDFUL_DELAY_SECONDS = intPreferencesKey("mindful_delay_seconds")
+        /** `AppInfo.appKey`s (`package|userSerial`) paused behind mindful delay; Private Space excluded. */
+        val MINDFUL_DELAY_APP_KEYS = stringSetPreferencesKey("mindful_delay_app_keys")
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
@@ -514,6 +525,9 @@ class PrefsRepository internal constructor(
             widgetCornerRadiusDp = p[WIDGET_CORNER_RADIUS_DP]?.let(::clampWidgetCornerRadiusDp)
                 ?: WIDGET_CORNER_RADIUS_AUTO,
             recentInstallsClearedAtMs = (p[RECENT_INSTALLS_CLEARED_AT_MS] ?: 0L).coerceAtLeast(0L),
+            mindfulDelayEnabled = p[MINDFUL_DELAY_ENABLED] ?: false,
+            mindfulDelaySeconds = clampMindfulDelaySeconds(p[MINDFUL_DELAY_SECONDS] ?: DEFAULT_MINDFUL_DELAY_SECONDS),
+            mindfulDelayAppKeys = p[MINDFUL_DELAY_APP_KEYS] ?: emptySet(),
         )
     }.distinctUntilChanged()
 
@@ -1056,6 +1070,40 @@ class PrefsRepository internal constructor(
                 prefs.remove(RECENT_INSTALLS_CLEARED_AT_MS)
             } else {
                 prefs[RECENT_INSTALLS_CLEARED_AT_MS] = clamped
+            }
+        }
+    }
+
+    suspend fun setMindfulDelayEnabled(enabled: Boolean) {
+        dataStore.edit { it[MINDFUL_DELAY_ENABLED] = enabled }
+    }
+
+    suspend fun setMindfulDelaySeconds(seconds: Int) {
+        dataStore.edit { it[MINDFUL_DELAY_SECONDS] = clampMindfulDelaySeconds(seconds) }
+    }
+
+    suspend fun setMindfulDelayAppKeys(appKeys: Set<String>) {
+        dataStore.edit { prefs ->
+            if (appKeys.isEmpty()) {
+                prefs.remove(MINDFUL_DELAY_APP_KEYS)
+            } else {
+                prefs[MINDFUL_DELAY_APP_KEYS] = appKeys
+            }
+        }
+    }
+
+    suspend fun setAppMindfulDelay(appKey: String, enabled: Boolean) {
+        val clean = appKey.trim()
+        val split = clean.lastIndexOf('|')
+        if (split <= 0 || split >= clean.lastIndex) return
+        if (clean.substring(0, split).isBlank() || clean.substring(split + 1).isBlank()) return
+        dataStore.edit { prefs ->
+            val current = prefs[MINDFUL_DELAY_APP_KEYS] ?: emptySet()
+            val updated = if (enabled) current + clean else current - clean
+            if (updated.isEmpty()) {
+                prefs.remove(MINDFUL_DELAY_APP_KEYS)
+            } else {
+                prefs[MINDFUL_DELAY_APP_KEYS] = updated
             }
         }
     }

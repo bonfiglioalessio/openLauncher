@@ -30,6 +30,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_OVERLAY_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
@@ -56,8 +57,10 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.MindfulDelayOverlay
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.NotificationReplySheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.PendingMindfulLaunch
 import io.github.bonfiglioalessio.openlauncher.ui.components.PendingNotificationReply
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameShortcutSheet
@@ -118,6 +121,7 @@ internal class HomeModalState {
     var showEditSystemMetrics by mutableStateOf(false)
     var showHomeMenu by mutableStateOf(false)
     var replyTarget by mutableStateOf<PendingNotificationReply?>(null)
+    var pendingMindfulLaunch by mutableStateOf<PendingMindfulLaunch?>(null)
 
     fun openNewTodo(
         dayMillis: Long? = null,
@@ -166,6 +170,7 @@ internal class HomeModalState {
         showEditSystemMetrics = false
         showHomeMenu = false
         replyTarget = null
+        pendingMindfulLaunch = null
     }
 }
 
@@ -197,6 +202,8 @@ internal fun BoxScope.HomeModalsHost(
     onOpenWeatherApp: () -> Unit = {},
     onOpenSettings: () -> Unit = {},
     onLaunchApp: (AppInfo, Boolean) -> Unit,
+    onLaunchHomeShortcut: (HomeEntry.Shortcut) -> Unit,
+    onExecutePendingMindfulLaunch: (PendingMindfulLaunch) -> Unit,
     onAppLabelRenamed: (AppInfo, String) -> Unit = { _, _ -> },
 ) {
     val context = LocalContext.current
@@ -232,6 +239,17 @@ internal fun BoxScope.HomeModalsHost(
                     app = activeModalApp,
                     hidden = activeModalApp.appKey !in hiddenAppKeys,
                 )
+            },
+            isMindfulDelayed = activeModalApp.appKey in homePrefs.mindfulDelayAppKeys,
+            onToggleMindfulDelay = if (homePrefs.mindfulDelayEnabled && !activeModalApp.isPrivateSpace) {
+                {
+                    viewModel.setAppMindfulDelay(
+                        app = activeModalApp,
+                        enabled = activeModalApp.appKey !in homePrefs.mindfulDelayAppKeys,
+                    )
+                }
+            } else {
+                null
             },
             onAddToFolder = if (!activeModalApp.isPrivateSpace) {
                 { modals.addToFolderApp = activeModalApp }
@@ -374,11 +392,7 @@ internal fun BoxScope.HomeModalsHost(
                 },
                 onShortcutClick = { shortcut ->
                     modals.openFolderId = null
-                    if (!viewModel.launchHomeShortcut(shortcut)) {
-                        context.showToast(
-                            shortcut.disabledMessage ?: shortcutUnavailableText,
-                        )
-                    }
+                    onLaunchHomeShortcut(shortcut)
                 },
                 onShortcutLongClick = { shortcut ->
                     modals.openFolderId = null
@@ -925,6 +939,18 @@ internal fun BoxScope.HomeModalsHost(
             onDismiss = { modals.replyTarget = null },
         )
     }
+
+    CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+        MindfulDelayOverlay(
+            target = modals.pendingMindfulLaunch,
+            delaySeconds = homePrefs.mindfulDelaySeconds,
+            onCancel = { modals.pendingMindfulLaunch = null },
+            onComplete = { pending ->
+                modals.pendingMindfulLaunch = null
+                onExecutePendingMindfulLaunch(pending)
+            },
+        )
+    }
 }
 
 @Composable
@@ -936,6 +962,7 @@ internal fun HomeSearchLayer(
     assistantSearchEnabled: Boolean,
     assistantSearchEngine: AssistantSearchEngine,
     onLaunchApp: (AppInfo) -> Unit,
+    onLaunchSearchShortcut: (SearchShortcut) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
 ) {
     val context = LocalContext.current
@@ -959,11 +986,7 @@ internal fun HomeSearchLayer(
         onAppClick = onLaunchApp,
         onAppLongClick = onAppLongClick,
         filteredShortcuts = filteredShortcuts,
-        onShortcutClick = { shortcut ->
-            if (!viewModel.launchSearchShortcut(shortcut)) {
-                context.showToast(resources.getString(R.string.shortcut_unavailable))
-            }
-        },
+        onShortcutClick = onLaunchSearchShortcut,
         // The app's long-press menu lists its shortcuts, with + to put one on Home.
         onShortcutLongClick = { onAppLongClick(it.app) },
         filteredContacts = filteredContacts,

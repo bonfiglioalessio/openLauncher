@@ -771,4 +771,19 @@ class HomeViewModelTest {
 
         assertEquals(listOf(brandNewApp), localVm.appIndex.value.recentInstalls)
     }
+
+    @Test
+    fun `setAppMindfulDelay persists personal and work apps and ignores Private Space apps`() = runTest {
+        val personal = app("Social", "com.social", serial = 0L)
+        val work = app("Chat", "com.chat", serial = 10L)
+        val privateApp = app("Vault", "com.vault", serial = 15L).copy(isPrivateSpace = true)
+
+        viewModel.setAppMindfulDelay(personal, enabled = true)
+        viewModel.setAppMindfulDelay(work, enabled = false)
+        viewModel.setAppMindfulDelay(privateApp, enabled = true)
+
+        coVerify(exactly = 1) { prefsRepository.setAppMindfulDelay(personal.appKey, true) }
+        coVerify(exactly = 1) { prefsRepository.setAppMindfulDelay(work.appKey, false) }
+        coVerify(exactly = 0) { prefsRepository.setAppMindfulDelay(privateApp.appKey, any()) }
+    }
 }

@@ -6,6 +6,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoSnapshot
+import io.github.bonfiglioalessio.openlauncher.ui.components.PendingMindfulLaunch
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -55,6 +56,11 @@ class HomeModalStateTest {
         state.systemInfoSheetSnapshot = SystemInfoSnapshot(batteryPercent = 80)
         state.showEditSystemMetrics = true
         state.showHomeMenu = true
+        state.pendingMindfulLaunch = PendingMindfulLaunch.App(
+            app = app,
+            fromSearch = false,
+            preferHomeTransition = true,
+        )
 
         state.dismissAll()
 
@@ -76,6 +82,7 @@ class HomeModalStateTest {
         assertNull(state.systemInfoSheetSnapshot)
         assertFalse(state.showEditSystemMetrics)
         assertFalse(state.showHomeMenu)
+        assertNull(state.pendingMindfulLaunch)
     }
 
     @Test

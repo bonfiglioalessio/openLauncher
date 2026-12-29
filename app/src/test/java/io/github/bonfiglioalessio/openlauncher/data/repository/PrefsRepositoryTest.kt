@@ -720,4 +720,45 @@ class PrefsRepositoryTest {
             assertEquals(0L, repo.homePrefs.first().recentInstallsClearedAtMs)
             assertNull(repo.snapshot()[PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS])
         }
+
+    @Test
+    fun `mindful delay prefs default, clamp duration, validate keys, and clear when empty`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            val defaults = repo.homePrefs.first()
+            assertFalse(defaults.mindfulDelayEnabled)
+            assertEquals(3, defaults.mindfulDelaySeconds)
+            assertTrue(defaults.mindfulDelayAppKeys.isEmpty())
+
+            repo.setMindfulDelayEnabled(true)
+            assertTrue(repo.homePrefs.first().mindfulDelayEnabled)
+
+            repo.setMindfulDelaySeconds(1)
+            assertEquals(2, repo.homePrefs.first().mindfulDelaySeconds)
+            repo.setMindfulDelaySeconds(45)
+            assertEquals(15, repo.homePrefs.first().mindfulDelaySeconds)
+            repo.setMindfulDelaySeconds(5)
+            assertEquals(5, repo.homePrefs.first().mindfulDelaySeconds)
+
+            repo.setAppMindfulDelay("com.social.app|0", true)
+            repo.setAppMindfulDelay("com.social.app|10", true)
+            repo.setAppMindfulDelay("", true)
+            repo.setAppMindfulDelay("malformed", true)
+            repo.setAppMindfulDelay("|0", true)
+            repo.setAppMindfulDelay("com.bad|", true)
+            assertEquals(setOf("com.social.app|0", "com.social.app|10"), repo.homePrefs.first().mindfulDelayAppKeys)
+
+            repo.setAppMindfulDelay("com.social.app|0", false)
+            assertEquals(setOf("com.social.app|10"), repo.homePrefs.first().mindfulDelayAppKeys)
+
+            repo.setAppMindfulDelay("com.social.app|10", false)
+            assertTrue(repo.homePrefs.first().mindfulDelayAppKeys.isEmpty())
+            assertNull(repo.snapshot()[PrefsRepository.MINDFUL_DELAY_APP_KEYS])
+
+            repo.setMindfulDelayAppKeys(setOf("com.video.app|0"))
+            assertEquals(setOf("com.video.app|0"), repo.homePrefs.first().mindfulDelayAppKeys)
+            repo.setMindfulDelayAppKeys(emptySet())
+            assertNull(repo.snapshot()[PrefsRepository.MINDFUL_DELAY_APP_KEYS])
+        }
 }

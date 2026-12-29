@@ -43,6 +43,7 @@ class IssueReportTest {
         assertFalse(defaults.any { it.startsWith("File search") })
         assertFalse(defaults.any { it.startsWith("Widgets overlay") })
         assertFalse(defaults.any { it.startsWith("App font") })
+        assertFalse(defaults.any { it.startsWith("Mindful delay") })
 
         val custom = issueReportedSettings(
             HomePrefs(
@@ -62,6 +63,9 @@ class IssueReportTest {
                     StoredOverlayWidget(1, "com.example.a", 0L),
                     StoredOverlayWidget(2, "com.example.b", 0L),
                 ),
+                mindfulDelayEnabled = true,
+                mindfulDelaySeconds = 5,
+                mindfulDelayAppKeys = setOf("com.social.a|0", "com.video.b|0"),
             )
         )
         assertEquals("Icon pack: Outline (built-in)", custom.first())
@@ -69,6 +73,7 @@ class IssueReportTest {
         assertTrue("Web search off" in custom)
         assertTrue("File search (2 folders)" in custom)
         assertTrue("Widgets overlay (2)" in custom)
+        assertTrue("Mindful delay (5s, 2 apps)" in custom)
         assertTrue("Alphabet scroll on both sides" in custom)
         assertTrue("Left-hand mode" in custom)
         assertTrue("Ask Gemini bar" in custom)

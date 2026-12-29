@@ -55,14 +55,22 @@ fun PickFavoriteAppsSheet(
     onSave: (List<AppInfo>) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String = stringResource(R.string.pick_favorite_apps_title),
+    includePausedProfiles: Boolean = false,
+    selectedFirst: Boolean = false,
 ) {
-    val selectableApps = remember(allApps) {
+    val selectableApps = remember(allApps, includePausedProfiles, selectedFirst, initialSelectedKeys) {
+        val comparator = if (selectedFirst) {
+            compareByDescending<AppInfo> { it.appKey in initialSelectedKeys }
+                .thenBy { it.normalizedLabel }
+                .thenBy { it.userSerialNumber }
+        } else {
+            compareBy<AppInfo> { it.normalizedLabel }
+                .thenBy { it.userSerialNumber }
+        }
         allApps
-            .filterNot { it.isPrivateSpace || it.isProfilePaused }
-            .sortedWith(
-                compareBy<AppInfo> { it.normalizedLabel }
-                    .thenBy { it.userSerialNumber },
-            )
+            .filterNot { if (includePausedProfiles) it.isPrivateSpace else it.isPrivateSpace || it.isProfilePaused }
+            .sortedWith(comparator)
     }
     var query by remember { mutableStateOf("") }
     var selectedKeys by remember(initialSelectedKeys) { mutableStateOf(initialSelectedKeys) }
@@ -96,7 +104,7 @@ fun PickFavoriteAppsSheet(
             }
             Spacer(modifier = Modifier.width(4.dp))
             Text(
-                text = stringResource(R.string.pick_favorite_apps_title),
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = SheetInk,

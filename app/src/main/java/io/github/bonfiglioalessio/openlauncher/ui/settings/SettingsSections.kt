@@ -56,7 +56,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
@@ -731,8 +733,15 @@ internal fun HomeSettingsContent(
     onOpenNotifAccess: () -> Unit,
     onShowNotificationPreviewsChange: (Boolean) -> Unit,
     onOpenInlineNotificationsDialog: () -> Unit,
+    mindfulDelayAppsCount: Int,
+    onMindfulDelayEnabledChange: (Boolean) -> Unit,
+    onMindfulDelaySecondsChangeFinished: (Int) -> Unit,
+    onOpenMindfulDelayAppsPicker: () -> Unit,
 ) {
     val weatherBringIntoView = remember { BringIntoViewRequester() }
+    var mindfulDelaySlider by remember(homePrefs.mindfulDelaySeconds) {
+        mutableFloatStateOf(homePrefs.mindfulDelaySeconds.toFloat())
+    }
     LaunchedEffect(focusWeather) {
         if (focusWeather) {
             delay(150)
@@ -904,6 +913,42 @@ internal fun HomeSettingsContent(
         ),
         onClick = onOpenInlineNotificationsDialog,
     )
+
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+    SectionHeader(stringResource(R.string.settings_section_focus))
+    SettingsToggle(
+        title = stringResource(R.string.settings_mindful_delay),
+        subtitle = stringResource(R.string.settings_mindful_delay_desc),
+        checked = homePrefs.mindfulDelayEnabled,
+        onCheckedChange = onMindfulDelayEnabledChange,
+    )
+    if (homePrefs.mindfulDelayEnabled) {
+        val secondsRounded = mindfulDelaySlider.roundToInt()
+        SettingsSliderRow(
+            title = stringResource(R.string.settings_mindful_delay_duration),
+            valueLabel = stringResource(R.string.settings_mindful_delay_duration_value, secondsRounded),
+            value = mindfulDelaySlider,
+            onValueChange = { mindfulDelaySlider = it },
+            onValueChangeFinished = {
+                onMindfulDelaySecondsChangeFinished(mindfulDelaySlider.roundToInt())
+            },
+            valueRange = MIN_MINDFUL_DELAY_SECONDS.toFloat()..MAX_MINDFUL_DELAY_SECONDS.toFloat(),
+            steps = MAX_MINDFUL_DELAY_SECONDS - MIN_MINDFUL_DELAY_SECONDS - 1,
+        )
+        SettingsAction(
+            title = stringResource(R.string.settings_mindful_delay_apps),
+            subtitle = if (mindfulDelayAppsCount == 0) {
+                stringResource(R.string.settings_mindful_delay_apps_none)
+            } else {
+                pluralStringResource(
+                    R.plurals.settings_mindful_delay_apps_count,
+                    mindfulDelayAppsCount,
+                    mindfulDelayAppsCount,
+                )
+            },
+            onClick = onOpenMindfulDelayAppsPicker,
+        )
+    }
 }
 
 @StringRes
