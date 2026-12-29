@@ -38,9 +38,11 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_OVERLAY_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWidgetCornerRadiusDp
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.repository.ProfileKind
@@ -88,6 +90,7 @@ data class WidgetProviderAppGroup(
 sealed interface WidgetTarget {
     data object HomeCarousel : WidgetTarget
     data class Folder(val folderId: Long) : WidgetTarget
+    data class Overlay(val defaultHeight: WidgetOverlayHeight = WidgetOverlayHeight.MEDIUM) : WidgetTarget
 }
 
 sealed interface PendingWidgetOp {
@@ -170,6 +173,9 @@ internal fun filterWidgetProviders(
 
 internal fun canStartAddWidget(hasPendingOp: Boolean, currentWidgetCount: Int): Boolean =
     !hasPendingOp && currentWidgetCount < MAX_HOME_WIDGETS
+
+internal fun canStartAddOverlayWidget(hasPendingOp: Boolean, currentOverlayWidgetCount: Int): Boolean =
+    !hasPendingOp && currentOverlayWidgetCount < MAX_OVERLAY_WIDGETS
 
 internal fun buildWidgetSizeOptions(
     widthDp: Int,

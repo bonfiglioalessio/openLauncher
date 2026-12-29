@@ -596,6 +596,7 @@ private fun actionIconRes(action: QuickChipAction): Int = when (action) {
     QuickChipAction.ALL_APPS -> R.drawable.ic_apps
     QuickChipAction.TIMELINE -> R.drawable.ic_calendar
     QuickChipAction.HUB -> R.drawable.ic_notifications
+    QuickChipAction.WIDGETS -> R.drawable.ic_widgets
     QuickChipAction.ADD_TODO -> R.drawable.ic_checklist
     QuickChipAction.TORCH -> R.drawable.ic_flashlight
     QuickChipAction.SEARCH -> R.drawable.ic_search
@@ -606,6 +607,7 @@ private fun actionLabelRes(action: QuickChipAction): Int = when (action) {
     QuickChipAction.ALL_APPS -> R.string.chip_all_apps
     QuickChipAction.TIMELINE -> R.string.chip_timeline
     QuickChipAction.HUB -> R.string.chip_hub
+    QuickChipAction.WIDGETS -> R.string.chip_widgets
     QuickChipAction.ADD_TODO -> R.string.chip_add_todo
     QuickChipAction.TORCH -> R.string.chip_torch
     QuickChipAction.SEARCH -> R.string.chip_search

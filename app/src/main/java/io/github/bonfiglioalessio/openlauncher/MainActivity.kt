@@ -25,6 +25,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
@@ -35,6 +37,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.PendingWidgetOp
 import io.github.bonfiglioalessio.openlauncher.data.widget.REQUEST_CONFIGURE_WIDGET
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetTarget
+import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddOverlayWidget
 import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
@@ -68,6 +71,7 @@ import kotlinx.coroutines.flow.map
 interface WidgetActionController {
     fun addWidget(item: WidgetProviderItem)
     fun addFolderWidget(folderId: Long, item: WidgetProviderItem)
+    fun addOverlayWidget(item: WidgetProviderItem)
     fun reconfigureWidget(appWidgetId: Int)
 }
 
@@ -98,6 +102,9 @@ class MainActivity : ComponentActivity() {
 
     @Volatile
     private var currentWidgetCount: Int = 0
+
+    @Volatile
+    private var currentOverlayWidgetCount: Int = 0
 
     private lateinit var iconTransitionHost: HomeIconTransitionHost
 
@@ -172,6 +179,7 @@ class MainActivity : ComponentActivity() {
             val rootUiPrefs by prefsRepository.rootUiPrefs.collectAsState(initial = RootUiPrefs())
             SideEffect {
                 currentWidgetCount = rootUiPrefs.homeWidgetCount
+                currentOverlayWidgetCount = rootUiPrefs.overlayWidgetCount
             }
             val fontScale = rootUiPrefs.fontScale
             val appFontPreset = rootUiPrefs.appFontPreset
@@ -198,6 +206,13 @@ class MainActivity : ComponentActivity() {
 
                     override fun addFolderWidget(folderId: Long, item: WidgetProviderItem) {
                         startAddWidgetFlow(item, WidgetTarget.Folder(folderId))
+                    }
+
+                    override fun addOverlayWidget(item: WidgetProviderItem) {
+                        startAddWidgetFlow(
+                            item,
+                            WidgetTarget.Overlay(WidgetOverlayHeight.defaultForMinHeightDp(item.minHeightDp)),
+                        )
                     }
 
                     override fun reconfigureWidget(appWidgetId: Int) {
@@ -312,6 +327,10 @@ class MainActivity : ComponentActivity() {
         val allowed = when (target) {
             WidgetTarget.HomeCarousel -> canStartAddWidget(widgetHostManager.pendingOp != null, currentWidgetCount)
             is WidgetTarget.Folder -> widgetHostManager.pendingOp == null
+            is WidgetTarget.Overlay -> canStartAddOverlayWidget(
+                widgetHostManager.pendingOp != null,
+                currentOverlayWidgetCount,
+            )
         }
         if (!allowed) return
         val id = widgetHostManager.allocateAppWidgetId()
@@ -405,6 +424,16 @@ class MainActivity : ComponentActivity() {
                 when (target) {
                     WidgetTarget.HomeCarousel -> {
                         prefsRepository.addHomeWidget(widget)
+                    }
+                    is WidgetTarget.Overlay -> {
+                        prefsRepository.addOverlayWidget(
+                            StoredOverlayWidget(
+                                appWidgetId = appWidgetId,
+                                packageName = pkg,
+                                userSerialNumber = userSerial,
+                                height = target.defaultHeight,
+                            )
+                        )
                     }
                     is WidgetTarget.Folder -> {
                         val res = homeFolderRepository.setFolderWidget(target.folderId, widget)

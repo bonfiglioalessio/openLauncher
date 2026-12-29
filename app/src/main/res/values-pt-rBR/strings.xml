@@ -313,6 +313,7 @@
     <string name="chip_all_apps">Todos os apps</string>
     <string name="chip_timeline">Linha do tempo</string>
     <string name="chip_hub">Central</string>
+    <string name="chip_widgets">Widgets</string>
     <string name="chip_hub_count">Central · %1$d</string>
     <string name="chip_add_todo">+ Tarefa</string>
     <string name="chip_torch">Lanterna</string>
@@ -456,6 +457,13 @@
     <string name="widget_height_compact">Compacta</string>
     <string name="widget_height_medium">Média</string>
     <string name="widget_height_large">Grande</string>
+    <string name="widget_height_extra_large">Extra grande</string>
+    <string name="widgets_overlay_empty_title">Nenhum widget ainda</string>
+    <string name="widgets_overlay_empty_desc">Mantenha widgets grandes aqui para deixar a tela inicial limpa e minimalista.</string>
+    <string name="widgets_overlay_edit">Editar</string>
+    <string name="widgets_overlay_done">Concluído</string>
+    <string name="widgets_overlay_move_up">Mover para cima</string>
+    <string name="widgets_overlay_move_down">Mover para baixo</string>
     <string name="edit_widgets_empty">Fixe widgets do Android em um carrossel limpo abaixo do relógio.</string>
     <string name="edit_widgets_add">Adicionar widget</string>
     <string name="edit_widgets_tip_long_press">Pressione e segure qualquer widget na tela inicial para personalizar</string>

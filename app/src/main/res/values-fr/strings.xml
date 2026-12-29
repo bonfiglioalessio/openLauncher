@@ -309,6 +309,7 @@
     <string name="chip_all_apps">Applications</string>
     <string name="chip_timeline">Planning</string>
     <string name="chip_hub">Hub</string>
+    <string name="chip_widgets">Widgets</string>
     <string name="chip_hub_count">Hub · %1$d</string>
     <string name="chip_add_todo">+ Tâche</string>
     <string name="chip_torch">Lampe</string>
@@ -452,6 +453,13 @@
     <string name="widget_height_compact">Compacte</string>
     <string name="widget_height_medium">Moyenne</string>
     <string name="widget_height_large">Grande</string>
+    <string name="widget_height_extra_large">Très grande</string>
+    <string name="widgets_overlay_empty_title">Aucun widget pour le moment</string>
+    <string name="widgets_overlay_empty_desc">Gardez vos grands widgets ici pour garder un écran d\'accueil épuré et minimaliste.</string>
+    <string name="widgets_overlay_edit">Modifier</string>
+    <string name="widgets_overlay_done">Terminé</string>
+    <string name="widgets_overlay_move_up">Monter</string>
+    <string name="widgets_overlay_move_down">Descendre</string>
     <string name="edit_widgets_empty">Épinglez des widgets Android dans un carrousel épuré sous l\'horloge.</string>
     <string name="edit_widgets_add">Ajouter un widget</string>
     <string name="edit_widgets_tip_long_press">Appui long sur un widget de l\'accueil pour le personnaliser</string>

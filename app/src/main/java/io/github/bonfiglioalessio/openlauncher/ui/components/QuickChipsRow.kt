@@ -144,6 +144,7 @@ fun QuickChipsRow(
                         } else {
                             stringResource(R.string.chip_hub)
                         }
+                        QuickChipAction.WIDGETS -> stringResource(R.string.chip_widgets)
                         QuickChipAction.ADD_TODO -> stringResource(R.string.chip_add_todo)
                         QuickChipAction.TORCH -> stringResource(
                             if (isTorchOn) R.string.chip_torch_on else R.string.chip_torch
@@ -155,6 +156,7 @@ fun QuickChipsRow(
                         QuickChipAction.ALL_APPS -> R.drawable.ic_apps
                         QuickChipAction.TIMELINE -> R.drawable.ic_calendar
                         QuickChipAction.HUB -> R.drawable.ic_notifications
+                        QuickChipAction.WIDGETS -> R.drawable.ic_widgets
                         QuickChipAction.ADD_TODO -> null
                         QuickChipAction.TORCH -> R.drawable.ic_flashlight
                         QuickChipAction.SEARCH -> R.drawable.ic_search

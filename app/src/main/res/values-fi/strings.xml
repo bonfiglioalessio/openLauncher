@@ -309,6 +309,7 @@
     <string name="chip_all_apps">Kaikki sovellukset</string>
     <string name="chip_timeline">Aikajana</string>
     <string name="chip_hub">Keskitin</string>
+    <string name="chip_widgets">Widgetit</string>
     <string name="chip_hub_count">Keskitin · %1$d</string>
     <string name="chip_add_todo">+ Tehtävä</string>
     <string name="chip_torch">Taskulamppu</string>
@@ -452,6 +453,13 @@
     <string name="widget_height_compact">Tiivis</string>
     <string name="widget_height_medium">Keskikokoinen</string>
     <string name="widget_height_large">Suuri</string>
+    <string name="widget_height_extra_large">Erittäin suuri</string>
+    <string name="widgets_overlay_empty_title">Ei widgetejä vielä</string>
+    <string name="widgets_overlay_empty_desc">Pidä suuret widgetit täällä, jotta aloitusnäyttö pysyy pelkistettynä.</string>
+    <string name="widgets_overlay_edit">Muokkaa</string>
+    <string name="widgets_overlay_done">Valmis</string>
+    <string name="widgets_overlay_move_up">Siirrä ylös</string>
+    <string name="widgets_overlay_move_down">Siirrä alas</string>
     <string name="edit_widgets_empty">Kiinnitä Android-widgettejä selkeään karuselliin kellon alle.</string>
     <string name="edit_widgets_add">Lisää widget</string>
     <string name="edit_widgets_tip_long_press">Mukauta widgettiä painamalla sitä pitkään aloitusnäytössä</string>

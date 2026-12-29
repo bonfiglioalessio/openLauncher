@@ -33,10 +33,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - **Home Long-Press Menu & Multi-Select App Picker** (#94): Long-pressing empty space on Home now opens a minimal menu (**Edit favorites**, **Widgets**, **Wallpaper**, **Settings**) even when there are no favorites yet. Both inline Home edit mode and **Manage favorites** in Settings now include a searchable multi-select **Add apps** picker to build and organize your Home screen in one place (Private Space apps excluded).
 - **Coherent Shortcut Outline Icons, Subtitles & Folder Counts**: Pinned shortcuts now render with synthesized monochrome outlines when the built-in Outline icon pack is active (keeping manual custom icon overrides intact and placing the small owning-app badge on a crisp contrasting circle). Shortcut rows on Home, in folders, and in the A-Z drawer (plus the shortcut long-press modal) now show a subtle `<App> · Shortcut` subtitle, Edit Favorites shortcut rows match with badge and custom icon support, and folder counts switch to **items** when a folder includes shortcuts.
 - **Folder-Based File Search** (#56): Added opt-in file search using Android's Storage Access Framework (`Settings -> Navigation & Search -> Search files`, zero extra manifest permissions). Pick folders to scan by filename for any file format in memory only while Search is open (never saved to disk or exported in backups), and tap a match to open it with the default app. Android 11+ blocks selecting the internal storage root or top-level `Download` folder directly.
+- **Widgets Overlay** (#36): Added an optional full-screen **Widgets** overlay (like Timeline and Notification Hub) accessible from any Home swipe direction, the Quick button, or a Quick chip. Host up to 12 Android widgets vertically with per-widget height presets (**Compact**, **Medium**, **Large**, **Extra large**), reordering, reconfiguration, and removal so large widgets can stay off the main Home screen. Widget IDs stay device-local and are excluded from backups.
 
 ### Changed
 
 - **Recently Installed Window & Clear All**: Limited **Recently installed** apps to the last 30 days and added a **Clear all** button with an empty state (the clear timestamp stays device-local and is excluded from backups).
+- **Consistent Overlay Headers**: **Notification Hub**, **Timeline**, **Widgets**, and **Recently installed** now share the same header (back and actions on top, title and count below), and scrolled content fades out softly under it instead of being cut off.
 
 ### Fixed
 

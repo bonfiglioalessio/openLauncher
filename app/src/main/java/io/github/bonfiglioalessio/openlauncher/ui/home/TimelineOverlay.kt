@@ -34,6 +34,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -71,11 +72,13 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.TimelineDayItem
 import io.github.bonfiglioalessio.openlauncher.data.calendar.buildDayTimelineItems
 import io.github.bonfiglioalessio.openlauncher.data.calendar.computeMarkedDaysInMonth
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
+import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHorizontalPadding
+import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
-import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.util.Locale
 import java.text.SimpleDateFormat
@@ -185,38 +188,12 @@ fun TimelineOverlay(
             .background(Color.Black.copy(alpha = 0.68f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding()
-            .padding(horizontal = 24.dp),
+            .padding(horizontal = OverlayHorizontalPadding),
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Top Bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        OverlayHeader(
+            title = stringResource(R.string.timeline_title),
+            onBack = onClose,
         ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClick = onClose)
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.action_back),
-                    tint = HomeTextColor,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.timeline_title),
-                    style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
-                    color = HomeTextColor,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
             Row(
                 modifier = Modifier
                     .height(36.dp)
@@ -238,8 +215,6 @@ fun TimelineOverlay(
                 )
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
-
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -258,7 +233,7 @@ fun TimelineOverlay(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Calendar Card (Month / Week)
         Column(
@@ -542,9 +517,11 @@ fun TimelineOverlay(
             }
         }
 
+        val listState = rememberLazyListState()
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(bottom = 24.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().overlayTopFade(listState),
         ) {
             if (dayItems.isEmpty()) {
                 if (isViewingToday) {

@@ -48,8 +48,10 @@ import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchContacts
 import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchFiles
 import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchShortcuts
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.recentInstallsCutoffMs
 import io.github.bonfiglioalessio.openlauncher.data.model.buildFolderEntries
@@ -110,6 +112,7 @@ sealed interface HomeUiMode {
     data object Search : HomeUiMode
     data object Timeline : HomeUiMode
     data object NotificationHub : HomeUiMode
+    data object Widgets : HomeUiMode
 }
 
 @Immutable
@@ -132,6 +135,13 @@ data class SearchSuggestion(
 @Immutable
 data class ResolvedHomeWidget(
     val stored: StoredHomeWidget,
+    val info: AppWidgetProviderInfo,
+    val isReconfigurable: Boolean,
+)
+
+@Immutable
+data class ResolvedOverlayWidget(
+    val stored: StoredOverlayWidget,
     val info: AppWidgetProviderInfo,
     val isReconfigurable: Boolean,
 )
@@ -418,6 +428,30 @@ class HomeViewModel internal constructor(
             }
             val info = host.getAppWidgetInfo(stored.appWidgetId) ?: return@mapNotNull null
             ResolvedHomeWidget(
+                stored = stored,
+                info = info,
+                isReconfigurable = host.isReconfigurable(info),
+            )
+        }
+    }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val resolvedOverlayWidgets: StateFlow<List<ResolvedOverlayWidget>> = combine(
+        homePrefs.map { it.overlayWidgets }.distinctUntilChanged(),
+        appRepository.appList,
+        _widgetRefreshTick,
+    ) { widgets, _, _ ->
+        val host = widgetHostManager ?: return@combine emptyList()
+        if (widgets.isEmpty()) return@combine emptyList()
+        val paused = appRepository.pausedProfileSerials()
+        val priv = appRepository.privateProfileSerials()
+        widgets.mapNotNull { stored ->
+            if (stored.userSerialNumber in paused || stored.userSerialNumber in priv) {
+                return@mapNotNull null
+            }
+            val info = host.getAppWidgetInfo(stored.appWidgetId) ?: return@mapNotNull null
+            ResolvedOverlayWidget(
                 stored = stored,
                 info = info,
                 isReconfigurable = host.isReconfigurable(info),
@@ -848,6 +882,11 @@ class HomeViewModel internal constructor(
     fun openNotificationHub() {
         pendingOpenPrivateSpaceOnUnlock = false
         _uiMode.value = HomeUiMode.NotificationHub
+    }
+
+    fun openWidgets() {
+        pendingOpenPrivateSpaceOnUnlock = false
+        _uiMode.value = HomeUiMode.Widgets
     }
 
     fun updateSearchQuery(query: String) {
@@ -1403,13 +1442,15 @@ class HomeViewModel internal constructor(
         if (host.pendingOp != null || host.hasPersistingOps()) return
         viewModelScope.launch(ioDispatcher) {
             if (host.pendingOp != null || host.hasPersistingOps()) return@launch
-            val current = prefsRepository.homePrefs.first().homeWidgets
+            val prefs = prefsRepository.homePrefs.first()
+            val current = prefs.homeWidgets
+            val currentOverlay = prefs.overlayWidgets
             val allFolders = folderDao?.getAllFoldersOnce().orEmpty()
             if (host.pendingOp != null || host.hasPersistingOps()) return@launch
             val folderWidgetPairs = allFolders.mapNotNull { folder ->
                 folder.storedWidget?.let { folder.id to it }
             }
-            if (current.isEmpty() && folderWidgetPairs.isEmpty()) {
+            if (current.isEmpty() && currentOverlay.isEmpty() && folderWidgetPairs.isEmpty()) {
                 if (!hasReconciledEmptyWidgetsOnce) {
                     host.deleteOrphanedHostIds(emptySet())
                     hasReconciledEmptyWidgetsOnce = true
@@ -1430,6 +1471,19 @@ class HomeViewModel internal constructor(
             }
             result.prunedIds.forEach { host.deleteAppWidgetId(it) }
 
+            val overlayResult = reconcileStoredWidgets(
+                stored = currentOverlay.map { it.toStoredHomeWidget() },
+                pausedProfileSerials = paused,
+                privateProfileSerials = priv,
+                isBound = { id -> host.getAppWidgetInfo(id) != null },
+            )
+            val keptOverlayIds = overlayResult.keptStored.mapTo(HashSet()) { it.appWidgetId }
+            val keptOverlay = currentOverlay.filter { it.appWidgetId in keptOverlayIds }
+            if (keptOverlay != currentOverlay) {
+                prefsRepository.setOverlayWidgets(keptOverlay)
+            }
+            overlayResult.prunedIds.forEach { host.deleteAppWidgetId(it) }
+
             val folderResult = reconcileStoredWidgets(
                 stored = folderWidgetPairs.map { it.second },
                 pausedProfileSerials = paused,
@@ -1447,8 +1501,9 @@ class HomeViewModel internal constructor(
                 folderResult.prunedIds.forEach { host.deleteAppWidgetId(it) }
             }
 
-            val allKeptIds = HashSet<Int>(result.keptStored.size + folderResult.keptStored.size)
+            val allKeptIds = HashSet<Int>(result.keptStored.size + keptOverlay.size + folderResult.keptStored.size)
             result.keptStored.forEach { allKeptIds.add(it.appWidgetId) }
+            keptOverlay.forEach { allKeptIds.add(it.appWidgetId) }
             folderResult.keptStored.forEach { allKeptIds.add(it.appWidgetId) }
             host.deleteOrphanedHostIds(allKeptIds)
             _widgetRefreshTick.value += 1
@@ -1465,6 +1520,25 @@ class HomeViewModel internal constructor(
         widgetHostManager?.deleteAppWidgetId(appWidgetId)
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.removeHomeWidget(appWidgetId)
+        }
+    }
+
+    fun reorderOverlayWidgets(reordered: List<StoredOverlayWidget>) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setOverlayWidgets(reordered)
+        }
+    }
+
+    fun removeOverlayWidget(appWidgetId: Int) {
+        widgetHostManager?.deleteAppWidgetId(appWidgetId)
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.removeOverlayWidget(appWidgetId)
+        }
+    }
+
+    fun setOverlayWidgetHeight(appWidgetId: Int, height: WidgetOverlayHeight) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setOverlayWidgetHeight(appWidgetId, height)
         }
     }
 

@@ -29,6 +29,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_OVERLAY_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
@@ -39,6 +40,10 @@ import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
+import io.github.bonfiglioalessio.openlauncher.data.widget.filterWidgetProviders
+import io.github.bonfiglioalessio.openlauncher.data.widget.groupWidgetProvidersByApp
+import io.github.bonfiglioalessio.openlauncher.data.widget.readSystemWidgetCornerRadiusPx
+import io.github.bonfiglioalessio.openlauncher.data.widget.resolveWidgetCornerRadiusDp
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
@@ -1100,5 +1105,100 @@ internal fun HomeTimelineLayer(
             },
             onDismiss = { showCalendarPicker = false },
         )
+    }
+}
+
+@Composable
+internal fun HomeWidgetsLayer(
+    viewModel: HomeViewModel,
+    widgets: List<ResolvedOverlayWidget>,
+    homePrefs: HomePrefs,
+    allApps: List<AppInfo>,
+    activeIconPackKey: String?,
+) {
+    val hostManager = viewModel.widgetHostManager
+    val widgetController = LocalWidgetActionController.current
+    val context = LocalContext.current
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    var showWidgetPicker by remember { mutableStateOf(false) }
+    var searchQuery by remember { mutableStateOf("") }
+    var providers by remember { mutableStateOf<List<WidgetProviderItem>>(emptyList()) }
+    var privateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
+    var isLoadingProviders by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showWidgetPicker) {
+        if (!showWidgetPicker || hostManager == null) return@LaunchedEffect
+        isLoadingProviders = true
+        providers = viewModel.loadWidgetProviders()
+        privateProfileSerials = viewModel.loadPrivateProfileSerials()
+        isLoadingProviders = false
+    }
+
+    WidgetsOverlay(
+        widgets = widgets,
+        hostManager = hostManager,
+        monochromeTheme = homePrefs.widgetMonochromeTheme,
+        cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
+        onOpenWidgetPicker = {
+            searchQuery = ""
+            showWidgetPicker = true
+        },
+        onReorder = { reordered -> viewModel.reorderOverlayWidgets(reordered) },
+        onHeightChange = { id, height -> viewModel.setOverlayWidgetHeight(id, height) },
+        onReconfigure = { id -> widgetController?.reconfigureWidget(id) },
+        onRemove = { id -> viewModel.removeOverlayWidget(id) },
+        onClose = { viewModel.returnHome() },
+    )
+
+    if (showWidgetPicker && hostManager != null) {
+        val appsByPkgSerial = remember(allApps) {
+            allApps.associateBy { "${it.packageName}|${it.userSerialNumber}" }
+        }
+        val appsByPkg = remember(allApps) {
+            allApps.associateBy { it.packageName }
+        }
+        val filteredProviders = remember(providers, searchQuery, privateProfileSerials) {
+            filterWidgetProviders(
+                providers = providers,
+                query = searchQuery,
+                privateProfileSerials = privateProfileSerials,
+            )
+        }
+        val groupedProviders = remember(filteredProviders) {
+            groupWidgetProvidersByApp(filteredProviders)
+        }
+        val systemCornerPx = remember(context) { readSystemWidgetCornerRadiusPx(context) }
+        val resolvedCornerRadiusDp = remember(homePrefs.widgetCornerRadiusDp, systemCornerPx, density) {
+            resolveWidgetCornerRadiusDp(
+                configuredDp = homePrefs.widgetCornerRadiusDp,
+                systemRadiusPx = systemCornerPx,
+                density = density.density,
+            )
+        }
+        NiagaraBottomSheet(
+            onDismiss = { showWidgetPicker = false },
+            sheetGesturesEnabled = false,
+        ) {
+            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                WidgetPickerContent(
+                    groupedProviders = groupedProviders,
+                    totalMatchedCount = filteredProviders.size,
+                    hasAnyProviders = providers.isNotEmpty(),
+                    isLoadingProviders = isLoadingProviders,
+                    searchQuery = searchQuery,
+                    onSearchQueryChange = { searchQuery = it },
+                    canAddMore = widgets.size < MAX_OVERLAY_WIDGETS,
+                    hostManager = hostManager,
+                    appsByPkgSerial = appsByPkgSerial,
+                    appsByPkg = appsByPkg,
+                    previewCornerRadiusDp = resolvedCornerRadiusDp,
+                    onBack = { showWidgetPicker = false },
+                    onSelectWidget = { item ->
+                        showWidgetPicker = false
+                        widgetController?.addOverlayWidget(item)
+                    },
+                )
+            }
+        }
     }
 }

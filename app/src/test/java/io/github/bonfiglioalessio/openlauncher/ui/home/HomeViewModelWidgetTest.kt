@@ -18,6 +18,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchHistoryEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
@@ -390,5 +392,43 @@ class HomeViewModelWidgetTest {
             verify(atLeast = 1) { appRepository.pausedProfileSerials() }
             verify(atLeast = 1) { appRepository.privateProfileSerials() }
             verify(exactly = 1) { widgetHostManager.deleteOrphanedHostIds(setOf(99)) }
+        }
+
+    @Test
+    fun `reconcileHomeWidgets preserves valid and paused overlay widgets and prunes unbound ones`() =
+        runTest {
+            val valid = StoredOverlayWidget(201, "com.example.cal", 0L, WidgetOverlayHeight.LARGE)
+            val pausedWork = StoredOverlayWidget(202, "com.work.notes", 10L, WidgetOverlayHeight.MEDIUM)
+            val unbound = StoredOverlayWidget(203, "com.example.gone", 0L, WidgetOverlayHeight.COMPACT)
+            homePrefsFlow.value = HomePrefs(overlayWidgets = listOf(valid, pausedWork, unbound))
+            foldersFlow.value = emptyList()
+            every { appRepository.pausedProfileSerials() } returns setOf(10L)
+            every { widgetHostManager.getAppWidgetInfo(201) } returns providerInfo("com.example.cal")
+            every { widgetHostManager.getAppWidgetInfo(203) } returns null
+
+            viewModel.reconcileHomeWidgets()
+
+            coVerify(exactly = 1) { prefsRepository.setOverlayWidgets(listOf(valid, pausedWork)) }
+            verify(exactly = 1) { widgetHostManager.deleteAppWidgetId(203) }
+            verify(exactly = 1) { widgetHostManager.deleteOrphanedHostIds(setOf(201, 202)) }
+        }
+
+    @Test
+    fun `overlay widget actions open mode and delegate reorder, height, and remove`() =
+        runTest {
+            val w1 = StoredOverlayWidget(301, "com.example.a", 0L, WidgetOverlayHeight.MEDIUM)
+            val w2 = StoredOverlayWidget(302, "com.example.b", 0L, WidgetOverlayHeight.LARGE)
+
+            viewModel.openWidgets()
+            assertEquals(HomeUiMode.Widgets, viewModel.uiMode.value)
+
+            viewModel.reorderOverlayWidgets(listOf(w2, w1))
+            viewModel.setOverlayWidgetHeight(301, WidgetOverlayHeight.EXTRA_LARGE)
+            viewModel.removeOverlayWidget(302)
+
+            coVerify(exactly = 1) { prefsRepository.setOverlayWidgets(listOf(w2, w1)) }
+            coVerify(exactly = 1) { prefsRepository.setOverlayWidgetHeight(301, WidgetOverlayHeight.EXTRA_LARGE) }
+            verify(exactly = 1) { widgetHostManager.deleteAppWidgetId(302) }
+            coVerify(exactly = 1) { prefsRepository.removeOverlayWidget(302) }
         }
 }

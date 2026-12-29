@@ -82,6 +82,7 @@ internal fun quickButtonIconRes(action: QuickButtonAction): Int = when (action) 
     QuickButtonAction.AllApps -> R.drawable.ic_apps
     QuickButtonAction.Timeline -> R.drawable.ic_calendar
     QuickButtonAction.Hub -> R.drawable.ic_notifications
+    QuickButtonAction.Widgets -> R.drawable.ic_widgets
     QuickButtonAction.Torch -> R.drawable.ic_flashlight
     QuickButtonAction.AddTodo -> R.drawable.ic_add
     QuickButtonAction.Settings -> R.drawable.ic_settings
@@ -104,6 +105,7 @@ internal fun quickButtonActionLabel(
     QuickButtonAction.AllApps -> stringResource(R.string.swipe_action_all_apps)
     QuickButtonAction.Timeline -> stringResource(R.string.chip_timeline)
     QuickButtonAction.Hub -> stringResource(R.string.chip_hub)
+    QuickButtonAction.Widgets -> stringResource(R.string.chip_widgets)
     QuickButtonAction.Torch -> stringResource(R.string.chip_torch)
     QuickButtonAction.AddTodo -> stringResource(R.string.chip_add_todo)
     QuickButtonAction.Settings -> stringResource(R.string.chip_settings)

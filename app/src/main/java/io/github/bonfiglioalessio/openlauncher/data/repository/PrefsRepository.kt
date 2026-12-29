@@ -33,16 +33,21 @@ import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_OVERLAY_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.parseQuickChips
 import io.github.bonfiglioalessio.openlauncher.data.model.parseStoredHomeWidgets
+import io.github.bonfiglioalessio.openlauncher.data.model.parseStoredOverlayWidgets
 import io.github.bonfiglioalessio.openlauncher.data.model.serializeQuickChips
 import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWidgets
+import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredOverlayWidgets
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
@@ -84,6 +89,7 @@ data class RootUiPrefs(
     val dynamicColor: Boolean = false,
     val wallpaperDimPercent: Int = 0,
     val homeWidgetCount: Int = 0,
+    val overlayWidgetCount: Int = 0,
 )
 
 @Immutable
@@ -171,6 +177,7 @@ data class HomePrefs(
     /** How a folder opens when tapped: bottom sheet or centered popup window. */
     val folderOpenStyle: String = FolderOpenStyle.BOTTOM_SHEET.id,
     val homeWidgets: List<StoredHomeWidget> = emptyList(),
+    val overlayWidgets: List<StoredOverlayWidget> = emptyList(),
     val widgetCarouselHeight: String = WidgetCarouselHeight.MEDIUM.id,
     val widgetMonochromeTheme: Boolean = true,
     val widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
@@ -344,6 +351,8 @@ class PrefsRepository internal constructor(
         val FOLDER_ICON_STYLE = stringPreferencesKey("folder_icon_style")
         val FOLDER_OPEN_STYLE = stringPreferencesKey("folder_open_style")
         val HOME_WIDGETS_RAW = stringPreferencesKey("home_widgets_raw")
+        /** Device-local widget IDs hosted in the Widgets overlay; never exported in backups. */
+        val OVERLAY_WIDGETS_RAW = stringPreferencesKey("overlay_widgets_raw")
         val WIDGET_CAROUSEL_HEIGHT = stringPreferencesKey("widget_carousel_height")
         val WIDGET_MONOCHROME_THEME = booleanPreferencesKey("widget_monochrome_theme")
         val WIDGET_CORNER_RADIUS_DP = intPreferencesKey("widget_corner_radius_dp")
@@ -398,6 +407,7 @@ class PrefsRepository internal constructor(
             dynamicColor = prefs[DYNAMIC_COLOR] ?: false,
             wallpaperDimPercent = (prefs[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
             homeWidgetCount = parseStoredHomeWidgets(prefs[HOME_WIDGETS_RAW]).size,
+            overlayWidgetCount = parseStoredOverlayWidgets(prefs[OVERLAY_WIDGETS_RAW]).size,
         )
     }.distinctUntilChanged()
 
@@ -498,6 +508,7 @@ class PrefsRepository internal constructor(
             folderIconStyle = FolderIconStyle.fromId(p[FOLDER_ICON_STYLE]).id,
             folderOpenStyle = FolderOpenStyle.fromId(p[FOLDER_OPEN_STYLE]).id,
             homeWidgets = parseStoredHomeWidgets(p[HOME_WIDGETS_RAW]),
+            overlayWidgets = parseStoredOverlayWidgets(p[OVERLAY_WIDGETS_RAW]),
             widgetCarouselHeight = WidgetCarouselHeight.fromId(p[WIDGET_CAROUSEL_HEIGHT]).id,
             widgetMonochromeTheme = p[WIDGET_MONOCHROME_THEME] ?: true,
             widgetCornerRadiusDp = p[WIDGET_CORNER_RADIUS_DP]?.let(::clampWidgetCornerRadiusDp)
@@ -975,6 +986,53 @@ class PrefsRepository internal constructor(
                 prefs.remove(HOME_WIDGETS_RAW)
             } else {
                 prefs[HOME_WIDGETS_RAW] = serialized
+            }
+        }
+    }
+
+    suspend fun setOverlayWidgets(widgets: List<StoredOverlayWidget>) {
+        dataStore.edit { prefs ->
+            val serialized = serializeStoredOverlayWidgets(widgets)
+            if (serialized.isEmpty()) {
+                prefs.remove(OVERLAY_WIDGETS_RAW)
+            } else {
+                prefs[OVERLAY_WIDGETS_RAW] = serialized
+            }
+        }
+    }
+
+    suspend fun addOverlayWidget(widget: StoredOverlayWidget) {
+        if (widget.appWidgetId <= 0 || widget.packageName.isBlank()) return
+        dataStore.edit { prefs ->
+            val current = parseStoredOverlayWidgets(prefs[OVERLAY_WIDGETS_RAW])
+            if (current.any { it.appWidgetId == widget.appWidgetId } || current.size >= MAX_OVERLAY_WIDGETS) {
+                return@edit
+            }
+            prefs[OVERLAY_WIDGETS_RAW] = serializeStoredOverlayWidgets(current + widget)
+        }
+    }
+
+    suspend fun removeOverlayWidget(appWidgetId: Int) {
+        dataStore.edit { prefs ->
+            val updated = parseStoredOverlayWidgets(prefs[OVERLAY_WIDGETS_RAW])
+                .filterNot { it.appWidgetId == appWidgetId }
+            val serialized = serializeStoredOverlayWidgets(updated)
+            if (serialized.isEmpty()) {
+                prefs.remove(OVERLAY_WIDGETS_RAW)
+            } else {
+                prefs[OVERLAY_WIDGETS_RAW] = serialized
+            }
+        }
+    }
+
+    suspend fun setOverlayWidgetHeight(appWidgetId: Int, height: WidgetOverlayHeight) {
+        dataStore.edit { prefs ->
+            val current = parseStoredOverlayWidgets(prefs[OVERLAY_WIDGETS_RAW])
+            val updated = current.map { widget ->
+                if (widget.appWidgetId == appWidgetId) widget.copy(height = height) else widget
+            }
+            if (updated != current) {
+                prefs[OVERLAY_WIDGETS_RAW] = serializeStoredOverlayWidgets(updated)
             }
         }
     }

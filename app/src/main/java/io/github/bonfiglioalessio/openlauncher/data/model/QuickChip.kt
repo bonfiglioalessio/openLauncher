@@ -6,6 +6,7 @@ enum class QuickChipAction(val id: String) {
     ALL_APPS("all_apps"),
     TIMELINE("timeline"),
     HUB("hub"),
+    WIDGETS("widgets"),
     ADD_TODO("add_todo"),
     TORCH("torch"),
     SEARCH("search"),

@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -77,6 +78,10 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationAct
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.NotificationActionChipsRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
+import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeaderTextAction
+import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHorizontalPadding
+import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.formatRelativeNotificationTime
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -170,67 +175,15 @@ fun NotificationHubOverlay(
             .background(Color.Black.copy(alpha = 0.78f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp),
+            .padding(horizontal = OverlayHorizontalPadding),
     ) {
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
+        OverlayHeader(
+            title = stringResource(R.string.hub_title),
+            onBack = onClose,
+            count = notifications.size,
         ) {
-            Box(
-                modifier = Modifier
-                    .size(width = 36.dp, height = 36.dp)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(role = Role.Button, onClick = onClose),
-                contentAlignment = Alignment.CenterStart,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.action_back),
-                    tint = HomeTextColor,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-
             if (notifications.isNotEmpty()) {
-                Text(
-                    text = stringResource(R.string.hub_clear_all),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = HomeTextColor.copy(alpha = 0.85f),
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .clickable(role = Role.Button, onClick = onClearAll)
-                        .padding(horizontal = 8.dp, vertical = 6.dp),
-                )
-            }
-        }
-
-        Spacer(modifier = Modifier.height(6.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = stringResource(R.string.hub_title),
-                style = MaterialTheme.typography.headlineSmall,
-                color = HomeTextColor,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false),
-            )
-            if (notifications.isNotEmpty()) {
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "· ${notifications.size}",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = HomeTextColorDim.copy(alpha = 0.55f),
-                    maxLines = 1,
-                )
+                OverlayHeaderTextAction(text = stringResource(R.string.hub_clear_all), onClick = onClearAll)
             }
         }
 
@@ -283,10 +236,12 @@ fun NotificationHubOverlay(
             Spacer(modifier = Modifier.height(12.dp))
         }
 
+        val listState = rememberLazyListState()
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).overlayTopFade(listState),
         ) {
             if (isAccessEnabled && groups.isEmpty()) {
                 item(key = "hub_empty") {

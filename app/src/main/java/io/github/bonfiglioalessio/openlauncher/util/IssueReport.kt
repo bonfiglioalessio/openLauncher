@@ -57,6 +57,7 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
     if (prefs.showQuickChips) add("Quick chips")
     if (prefs.showQuickButton) add("Quick button")
     if (prefs.showHomeWidgets && prefs.homeWidgets.isNotEmpty()) add("Home widgets (${prefs.homeWidgets.size})")
+    if (prefs.overlayWidgets.isNotEmpty()) add("Widgets overlay (${prefs.overlayWidgets.size})")
     if (prefs.showNotificationPreviews) add("Notification badges")
     val inline = buildList {
         if (prefs.inlineNotificationsFavorites) add("favorites")

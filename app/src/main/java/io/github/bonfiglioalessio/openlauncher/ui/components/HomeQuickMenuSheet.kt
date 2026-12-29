@@ -55,7 +55,7 @@ fun HomeQuickMenuSheet(
             )
         }
         HomeQuickMenuRow(
-            iconRes = R.drawable.ic_apps,
+            iconRes = R.drawable.ic_widgets,
             label = stringResource(R.string.home_menu_widgets),
             onClick = {
                 onDismiss()

@@ -313,6 +313,7 @@
     <string name="chip_all_apps">All Apps</string>
     <string name="chip_timeline">Timeline</string>
     <string name="chip_hub">Hub</string>
+    <string name="chip_widgets">Widgets</string>
     <string name="chip_hub_count">Hub · %1$d</string>
     <string name="chip_add_todo">+ To-Do</string>
     <string name="chip_torch">Torch</string>
@@ -456,6 +457,13 @@
     <string name="widget_height_compact">Compact</string>
     <string name="widget_height_medium">Medium</string>
     <string name="widget_height_large">Large</string>
+    <string name="widget_height_extra_large">Extra large</string>
+    <string name="widgets_overlay_empty_title">No widgets yet</string>
+    <string name="widgets_overlay_empty_desc">Keep large widgets here to keep your Home screen minimal and distraction-free.</string>
+    <string name="widgets_overlay_edit">Edit</string>
+    <string name="widgets_overlay_done">Done</string>
+    <string name="widgets_overlay_move_up">Move up</string>
+    <string name="widgets_overlay_move_down">Move down</string>
     <string name="edit_widgets_empty">Pin Android widgets into a clean carousel under the clock.</string>
     <string name="edit_widgets_add">Add widget</string>
     <string name="edit_widgets_tip_long_press">Long-press any widget on Home to customize</string>

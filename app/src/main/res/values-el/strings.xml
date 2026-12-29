@@ -297,6 +297,7 @@
     <string name="chip_all_apps">Όλες οι εφαρμογές</string>
     <string name="chip_timeline">Χρονολόγιο</string>
     <string name="chip_hub">Κέντρο</string>
+    <string name="chip_widgets">Widget</string>
     <string name="chip_hub_count">Κέντρο · %1$d</string>
     <string name="chip_add_todo">+ Εκκρεμότητα</string>
     <string name="chip_torch">Φακός</string>
@@ -440,6 +441,13 @@
     <string name="widget_height_compact">Συμπαγές</string>
     <string name="widget_height_medium">Μεσαίο</string>
     <string name="widget_height_large">Μεγάλο</string>
+    <string name="widget_height_extra_large">Πολύ μεγάλο</string>
+    <string name="widgets_overlay_empty_title">Δεν υπάρχουν widget ακόμα</string>
+    <string name="widgets_overlay_empty_desc">Κρατήστε εδώ τα μεγάλα widget ώστε η Αρχική να παραμένει καθαρή και μίνιμαλ.</string>
+    <string name="widgets_overlay_edit">Επεξεργασία</string>
+    <string name="widgets_overlay_done">Τέλος</string>
+    <string name="widgets_overlay_move_up">Μετακίνηση πάνω</string>
+    <string name="widgets_overlay_move_down">Μετακίνηση κάτω</string>
     <string name="edit_widgets_empty">Καρφιτσώστε γραφικά στοιχεία Android σε ένα καθαρό καρουζέλ κάτω από το ρολόι.</string>
     <string name="edit_widgets_add">Προσθήκη γραφικού στοιχείου</string>
     <string name="edit_widgets_tip_long_press">Πατήστε παρατεταμένα οποιοδήποτε γραφικό στοιχείο στην Αρχική για προσαρμογή</string>

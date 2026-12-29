@@ -241,6 +241,7 @@ fun HomeScreen(
     val inlineNotifications by viewModel.inlineNotifications.collectAsStateWithLifecycle()
     val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
     val resolvedHomeWidgets by viewModel.resolvedHomeWidgets.collectAsStateWithLifecycle()
+    val resolvedOverlayWidgets by viewModel.resolvedOverlayWidgets.collectAsStateWithLifecycle()
     val resolvedFolderWidgets by viewModel.resolvedFolderWidgets.collectAsStateWithLifecycle()
     val widgetController = LocalWidgetActionController.current
 
@@ -665,7 +666,8 @@ fun HomeScreen(
     val showSystemStatusBar = uiMode is HomeUiMode.Search ||
         uiMode is HomeUiMode.RecentInstalls ||
         uiMode is HomeUiMode.Timeline ||
-        uiMode is HomeUiMode.NotificationHub
+        uiMode is HomeUiMode.NotificationHub ||
+        uiMode is HomeUiMode.Widgets
     val darkSystemBarIcons = LocalHomeDarkText.current && !showSystemStatusBar
     DisposableEffect(showSystemStatusBar, homePrefs.hideStatusBar, homePrefs.hideNavBar, darkSystemBarIcons) {
         val window = (context as? Activity)?.window
@@ -987,6 +989,7 @@ fun HomeScreen(
             QuickButtonAction.AllApps -> viewModel.openAlphabetList()
             QuickButtonAction.Timeline -> viewModel.openTimeline()
             QuickButtonAction.Hub -> viewModel.openNotificationHub()
+            QuickButtonAction.Widgets -> viewModel.openWidgets()
             QuickButtonAction.Torch -> {
                 val next = context.toggleTorch(!isTorchOn)
                 if (next != null) {
@@ -1259,6 +1262,7 @@ fun HomeScreen(
                             QuickChipAction.ALL_APPS -> viewModel.openAlphabetList()
                             QuickChipAction.TIMELINE -> viewModel.openTimeline()
                             QuickChipAction.HUB -> viewModel.openNotificationHub()
+                            QuickChipAction.WIDGETS -> viewModel.openWidgets()
                             QuickChipAction.ADD_TODO -> modals.openNewTodo()
                             QuickChipAction.TORCH -> {
                                 val next = context.toggleTorch(!isTorchOn)
@@ -1927,7 +1931,8 @@ fun HomeScreen(
             uiMode !is HomeUiMode.Search &&
             uiMode !is HomeUiMode.RecentInstalls &&
             uiMode !is HomeUiMode.Timeline &&
-            uiMode !is HomeUiMode.NotificationHub
+            uiMode !is HomeUiMode.NotificationHub &&
+            uiMode !is HomeUiMode.Widgets
         ) {
             val isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing
             val isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse
@@ -2149,6 +2154,29 @@ fun HomeScreen(
                     onClose = { viewModel.returnHome() },
                     onInvokeAction = invokeNotificationAction,
                     onStartReply = startNotificationReply,
+                )
+            }
+        }
+
+        // 5d. Widgets Overlay
+        AnimatedVisibility(
+            visible = uiMode is HomeUiMode.Widgets,
+            enter = fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
+                scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.96f),
+        ) {
+            // Dark-scrim overlay: keep the white wallpaper text even on light wallpapers.
+            CompositionLocalProvider(
+                LocalOverlayText provides WallpaperOverlayText,
+                LocalInvertOutlineIcons provides false,
+            ) {
+                HomeWidgetsLayer(
+                    viewModel = viewModel,
+                    widgets = resolvedOverlayWidgets,
+                    homePrefs = homePrefs,
+                    allApps = allApps,
+                    activeIconPackKey = activeIconPackKey,
                 )
             }
         }
