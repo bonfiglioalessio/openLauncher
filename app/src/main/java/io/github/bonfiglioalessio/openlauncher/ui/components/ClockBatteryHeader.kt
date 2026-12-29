@@ -13,8 +13,8 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -285,8 +285,9 @@ fun ClockBatteryHeader(
             val metricValueText = resolvedMetric?.let { metric ->
                 formatHeaderMetricText(metric, systemSnapshot, weatherTempUnit, locale)
             }
-            val showMetricSlot = resolvedMetric != null &&
-                (metricValueText != null || resolvedMetric != SystemInfoMetric.BATTERY)
+            val visibleMetric = resolvedMetric?.takeIf { metric ->
+                metricValueText != null || metric != SystemInfoMetric.BATTERY
+            }
 
             fun stepActiveMetric(delta: Int) {
                 val next = SystemInfoMetric.stepMetric(currentResolvedMetric, currentEnabledMetrics, delta)
@@ -324,9 +325,9 @@ fun ClockBatteryHeader(
                         )
                         .padding(top = 4.dp, bottom = 4.dp, end = 4.dp),
                 )
-                if (showMetricSlot && resolvedMetric != null) {
+                if (visibleMetric != null) {
                     val displayText = metricValueText ?: "--"
-                    val metricLabel = stringResource(resolvedMetric.labelRes)
+                    val metricLabel = stringResource(visibleMetric.labelRes)
                     val metricA11y = stringResource(R.string.system_info_header_cd, metricLabel, displayText)
                     val metricColor = overlayTextColor.copy(alpha = 0.72f)
                     Spacer(modifier = Modifier.width(6.dp))
@@ -411,13 +412,13 @@ fun ClockBatteryHeader(
                             .clipToBounds(),
                     ) {
                         AnimatedContent(
-                            targetState = resolvedMetric to displayText,
+                            targetState = visibleMetric to displayText,
                             contentKey = { it.first },
                             transitionSpec = {
                                 val dir = if (lastStepDirection >= 0) 1 else -1
-                                (slideInVertically(animationSpec = tween(160)) { it * dir } +
+                                (slideInHorizontally(animationSpec = tween(160)) { it * dir } +
                                     fadeIn(animationSpec = tween(160))) togetherWith
-                                    (slideOutVertically(animationSpec = tween(160)) { -it * dir } +
+                                    (slideOutHorizontally(animationSpec = tween(160)) { -it * dir } +
                                         fadeOut(animationSpec = tween(120)))
                             },
                             label = "header_system_metric",
