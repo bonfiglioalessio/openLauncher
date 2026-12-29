@@ -331,6 +331,18 @@ internal fun AppearanceSettingsContent(
                     )
                 }
             }
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+            )
+            Box(
+                modifier = Modifier
+                    .width(sidePaddingRounded.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+            )
         }
     }
     SettingsSliderRow(

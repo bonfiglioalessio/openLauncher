@@ -660,6 +660,6 @@
     <string name="settings_clock_system_info">Info del sistema</string>
     <string name="settings_clock_system_info_off">Desactivado</string>
     <string name="settings_clock_system_info_desc">Toca o desliza la métrica junto a la fecha para cambiar, mantén pulsado para ver todo. Desactiva todas para ocultarla.</string>
-    <string name="settings_left_padding">Margen izquierdo</string>
-    <string name="settings_left_padding_desc">Ajusta el margen izquierdo en Inicio y la lista de apps</string>
+    <string name="settings_left_padding">Margen lateral</string>
+    <string name="settings_left_padding_desc">Ajusta los márgenes laterales en Inicio y la lista de apps</string>
 </resources>

@@ -654,6 +654,6 @@
     <string name="settings_clock_system_info">Info do sistema</string>
     <string name="settings_clock_system_info_off">Desativado</string>
     <string name="settings_clock_system_info_desc">Toque ou deslize a métrica ao lado da data para trocar, pressione e segure para ver tudo. Desative todas para ocultá-la.</string>
-    <string name="settings_left_padding">Margem esquerda</string>
-    <string name="settings_left_padding_desc">Ajusta a margem esquerda na Tela inicial e na lista de apps</string>
+    <string name="settings_left_padding">Margem lateral</string>
+    <string name="settings_left_padding_desc">Ajusta as margens laterais na Tela inicial e na lista de apps</string>
 </resources>

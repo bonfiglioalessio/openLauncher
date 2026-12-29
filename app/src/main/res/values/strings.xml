@@ -653,6 +653,6 @@
     <string name="settings_clock_system_info">System info</string>
     <string name="settings_clock_system_info_off">Off</string>
     <string name="settings_clock_system_info_desc">Tap or swipe the metric next to the date to switch, long-press for full info. Turn all off to hide it.</string>
-    <string name="settings_left_padding">Left padding</string>
-    <string name="settings_left_padding_desc">Adjust left margin for Home and the app list</string>
+    <string name="settings_left_padding">Side padding</string>
+    <string name="settings_left_padding_desc">Adjust horizontal margins for Home and the app list</string>
 </resources>
