@@ -649,6 +649,10 @@
     <string name="system_info_open_storage_settings">Ρυθμίσεις αποθήκευσης</string>
     <string name="system_info_customize_header">Προσαρμογή πληροφοριών κεφαλίδας</string>
     <string name="system_info_header_cd">%1$s: %2$s</string>
+    <string name="system_info_header_ram">RAM %1$s</string>
+    <string name="system_info_header_storage_free">%1$s ελεύθ.</string>
+    <string name="system_info_header_temperature">Μπατ. %1$s</string>
+    <string name="system_info_header_uptime">Ενεργό %1$s</string>
     <string name="settings_clock_system_info">Πληροφορίες συστήματος</string>
     <string name="settings_clock_system_info_off">Ανενεργό</string>
     <string name="settings_clock_system_info_desc">Πατήστε ή σύρετε τη μέτρηση δίπλα στην ημερομηνία για αλλαγή, κρατήστε πατημένο για όλες τις λεπτομέρειες. Απενεργοποιήστε όλες για απόκρυψη.</string>

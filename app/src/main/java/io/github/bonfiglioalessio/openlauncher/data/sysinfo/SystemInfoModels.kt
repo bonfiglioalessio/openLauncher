@@ -249,13 +249,15 @@ fun formatHeaderMetricText(
 ): String? = when (metric) {
     SystemInfoMetric.BATTERY -> snapshot.batteryPercent.takeIf { it >= 0 }?.let { "$it%" }
     SystemInfoMetric.RAM -> snapshot.ramUsedPercent.takeIf { it >= 0 }?.let { "$it%" }
-    SystemInfoMetric.STORAGE -> snapshot.storageUsedPercent.takeIf { it >= 0 }?.let { "$it%" }
+    SystemInfoMetric.STORAGE -> snapshot.storageTotalBytes.takeIf { it > 0L }?.let {
+        formatReadableBytes(snapshot.storageAvailableBytes, binary = false, locale = locale)
+    }
     SystemInfoMetric.TEMPERATURE -> snapshot.batteryTempDeciC?.let {
         formatBatteryTemperature(
             tempDeciC = it,
             unit = tempUnit,
             locale = locale,
-            includeUnitSymbol = false,
+            includeUnitSymbol = true,
             oneDecimal = false,
         )
     }

@@ -327,6 +327,21 @@ fun ClockBatteryHeader(
                 )
                 if (visibleMetric != null) {
                     val displayText = metricValueText ?: "--"
+                    val formattedMetricCopy = when (visibleMetric) {
+                        SystemInfoMetric.BATTERY -> displayText
+                        SystemInfoMetric.RAM -> stringResource(R.string.system_info_header_ram, displayText)
+                        SystemInfoMetric.STORAGE -> if (metricValueText != null) {
+                            stringResource(R.string.system_info_header_storage_free, metricValueText)
+                        } else {
+                            "--"
+                        }
+                        SystemInfoMetric.TEMPERATURE -> if (metricValueText != null) {
+                            stringResource(R.string.system_info_header_temperature, metricValueText)
+                        } else {
+                            "--"
+                        }
+                        SystemInfoMetric.UPTIME -> stringResource(R.string.system_info_header_uptime, displayText)
+                    }
                     val metricLabel = stringResource(visibleMetric.labelRes)
                     val metricA11y = stringResource(R.string.system_info_header_cd, metricLabel, displayText)
                     val metricColor = overlayTextColor.copy(alpha = 0.72f)
@@ -412,7 +427,7 @@ fun ClockBatteryHeader(
                             .clipToBounds(),
                     ) {
                         AnimatedContent(
-                            targetState = visibleMetric to displayText,
+                            targetState = visibleMetric to formattedMetricCopy,
                             contentKey = { it.first },
                             transitionSpec = {
                                 val dir = if (lastStepDirection >= 0) 1 else -1
@@ -422,38 +437,15 @@ fun ClockBatteryHeader(
                                         fadeOut(animationSpec = tween(120)))
                             },
                             label = "header_system_metric",
-                        ) { (metric, text) ->
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                when (metric) {
-                                    SystemInfoMetric.BATTERY -> {
-                                        if (systemSnapshot.isCharging) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_sys_battery_charging),
-                                                contentDescription = null,
-                                                tint = metricColor,
-                                                modifier = Modifier.size(13.dp),
-                                            )
-                                            Spacer(modifier = Modifier.width(2.dp))
-                                        }
-                                    }
-                                    else -> {
-                                        Icon(
-                                            painter = painterResource(systemInfoMetricIconRes(metric)),
-                                            contentDescription = null,
-                                            tint = metricColor,
-                                            modifier = Modifier.size(14.dp),
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                    }
-                                }
-                                Text(
-                                    text = text,
-                                    style = subtitleStyle,
-                                    color = metricColor,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                )
-                            }
+                        ) { (_, text) ->
+                            Text(
+                                text = text,
+                                style = subtitleStyle,
+                                color = metricColor,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }

@@ -653,6 +653,10 @@
     <string name="system_info_open_storage_settings">Impostazioni archiviazione</string>
     <string name="system_info_customize_header">Personalizza info header</string>
     <string name="system_info_header_cd">%1$s: %2$s</string>
+    <string name="system_info_header_ram">RAM %1$s</string>
+    <string name="system_info_header_storage_free">%1$s liberi</string>
+    <string name="system_info_header_temperature">Batt %1$s</string>
+    <string name="system_info_header_uptime">Attivo %1$s</string>
     <string name="settings_clock_system_info">Info di sistema</string>
     <string name="settings_clock_system_info_off">Disattivato</string>
     <string name="settings_clock_system_info_desc">Tocca o scorri la metrica accanto alla data per cambiarla, tieni premuto per tutti i dettagli. Disattiva tutte per nasconderla.</string>

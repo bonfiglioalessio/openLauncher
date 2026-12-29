@@ -117,14 +117,14 @@ class SystemInfoModelsTest {
             batteryTempDeciC = 316,
             ramTotalBytes = 8000L,
             ramAvailableBytes = 3200L,
-            storageTotalBytes = 100_000L,
-            storageAvailableBytes = 35_000L,
+            storageTotalBytes = 128_000_000_000L,
+            storageAvailableBytes = 48_000_000_000L,
             uptimeMillis = 2L * 24L * 60L * 60_000L + 5L * 60L * 60_000L,
         )
         assertEquals("84%", formatHeaderMetricText(SystemInfoMetric.BATTERY, full, WeatherTempUnit.CELSIUS, Locale.US))
         assertEquals("60%", formatHeaderMetricText(SystemInfoMetric.RAM, full, WeatherTempUnit.CELSIUS, Locale.US))
-        assertEquals("65%", formatHeaderMetricText(SystemInfoMetric.STORAGE, full, WeatherTempUnit.CELSIUS, Locale.US))
-        assertEquals("32°", formatHeaderMetricText(SystemInfoMetric.TEMPERATURE, full, WeatherTempUnit.CELSIUS, Locale.US))
+        assertEquals("48 GB", formatHeaderMetricText(SystemInfoMetric.STORAGE, full, WeatherTempUnit.CELSIUS, Locale.US))
+        assertEquals("32°C", formatHeaderMetricText(SystemInfoMetric.TEMPERATURE, full, WeatherTempUnit.CELSIUS, Locale.US))
         assertEquals("2d 5h", formatHeaderMetricText(SystemInfoMetric.UPTIME, full, WeatherTempUnit.CELSIUS, Locale.US))
     }
 
