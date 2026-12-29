@@ -814,4 +814,48 @@ class LauncherBackupTest {
         assertFalse(RESTORED_PREF_KEYS.contains(PrefsRepository.HIDDEN_CALENDAR_IDS))
     }
 
+    @Test
+    fun `header system info preferences round-trip including none and drop unknown ids`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.HEADER_SYSTEM_METRICS to "storage,battery,unknown",
+            PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC to "storage",
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(
+            "battery,storage",
+            decoded.settings.choices[PrefsRepository.HEADER_SYSTEM_METRICS.name],
+        )
+        assertEquals(
+            "storage",
+            decoded.settings.choices[PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC.name],
+        )
+
+        val nonePrefs = mutablePreferencesOf(
+            PrefsRepository.HEADER_SYSTEM_METRICS to "none",
+            PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC to "bogus",
+        )
+        val decodedNone = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(nonePrefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(
+            "none",
+            decodedNone.settings.choices[PrefsRepository.HEADER_SYSTEM_METRICS.name],
+        )
+        assertFalse(PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC.name in decodedNone.settings.choices)
+    }
+
 }

@@ -625,4 +625,28 @@
     <string name="search_clock_unit_hours">h,hr,hrs,heure,heures</string>
     <string name="search_clock_unit_minutes">m,min,mins,minute,minutes</string>
     <string name="search_clock_unit_seconds">s,sec,secs,seconde,secondes</string>
+
+    <string name="system_info_title">Infos système</string>
+    <string name="system_info_metric_battery">Batterie</string>
+    <string name="system_info_metric_ram">RAM</string>
+    <string name="system_info_metric_storage">Stockage</string>
+    <string name="system_info_metric_temperature">Température</string>
+    <string name="system_info_metric_uptime">Temps actif</string>
+    <string name="system_info_battery_charging">En charge</string>
+    <string name="system_info_battery_full">Pleine</string>
+    <string name="system_info_battery_discharging">Sur batterie</string>
+    <string name="system_info_battery_health_good">État : bon</string>
+    <string name="system_info_battery_health_overheat">Surchauffe</string>
+    <string name="system_info_battery_health_dead">À remplacer</string>
+    <string name="system_info_battery_health_over_voltage">Surtension</string>
+    <string name="system_info_battery_health_cold">Froide</string>
+    <string name="system_info_charge_eta">%1$s restant</string>
+    <string name="system_info_memory_summary">%1$s / %2$s · %3$s libres</string>
+    <string name="system_info_open_battery_settings">Paramètres batterie</string>
+    <string name="system_info_open_storage_settings">Paramètres stockage</string>
+    <string name="system_info_customize_header">Personnaliser l\'en-tête</string>
+    <string name="system_info_header_cd">%1$s : %2$s</string>
+    <string name="settings_clock_system_info">Infos système</string>
+    <string name="settings_clock_system_info_off">Désactivé</string>
+    <string name="settings_clock_system_info_desc">Touchez ou glissez la métrique à côté de la date pour changer, appui long pour tout voir. Tout désactiver pour la masquer.</string>
 </resources>

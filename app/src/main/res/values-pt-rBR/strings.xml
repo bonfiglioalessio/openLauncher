@@ -626,4 +626,28 @@
     <string name="search_clock_unit_hours">h,hr,hrs,hora,horas</string>
     <string name="search_clock_unit_minutes">m,min,mins,minuto,minutos</string>
     <string name="search_clock_unit_seconds">s,sec,secs,segundo,segundos</string>
+
+    <string name="system_info_title">Info do sistema</string>
+    <string name="system_info_metric_battery">Bateria</string>
+    <string name="system_info_metric_ram">RAM</string>
+    <string name="system_info_metric_storage">Armazenamento</string>
+    <string name="system_info_metric_temperature">Temperatura</string>
+    <string name="system_info_metric_uptime">Tempo ativo</string>
+    <string name="system_info_battery_charging">Carregando</string>
+    <string name="system_info_battery_full">Carregada</string>
+    <string name="system_info_battery_discharging">Na bateria</string>
+    <string name="system_info_battery_health_good">Saúde: boa</string>
+    <string name="system_info_battery_health_overheat">Superaquecendo</string>
+    <string name="system_info_battery_health_dead">Precisa trocar</string>
+    <string name="system_info_battery_health_over_voltage">Sobretensão</string>
+    <string name="system_info_battery_health_cold">Fria</string>
+    <string name="system_info_charge_eta">Faltam %1$s</string>
+    <string name="system_info_memory_summary">%1$s / %2$s · %3$s livres</string>
+    <string name="system_info_open_battery_settings">Configurações de bateria</string>
+    <string name="system_info_open_storage_settings">Configurações de armazenamento</string>
+    <string name="system_info_customize_header">Personalizar info do cabeçalho</string>
+    <string name="system_info_header_cd">%1$s: %2$s</string>
+    <string name="settings_clock_system_info">Info do sistema</string>
+    <string name="settings_clock_system_info_off">Desativado</string>
+    <string name="settings_clock_system_info_desc">Toque ou deslize a métrica ao lado da data para trocar, pressione e segure para ver tudo. Desative todas para ocultá-la.</string>
 </resources>

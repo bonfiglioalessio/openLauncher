@@ -5,6 +5,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoSnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -51,6 +52,8 @@ class HomeModalStateTest {
         state.showEditQuickButton = true
         state.showEditWidgets = true
         state.showAccessibilityDisclosure = true
+        state.systemInfoSheetSnapshot = SystemInfoSnapshot(batteryPercent = 80)
+        state.showEditSystemMetrics = true
 
         state.dismissAll()
 
@@ -69,6 +72,8 @@ class HomeModalStateTest {
         assertFalse(state.showEditQuickButton)
         assertFalse(state.showEditWidgets)
         assertFalse(state.showAccessibilityDisclosure)
+        assertNull(state.systemInfoSheetSnapshot)
+        assertFalse(state.showEditSystemMetrics)
     }
 
     @Test

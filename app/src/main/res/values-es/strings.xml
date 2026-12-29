@@ -632,4 +632,28 @@
     <string name="search_clock_unit_hours">h,hr,hrs,hora,horas</string>
     <string name="search_clock_unit_minutes">m,min,mins,minuto,minutos</string>
     <string name="search_clock_unit_seconds">s,sec,secs,segundo,segundos</string>
+
+    <string name="system_info_title">Info del sistema</string>
+    <string name="system_info_metric_battery">Batería</string>
+    <string name="system_info_metric_ram">RAM</string>
+    <string name="system_info_metric_storage">Almacenamiento</string>
+    <string name="system_info_metric_temperature">Temperatura</string>
+    <string name="system_info_metric_uptime">Tiempo encendido</string>
+    <string name="system_info_battery_charging">Cargando</string>
+    <string name="system_info_battery_full">Completa</string>
+    <string name="system_info_battery_discharging">Con batería</string>
+    <string name="system_info_battery_health_good">Estado: bueno</string>
+    <string name="system_info_battery_health_overheat">Sobrecalentada</string>
+    <string name="system_info_battery_health_dead">Requiere reemplazo</string>
+    <string name="system_info_battery_health_over_voltage">Sobretensión</string>
+    <string name="system_info_battery_health_cold">Fría</string>
+    <string name="system_info_charge_eta">Quedan %1$s</string>
+    <string name="system_info_memory_summary">%1$s / %2$s · %3$s libres</string>
+    <string name="system_info_open_battery_settings">Ajustes de batería</string>
+    <string name="system_info_open_storage_settings">Ajustes de almacenamiento</string>
+    <string name="system_info_customize_header">Personalizar info del encabezado</string>
+    <string name="system_info_header_cd">%1$s: %2$s</string>
+    <string name="settings_clock_system_info">Info del sistema</string>
+    <string name="settings_clock_system_info_off">Desactivado</string>
+    <string name="settings_clock_system_info_desc">Toca o desliza la métrica junto a la fecha para cambiar, mantén pulsado para ver todo. Desactiva todas para ocultarla.</string>
 </resources>

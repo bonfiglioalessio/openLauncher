@@ -1331,6 +1331,12 @@ fun HomeScreen(
                             weatherTempUnit = homePrefs.resolvedWeatherTempUnit,
                             onWeatherClick = openWeatherAppWithPref,
                             onWeatherLongClick = { modals.showWeatherDetails = true },
+                            enabledSystemMetrics = homePrefs.headerSystemMetrics,
+                            activeSystemMetric = homePrefs.resolvedActiveSystemMetric,
+                            onSelectSystemMetric = viewModel::setHeaderActiveSystemMetric,
+                            onSystemInfoLongClick = { snapshot ->
+                                modals.systemInfoSheetSnapshot = snapshot
+                            },
                         )
                     }
                 }

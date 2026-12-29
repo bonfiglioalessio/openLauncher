@@ -632,4 +632,28 @@
     <string name="search_clock_unit_hours">h,hr,hrs,ora,ore</string>
     <string name="search_clock_unit_minutes">m,min,mins,minuto,minuti</string>
     <string name="search_clock_unit_seconds">s,sec,secs,secondo,secondi</string>
+
+    <string name="system_info_title">Info di sistema</string>
+    <string name="system_info_metric_battery">Batteria</string>
+    <string name="system_info_metric_ram">RAM</string>
+    <string name="system_info_metric_storage">Archiviazione</string>
+    <string name="system_info_metric_temperature">Temperatura</string>
+    <string name="system_info_metric_uptime">Tempo di attività</string>
+    <string name="system_info_battery_charging">In carica</string>
+    <string name="system_info_battery_full">Carica</string>
+    <string name="system_info_battery_discharging">A batteria</string>
+    <string name="system_info_battery_health_good">Salute: buona</string>
+    <string name="system_info_battery_health_overheat">Surriscaldamento</string>
+    <string name="system_info_battery_health_dead">Da sostituire</string>
+    <string name="system_info_battery_health_over_voltage">Sovratensione</string>
+    <string name="system_info_battery_health_cold">Fredda</string>
+    <string name="system_info_charge_eta">%1$s al completamento</string>
+    <string name="system_info_memory_summary">%1$s / %2$s · %3$s liberi</string>
+    <string name="system_info_open_battery_settings">Impostazioni batteria</string>
+    <string name="system_info_open_storage_settings">Impostazioni archiviazione</string>
+    <string name="system_info_customize_header">Personalizza info header</string>
+    <string name="system_info_header_cd">%1$s: %2$s</string>
+    <string name="settings_clock_system_info">Info di sistema</string>
+    <string name="settings_clock_system_info_off">Disattivato</string>
+    <string name="settings_clock_system_info_desc">Tocca o scorri la metrica accanto alla data per cambiarla, tieni premuto per tutti i dettagli. Disattiva tutte per nasconderla.</string>
 </resources>

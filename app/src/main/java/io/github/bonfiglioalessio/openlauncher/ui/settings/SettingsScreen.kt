@@ -58,6 +58,8 @@ import io.github.bonfiglioalessio.openlauncher.MainActivity
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupReadResult
 import io.github.bonfiglioalessio.openlauncher.data.backup.LauncherBackup
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
+import io.github.bonfiglioalessio.openlauncher.ui.components.HeaderSystemMetricsSheet
 import io.github.bonfiglioalessio.openlauncher.data.calendar.countShownCalendars
 import io.github.bonfiglioalessio.openlauncher.data.weather.formatWeatherTemperature
 import io.github.bonfiglioalessio.openlauncher.data.weather.isWeatherSnapshotFresh
@@ -178,6 +180,7 @@ fun SettingsScreen(
     var showWeatherAppPicker by remember { mutableStateOf(false) }
     var showIconPackDialog by remember { mutableStateOf(false) }
     var showClockFontDialog by remember { mutableStateOf(false) }
+    var showSystemMetricsSheet by remember { mutableStateOf(false) }
     var showAppFontDialog by remember { mutableStateOf(false) }
     var showInlineNotificationsDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
@@ -571,6 +574,7 @@ fun SettingsScreen(
                         onClockPositionChangeFinished = { percent ->
                             scope.launch { prefsRepository.setClockPositionPercent(percent) }
                         },
+                        onOpenSystemMetricsDialog = { showSystemMetricsSheet = true },
                     )
                 } else {
                     Column(
@@ -1019,6 +1023,22 @@ fun SettingsScreen(
             },
             onDismiss = { showClockFontDialog = false },
         )
+    }
+
+    if (showSystemMetricsSheet) {
+        NiagaraBottomSheet(onDismiss = { showSystemMetricsSheet = false }) {
+            HeaderSystemMetricsSheet(
+                enabledMetrics = homePrefs.headerSystemMetrics,
+                onToggleMetric = { metric, enabled ->
+                    val updated = if (enabled) {
+                        SystemInfoMetric.entries.filter { it == metric || it in homePrefs.headerSystemMetrics }
+                    } else {
+                        homePrefs.headerSystemMetrics.filterNot { it == metric }
+                    }
+                    scope.launch { prefsRepository.setHeaderSystemMetrics(updated) }
+                },
+            )
+        }
     }
 
     if (showAppFontDialog) {

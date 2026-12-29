@@ -279,6 +279,7 @@ internal fun ClockSettingsContent(
     onSelectWeight: (ClockFontWeight) -> Unit,
     onSelectFormat: (ClockFormat) -> Unit,
     onClockPositionChangeFinished: (Int) -> Unit,
+    onOpenSystemMetricsDialog: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -561,6 +562,20 @@ internal fun ClockSettingsContent(
                         },
                         valueRange = MIN_CLOCK_POSITION_PERCENT.toFloat()..MAX_CLOCK_POSITION_PERCENT.toFloat(),
                         steps = 19,
+                    )
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+                    val systemInfoSummary = if (homePrefs.headerSystemMetrics.isEmpty()) {
+                        stringResource(R.string.settings_clock_system_info_off)
+                    } else {
+                        homePrefs.headerSystemMetrics
+                            .map { stringResource(it.labelRes) }
+                            .joinToString(", ")
+                    }
+                    SettingsAction(
+                        title = stringResource(R.string.settings_clock_system_info),
+                        subtitle = systemInfoSummary,
+                        onClick = onOpenSystemMetricsDialog,
                     )
                 }
             }

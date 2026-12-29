@@ -45,6 +45,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWid
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.data.weather.deserializeWeatherSnapshot
@@ -125,6 +126,8 @@ data class HomePrefs(
     val showWeather: Boolean = false,
     val weatherTempUnit: String = WeatherTempUnit.AUTO.id,
     val weatherAppKey: String? = null,
+    val headerSystemMetrics: List<SystemInfoMetric> = SystemInfoMetric.DEFAULT_ENABLED,
+    val headerActiveSystemMetric: String = SystemInfoMetric.BATTERY.id,
     val searchWeb: Boolean = true,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
     val searchAssistant: Boolean = true,
@@ -203,6 +206,9 @@ data class HomePrefs(
 
     val resolvedWeatherTempUnit: WeatherTempUnit
         get() = WeatherTempUnit.fromId(weatherTempUnit)
+
+    val resolvedActiveSystemMetric: SystemInfoMetric?
+        get() = SystemInfoMetric.resolveActive(headerActiveSystemMetric, headerSystemMetrics)
 
     fun resolvedSwipe(direction: HomeSwipeDirection): QuickButtonAction {
         val stored = when (direction) {
@@ -284,6 +290,8 @@ class PrefsRepository internal constructor(
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val WEATHER_TEMP_UNIT = stringPreferencesKey("weather_temp_unit")
         val WEATHER_APP_KEY = stringPreferencesKey("weather_app_key")
+        val HEADER_SYSTEM_METRICS = stringPreferencesKey("header_system_metrics")
+        val HEADER_ACTIVE_SYSTEM_METRIC = stringPreferencesKey("header_active_system_metric")
         /** Cached local weather JSON from broadcast provider; never exported in backups. */
         val WEATHER_SNAPSHOT_RAW = stringPreferencesKey("weather_snapshot_raw")
         val SEARCH_WEB = booleanPreferencesKey("search_web")
@@ -432,6 +440,9 @@ class PrefsRepository internal constructor(
             showWeather = p[SHOW_WEATHER] ?: false,
             weatherTempUnit = WeatherTempUnit.fromId(p[WEATHER_TEMP_UNIT]).id,
             weatherAppKey = p[WEATHER_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
+            headerSystemMetrics = SystemInfoMetric.parseEnabled(p[HEADER_SYSTEM_METRICS]),
+            headerActiveSystemMetric = SystemInfoMetric.fromId(p[HEADER_ACTIVE_SYSTEM_METRIC])?.id
+                ?: SystemInfoMetric.BATTERY.id,
             searchWeb = p[SEARCH_WEB] ?: true,
             webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
             searchAssistant = p[SEARCH_ASSISTANT] ?: true,
@@ -801,6 +812,18 @@ class PrefsRepository internal constructor(
             } else {
                 prefs[WEATHER_SNAPSHOT_RAW] = serializeWeatherSnapshot(snapshot)
             }
+        }
+    }
+
+    suspend fun setHeaderSystemMetrics(metrics: List<SystemInfoMetric>) {
+        dataStore.edit { prefs ->
+            prefs[HEADER_SYSTEM_METRICS] = SystemInfoMetric.encodeEnabled(metrics)
+        }
+    }
+
+    suspend fun setHeaderActiveSystemMetric(metric: SystemInfoMetric) {
+        dataStore.edit { prefs ->
+            prefs[HEADER_ACTIVE_SYSTEM_METRIC] = metric.id
         }
     }
 

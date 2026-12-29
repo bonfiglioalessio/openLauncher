@@ -18,6 +18,7 @@ import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
@@ -1302,6 +1303,18 @@ class HomeViewModel internal constructor(
     fun setWeatherAppKey(appKey: String?) {
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.setWeatherAppKey(appKey)
+        }
+    }
+
+    fun setHeaderSystemMetrics(metrics: List<SystemInfoMetric>) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setHeaderSystemMetrics(metrics)
+        }
+    }
+
+    fun setHeaderActiveSystemMetric(metric: SystemInfoMetric) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setHeaderActiveSystemMetric(metric)
         }
     }
 

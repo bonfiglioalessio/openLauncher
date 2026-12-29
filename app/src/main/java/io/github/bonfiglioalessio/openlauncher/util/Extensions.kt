@@ -213,6 +213,20 @@ fun Context.openLockScreenSettings() = openSettingsPage(ACTION_LOCK_SCREEN_SETTI
 
 fun Context.openNotificationSettings() = openSettingsPage(ACTION_NOTIFICATION_SETTINGS)
 
+fun Context.openBatterySettings() {
+    val intent = Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (!tryStartActivity(intent)) {
+        openSettingsPage(Settings.ACTION_SETTINGS)
+    }
+}
+
+fun Context.openStorageSettings() {
+    val intent = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (!tryStartActivity(intent)) {
+        openSettingsPage(Settings.ACTION_SETTINGS)
+    }
+}
+
 internal val KNOWN_WEATHER_PACKAGES: List<String> = listOf(
     "org.breezyweather",
     "org.breezyweather.debug",

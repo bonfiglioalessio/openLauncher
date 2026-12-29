@@ -14,6 +14,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
@@ -135,6 +136,12 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.WEATHER_TEMP_UNIT) { id ->
                 WeatherTempUnit.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.HEADER_SYSTEM_METRICS) { raw ->
+                SystemInfoMetric.normalizeEnabledForBackup(raw)
+            },
+            Choice(PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC) { id ->
+                SystemInfoMetric.fromId(id)?.id
             },
             Choice(PrefsRepository.ICON_PACK_PACKAGE) { id ->
                 id.trim().takeIf { it == BUILTIN_OUTLINE_ICON_PACK || isPlausiblePackageName(it) }

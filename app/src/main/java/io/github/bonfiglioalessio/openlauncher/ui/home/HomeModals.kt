@@ -35,6 +35,8 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotification
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
@@ -43,6 +45,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.CalendarPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeShortcutIconSheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.HeaderSystemMetricsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
@@ -53,6 +56,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.PendingNotification
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameAppSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.RenameShortcutSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
+import io.github.bonfiglioalessio.openlauncher.ui.components.SystemInfoDetailsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.WeatherDetailsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantProviderPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantSearchEnginePickerSheet
@@ -67,9 +71,11 @@ import io.github.bonfiglioalessio.openlauncher.util.canOpenWeatherApp
 import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openAssistantSearch
+import io.github.bonfiglioalessio.openlauncher.util.openBatterySettings
 import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.openSearch
+import io.github.bonfiglioalessio.openlauncher.util.openStorageSettings
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
 
@@ -101,6 +107,8 @@ internal class HomeModalState {
     var showWeatherDetails by mutableStateOf(false)
     var showEditWeatherApp by mutableStateOf(false)
     var showEditWeatherTempUnit by mutableStateOf(false)
+    var systemInfoSheetSnapshot by mutableStateOf<SystemInfoSnapshot?>(null)
+    var showEditSystemMetrics by mutableStateOf(false)
     var replyTarget by mutableStateOf<PendingNotificationReply?>(null)
 
     fun openNewTodo(
@@ -146,6 +154,8 @@ internal class HomeModalState {
         showWeatherDetails = false
         showEditWeatherApp = false
         showEditWeatherTempUnit = false
+        systemInfoSheetSnapshot = null
+        showEditSystemMetrics = false
         replyTarget = null
     }
 }
@@ -801,6 +811,36 @@ internal fun BoxScope.HomeModalsHost(
             onOpenSettings = onOpenSettings,
             onDismiss = { modals.showWeatherDetails = false },
         )
+    }
+
+    InWindowBottomSheet(
+        item = modals.systemInfoSheetSnapshot,
+        onDismiss = { modals.systemInfoSheetSnapshot = null },
+    ) { snapshot ->
+        SystemInfoDetailsSheet(
+            snapshot = snapshot,
+            tempUnit = homePrefs.resolvedWeatherTempUnit,
+            onOpenBatterySettings = { context.openBatterySettings() },
+            onOpenStorageSettings = { context.openStorageSettings() },
+            onCustomizeMetrics = { modals.showEditSystemMetrics = true },
+            onDismiss = { modals.systemInfoSheetSnapshot = null },
+        )
+    }
+
+    if (modals.showEditSystemMetrics) {
+        NiagaraBottomSheet(onDismiss = { modals.showEditSystemMetrics = false }) {
+            HeaderSystemMetricsSheet(
+                enabledMetrics = homePrefs.headerSystemMetrics,
+                onToggleMetric = { metric, enabled ->
+                    val updated = if (enabled) {
+                        SystemInfoMetric.entries.filter { it == metric || it in homePrefs.headerSystemMetrics }
+                    } else {
+                        homePrefs.headerSystemMetrics.filterNot { it == metric }
+                    }
+                    viewModel.setHeaderSystemMetrics(updated)
+                },
+            )
+        }
     }
 
     if (modals.showEditWeatherApp) {
