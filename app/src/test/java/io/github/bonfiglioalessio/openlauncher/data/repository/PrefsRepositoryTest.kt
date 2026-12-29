@@ -812,4 +812,50 @@ class PrefsRepositoryTest {
             repo.setMindfulDelayAppKeys(emptySet())
             assertNull(repo.snapshot()[PrefsRepository.MINDFUL_DELAY_APP_KEYS])
         }
+
+    @Test
+    fun `wallpaper night dim prefs emit defaults, persist, and clamp bounds`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            val defaults = repo.homePrefs.first()
+            assertFalse(defaults.wallpaperNightDimEnabled)
+            assertEquals(40, defaults.wallpaperNightDimPercent)
+            assertEquals(21 * 60, defaults.wallpaperNightDimStartMinutes)
+            assertEquals(7 * 60, defaults.wallpaperNightDimEndMinutes)
+
+            val rootDefaults = repo.rootUiPrefs.first()
+            assertFalse(rootDefaults.wallpaperNightDimEnabled)
+            assertEquals(40, rootDefaults.wallpaperNightDimPercent)
+            assertEquals(21 * 60, rootDefaults.wallpaperNightDimStartMinutes)
+            assertEquals(7 * 60, rootDefaults.wallpaperNightDimEndMinutes)
+
+            repo.setWallpaperNightDimEnabled(true)
+            repo.setWallpaperNightDimPercent(2)
+            assertEquals(5, repo.homePrefs.first().wallpaperNightDimPercent)
+            repo.setWallpaperNightDimPercent(99)
+            assertEquals(70, repo.homePrefs.first().wallpaperNightDimPercent)
+            repo.setWallpaperNightDimPercent(55)
+
+            repo.setWallpaperNightDimStartMinutes(-15)
+            assertEquals(0, repo.homePrefs.first().wallpaperNightDimStartMinutes)
+            repo.setWallpaperNightDimStartMinutes(22 * 60 + 15)
+
+            repo.setWallpaperNightDimEndMinutes(2000)
+            assertEquals(23 * 60 + 59, repo.homePrefs.first().wallpaperNightDimEndMinutes)
+            repo.setWallpaperNightDimEndMinutes(6 * 60 + 30)
+
+            val updatedHome = repo.homePrefs.first()
+            assertTrue(updatedHome.wallpaperNightDimEnabled)
+            assertEquals(55, updatedHome.wallpaperNightDimPercent)
+            assertEquals(22 * 60 + 15, updatedHome.wallpaperNightDimStartMinutes)
+            assertEquals(6 * 60 + 30, updatedHome.wallpaperNightDimEndMinutes)
+
+            val updatedRoot = repo.rootUiPrefs.first()
+            assertTrue(updatedRoot.wallpaperNightDimEnabled)
+            assertEquals(55, updatedRoot.wallpaperNightDimPercent)
+            assertEquals(22 * 60 + 15, updatedRoot.wallpaperNightDimStartMinutes)
+            assertEquals(6 * 60 + 30, updatedRoot.wallpaperNightDimEndMinutes)
+        }
+
 }

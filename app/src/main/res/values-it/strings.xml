@@ -207,6 +207,11 @@
     <string name="settings_wallpaper_dim">Oscura sfondo</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_dim_desc">Aggiunge un velo scuro sopra lo sfondo per migliorare la leggibilità</string>
+    <string name="settings_wallpaper_night_dim">Oscuramento notturno automatico</string>
+    <string name="settings_wallpaper_night_dim_desc">Scurisce automaticamente lo sfondo nelle ore serali e notturne</string>
+    <string name="settings_wallpaper_night_dim_level">Intensità notturna</string>
+    <string name="settings_wallpaper_night_dim_start">Inizio</string>
+    <string name="settings_wallpaper_night_dim_end">Fine</string>
     <string name="settings_wallpaper">Sfondo</string>
     <string name="settings_wallpaper_desc">Scegli uno sfondo con il selettore di sistema o Foto</string>
     <string name="settings_subsection_system_settings">Impostazioni di sistema</string>

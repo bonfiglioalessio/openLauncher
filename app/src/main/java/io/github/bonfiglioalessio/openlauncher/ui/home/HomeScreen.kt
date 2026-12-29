@@ -69,6 +69,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -137,6 +138,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
+import io.github.bonfiglioalessio.openlauncher.data.model.effectiveWallpaperDimPercent
+import io.github.bonfiglioalessio.openlauncher.data.model.localMinutesOfDay
 import io.github.bonfiglioalessio.openlauncher.data.model.shouldTriggerMindfulDelay
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationActionInfo
@@ -1164,7 +1167,19 @@ fun HomeScreen(
         }
     }
 
-    val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
+    val effectiveDimPercent = effectiveWallpaperDimPercent(
+        baseDimPercent = homePrefs.wallpaperDimPercent,
+        nightDimEnabled = homePrefs.wallpaperNightDimEnabled,
+        nightDimPercent = homePrefs.wallpaperNightDimPercent,
+        startMinutes = homePrefs.wallpaperNightDimStartMinutes,
+        endMinutes = homePrefs.wallpaperNightDimEndMinutes,
+        nowMinutes = localMinutesOfDay(nowMillis),
+    )
+    val dimAlphaState = animateFloatAsState(
+        targetValue = effectiveDimPercent / 100f,
+        animationSpec = tween(durationMillis = 400),
+        label = "wallpaper_dim",
+    )
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
     val assistantSearchEngine = remember(homePrefs.assistantSearchEngine) {
         AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine)
@@ -1183,10 +1198,12 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (dimAlpha > 0f) Modifier.background(Color.Black.copy(alpha = dimAlpha))
-                    else Modifier
-                ),
+                .drawBehind {
+                    val alpha = dimAlphaState.value
+                    if (alpha > 0f) {
+                        drawRect(Color.Black.copy(alpha = alpha))
+                    }
+                },
         ) {
         // 1. Immersive Wallpaper-First Home Layer
         AreaTextScale(homePrefs.homeTextScale) {

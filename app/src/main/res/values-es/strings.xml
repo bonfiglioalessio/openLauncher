@@ -207,6 +207,11 @@
     <string name="settings_wallpaper_dim">Atenuar fondo de pantalla</string>
     <string name="settings_off">Desactivado</string>
     <string name="settings_wallpaper_dim_desc">Añade un velo oscuro sobre el fondo para mejorar la legibilidad</string>
+    <string name="settings_wallpaper_night_dim">Atenuación nocturna automática</string>
+    <string name="settings_wallpaper_night_dim_desc">Oscurece automáticamente el fondo de pantalla por la tarde y la noche</string>
+    <string name="settings_wallpaper_night_dim_level">Nivel nocturno</string>
+    <string name="settings_wallpaper_night_dim_start">Inicio</string>
+    <string name="settings_wallpaper_night_dim_end">Fin</string>
     <string name="settings_wallpaper">Fondo de pantalla</string>
     <string name="settings_wallpaper_desc">Elige un fondo con el selector del sistema o Fotos</string>
     <string name="settings_subsection_system_settings">Ajustes del sistema</string>

@@ -1041,4 +1041,72 @@ class LauncherBackupTest {
         assertEquals(15, clampedHigh.settings.numbers[PrefsRepository.MINDFUL_DELAY_SECONDS.name])
     }
 
+    @Test
+    fun `wallpaper night dim settings round-trip and clamp out-of-range values`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.WALLPAPER_NIGHT_DIM_ENABLED to true,
+            PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT to 55,
+            PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES to 22 * 60 + 15,
+            PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES to 6 * 60 + 45,
+        )
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+
+        assertEquals(true, backup.settings.flags[PrefsRepository.WALLPAPER_NIGHT_DIM_ENABLED.name])
+        assertEquals(55, backup.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name])
+        assertEquals(22 * 60 + 15, backup.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name])
+        assertEquals(6 * 60 + 45, backup.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name])
+
+        val plan = planRestore(backup, target(emptyList()))
+        assertEquals(true, plan.prefValues[PrefsRepository.WALLPAPER_NIGHT_DIM_ENABLED])
+        assertEquals(55, plan.prefValues[PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT])
+        assertEquals(22 * 60 + 15, plan.prefValues[PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES])
+        assertEquals(6 * 60 + 45, plan.prefValues[PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES])
+
+        val clampedLow = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name to 0,
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name to -5,
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name to -10,
+                    ),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(5, clampedLow.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name])
+        assertEquals(0, clampedLow.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name])
+        assertEquals(0, clampedLow.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name])
+
+        val clampedHigh = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name to 99,
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name to 2000,
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name to 1500,
+                    ),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(70, clampedHigh.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name])
+        assertEquals(23 * 60 + 59, clampedHigh.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name])
+        assertEquals(23 * 60 + 59, clampedHigh.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name])
+    }
+
 }

@@ -6,6 +6,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -81,6 +82,7 @@ fun ScheduleTimePickerDialog(
     initialHour: Int,
     initialMinute: Int,
     use24h: Boolean,
+    title: String? = null,
     containerColor: Color = LocalSheetColors.current.surface,
     onDismiss: () -> Unit,
     onTimeSelected: (hour: Int, minute: Int) -> Unit,
@@ -110,6 +112,15 @@ fun ScheduleTimePickerDialog(
         onDismissRequest = onDismiss,
         containerColor = containerColor,
         titleContentColor = SheetInk,
+        title = title?.let {
+            {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = SheetInk,
+                )
+            }
+        },
         text = {
             TimePicker(state = state, colors = colors, modifier = Modifier.fillMaxWidth())
         },

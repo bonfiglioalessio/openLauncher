@@ -204,6 +204,11 @@
     <string name="settings_wallpaper_dim">Dim wallpaper</string>
     <string name="settings_off">Off</string>
     <string name="settings_wallpaper_dim_desc">Adds a dark scrim over the wallpaper to improve legibility</string>
+    <string name="settings_wallpaper_night_dim">Auto night dim</string>
+    <string name="settings_wallpaper_night_dim_desc">Automatically darken the wallpaper in the evening and at night</string>
+    <string name="settings_wallpaper_night_dim_level">Night dim level</string>
+    <string name="settings_wallpaper_night_dim_start">Starts</string>
+    <string name="settings_wallpaper_night_dim_end">Ends</string>
     <string name="settings_wallpaper">Wallpaper</string>
     <string name="settings_wallpaper_desc">Choose a wallpaper with your system picker or Photos</string>
     <string name="settings_subsection_system_settings">System settings</string>

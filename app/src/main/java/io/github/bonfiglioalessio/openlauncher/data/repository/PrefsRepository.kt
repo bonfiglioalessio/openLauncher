@@ -19,12 +19,18 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WALLPAPER_NIGHT_DIM_START_MINUTES
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.areaTextSpForScale
 import io.github.bonfiglioalessio.openlauncher.data.model.defaultHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.data.model.parseHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.data.model.clampAreaTextSp
 import io.github.bonfiglioalessio.openlauncher.data.model.clampTextScalePercent
+import io.github.bonfiglioalessio.openlauncher.data.model.clampTimeOfDayMinutes
+import io.github.bonfiglioalessio.openlauncher.data.model.clampWallpaperDimPercent
+import io.github.bonfiglioalessio.openlauncher.data.model.clampWallpaperNightDimPercent
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWidgetCornerRadiusDp
 import io.github.bonfiglioalessio.openlauncher.data.model.textScaleForAreaSp
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeAppKeyValues
@@ -91,6 +97,10 @@ data class RootUiPrefs(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
     val wallpaperDimPercent: Int = 0,
+    val wallpaperNightDimEnabled: Boolean = false,
+    val wallpaperNightDimPercent: Int = DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT,
+    val wallpaperNightDimStartMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_START_MINUTES,
+    val wallpaperNightDimEndMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
     val homeWidgetCount: Int = 0,
     val overlayWidgetCount: Int = 0,
 )
@@ -125,6 +135,10 @@ data class HomePrefs(
     /** Material You colors from the wallpaper (Android 12+) instead of the monochrome palette. */
     val dynamicColor: Boolean = false,
     val wallpaperDimPercent: Int = 0,
+    val wallpaperNightDimEnabled: Boolean = false,
+    val wallpaperNightDimPercent: Int = DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT,
+    val wallpaperNightDimStartMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_START_MINUTES,
+    val wallpaperNightDimEndMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val clockFormat: String = ClockFormat.SYSTEM.id,
     val showClock: Boolean = true,
@@ -324,6 +338,10 @@ class PrefsRepository internal constructor(
         val INLINE_NOTIFICATIONS_FOLDERS = booleanPreferencesKey("inline_notifications_folders")
         val INLINE_NOTIFICATIONS_APP_LIST = booleanPreferencesKey("inline_notifications_app_list")
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
+        val WALLPAPER_NIGHT_DIM_ENABLED = booleanPreferencesKey("wallpaper_night_dim_enabled")
+        val WALLPAPER_NIGHT_DIM_PERCENT = intPreferencesKey("wallpaper_night_dim_percent")
+        val WALLPAPER_NIGHT_DIM_START_MINUTES = intPreferencesKey("wallpaper_night_dim_start_minutes")
+        val WALLPAPER_NIGHT_DIM_END_MINUTES = intPreferencesKey("wallpaper_night_dim_end_minutes")
         val LIST_SIDE_PADDING_DP = intPreferencesKey("list_side_padding_dp")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
@@ -444,7 +462,17 @@ class PrefsRepository internal constructor(
             appFontPreset = AppFontPreset.fromId(prefs[APP_FONT_PRESET]),
             themeMode = ThemeMode.fromId(prefs[THEME_MODE]),
             dynamicColor = prefs[DYNAMIC_COLOR] ?: false,
-            wallpaperDimPercent = (prefs[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
+            wallpaperDimPercent = clampWallpaperDimPercent(prefs[WALLPAPER_DIM_PERCENT] ?: 0),
+            wallpaperNightDimEnabled = prefs[WALLPAPER_NIGHT_DIM_ENABLED] ?: false,
+            wallpaperNightDimPercent = clampWallpaperNightDimPercent(
+                prefs[WALLPAPER_NIGHT_DIM_PERCENT] ?: DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT,
+            ),
+            wallpaperNightDimStartMinutes = clampTimeOfDayMinutes(
+                prefs[WALLPAPER_NIGHT_DIM_START_MINUTES] ?: DEFAULT_WALLPAPER_NIGHT_DIM_START_MINUTES,
+            ),
+            wallpaperNightDimEndMinutes = clampTimeOfDayMinutes(
+                prefs[WALLPAPER_NIGHT_DIM_END_MINUTES] ?: DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
+            ),
             homeWidgetCount = parseStoredHomeWidgets(prefs[HOME_WIDGETS_RAW]).size,
             overlayWidgetCount = parseStoredOverlayWidgets(prefs[OVERLAY_WIDGETS_RAW]).size,
         )
@@ -487,7 +515,17 @@ class PrefsRepository internal constructor(
             inlineNotificationsFolders = p[INLINE_NOTIFICATIONS_FOLDERS] ?: false,
             inlineNotificationsAppList = p[INLINE_NOTIFICATIONS_APP_LIST] ?: false,
             dynamicColor = p[DYNAMIC_COLOR] ?: false,
-            wallpaperDimPercent = (p[WALLPAPER_DIM_PERCENT] ?: 0).coerceIn(0, 70),
+            wallpaperDimPercent = clampWallpaperDimPercent(p[WALLPAPER_DIM_PERCENT] ?: 0),
+            wallpaperNightDimEnabled = p[WALLPAPER_NIGHT_DIM_ENABLED] ?: false,
+            wallpaperNightDimPercent = clampWallpaperNightDimPercent(
+                p[WALLPAPER_NIGHT_DIM_PERCENT] ?: DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT,
+            ),
+            wallpaperNightDimStartMinutes = clampTimeOfDayMinutes(
+                p[WALLPAPER_NIGHT_DIM_START_MINUTES] ?: DEFAULT_WALLPAPER_NIGHT_DIM_START_MINUTES,
+            ),
+            wallpaperNightDimEndMinutes = clampTimeOfDayMinutes(
+                p[WALLPAPER_NIGHT_DIM_END_MINUTES] ?: DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
+            ),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
             showClock = p[SHOW_CLOCK] ?: true,
@@ -673,7 +711,23 @@ class PrefsRepository internal constructor(
     }
 
     suspend fun setWallpaperDimPercent(percent: Int) {
-        dataStore.edit { it[WALLPAPER_DIM_PERCENT] = percent.coerceIn(0, 70) }
+        dataStore.edit { it[WALLPAPER_DIM_PERCENT] = clampWallpaperDimPercent(percent) }
+    }
+
+    suspend fun setWallpaperNightDimEnabled(enabled: Boolean) {
+        dataStore.edit { it[WALLPAPER_NIGHT_DIM_ENABLED] = enabled }
+    }
+
+    suspend fun setWallpaperNightDimPercent(percent: Int) {
+        dataStore.edit { it[WALLPAPER_NIGHT_DIM_PERCENT] = clampWallpaperNightDimPercent(percent) }
+    }
+
+    suspend fun setWallpaperNightDimStartMinutes(minutes: Int) {
+        dataStore.edit { it[WALLPAPER_NIGHT_DIM_START_MINUTES] = clampTimeOfDayMinutes(minutes) }
+    }
+
+    suspend fun setWallpaperNightDimEndMinutes(minutes: Int) {
+        dataStore.edit { it[WALLPAPER_NIGHT_DIM_END_MINUTES] = clampTimeOfDayMinutes(minutes) }
     }
 
     suspend fun setListSidePaddingDp(dp: Int) {

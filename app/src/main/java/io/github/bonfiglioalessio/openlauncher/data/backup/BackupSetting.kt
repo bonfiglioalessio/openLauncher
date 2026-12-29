@@ -7,10 +7,15 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TIME_OF_DAY_MINUTES
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TIME_OF_DAY_MINUTES
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_DIM_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_NIGHT_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
@@ -89,7 +94,23 @@ sealed class BackupSetting(val name: String) {
             Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),
             Number(PrefsRepository.HOME_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.DRAWER_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
-            Number(PrefsRepository.WALLPAPER_DIM_PERCENT, 0..70),
+            Number(
+                PrefsRepository.WALLPAPER_DIM_PERCENT,
+                MIN_WALLPAPER_DIM_PERCENT..MAX_WALLPAPER_DIM_PERCENT,
+            ),
+            Flag(PrefsRepository.WALLPAPER_NIGHT_DIM_ENABLED),
+            Number(
+                PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT,
+                MIN_WALLPAPER_NIGHT_DIM_PERCENT..MAX_WALLPAPER_DIM_PERCENT,
+            ),
+            Number(
+                PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES,
+                MIN_TIME_OF_DAY_MINUTES..MAX_TIME_OF_DAY_MINUTES,
+            ),
+            Number(
+                PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES,
+                MIN_TIME_OF_DAY_MINUTES..MAX_TIME_OF_DAY_MINUTES,
+            ),
             Number(PrefsRepository.LIST_SIDE_PADDING_DP, MIN_LIST_SIDE_PADDING_DP..MAX_LIST_SIDE_PADDING_DP),
             Number(PrefsRepository.ALPHABET_RAIL_POSITION_PERCENT, 0..100),
             Number(

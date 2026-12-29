@@ -204,6 +204,11 @@
     <string name="settings_wallpaper_dim">Escurecer papel de parede</string>
     <string name="settings_off">Desativado</string>
     <string name="settings_wallpaper_dim_desc">Adiciona uma película escura sobre o papel de parede para melhorar a legibilidade</string>
+    <string name="settings_wallpaper_night_dim">Escurecimento noturno automático</string>
+    <string name="settings_wallpaper_night_dim_desc">Escurece automaticamente o papel de parede à noite</string>
+    <string name="settings_wallpaper_night_dim_level">Nível noturno</string>
+    <string name="settings_wallpaper_night_dim_start">Início</string>
+    <string name="settings_wallpaper_night_dim_end">Fim</string>
     <string name="settings_wallpaper">Papel de parede</string>
     <string name="settings_wallpaper_desc">Escolha um papel de parede com o seletor do sistema ou o Fotos</string>
     <string name="settings_subsection_system_settings">Configurações do sistema</string>

@@ -50,6 +50,7 @@ import io.github.bonfiglioalessio.openlauncher.util.HomeIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.ShortcutConfigItem
 import io.github.bonfiglioalessio.openlauncher.util.customAppFontVersion
+import io.github.bonfiglioalessio.openlauncher.util.rememberEffectiveWallpaperDimPercent
 import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import dagger.hilt.android.AndroidEntryPoint
@@ -193,7 +194,13 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
             }
-            val wallpaperDimPercent = rootUiPrefs.wallpaperDimPercent
+            val wallpaperDimPercent = rememberEffectiveWallpaperDimPercent(
+                baseDimPercent = rootUiPrefs.wallpaperDimPercent,
+                nightDimEnabled = rootUiPrefs.wallpaperNightDimEnabled,
+                nightDimPercent = rootUiPrefs.wallpaperNightDimPercent,
+                startMinutes = rootUiPrefs.wallpaperNightDimStartMinutes,
+                endMinutes = rootUiPrefs.wallpaperNightDimEndMinutes,
+            )
             val homeDarkText = shouldUseDarkHomeText(
                 wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
                 wallpaperDimPercent = wallpaperDimPercent,

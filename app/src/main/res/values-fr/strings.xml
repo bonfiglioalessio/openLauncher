@@ -204,6 +204,11 @@
     <string name="settings_wallpaper_dim">Assombrir le fond d\'écran</string>
     <string name="settings_off">Désactivé</string>
     <string name="settings_wallpaper_dim_desc">Ajoute un voile sombre sur le fond d\'écran pour améliorer la lisibilité</string>
+    <string name="settings_wallpaper_night_dim">Assombrissement nocturne automatique</string>
+    <string name="settings_wallpaper_night_dim_desc">Assombrit automatiquement le fond d\'écran le soir et la nuit</string>
+    <string name="settings_wallpaper_night_dim_level">Niveau nocturne</string>
+    <string name="settings_wallpaper_night_dim_start">Début</string>
+    <string name="settings_wallpaper_night_dim_end">Fin</string>
     <string name="settings_wallpaper">Fond d\'écran</string>
     <string name="settings_wallpaper_desc">Choisissez un fond d\'écran avec le sélecteur du système ou Photos</string>
     <string name="settings_subsection_system_settings">Paramètres du système</string>

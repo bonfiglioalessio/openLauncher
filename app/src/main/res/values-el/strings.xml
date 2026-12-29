@@ -204,6 +204,11 @@
     <string name="settings_wallpaper_dim">Σκούρυνση ταπετσαρίας</string>
     <string name="settings_off">Ανενεργό</string>
     <string name="settings_wallpaper_dim_desc">Προσθέτει ένα σκούρο πέπλο πάνω από την ταπετσαρία για καλύτερη αναγνωσιμότητα</string>
+    <string name="settings_wallpaper_night_dim">Αυτόματη νυχτερινή σκούρυνση</string>
+    <string name="settings_wallpaper_night_dim_desc">Σκουραίνει αυτόματα την ταπετσαρία το βράδυ και τη νύχτα</string>
+    <string name="settings_wallpaper_night_dim_level">Επίπεδο νυχτερινής σκούρυνσης</string>
+    <string name="settings_wallpaper_night_dim_start">Έναρξη</string>
+    <string name="settings_wallpaper_night_dim_end">Λήξη</string>
     <string name="settings_wallpaper">Ταπετσαρία</string>
     <string name="settings_wallpaper_desc">Επιλέξτε ταπετσαρία με τον επιλογέα συστήματος ή τις Φωτογραφίες</string>
     <string name="settings_subsection_system_settings">Ρυθμίσεις συστήματος</string>

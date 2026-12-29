@@ -204,6 +204,11 @@
     <string name="settings_wallpaper_dim">Tummenna taustakuvaa</string>
     <string name="settings_off">Pois</string>
     <string name="settings_wallpaper_dim_desc">Lisää taustakuvan päälle tumman kerroksen luettavuuden parantamiseksi</string>
+    <string name="settings_wallpaper_night_dim">Automaattinen yötummennus</string>
+    <string name="settings_wallpaper_night_dim_desc">Tummentaa taustakuvaa automaattisesti iltaisin ja öisin</string>
+    <string name="settings_wallpaper_night_dim_level">Yötummennuksen taso</string>
+    <string name="settings_wallpaper_night_dim_start">Alkaa</string>
+    <string name="settings_wallpaper_night_dim_end">Päättyy</string>
     <string name="settings_wallpaper">Taustakuva</string>
     <string name="settings_wallpaper_desc">Valitse taustakuva järjestelmän valitsimella tai Kuvat-sovelluksella</string>
     <string name="settings_subsection_system_settings">Järjestelmän asetukset</string>

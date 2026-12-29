@@ -58,13 +58,18 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_DIM_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_NIGHT_DIM_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.formatTimeOfDayMinutes
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
+import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.MAX_LIST_SIDE_PADDING_DP
 import io.github.bonfiglioalessio.openlauncher.ui.home.MIN_LIST_SIDE_PADDING_DP
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
@@ -142,6 +147,10 @@ internal fun AppearanceSettingsContent(
     onOpenLockScreenSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onWallpaperDimChangeFinished: (Int) -> Unit,
+    onWallpaperNightDimEnabledChange: (Boolean) -> Unit,
+    onWallpaperNightDimPercentChangeFinished: (Int) -> Unit,
+    onEditWallpaperNightDimStart: () -> Unit,
+    onEditWallpaperNightDimEnd: () -> Unit,
     onSidePaddingChangeFinished: (Int) -> Unit,
     onHideStatusBarChange: (Boolean) -> Unit,
     onHideNavBarChange: (Boolean) -> Unit,
@@ -157,6 +166,9 @@ internal fun AppearanceSettingsContent(
     }
     var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
         mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
+    }
+    var wallpaperNightDimSlider by remember(homePrefs.wallpaperNightDimPercent) {
+        mutableFloatStateOf(homePrefs.wallpaperNightDimPercent.toFloat())
     }
     var sidePaddingSlider by remember(homePrefs.listSidePaddingDp) {
         mutableFloatStateOf(homePrefs.listSidePaddingDp.toFloat())
@@ -245,9 +257,57 @@ internal fun AppearanceSettingsContent(
         value = wallpaperDimSlider,
         onValueChange = { wallpaperDimSlider = it },
         onValueChangeFinished = { onWallpaperDimChangeFinished(wallpaperDimSlider.roundToInt()) },
-        valueRange = 0f..70f,
+        valueRange = MIN_WALLPAPER_DIM_PERCENT.toFloat()..MAX_WALLPAPER_DIM_PERCENT.toFloat(),
         steps = 13,
     )
+    SettingsToggle(
+        title = stringResource(R.string.settings_wallpaper_night_dim),
+        subtitle = stringResource(R.string.settings_wallpaper_night_dim_desc),
+        checked = homePrefs.wallpaperNightDimEnabled,
+        onCheckedChange = onWallpaperNightDimEnabledChange,
+    )
+    if (homePrefs.wallpaperNightDimEnabled) {
+        val nightDimRounded = wallpaperNightDimSlider.roundToInt()
+        SettingsSliderRow(
+            title = stringResource(R.string.settings_wallpaper_night_dim_level),
+            valueLabel = "$nightDimRounded%",
+            value = wallpaperNightDimSlider,
+            onValueChange = { wallpaperNightDimSlider = it },
+            onValueChangeFinished = {
+                onWallpaperNightDimPercentChangeFinished(wallpaperNightDimSlider.roundToInt())
+            },
+            valueRange = MIN_WALLPAPER_NIGHT_DIM_PERCENT.toFloat()..MAX_WALLPAPER_DIM_PERCENT.toFloat(),
+            steps = (MAX_WALLPAPER_DIM_PERCENT - MIN_WALLPAPER_NIGHT_DIM_PERCENT) / 5 - 1,
+        )
+        val context = LocalContext.current
+        val appLocale = LocalAppLocale.current
+        val use24h = remember(selectedClockFormat, context) { selectedClockFormat.is24Hour(context) }
+        val startLabel = remember(homePrefs.wallpaperNightDimStartMinutes, use24h, appLocale) {
+            formatTimeOfDayMinutes(homePrefs.wallpaperNightDimStartMinutes, use24h, appLocale)
+        }
+        val endLabel = remember(homePrefs.wallpaperNightDimEndMinutes, use24h, appLocale) {
+            formatTimeOfDayMinutes(homePrefs.wallpaperNightDimEndMinutes, use24h, appLocale)
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 4.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            NightDimTimeCard(
+                label = stringResource(R.string.settings_wallpaper_night_dim_start),
+                timeText = startLabel,
+                onClick = onEditWallpaperNightDimStart,
+                modifier = Modifier.weight(1f),
+            )
+            NightDimTimeCard(
+                label = stringResource(R.string.settings_wallpaper_night_dim_end),
+                timeText = endLabel,
+                onClick = onEditWallpaperNightDimEnd,
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
     Spacer(modifier = Modifier.height(6.dp))
     val sidePaddingRounded = sidePaddingSlider.roundToInt()
     Surface(
@@ -1365,4 +1425,40 @@ private fun SettingsFooterDot() {
         color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
         modifier = Modifier.padding(vertical = 6.dp),
     )
+}
+
+@Composable
+private fun NightDimTimeCard(
+    label: String,
+    timeText: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(14.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+        ),
+        modifier = modifier,
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = timeText,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+    }
 }

@@ -77,6 +77,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclo
 import io.github.bonfiglioalessio.openlauncher.ui.components.CalendarPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditFavoritesSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditQuickChipsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
@@ -114,6 +115,11 @@ import java.time.LocalDate
 enum class SettingsInitialSection {
     HUB,
     WEATHER,
+}
+
+private enum class NightDimTimeTarget {
+    START,
+    END,
 }
 
 private enum class SettingsDestination(val depth: Int) {
@@ -203,6 +209,7 @@ fun SettingsScreen(
     var showAccessibilityDisclosure by remember { mutableStateOf(false) }
     var showSupportSheet by remember { mutableStateOf(false) }
     var editingSwipeDirection by remember { mutableStateOf<HomeSwipeDirection?>(null) }
+    var editingNightDimTime by remember { mutableStateOf<NightDimTimeTarget?>(null) }
 
     var isNotifAccessEnabled by remember {
         mutableStateOf(MediaNotificationListener.isEnabled(context))
@@ -641,6 +648,14 @@ fun SettingsScreen(
                             onWallpaperDimChangeFinished = { percent ->
                                 scope.launch { prefsRepository.setWallpaperDimPercent(percent) }
                             },
+                            onWallpaperNightDimEnabledChange = { enabled ->
+                                scope.launch { prefsRepository.setWallpaperNightDimEnabled(enabled) }
+                            },
+                            onWallpaperNightDimPercentChangeFinished = { percent ->
+                                scope.launch { prefsRepository.setWallpaperNightDimPercent(percent) }
+                            },
+                            onEditWallpaperNightDimStart = { editingNightDimTime = NightDimTimeTarget.START },
+                            onEditWallpaperNightDimEnd = { editingNightDimTime = NightDimTimeTarget.END },
                             onSidePaddingChangeFinished = { dp ->
                                 scope.launch { prefsRepository.setListSidePaddingDp(dp) }
                             },
@@ -1243,6 +1258,36 @@ fun SettingsScreen(
                 showThemeDialog = false
             },
             onDismiss = { showThemeDialog = false },
+        )
+    }
+
+    editingNightDimTime?.let { target ->
+        val initialMinutes = when (target) {
+            NightDimTimeTarget.START -> homePrefs.wallpaperNightDimStartMinutes
+            NightDimTimeTarget.END -> homePrefs.wallpaperNightDimEndMinutes
+        }
+        val titleRes = when (target) {
+            NightDimTimeTarget.START -> R.string.settings_wallpaper_night_dim_start
+            NightDimTimeTarget.END -> R.string.settings_wallpaper_night_dim_end
+        }
+        val use24h = remember(selectedClockFormat, context) {
+            selectedClockFormat.is24Hour(context)
+        }
+        ScheduleTimePickerDialog(
+            initialHour = initialMinutes / 60,
+            initialMinute = initialMinutes % 60,
+            use24h = use24h,
+            title = stringResource(titleRes),
+            onDismiss = { editingNightDimTime = null },
+            onTimeSelected = { hour, minute ->
+                val minutes = hour * 60 + minute
+                scope.launch {
+                    when (target) {
+                        NightDimTimeTarget.START -> prefsRepository.setWallpaperNightDimStartMinutes(minutes)
+                        NightDimTimeTarget.END -> prefsRepository.setWallpaperNightDimEndMinutes(minutes)
+                    }
+                }
+            },
         )
     }
 
