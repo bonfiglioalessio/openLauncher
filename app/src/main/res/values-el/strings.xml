@@ -758,5 +758,5 @@
     <string name="standby_clock_style_action_desc">Το StandBy χρησιμοποιεί το στυλ, τη γραμματοσειρά, το πάχος και τη μορφή 12ω/24ω της Αρχικής.</string>
     <string name="standby_timeline_today">Σήμερα</string>
     <string name="standby_timeline_tomorrow">Αύριο</string>
-    <string name="standby_timeline_empty">Δεν απομένει τίποτα στο πρόγραμμα</string>
+    <string name="standby_timeline_empty">Δεν υπάρχουν άλλα συμβάντα</string>
 </resources>

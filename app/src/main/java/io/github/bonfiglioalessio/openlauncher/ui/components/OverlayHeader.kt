@@ -24,13 +24,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -156,23 +159,34 @@ fun OverlayHeaderIconAction(
     }
 }
 
-private val TopFadeHeight = 56.dp
+private val EdgeFadeHeight = 56.dp
 
 /** Fades content scrolled under an [OverlayHeader] instead of cutting it off. Put it before `verticalScroll`. */
-fun Modifier.overlayTopFade(state: ScrollState): Modifier = overlayTopFade { state.value }
+fun Modifier.overlayTopFade(state: ScrollState): Modifier = edgeFade(atBottom = false) { state.value }
 
 /** [overlayTopFade] for a lazy list using [state]. */
-fun Modifier.overlayTopFade(state: LazyListState): Modifier = overlayTopFade {
+fun Modifier.overlayTopFade(state: LazyListState): Modifier = edgeFade(atBottom = false) {
     if (state.firstVisibleItemIndex > 0) Int.MAX_VALUE else state.firstVisibleItemScrollOffset
 }
 
+/** Mirrors [overlayTopFade] at the bottom edge while the list has more content below. */
+fun Modifier.overlayBottomFade(state: LazyListState): Modifier = edgeFade(atBottom = true) {
+    val info = state.layoutInfo
+    val last = info.visibleItemsInfo.lastOrNull()
+    when {
+        last == null || !state.canScrollForward -> 0
+        last.index < info.totalItemsCount - 1 -> Int.MAX_VALUE
+        else -> last.offset + last.size - info.viewportEndOffset
+    }
+}
+
 /**
- * The offscreen layer covers only the fade strip, never the whole list, and [scrollOffset] is read
- * in the draw phase only, so scrolling causes no recomposition.
+ * The offscreen layer covers only the fade strip, never the whole list, and [hiddenPx], the content
+ * scrolled past the edge, is read in the draw phase only, so scrolling causes no recomposition.
  */
-private fun Modifier.overlayTopFade(scrollOffset: () -> Int): Modifier = drawWithCache {
-    val fadePx = TopFadeHeight.roundToPx().toFloat()
-    // Eased stops: stays dark longer near the title and has no visible edge at the bottom.
+private fun Modifier.edgeFade(atBottom: Boolean, hiddenPx: () -> Int): Modifier = drawWithCache {
+    val fadePx = EdgeFadeHeight.roundToPx().toFloat()
+    // Eased stops: stays dark longer near the edge and has no visible end on the content side.
     val brush = Brush.verticalGradient(
         0f to Color.Transparent,
         0.35f to Color.Black.copy(alpha = 0.15f),
@@ -183,20 +197,36 @@ private fun Modifier.overlayTopFade(scrollOffset: () -> Int): Modifier = drawWit
     )
     val layerPaint = Paint()
     onDrawWithContent {
-        // Grows with the first pixels of scroll, so nothing is faded while at the top.
-        val strip = scrollOffset().toFloat().coerceAtMost(fadePx)
+        // Grows with the first pixels of scroll, so nothing is faded while at the edge.
+        val strip = hiddenPx().toFloat().coerceAtMost(fadePx)
         if (strip <= 0f) {
             drawContent()
             return@onDrawWithContent
         }
-        clipRect(top = strip) { this@onDrawWithContent.drawContent() }
+        val stripTop = if (atBottom) size.height - strip else 0f
+        val stripBottom = stripTop + strip
+        clipRect(
+            top = if (atBottom) 0f else stripBottom,
+            bottom = if (atBottom) stripTop else size.height,
+        ) { this@onDrawWithContent.drawContent() }
         val canvas = drawContext.canvas
-        canvas.saveLayer(Rect(0f, 0f, size.width, strip), layerPaint)
-        clipRect(bottom = strip) {
-            this@onDrawWithContent.drawContent()
-            translate(top = strip - fadePx) {
-                drawRect(brush, size = Size(size.width, fadePx), blendMode = BlendMode.DstIn)
-            }
+        canvas.saveLayer(Rect(0f, stripTop, size.width, stripBottom), layerPaint)
+        clipRect(top = stripTop, bottom = stripBottom) { this@onDrawWithContent.drawContent() }
+        // The mask is drawn unclipped and past the edge: on a layer moved by a fraction of a pixel,
+        // an exact fit leaves the outermost row of the content unfaded.
+        val mask: DrawScope.() -> Unit = {
+            drawRect(
+                brush = brush,
+                topLeft = Offset(0f, -fadePx),
+                size = Size(size.width, fadePx * 2),
+                blendMode = BlendMode.DstIn,
+            )
+        }
+        if (atBottom) {
+            // Squeezed into a short strip, so the last row never ends in a hard cut.
+            translate(top = size.height) { scale(1f, -strip / fadePx, pivot = Offset.Zero, block = mask) }
+        } else {
+            translate(top = strip - fadePx, block = mask)
         }
         canvas.restore()
     }

@@ -755,5 +755,5 @@
     <string name="standby_clock_style_action_desc">StandBy utilise le style, la police, la graisse et le format 12h/24h de l\'écran d\'accueil.</string>
     <string name="standby_timeline_today">Aujourd\'hui</string>
     <string name="standby_timeline_tomorrow">Demain</string>
-    <string name="standby_timeline_empty">Rien d\'autre de prévu</string>
+    <string name="standby_timeline_empty">Plus aucun événement</string>
 </resources>

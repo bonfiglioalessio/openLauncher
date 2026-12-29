@@ -755,5 +755,5 @@
     <string name="standby_clock_style_action_desc">StandBy uses your Home clock style, font, weight, and 12h/24h format.</string>
     <string name="standby_timeline_today">Today</string>
     <string name="standby_timeline_tomorrow">Tomorrow</string>
-    <string name="standby_timeline_empty">Nothing left on your schedule</string>
+    <string name="standby_timeline_empty">No more events</string>
 </resources>

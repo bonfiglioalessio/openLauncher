@@ -755,5 +755,5 @@
     <string name="standby_clock_style_action_desc">StandBy käyttää aloitusnäytön kellon tyyliä, fonttia, vahvuutta ja 12/24 h -muotoa.</string>
     <string name="standby_timeline_today">Tänään</string>
     <string name="standby_timeline_tomorrow">Huomenna</string>
-    <string name="standby_timeline_empty">Ei enempää merkintöjä aikataulussa</string>
+    <string name="standby_timeline_empty">Ei muita tapahtumia</string>
 </resources>

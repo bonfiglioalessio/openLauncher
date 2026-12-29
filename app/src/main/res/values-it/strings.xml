@@ -765,5 +765,5 @@
     <string name="standby_clock_style_action_desc">StandBy usa lo stile, il font, il peso e il formato 12h/24h dell\'orologio della Home.</string>
     <string name="standby_timeline_today">Oggi</string>
     <string name="standby_timeline_tomorrow">Domani</string>
-    <string name="standby_timeline_empty">Nessun altro impegno in programma</string>
+    <string name="standby_timeline_empty">Nessun altro evento</string>
 </resources>

@@ -78,92 +78,79 @@ enum class StandbyTimelineDay {
     TOMORROW,
 }
 
+/** Calendar events only: to-dos have their own list, see [buildStandbyTasks]. */
 @Immutable
 data class StandbyTimelineState(
     val day: StandbyTimelineDay,
-    val items: List<TimelineDayItem>,
-    val nextItemIndex: Int,
+    val events: List<CalendarEvent>,
 )
 
-/** Tasks in [keepDoneIds] stay listed after completion so a mistaken tap can be undone. */
+/** What is left of today, or tomorrow's events once today is over. */
 fun buildStandbyTimelineState(
-    tasks: List<TodoTask>,
     events: List<CalendarEvent>,
     hiddenCalendarIds: Set<Long>,
     nowMillis: Long,
-    maxItems: Int = 20,
-    keepDoneIds: Set<Long> = emptySet(),
 ): StandbyTimelineState {
-    if (maxItems <= 0) {
-        return StandbyTimelineState(StandbyTimelineDay.TODAY, emptyList(), -1)
-    }
-
     val visibleEvents = filterCalendarEvents(events, hiddenCalendarIds)
+    fun eventsOn(dayStart: Long) = buildDayTimelineItems(emptyList(), visibleEvents, dayStart)
+        .mapNotNull { (it as? TimelineDayItem.Event)?.event }
+
     val todayStart = ScheduleTime.startOfDayMillis(nowMillis)
-    val todayItems = buildDayTimelineItems(tasks, visibleEvents, todayStart).filter { item ->
-        when (item) {
-            is TimelineDayItem.Event -> {
-                item.event.allDay ||
-                    item.event.endMillis > nowMillis ||
-                    (
-                        item.event.endMillis == item.event.startMillis &&
-                            item.event.startMillis >= nowMillis - STANDBY_EVENT_GRACE_PAST_MS
-                        )
-            }
-            is TimelineDayItem.Task -> !item.task.isDone || item.task.id in keepDoneIds
-        }
+    val today = eventsOn(todayStart).filter { event ->
+        event.allDay ||
+            event.endMillis > nowMillis ||
+            (
+                event.endMillis == event.startMillis &&
+                    event.startMillis >= nowMillis - STANDBY_EVENT_GRACE_PAST_MS
+                )
     }
-
-    if (todayItems.isNotEmpty()) {
-        val limited = todayItems.take(maxItems)
-        val nextIndex = limited.indexOfFirst { item ->
-            !item.allDay && when (item) {
-                is TimelineDayItem.Event -> item.event.endMillis > nowMillis
-                is TimelineDayItem.Task -> !item.task.isDone &&
-                    (item.task.scheduledAt ?: 0L) >= nowMillis - STANDBY_EVENT_GRACE_PAST_MS
-            }
-        }
-        return StandbyTimelineState(
-            day = StandbyTimelineDay.TODAY,
-            items = limited,
-            nextItemIndex = nextIndex,
-        )
+    if (today.isNotEmpty()) {
+        return StandbyTimelineState(StandbyTimelineDay.TODAY, today)
     }
-
-    val tomorrowStart = ScheduleTime.startOfNextDayMillis(todayStart)
-    val tomorrowItems = buildDayTimelineItems(tasks, visibleEvents, tomorrowStart).filter { item ->
-        when (item) {
-            is TimelineDayItem.Event -> true
-            is TimelineDayItem.Task -> !item.task.isDone || item.task.id in keepDoneIds
-        }
-    }.take(maxItems)
-
-    if (tomorrowItems.isNotEmpty()) {
-        val nextIndex = tomorrowItems.indexOfFirst { !it.allDay }
-        return StandbyTimelineState(
-            day = StandbyTimelineDay.TOMORROW,
-            items = tomorrowItems,
-            nextItemIndex = nextIndex,
-        )
+    val tomorrow = eventsOn(ScheduleTime.startOfNextDayMillis(todayStart))
+    return if (tomorrow.isNotEmpty()) {
+        StandbyTimelineState(StandbyTimelineDay.TOMORROW, tomorrow)
+    } else {
+        StandbyTimelineState(StandbyTimelineDay.TODAY, emptyList())
     }
-
-    return StandbyTimelineState(StandbyTimelineDay.TODAY, emptyList(), -1)
 }
 
-/** To-dos the Timeline has no slot for: those without a date and the ones overdue from past days. */
-fun buildStandbyOpenTasks(
+/**
+ * Open to-dos due by tomorrow night, earliest (and overdue) first, then the undated ones, newest
+ * first. Tasks in [keepDoneIds] stay listed after completion so a mistaken tap can be undone.
+ */
+fun buildStandbyTasks(
     tasks: List<TodoTask>,
     nowMillis: Long,
-    maxItems: Int = 20,
     keepDoneIds: Set<Long> = emptySet(),
 ): List<TodoTask> {
-    val todayStart = ScheduleTime.startOfDayMillis(nowMillis)
+    val tomorrowEnd = ScheduleTime.startOfNextDayMillis(
+        ScheduleTime.startOfNextDayMillis(ScheduleTime.startOfDayMillis(nowMillis)),
+    )
     return tasks
         .filter { task ->
             (!task.isDone || task.id in keepDoneIds) &&
-                (task.scheduledAt == null || task.scheduledAt < todayStart)
+                (task.scheduledAt == null || task.scheduledAt < tomorrowEnd)
         }
         // observeAll() moves done tasks last; a stable order keeps the row under the finger.
         .sortedWith(compareBy<TodoTask> { it.scheduledAt ?: Long.MAX_VALUE }.thenByDescending { it.createdAt })
-        .take(maxItems)
+}
+
+@Immutable
+data class StandbyRowSplit(
+    val events: Int,
+    val tasks: Int,
+)
+
+/** Shares [capacity] rows between the two lists; space one list does not need goes to the other. */
+fun splitStandbyRows(eventCount: Int, taskCount: Int, capacity: Int): StandbyRowSplit {
+    val rows = capacity.coerceAtLeast(2)
+    val events = minOf(eventCount, maxOf((rows + 1) / 2, rows - taskCount))
+    return StandbyRowSplit(events = events, tasks = minOf(taskCount, rows - events))
+}
+
+/** First event to show when only [count] fit: scrolls past all-day events to reach the next one. */
+fun firstStandbyEventIndex(events: List<CalendarEvent>, count: Int, nowMillis: Long): Int {
+    val next = events.indexOfFirst { !it.allDay && it.startMillis > nowMillis }
+    return (next - count + 1).coerceAtLeast(0)
 }

@@ -756,5 +756,5 @@
     <string name="standby_clock_style_action_desc">O StandBy usa o estilo, fonte, peso e formato 12h/24h do relógio da tela inicial.</string>
     <string name="standby_timeline_today">Hoje</string>
     <string name="standby_timeline_tomorrow">Amanhã</string>
-    <string name="standby_timeline_empty">Nada mais na sua agenda</string>
+    <string name="standby_timeline_empty">Nenhum outro evento</string>
 </resources>

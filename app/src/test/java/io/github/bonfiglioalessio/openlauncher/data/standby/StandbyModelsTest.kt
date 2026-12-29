@@ -1,7 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.data.standby
 
 import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarEvent
-import io.github.bonfiglioalessio.openlauncher.data.calendar.TimelineDayItem
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import org.junit.Assert.assertEquals
@@ -60,7 +59,7 @@ class StandbyModelsTest {
     }
 
     @Test
-    fun `buildStandbyTimelineState filters past events, done tasks, and hidden calendars`() {
+    fun `buildStandbyTimelineState filters past events and hidden calendars`() {
         val now = timeOf(0, 14, 0)
         val events = listOf(
             CalendarEvent(
@@ -100,25 +99,15 @@ class StandbyModelsTest {
                 calendarId = 10L,
             ),
         )
-        val tasks = listOf(
-            TodoTask(id = 1, text = "Done task", isDone = true, scheduledAt = timeOf(0, 15, 30)),
-            TodoTask(id = 2, text = "Send notes", isDone = false, scheduledAt = timeOf(0, 15, 0)),
-        )
 
         val state = buildStandbyTimelineState(
-            tasks = tasks,
             events = events,
             hiddenCalendarIds = setOf(99L),
             nowMillis = now,
         )
 
         assertEquals(StandbyTimelineDay.TODAY, state.day)
-        assertEquals(3, state.items.size)
-        assertTrue(state.items[0] is TimelineDayItem.Event)
-        assertEquals("Company holiday", (state.items[0] as TimelineDayItem.Event).event.title)
-        assertEquals("Send notes", (state.items[1] as TimelineDayItem.Task).task.text)
-        assertEquals("Design review", (state.items[2] as TimelineDayItem.Event).event.title)
-        assertEquals(1, state.nextItemIndex)
+        assertEquals(listOf("Company holiday", "Design review"), state.events.map { it.title })
     }
 
     @Test
@@ -150,89 +139,86 @@ class StandbyModelsTest {
                 allDay = false,
             ),
         )
-        val tasks = listOf(
-            TodoTask(id = 1, text = "Finished task", isDone = true, scheduledAt = timeOf(0, 21, 0)),
-            TodoTask(id = 2, text = "Tomorrow task", isDone = false, scheduledAt = timeOf(1, 8, 30)),
-        )
 
         val state = buildStandbyTimelineState(
-            tasks = tasks,
             events = events,
             hiddenCalendarIds = emptySet(),
             nowMillis = now,
         )
 
         assertEquals(StandbyTimelineDay.TOMORROW, state.day)
-        assertEquals(3, state.items.size)
-        assertEquals("All day tomorrow", (state.items[0] as TimelineDayItem.Event).event.title)
-        assertEquals("Tomorrow task", (state.items[1] as TimelineDayItem.Task).task.text)
-        assertEquals("Dentist", (state.items[2] as TimelineDayItem.Event).event.title)
-        assertEquals(1, state.nextItemIndex)
+        assertEquals(listOf("All day tomorrow", "Dentist"), state.events.map { it.title })
     }
 
     @Test
-    fun `buildStandbyTimelineState returns empty today and respects maxItems`() {
+    fun `buildStandbyTimelineState returns empty today without events`() {
         val now = timeOf(0, 10, 0)
         val emptyState = buildStandbyTimelineState(
-            tasks = emptyList(),
             events = emptyList(),
             hiddenCalendarIds = emptySet(),
             nowMillis = now,
         )
         assertEquals(StandbyTimelineDay.TODAY, emptyState.day)
-        assertTrue(emptyState.items.isEmpty())
-        assertEquals(-1, emptyState.nextItemIndex)
-
-        val manyTasks = (1..25).map { idx ->
-            TodoTask(id = idx.toLong(), text = "Task $idx", isDone = false, scheduledAt = timeOf(0, 11, idx))
-        }
-        val capped = buildStandbyTimelineState(
-            tasks = manyTasks,
-            events = emptyList(),
-            hiddenCalendarIds = emptySet(),
-            nowMillis = now,
-            maxItems = 5,
-        )
-        assertEquals(5, capped.items.size)
+        assertTrue(emptyState.events.isEmpty())
     }
 
     @Test
-    fun `buildStandbyTimelineState keeps a just completed task without highlighting it`() {
-        val now = timeOf(0, 10, 0)
-        val tasks = listOf(
-            TodoTask(id = 1, text = "Just done", isDone = true, scheduledAt = timeOf(0, 11, 0)),
-            TodoTask(id = 2, text = "Next", isDone = false, scheduledAt = timeOf(0, 12, 0)),
-            TodoTask(id = 3, text = "Done earlier", isDone = true, scheduledAt = timeOf(0, 13, 0)),
-        )
-
-        val state = buildStandbyTimelineState(
-            tasks = tasks,
-            events = emptyList(),
-            hiddenCalendarIds = emptySet(),
-            nowMillis = now,
-            keepDoneIds = setOf(1L),
-        )
-
-        assertEquals(listOf(1L, 2L), state.items.map { (it as TimelineDayItem.Task).task.id })
-        assertEquals(1, state.nextItemIndex)
-    }
-
-    @Test
-    fun `buildStandbyOpenTasks lists overdue then undated tasks the Timeline does not show`() {
+    fun `buildStandbyTasks lists tasks due by tomorrow then undated ones`() {
         val now = timeOf(0, 10, 0)
         val tasks = listOf(
             TodoTask(id = 1, text = "Undated old", createdAt = 1L),
             TodoTask(id = 2, text = "Undated new", createdAt = 2L),
-            TodoTask(id = 3, text = "Today", scheduledAt = timeOf(0, 9, 0)),
-            TodoTask(id = 4, text = "Next week", scheduledAt = timeOf(7, 9, 0)),
+            TodoTask(id = 3, text = "Tomorrow", scheduledAt = timeOf(1, 19, 0)),
+            TodoTask(id = 4, text = "In two days", scheduledAt = timeOf(2, 0, 0)),
             TodoTask(id = 5, text = "Overdue", scheduledAt = timeOf(-1, 9, 0)),
-            TodoTask(id = 6, text = "Done", isDone = true, createdAt = 3L),
-            TodoTask(id = 7, text = "Just done", isDone = true, createdAt = 0L),
+            TodoTask(id = 6, text = "Today", scheduledAt = timeOf(0, 9, 0)),
+            TodoTask(id = 7, text = "Done", isDone = true, createdAt = 3L),
         )
 
-        val open = buildStandbyOpenTasks(tasks, nowMillis = now, keepDoneIds = setOf(7L))
+        assertEquals(listOf(5L, 6L, 3L, 2L, 1L), buildStandbyTasks(tasks, nowMillis = now).map { it.id })
+    }
 
-        assertEquals(listOf(5L, 2L, 1L, 7L), open.map { it.id })
-        assertEquals(listOf(5L), buildStandbyOpenTasks(tasks, nowMillis = now, maxItems = 1).map { it.id })
+    @Test
+    fun `buildStandbyTasks keeps a just completed task in place`() {
+        val now = timeOf(0, 10, 0)
+        val tasks = listOf(
+            TodoTask(id = 2, text = "Next", scheduledAt = timeOf(0, 12, 0)),
+            TodoTask(id = 1, text = "Just done", isDone = true, scheduledAt = timeOf(0, 11, 0)),
+            TodoTask(id = 3, text = "Done earlier", isDone = true, scheduledAt = timeOf(0, 13, 0)),
+        )
+
+        val listed = buildStandbyTasks(tasks, nowMillis = now, keepDoneIds = setOf(1L))
+
+        assertEquals(listOf(1L, 2L), listed.map { it.id })
+    }
+
+    @Test
+    fun `splitStandbyRows shares the space and hands unused rows to the other list`() {
+        assertEquals(StandbyRowSplit(events = 3, tasks = 2), splitStandbyRows(9, 10, capacity = 5))
+        assertEquals(StandbyRowSplit(events = 1, tasks = 4), splitStandbyRows(1, 10, capacity = 5))
+        assertEquals(StandbyRowSplit(events = 4, tasks = 1), splitStandbyRows(9, 1, capacity = 5))
+        assertEquals(StandbyRowSplit(events = 5, tasks = 0), splitStandbyRows(9, 0, capacity = 5))
+        assertEquals(StandbyRowSplit(events = 0, tasks = 5), splitStandbyRows(0, 10, capacity = 5))
+        assertEquals(StandbyRowSplit(events = 2, tasks = 1), splitStandbyRows(2, 1, capacity = 9))
+        // Even with huge text both lists keep a row.
+        assertEquals(StandbyRowSplit(events = 1, tasks = 1), splitStandbyRows(9, 10, capacity = 0))
+    }
+
+    @Test
+    fun `firstStandbyEventIndex reaches the next event behind all-day ones`() {
+        val now = timeOf(0, 10, 0)
+        fun event(id: Long, allDay: Boolean, hour: Int) = CalendarEvent(
+            instanceId = id,
+            eventId = id,
+            title = "Event $id",
+            startMillis = timeOf(0, hour, 0),
+            endMillis = timeOf(0, hour + 1, 0),
+            allDay = allDay,
+        )
+        val events = listOf(event(1, true, 0), event(2, true, 0), event(3, true, 0), event(4, false, 12))
+
+        assertEquals(2, firstStandbyEventIndex(events, 2, now))
+        assertEquals(0, firstStandbyEventIndex(events, 4, now))
+        assertEquals(0, firstStandbyEventIndex(events.take(3), 1, now))
     }
 }
