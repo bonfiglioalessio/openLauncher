@@ -662,4 +662,12 @@
     <string name="settings_clock_system_info_desc">Tocca o scorri la metrica accanto alla data per cambiarla, tieni premuto per tutti i dettagli. Disattiva tutte per nasconderla.</string>
     <string name="settings_left_padding">Margine sinistro</string>
     <string name="settings_left_padding_desc">Regola il margine sinistro per i preferiti Home e la lista app</string>
+    <string name="home_menu_title">Schermata Home</string>
+    <string name="home_menu_edit_favorites">Modifica preferiti</string>
+    <string name="home_menu_widgets">Widget</string>
+    <string name="home_menu_wallpaper">Sfondo</string>
+    <string name="edit_favorites_add_apps">Aggiungi app</string>
+    <string name="pick_favorite_apps_title">Seleziona app</string>
+    <string name="pick_favorite_apps_hint">Cerca app...</string>
+    <string name="sort_favorites_empty_hint">Tocca Aggiungi app o Nuova cartella qui sotto per comporre la Home.</string>
 </resources>

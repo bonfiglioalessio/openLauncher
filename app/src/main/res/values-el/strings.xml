@@ -658,4 +658,12 @@
     <string name="settings_clock_system_info_desc">Πατήστε ή σύρετε τη μέτρηση δίπλα στην ημερομηνία για αλλαγή, κρατήστε πατημένο για όλες τις λεπτομέρειες. Απενεργοποιήστε όλες για απόκρυψη.</string>
     <string name="settings_left_padding">Αριστερό περιθώριο</string>
     <string name="settings_left_padding_desc">Προσαρμόστε το αριστερό περιθώριο για αγαπημένα και λίστα εφαρμογών</string>
+    <string name="home_menu_title">Αρχική οθόνη</string>
+    <string name="home_menu_edit_favorites">Επεξεργασία αγαπημένων</string>
+    <string name="home_menu_widgets">Γραφικά στοιχεία</string>
+    <string name="home_menu_wallpaper">Ταπετσαρία</string>
+    <string name="edit_favorites_add_apps">Προσθήκη εφαρμογών</string>
+    <string name="pick_favorite_apps_title">Επιλογή εφαρμογών</string>
+    <string name="pick_favorite_apps_hint">Αναζήτηση εφαρμογών...</string>
+    <string name="sort_favorites_empty_hint">Πατήστε Προσθήκη εφαρμογών ή Νέος φάκελος παρακάτω για να φτιάξετε την Αρχική.</string>
 </resources>

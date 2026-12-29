@@ -655,4 +655,12 @@
     <string name="settings_clock_system_info_desc">Touchez ou glissez la métrique à côté de la date pour changer, appui long pour tout voir. Tout désactiver pour la masquer.</string>
     <string name="settings_left_padding">Marge gauche</string>
     <string name="settings_left_padding_desc">Ajuste la marge gauche pour les favoris et la liste des applis</string>
+    <string name="home_menu_title">Écran d\'accueil</string>
+    <string name="home_menu_edit_favorites">Modifier les favoris</string>
+    <string name="home_menu_widgets">Widgets</string>
+    <string name="home_menu_wallpaper">Fond d\'écran</string>
+    <string name="edit_favorites_add_apps">Ajouter des applis</string>
+    <string name="pick_favorite_apps_title">Choisir des applis</string>
+    <string name="pick_favorite_apps_hint">Rechercher des applis...</string>
+    <string name="sort_favorites_empty_hint">Touchez Ajouter des applis ou Nouveau dossier ci-dessous pour composer l\'accueil.</string>
 </resources>

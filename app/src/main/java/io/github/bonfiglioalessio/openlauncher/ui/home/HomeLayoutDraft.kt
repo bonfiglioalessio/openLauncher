@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
 import androidx.compose.runtime.Immutable
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
@@ -214,6 +215,40 @@ data class HomeEditDraft(
             folderApps = folderApps - folderId,
             ungroupedFolderIds = if (folderId > 0L) ungroupedFolderIds + folderId else ungroupedFolderIds,
         )
+    }
+
+    fun applySelectedApps(
+        selectedApps: List<AppInfo>,
+        privateKeys: Set<String> = emptySet(),
+    ): HomeEditDraft {
+        val cleanApps = selectedApps.filterNot { app ->
+            app.isPrivateSpace || app.appKey in privateKeys
+        }
+        val selectedKeys = cleanApps.mapTo(HashSet()) { it.appKey }
+        val kept = entries.filter { entry ->
+            when (entry) {
+                is HomeEditEntry.App -> entry.topLevelAppKey in selectedKeys
+                is HomeEditEntry.Folder,
+                is HomeEditEntry.Shortcut,
+                -> true
+            }
+        }
+        val existingTopKeys = kept.mapNotNullTo(HashSet()) { entry ->
+            (entry as? HomeEditEntry.App)?.topLevelAppKey
+        }
+        val added = cleanApps.mapNotNull { app ->
+            if (!existingTopKeys.add(app.appKey)) return@mapNotNull null
+            HomeEditEntry.App(
+                FavoriteApp(
+                    position = 0,
+                    packageName = app.packageName,
+                    activityClassName = app.activityClassName,
+                    displayName = app.appLabel,
+                    userHandleString = app.userSerialNumber.toString(),
+                ),
+            )
+        }
+        return if (added.isEmpty() && kept == entries) this else copy(entries = kept + added)
     }
 
     companion object {

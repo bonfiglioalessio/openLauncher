@@ -655,4 +655,12 @@
     <string name="settings_clock_system_info_desc">Tap or swipe the metric next to the date to switch, long-press for full info. Turn all off to hide it.</string>
     <string name="settings_left_padding">Left padding</string>
     <string name="settings_left_padding_desc">Adjust left margin for Home favorites and the app list</string>
+    <string name="home_menu_title">Home screen</string>
+    <string name="home_menu_edit_favorites">Edit favorites</string>
+    <string name="home_menu_widgets">Widgets</string>
+    <string name="home_menu_wallpaper">Wallpaper</string>
+    <string name="edit_favorites_add_apps">Add apps</string>
+    <string name="pick_favorite_apps_title">Select apps</string>
+    <string name="pick_favorite_apps_hint">Search apps...</string>
+    <string name="sort_favorites_empty_hint">Tap Add apps or New folder below to build your Home screen.</string>
 </resources>

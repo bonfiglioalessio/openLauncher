@@ -655,4 +655,12 @@
     <string name="settings_clock_system_info_desc">Vaihda napauttamalla tai pyyhkäisemällä päivämäärän vieressä olevaa arvoa, pidä pohjassa nähdäksesi kaikki tiedot. Poista kaikki käytöstä piilottaaksesi sen.</string>
     <string name="settings_left_padding">Vasen marginaali</string>
     <string name="settings_left_padding_desc">Säädä vasenta marginaalia suosikeissa ja sovelluslistassa</string>
+    <string name="home_menu_title">Aloitusnäyttö</string>
+    <string name="home_menu_edit_favorites">Muokkaa suosikkeja</string>
+    <string name="home_menu_widgets">Widgetit</string>
+    <string name="home_menu_wallpaper">Taustakuva</string>
+    <string name="edit_favorites_add_apps">Lisää sovelluksia</string>
+    <string name="pick_favorite_apps_title">Valitse sovellukset</string>
+    <string name="pick_favorite_apps_hint">Hae sovelluksia...</string>
+    <string name="sort_favorites_empty_hint">Napauta alta Lisää sovelluksia tai Uusi kansio rakentaaksesi aloitusnäytön.</string>
 </resources>

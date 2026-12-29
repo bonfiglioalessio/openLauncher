@@ -46,6 +46,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.CalendarPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeShortcutIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.HeaderSystemMetricsSheet
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeQuickMenuSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
@@ -76,6 +77,7 @@ import io.github.bonfiglioalessio.openlauncher.util.openCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openDefaultLauncherSettings
 import io.github.bonfiglioalessio.openlauncher.util.openSearch
 import io.github.bonfiglioalessio.openlauncher.util.openStorageSettings
+import io.github.bonfiglioalessio.openlauncher.util.openWallpaperPicker
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
 
@@ -109,6 +111,7 @@ internal class HomeModalState {
     var showEditWeatherTempUnit by mutableStateOf(false)
     var systemInfoSheetSnapshot by mutableStateOf<SystemInfoSnapshot?>(null)
     var showEditSystemMetrics by mutableStateOf(false)
+    var showHomeMenu by mutableStateOf(false)
     var replyTarget by mutableStateOf<PendingNotificationReply?>(null)
 
     fun openNewTodo(
@@ -156,6 +159,7 @@ internal class HomeModalState {
         showEditWeatherTempUnit = false
         systemInfoSheetSnapshot = null
         showEditSystemMetrics = false
+        showHomeMenu = false
         replyTarget = null
     }
 }
@@ -824,6 +828,20 @@ internal fun BoxScope.HomeModalsHost(
             onOpenStorageSettings = { context.openStorageSettings() },
             onCustomizeMetrics = { modals.showEditSystemMetrics = true },
             onDismiss = { modals.systemInfoSheetSnapshot = null },
+        )
+    }
+
+    InWindowBottomSheet(
+        item = if (modals.showHomeMenu) Unit else null,
+        onDismiss = { modals.showHomeMenu = false },
+    ) {
+        HomeQuickMenuSheet(
+            showFavoritesOnHome = homePrefs.showFavoritesOnHome,
+            onEditFavorites = { modals.sortFavoritesMode = true },
+            onEditWidgets = { modals.showEditWidgets = true },
+            onOpenWallpaperPicker = { context.openWallpaperPicker() },
+            onOpenSettings = onOpenSettings,
+            onDismiss = { modals.showHomeMenu = false },
         )
     }
 

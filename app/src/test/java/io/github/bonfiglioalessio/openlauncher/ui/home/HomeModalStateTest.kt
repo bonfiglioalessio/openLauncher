@@ -54,6 +54,7 @@ class HomeModalStateTest {
         state.showAccessibilityDisclosure = true
         state.systemInfoSheetSnapshot = SystemInfoSnapshot(batteryPercent = 80)
         state.showEditSystemMetrics = true
+        state.showHomeMenu = true
 
         state.dismissAll()
 
@@ -74,6 +75,7 @@ class HomeModalStateTest {
         assertFalse(state.showAccessibilityDisclosure)
         assertNull(state.systemInfoSheetSnapshot)
         assertFalse(state.showEditSystemMetrics)
+        assertFalse(state.showHomeMenu)
     }
 
     @Test

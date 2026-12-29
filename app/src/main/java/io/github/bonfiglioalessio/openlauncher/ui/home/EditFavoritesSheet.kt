@@ -58,6 +58,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 
 private sealed interface EditFavoritesSheetMode {
     data object Overview : EditFavoritesSheetMode
+    data object PickApps : EditFavoritesSheetMode
     data object NewFolder : EditFavoritesSheetMode
     data class EditFolder(val folderId: Long) : EditFavoritesSheetMode
 }
@@ -79,6 +80,7 @@ fun EditFavoritesSheet(
     }
     var editingDraftFolderId by remember { mutableStateOf<Long?>(null) }
     var creatingNewDraftFolder by remember { mutableStateOf(false) }
+    var pickingApps by remember { mutableStateOf(false) }
 
     val folderFallbackName = stringResource(R.string.folder_default_name)
     val privateKeys = remember(allApps) {
@@ -89,12 +91,14 @@ fun EditFavoritesSheet(
     }
 
     val sheetMode: EditFavoritesSheetMode = when {
+        pickingApps -> EditFavoritesSheetMode.PickApps
         creatingNewDraftFolder -> EditFavoritesSheetMode.NewFolder
         editingDraftFolderId != null -> EditFavoritesSheetMode.EditFolder(editingDraftFolderId!!)
         else -> EditFavoritesSheetMode.Overview
     }
 
     BackHandler(enabled = sheetMode !is EditFavoritesSheetMode.Overview) {
+        pickingApps = false
         creatingNewDraftFolder = false
         editingDraftFolderId = null
     }
@@ -105,6 +109,26 @@ fun EditFavoritesSheet(
         modifier = modifier,
     ) { mode ->
         when (mode) {
+            EditFavoritesSheetMode.PickApps -> {
+                val initialKeys = remember(pickingApps, draft.entries) {
+                    draft.entries.mapNotNullTo(HashSet()) { entry ->
+                        (entry as? HomeEditEntry.App)?.let { appEntry ->
+                            "${appEntry.favorite.packageName}|${appEntry.favorite.userHandleString.ifBlank { "0" }}"
+                        }
+                    }
+                }
+                PickFavoriteAppsSheet(
+                    allApps = allApps,
+                    initialSelectedKeys = initialKeys,
+                    onSave = { selected ->
+                        draft = draft.applySelectedApps(selected, privateKeys)
+                        pickingApps = false
+                    },
+                    onDismiss = { pickingApps = false },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+
             EditFavoritesSheetMode.NewFolder -> {
                 EditFolderSheet(
                     isNewFolder = true,
@@ -226,6 +250,34 @@ fun EditFavoritesSheet(
 
                     val actionButtonShape = RoundedCornerShape(14.dp)
                     val canSort = draft.entries.size > 1
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(actionButtonShape)
+                            .background(SheetInk.copy(alpha = 0.08f))
+                            .border(1.dp, SheetInk.copy(alpha = 0.14f), actionButtonShape)
+                            .clickable { pickingApps = true }
+                            .padding(horizontal = 12.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_add),
+                            contentDescription = null,
+                            tint = SheetInk.copy(alpha = 0.85f),
+                            modifier = Modifier.size(18.dp),
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = stringResource(R.string.edit_favorites_add_apps),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = SheetInk,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),

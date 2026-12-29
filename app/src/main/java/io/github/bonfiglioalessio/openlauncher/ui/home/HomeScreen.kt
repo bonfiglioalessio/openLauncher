@@ -87,6 +87,7 @@ import androidx.compose.ui.zIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
+import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.withCustomLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.ButtonFill
@@ -252,6 +253,7 @@ fun HomeScreen(
     val pendingSortDrawerFolders = remember { mutableListOf<PendingSortDrawerFolder>() }
     var nextSortFolderId by remember { mutableLongStateOf(-1L) }
     var showNewFolderSheet by remember { mutableStateOf(false) }
+    var showPickAppsSheet by remember { mutableStateOf(false) }
     val sortAllAppsByKey = remember(allApps) {
         allApps.filterNot { it.isPrivateSpace }.associateBy { it.appKey }
     }
@@ -269,6 +271,7 @@ fun HomeScreen(
             sortOriginalKeys = homeEntries.map { it.stableKey }
             nextSortFolderId = -1L
             showNewFolderSheet = false
+            showPickAppsSheet = false
         }
     }
     fun saveSortOrder() {
@@ -306,7 +309,31 @@ fun HomeScreen(
                 },
             )
         }
-        val draft = withNewFolders.reorderedByHomeKeys(orderedKeys)
+        val existingKeys = withNewFolders.entries.mapTo(HashSet()) { it.stableKey }
+        val addedApps = sortFavorites
+            .filterIsInstance<HomeEntry.App>()
+            .filter { entry ->
+                !entry.appInfo.isPrivateSpace &&
+                    entry.appInfo.appKey !in sortPrivateKeys &&
+                    entry.stableKey !in existingKeys
+            }
+            .map { entry ->
+                HomeEditEntry.App(
+                    FavoriteApp(
+                        position = 0,
+                        packageName = entry.appInfo.packageName,
+                        activityClassName = entry.appInfo.activityClassName,
+                        displayName = entry.appInfo.appLabel,
+                        userHandleString = entry.appInfo.userSerialNumber.toString(),
+                    ),
+                )
+            }
+        val withAddedApps = if (addedApps.isEmpty()) {
+            withNewFolders
+        } else {
+            withNewFolders.copy(entries = withNewFolders.entries + addedApps)
+        }
+        val draft = withAddedApps.reorderedByHomeKeys(orderedKeys)
         pendingSortRenames.values.forEach { (app, label) ->
             viewModel.setCustomAppLabel(app, label)
         }
@@ -397,6 +424,31 @@ fun HomeScreen(
             )
         )
         showNewFolderSheet = false
+    }
+    fun applyPickedSortApps(selectedApps: List<AppInfo>) {
+        val clean = selectedApps.filterNot { it.isPrivateSpace || it.appKey in sortPrivateKeys }
+        val selectedKeys = clean.mapTo(HashSet()) { it.appKey }
+        val kept = sortFavorites.filter { entry ->
+            when (entry) {
+                is HomeEntry.App -> entry.appInfo.appKey in selectedKeys
+                is HomeEntry.Folder,
+                is HomeEntry.Shortcut,
+                -> true
+            }
+        }
+        val keptAppKeys = kept.mapNotNullTo(HashSet()) { entry ->
+            (entry as? HomeEntry.App)?.appInfo?.appKey
+        }
+        val added = clean.mapNotNull { app ->
+            if (!keptAppKeys.add(app.appKey)) return@mapNotNull null
+            HomeEntry.App(
+                position = 0,
+                appInfo = app,
+            )
+        }
+        sortFavorites.clear()
+        sortFavorites.addAll(kept + added)
+        showPickAppsSheet = false
     }
     fun removeSortEntry(entry: HomeEntry) {
         val index = sortFavorites.indexOfFirst { it.stableKey == entry.stableKey }
@@ -1139,12 +1191,9 @@ fun HomeScreen(
                 }
                 .pointerInput(
                     homePrefs.doubleTapToLock,
-                    homePrefs.showFavoritesOnHome,
                     modals.sortFavoritesMode,
-                    homeEntries.isNotEmpty(),
                 ) {
                     if (modals.sortFavoritesMode) return@pointerInput
-                    val canEditFromLongPress = homePrefs.showFavoritesOnHome && homeEntries.isNotEmpty()
                     detectTapGestures(
                         onDoubleTap = if (homePrefs.doubleTapToLock) {
                             { tapOffset ->
@@ -1160,18 +1209,14 @@ fun HomeScreen(
                         } else {
                             null
                         },
-                        onLongPress = if (canEditFromLongPress) {
-                            { tapOffset ->
-                                if (currentUiMode is HomeUiMode.Home &&
-                                    (carouselBoundsHolder.rect == Rect.Zero ||
-                                        !carouselBoundsHolder.rect.contains(tapOffset))
-                                ) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    modals.sortFavoritesMode = true
-                                }
+                        onLongPress = { tapOffset ->
+                            if (currentUiMode is HomeUiMode.Home &&
+                                (carouselBoundsHolder.rect == Rect.Zero ||
+                                    !carouselBoundsHolder.rect.contains(tapOffset))
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                modals.showHomeMenu = true
                             }
-                        } else {
-                            null
                         },
                     )
                 },
@@ -1438,7 +1483,8 @@ fun HomeScreen(
 
                 if (homePrefs.showFavoritesOnHome) {
                     val favoritesVerticalPadding = homePrefs.resolvedFavoritesSpacing.verticalPaddingDp.dp
-                    if (homeEntries.isEmpty()) {
+                    val displayedEntries = if (modals.sortFavoritesMode) sortFavorites else homeEntries
+                    if (displayedEntries.isEmpty()) {
                         item(key = "home_empty_favorites") {
                             Column(
                                 modifier = Modifier
@@ -1452,7 +1498,13 @@ fun HomeScreen(
                                     modifier = Modifier.padding(top = 8.dp),
                                 )
                                 Text(
-                                    text = stringResource(R.string.home_empty_drawer_hint),
+                                    text = stringResource(
+                                        if (modals.sortFavoritesMode) {
+                                            R.string.sort_favorites_empty_hint
+                                        } else {
+                                            R.string.home_empty_drawer_hint
+                                        },
+                                    ),
                                     style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
                                     color = LocalOverlayText.current.textDim,
                                     modifier = Modifier.padding(top = 4.dp),
@@ -1461,7 +1513,7 @@ fun HomeScreen(
                         }
                     } else {
                         itemsIndexed(
-                            items = if (modals.sortFavoritesMode) sortFavorites else homeEntries,
+                            items = displayedEntries,
                             key = { _, entry -> entry.stableKey },
                         ) { index, entry ->
                             val sorting = modals.sortFavoritesMode
@@ -1605,11 +1657,11 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         SortModePill(
-                            text = stringResource(R.string.edit_favorites_sort_az),
-                            iconRes = R.drawable.ic_sort_by_alpha,
+                            text = stringResource(R.string.edit_favorites_add_apps),
+                            iconRes = R.drawable.ic_add,
                             compact = true,
                             modifier = Modifier.weight(1f),
-                            onClick = { sortSortFavorites() },
+                            onClick = { showPickAppsSheet = true },
                         )
                         SortModePill(
                             text = stringResource(R.string.new_folder),
@@ -1617,6 +1669,18 @@ fun HomeScreen(
                             compact = true,
                             modifier = Modifier.weight(1f),
                             onClick = { showNewFolderSheet = true },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SortModePill(
+                            text = stringResource(R.string.edit_favorites_sort_az),
+                            iconRes = R.drawable.ic_sort_by_alpha,
+                            compact = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = { sortSortFavorites() },
                         )
                         SortModePill(
                             text = stringResource(R.string.action_cancel),
@@ -1630,6 +1694,28 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { saveSortOrder() },
                     )
+                }
+            }
+
+            if (modals.sortFavoritesMode && showPickAppsSheet) {
+                NiagaraBottomSheet(
+                    onDismiss = { showPickAppsSheet = false },
+                    sheetGesturesEnabled = false,
+                ) {
+                    CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                        val initialSelectedKeys = remember(showPickAppsSheet) {
+                            sortFavorites.mapNotNullTo(HashSet()) { entry ->
+                                (entry as? HomeEntry.App)?.appInfo?.appKey
+                            }
+                        }
+                        PickFavoriteAppsSheet(
+                            allApps = allApps,
+                            initialSelectedKeys = initialSelectedKeys,
+                            onSave = { selected -> applyPickedSortApps(selected) },
+                            onDismiss = { showPickAppsSheet = false },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
 

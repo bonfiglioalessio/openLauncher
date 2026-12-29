@@ -656,4 +656,12 @@
     <string name="settings_clock_system_info_desc">Toque ou deslize a métrica ao lado da data para trocar, pressione e segure para ver tudo. Desative todas para ocultá-la.</string>
     <string name="settings_left_padding">Margem esquerda</string>
     <string name="settings_left_padding_desc">Ajusta a margem esquerda nos favoritos e na lista de apps</string>
+    <string name="home_menu_title">Tela inicial</string>
+    <string name="home_menu_edit_favorites">Editar favoritos</string>
+    <string name="home_menu_widgets">Widgets</string>
+    <string name="home_menu_wallpaper">Papel de parede</string>
+    <string name="edit_favorites_add_apps">Adicionar apps</string>
+    <string name="pick_favorite_apps_title">Selecionar apps</string>
+    <string name="pick_favorite_apps_hint">Buscar apps...</string>
+    <string name="sort_favorites_empty_hint">Toque em Adicionar apps ou Nova pasta abaixo para montar sua tela inicial.</string>
 </resources>
