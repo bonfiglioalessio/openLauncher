@@ -98,8 +98,9 @@ fun clampListSidePaddingDp(dp: Int): Int =
 
 /**
  * Horizontal content insets (start, end) shared by the Home list and the A-Z app list. When
- * [railVisible], the rail side reserves at least the wave alphabet's 44dp touch strip and grows
- * with [sidePaddingDp]; without a shown rail both sides use [sidePaddingDp] symmetrically.
+ * [railVisible], the rail side reserves the wave alphabet's 44dp touch strip and the left side
+ * uses [sidePaddingDp]; without a shown rail the left edge uses [sidePaddingDp] while the right
+ * edge keeps the standard margin.
  */
 internal fun listInsets(
     leftHandMode: Boolean,
@@ -108,9 +109,9 @@ internal fun listInsets(
 ): Pair<Dp, Dp> {
     val sidePad = clampListSidePaddingDp(sidePaddingDp).dp
     return when {
-        !railVisible -> sidePad to sidePad
-        leftHandMode -> maxOf(RailEdgeInset, sidePad) to sidePad
-        else -> sidePad to maxOf(RailEdgeInset, sidePad)
+        !railVisible -> sidePad to OppositeEdgeInset
+        leftHandMode -> maxOf(RailEdgeInset, sidePad) to OppositeEdgeInset
+        else -> sidePad to RailEdgeInset
     }
 }
 

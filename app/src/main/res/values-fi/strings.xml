@@ -653,6 +653,6 @@
     <string name="settings_clock_system_info">Järjestelmätiedot</string>
     <string name="settings_clock_system_info_off">Pois</string>
     <string name="settings_clock_system_info_desc">Vaihda napauttamalla tai pyyhkäisemällä päivämäärän vieressä olevaa arvoa, pidä pohjassa nähdäksesi kaikki tiedot. Poista kaikki käytöstä piilottaaksesi sen.</string>
-    <string name="settings_left_padding">Sivumarginaali</string>
-    <string name="settings_left_padding_desc">Säädä sivumarginaaleja aloitusnäytössä ja sovelluslistassa</string>
+    <string name="settings_left_padding">Vasen marginaali</string>
+    <string name="settings_left_padding_desc">Säädä vasenta marginaalia suosikeissa ja sovelluslistassa</string>
 </resources>

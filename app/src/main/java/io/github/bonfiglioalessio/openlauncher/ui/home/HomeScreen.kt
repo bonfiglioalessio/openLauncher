@@ -1245,7 +1245,11 @@ fun HomeScreen(
                 bottomDockHeightDp + 16.dp,
             ) + if (modals.sortFavoritesMode) 140.dp else 0.dp
 
-            val (startPad, endPad) = listInsets(
+            val (defaultStartPad, defaultEndPad) = listInsets(
+                leftHandMode = railVisibility.activeSide == RailSide.LEFT,
+                railVisible = homePrefs.showAlphabetOnHome,
+            )
+            val (appsStartPad, appsEndPad) = listInsets(
                 leftHandMode = railVisibility.activeSide == RailSide.LEFT,
                 railVisible = homePrefs.showAlphabetOnHome,
                 sidePaddingDp = homePrefs.listSidePaddingDp,
@@ -1273,8 +1277,6 @@ fun HomeScreen(
                     state = homeListState,
                     overscrollEffect = null,
                 contentPadding = PaddingValues(
-                    start = startPad,
-                    end = endPad,
                     top = contentTopPaddingDp,
                     bottom = bottomListPadding,
                 ),
@@ -1338,13 +1340,18 @@ fun HomeScreen(
                             onSystemInfoLongClick = { snapshot ->
                                 modals.systemInfoSheetSnapshot = snapshot
                             },
+                            modifier = Modifier.padding(start = defaultStartPad, end = defaultEndPad),
                         )
                     }
                 }
 
                 if (hasCarouselWidgets) {
                     item(key = "home_widget_carousel") {
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = defaultStartPad, end = defaultEndPad),
+                        ) {
                             if (homePrefs.showClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
@@ -1385,7 +1392,11 @@ fun HomeScreen(
                     }
                 } else if (hasGlanceContent) {
                     item(key = "home_glance_section") {
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = defaultStartPad, end = defaultEndPad),
+                        ) {
                             if (homePrefs.showClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
@@ -1419,7 +1430,7 @@ fun HomeScreen(
                 if (showChipsAboveFavorites) {
                     item(key = "home_quick_chips") {
                         Column(modifier = Modifier.fillMaxWidth()) {
-                            renderQuickChipsRow(PaddingValues(0.dp))
+                            renderQuickChipsRow(PaddingValues(start = defaultStartPad, end = defaultEndPad))
                             Spacer(modifier = Modifier.height(12.dp))
                         }
                     }
@@ -1429,7 +1440,11 @@ fun HomeScreen(
                     val favoritesVerticalPadding = homePrefs.resolvedFavoritesSpacing.verticalPaddingDp.dp
                     if (homeEntries.isEmpty()) {
                         item(key = "home_empty_favorites") {
-                            Column(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = appsStartPad, end = appsEndPad),
+                            ) {
                                 Text(
                                     text = stringResource(R.string.home_empty_favorites),
                                     style = MaterialTheme.typography.bodyMedium.copy(shadow = LocalOverlayText.current.shadow),
@@ -1548,21 +1563,27 @@ fun HomeScreen(
                                 }
                             }
                             }
-                            if (sorting && sortListIndex != null) {
-                                SortableFavoriteRow(
-                                    dragDropState = favoritesSortDragState,
-                                    listIndex = sortListIndex,
-                                    onRemove = { removeSortEntry(entry) },
-                                    onRename = if (entry is HomeEntry.App) {
-                                        { modals.renameApp = (entry as HomeEntry.App).appInfo }
-                                    } else {
-                                        null
-                                    },
-                                ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = appsStartPad, end = appsEndPad),
+                            ) {
+                                if (sorting && sortListIndex != null) {
+                                    SortableFavoriteRow(
+                                        dragDropState = favoritesSortDragState,
+                                        listIndex = sortListIndex,
+                                        onRemove = { removeSortEntry(entry) },
+                                        onRename = if (entry is HomeEntry.App) {
+                                            { modals.renameApp = (entry as HomeEntry.App).appInfo }
+                                        } else {
+                                            null
+                                        },
+                                    ) {
+                                        rowContent()
+                                    }
+                                } else {
                                     rowContent()
                                 }
-                            } else {
-                                rowContent()
                             }
                         }
                     }
@@ -1643,7 +1664,7 @@ fun HomeScreen(
                         .padding(top = topChipsOffsetDp)
                         .onSizeChanged { topChipsHeightPx = if (showChipsAtTop) it.height else 0 },
                 ) {
-                    renderQuickChipsRow(PaddingValues(start = startPad, end = endPad))
+                    renderQuickChipsRow(PaddingValues(start = defaultStartPad, end = defaultEndPad))
                 }
             }
 
@@ -1695,14 +1716,14 @@ fun HomeScreen(
                     }
 
                     if (showChipsAtBottom) {
-                        renderQuickChipsRow(PaddingValues(start = startPad, end = endPad))
+                        renderQuickChipsRow(PaddingValues(horizontal = 24.dp))
                     }
 
                     AnimatedVisibility(
                         visible = showMedia,
                         enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 3 },
                         exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 3 },
-                        modifier = Modifier.padding(start = startPad, end = endPad),
+                        modifier = Modifier.padding(horizontal = 24.dp),
                     ) {
                         val activeMedia = mediaState ?: lastMediaState
                         if (activeMedia != null) {
@@ -1732,7 +1753,7 @@ fun HomeScreen(
                                 null
                             },
                             onVoiceLongClick = { modals.showEditAssistantApp = true },
-                            modifier = Modifier.padding(start = startPad, end = endPad),
+                            modifier = Modifier.padding(horizontal = 24.dp),
                         )
                         BottomBarMode.GEMINI -> {
                             val isGeminiAssistant =
@@ -1746,7 +1767,7 @@ fun HomeScreen(
                                 assistantLabel = resolvedAssistantLabel,
                                 showVoiceAndLiveActions = isGeminiAssistant,
                                 onLongClick = { modals.showEditAssistantApp = true },
-                                modifier = Modifier.padding(start = startPad, end = endPad),
+                                modifier = Modifier.padding(horizontal = 24.dp),
                             )
                         }
                         BottomBarMode.NONE -> Unit
