@@ -687,6 +687,10 @@ private fun StandbyClockBlock(
                 .replaceFirstChar { ch -> if (ch.isLowerCase()) ch.titlecase(locale) else ch.toString() },
         )
     }
+    // Home leaves AM/PM out, but seen from the bed "6:16" alone would be ambiguous.
+    val dayPeriod = remember(minuteEpoch, use24h, locale) {
+        if (use24h) null else SimpleDateFormat("a", locale).format(Date(currentTimeMs))
+    }
     val appFontVersion by customAppFontVersion.collectAsState()
     val fontSpec = remember(
         homePrefs.clockFontPreset,
@@ -714,18 +718,30 @@ private fun StandbyClockBlock(
     val alignment = if (centered) Alignment.CenterHorizontally else Alignment.Start
 
     Column(horizontalAlignment = alignment) {
-        ClockTimeText(
-            hours = hours,
-            minutes = minutes,
-            fontSpec = fontSpec,
-            style = ClockStyle.fromId(homePrefs.clockStyle),
-            scale = clockScale,
-            clockFontPreset = homePrefs.clockFontPreset,
-            clockFontWeight = homePrefs.clockFontWeight,
-            clockFontCustomName = homePrefs.clockFontCustomName,
-            appFontPreset = homePrefs.appFontPreset,
-            appFontVersion = appFontVersion,
-        )
+        Row(verticalAlignment = Alignment.Bottom) {
+            ClockTimeText(
+                hours = hours,
+                minutes = minutes,
+                fontSpec = fontSpec,
+                style = ClockStyle.fromId(homePrefs.clockStyle),
+                scale = clockScale,
+                clockFontPreset = homePrefs.clockFontPreset,
+                clockFontWeight = homePrefs.clockFontWeight,
+                clockFontCustomName = homePrefs.clockFontCustomName,
+                appFontPreset = homePrefs.appFontPreset,
+                appFontVersion = appFontVersion,
+            )
+            if (dayPeriod != null) {
+                Text(
+                    text = dayPeriod,
+                    style = dateStyle.copy(fontWeight = FontWeight.Normal),
+                    color = palette.secondary,
+                    maxLines = 1,
+                    softWrap = false,
+                    modifier = Modifier.padding(start = 10.dp),
+                )
+            }
+        }
         if (homePrefs.standbyShowDate || showBattery || activeWeather != null) {
             Row(
                 modifier = Modifier.heightIn(min = 40.dp),
@@ -740,15 +756,7 @@ private fun StandbyClockBlock(
                         softWrap = false,
                     )
                 }
-                if (homePrefs.standbyShowDate && showBattery) {
-                    Box(
-                        modifier = Modifier
-                            .padding(start = 8.dp, end = 6.dp)
-                            .size(3.dp)
-                            .clip(CircleShape)
-                            .background(palette.muted),
-                    )
-                }
+                if (homePrefs.standbyShowDate && showBattery) StandbyDot(palette)
                 if (showBattery) {
                     StandbyBattery(systemSnapshot, homePrefs, locale, dateStyle, palette)
                 }
@@ -798,6 +806,17 @@ private fun batteryStatusText(snapshot: SystemInfoSnapshot): String? = when {
         }
     }
     else -> null
+}
+
+@Composable
+private fun StandbyDot(palette: StandbyPalette) {
+    Box(
+        modifier = Modifier
+            .padding(start = 8.dp, end = 6.dp)
+            .size(3.dp)
+            .clip(CircleShape)
+            .background(palette.muted),
+    )
 }
 
 @Composable
