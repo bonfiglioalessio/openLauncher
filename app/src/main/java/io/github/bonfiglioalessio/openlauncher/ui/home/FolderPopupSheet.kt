@@ -105,8 +105,13 @@ fun FolderPopupSheet(
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
+                val countRes = if (folder.shortcuts.isNotEmpty()) {
+                    R.plurals.folder_items_count
+                } else {
+                    R.plurals.folder_apps_count
+                }
                 Text(
-                    text = "· ${pluralStringResource(R.plurals.folder_apps_count, folder.totalItemCount, folder.totalItemCount)}",
+                    text = "· ${pluralStringResource(countRes, folder.totalItemCount, folder.totalItemCount)}",
                     style = MaterialTheme.typography.labelMedium,
                     color = SheetInk.copy(alpha = 0.52f),
                     maxLines = 1,

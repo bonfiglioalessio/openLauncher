@@ -483,6 +483,12 @@
         <item quantity="many">%1$d app</item>
         <item quantity="other">%1$d app</item>
     </plurals>
+    <plurals name="folder_items_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="many">%1$d elementi</item>
+        <item quantity="other">%1$d elementi</item>
+    </plurals>
+    <string name="shortcut_subtitle_tag">Scorciatoia</string>
 
     <!-- Backup e ripristino -->
     <string name="settings_section_backup">Backup</string>

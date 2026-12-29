@@ -63,6 +63,7 @@ fun AddToFolderSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     initialPlacement: FolderPlacement = FolderPlacement.HOME,
+    foldersWithShortcuts: Set<Long> = emptySet(),
 ) {
     AddItemToFolderSheet(
         headerIcon = { AppIcon(app = app, size = 32.dp) },
@@ -75,6 +76,7 @@ fun AddToFolderSheet(
         onDismiss = onDismiss,
         modifier = modifier,
         initialPlacement = initialPlacement,
+        foldersWithShortcuts = foldersWithShortcuts,
     )
 }
 
@@ -89,6 +91,7 @@ fun AddShortcutToFolderSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     initialPlacement: FolderPlacement = FolderPlacement.HOME,
+    foldersWithShortcuts: Set<Long> = emptySet(),
 ) {
     AddItemToFolderSheet(
         headerIcon = {
@@ -109,6 +112,7 @@ fun AddShortcutToFolderSheet(
         onDismiss = onDismiss,
         modifier = modifier,
         initialPlacement = initialPlacement,
+        foldersWithShortcuts = foldersWithShortcuts,
     )
 }
 
@@ -124,6 +128,7 @@ private fun AddItemToFolderSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     initialPlacement: FolderPlacement = FolderPlacement.HOME,
+    foldersWithShortcuts: Set<Long> = emptySet(),
 ) {
     var newFolderName by remember { mutableStateOf("") }
     var newFolderPlacement by remember(initialPlacement) { mutableStateOf(initialPlacement) }
@@ -206,7 +211,12 @@ private fun AddItemToFolderSheet(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            val countText = pluralStringResource(R.plurals.folder_apps_count, count, count)
+                            val countRes = if (folder.id in foldersWithShortcuts) {
+                                R.plurals.folder_items_count
+                            } else {
+                                R.plurals.folder_apps_count
+                            }
+                            val countText = pluralStringResource(countRes, count, count)
                             val subtitleText = when (folder.resolvedPlacement) {
                                 FolderPlacement.HOME -> countText
                                 FolderPlacement.DRAWER -> "$countText · ${stringResource(R.string.folder_placement_drawer)}"

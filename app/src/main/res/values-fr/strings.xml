@@ -473,6 +473,11 @@
         <item quantity="one">%1$d application</item>
         <item quantity="other">%1$d applications</item>
     </plurals>
+    <plurals name="folder_items_count">
+        <item quantity="one">%1$d élément</item>
+        <item quantity="other">%1$d éléments</item>
+    </plurals>
+    <string name="shortcut_subtitle_tag">Raccourci</string>
 
     <!-- Backup & restore -->
     <string name="settings_section_backup">Sauvegarde</string>

@@ -483,6 +483,12 @@
         <item quantity="many">%1$d apps</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
+    <plurals name="folder_items_count">
+        <item quantity="one">%1$d elemento</item>
+        <item quantity="many">%1$d elementos</item>
+        <item quantity="other">%1$d elementos</item>
+    </plurals>
+    <string name="shortcut_subtitle_tag">Acceso directo</string>
 
     <!-- Copia de seguridad y restauración -->
     <string name="settings_section_backup">Copia de seguridad</string>

@@ -461,6 +461,11 @@
         <item quantity="one">%1$d εφαρμογή</item>
         <item quantity="other">%1$d εφαρμογές</item>
     </plurals>
+    <plurals name="folder_items_count">
+        <item quantity="one">%1$d στοιχείο</item>
+        <item quantity="other">%1$d στοιχεία</item>
+    </plurals>
+    <string name="shortcut_subtitle_tag">Συντόμευση</string>
 
     <!-- Backup & restore -->
     <string name="settings_section_backup">Αντίγραφο ασφαλείας</string>

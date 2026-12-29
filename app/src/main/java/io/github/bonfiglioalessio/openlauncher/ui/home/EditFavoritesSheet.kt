@@ -460,6 +460,8 @@ fun EditFavoritesSheet(
                                                     app = owner,
                                                     shortcutId = entry.shortcut.shortcutId,
                                                     size = 26.dp,
+                                                    showAppBadge = true,
+                                                    customIcon = entry.shortcut.customIcon,
                                                 )
                                             } else {
                                                 Spacer(modifier = Modifier.size(26.dp))

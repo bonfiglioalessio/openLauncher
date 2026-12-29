@@ -65,7 +65,11 @@ fun ShortcutActionModal(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = entry.disabledMessage ?: entry.app.appLabel,
+                        text = entry.disabledMessage ?: formatShortcutSubtitle(
+                            shortcutLabel = entry.label,
+                            appLabel = entry.app.appLabel,
+                            shortcutTag = stringResource(R.string.shortcut_subtitle_tag),
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = SheetInk.copy(alpha = 0.62f),
                         maxLines = 2,

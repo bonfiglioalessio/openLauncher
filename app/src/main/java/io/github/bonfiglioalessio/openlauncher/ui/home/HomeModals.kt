@@ -542,6 +542,9 @@ internal fun BoxScope.HomeModalsHost(
                     ?: folderAppsByFolderId[folder.id].orEmpty().size)
             }
         }
+        val foldersWithShortcuts = remember(resolvedFolders) {
+            resolvedFolders.filter { it.shortcuts.isNotEmpty() }.mapTo(mutableSetOf()) { it.id }
+        }
         NiagaraBottomSheet(onDismiss = { modals.addToFolderApp = null }) {
             CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
                 AddToFolderSheet(
@@ -549,6 +552,7 @@ internal fun BoxScope.HomeModalsHost(
                     folders = folders,
                     memberFolderIds = folderIdsByAppKey[activeAddToFolderApp.appKey].orEmpty(),
                     folderAppCounts = folderItemCounts,
+                    foldersWithShortcuts = foldersWithShortcuts,
                     initialPlacement = if (uiMode is HomeUiMode.Home) {
                         FolderPlacement.HOME
                     } else {
@@ -583,6 +587,9 @@ internal fun BoxScope.HomeModalsHost(
                     ?: folderAppsByFolderId[folder.id].orEmpty().size)
             }
         }
+        val foldersWithShortcuts = remember(resolvedFolders) {
+            resolvedFolders.filter { it.shortcuts.isNotEmpty() }.mapTo(mutableSetOf()) { it.id }
+        }
         NiagaraBottomSheet(onDismiss = { modals.addToFolderShortcut = null }) {
             CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
                 AddShortcutToFolderSheet(
@@ -590,6 +597,7 @@ internal fun BoxScope.HomeModalsHost(
                     folders = folders,
                     memberFolderIds = folderIdsByShortcutKey[activeAddToFolderShortcut.shortcut.shortcutKey].orEmpty(),
                     folderItemCounts = folderItemCounts,
+                    foldersWithShortcuts = foldersWithShortcuts,
                     initialPlacement = if (uiMode is HomeUiMode.Home) {
                         FolderPlacement.HOME
                     } else {

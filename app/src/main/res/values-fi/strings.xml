@@ -473,6 +473,11 @@
         <item quantity="one">%1$d sovellus</item>
         <item quantity="other">%1$d sovellusta</item>
     </plurals>
+    <plurals name="folder_items_count">
+        <item quantity="one">%1$d kohde</item>
+        <item quantity="other">%1$d kohdetta</item>
+    </plurals>
+    <string name="shortcut_subtitle_tag">Pikakuvake</string>
 
     <!-- Backup & restore -->
     <string name="settings_section_backup">Varmuuskopio</string>

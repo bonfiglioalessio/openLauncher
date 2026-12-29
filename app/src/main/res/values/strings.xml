@@ -477,6 +477,11 @@
         <item quantity="one">%1$d app</item>
         <item quantity="other">%1$d apps</item>
     </plurals>
+    <plurals name="folder_items_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <string name="shortcut_subtitle_tag">Shortcut</string>
 
     <!-- Backup & restore -->
     <string name="settings_section_backup">Backup</string>

@@ -114,11 +114,21 @@ object ShortcutIconCache {
     private const val MAX_ENTRIES = 48
     private val cache = LruCache<String, ImageBitmap>(MAX_ENTRIES)
 
-    private fun cacheKey(packageName: String, userSerial: Long, shortcutId: String, sizePx: Int) =
-        "$packageName|$userSerial|$shortcutId|$sizePx"
+    internal fun cacheKey(
+        packageName: String,
+        userSerial: Long,
+        shortcutId: String,
+        sizePx: Int,
+        outlineMode: Boolean = false,
+    ): String = "$packageName|$userSerial|$shortcutId|$sizePx|${if (outlineMode) "outline" else "raw"}"
 
-    fun getIfCached(packageName: String, userSerial: Long, shortcutId: String, sizePx: Int): ImageBitmap? =
-        cache.get(cacheKey(packageName, userSerial, shortcutId, sizePx))
+    fun getIfCached(
+        packageName: String,
+        userSerial: Long,
+        shortcutId: String,
+        sizePx: Int,
+        outlineMode: Boolean = false,
+    ): ImageBitmap? = cache.get(cacheKey(packageName, userSerial, shortcutId, sizePx, outlineMode))
 
     suspend fun load(
         context: Context,
@@ -127,8 +137,9 @@ object ShortcutIconCache {
         userHandle: UserHandle,
         userSerial: Long,
         sizePx: Int,
+        outlineMode: Boolean = false,
     ): ImageBitmap? {
-        val key = cacheKey(packageName, userSerial, shortcutId, sizePx)
+        val key = cacheKey(packageName, userSerial, shortcutId, sizePx, outlineMode)
         cache.get(key)?.let { return it }
         return withContext(Dispatchers.IO) {
             val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as? LauncherApps
@@ -145,9 +156,15 @@ object ShortcutIconCache {
                         ),
                     userHandle,
                 )?.firstOrNull() ?: return@runCatching null
-                launcherApps.getShortcutIconDrawable(info, context.resources.displayMetrics.densityDpi)
-                    ?.toBitmap(width = sizePx, height = sizePx)
-                    ?.asImageBitmap()
+                val drawable = launcherApps.getShortcutIconDrawable(
+                    info,
+                    context.resources.displayMetrics.densityDpi,
+                ) ?: return@runCatching null
+                if (outlineMode) {
+                    synthesizeOutlineBitmap(drawable, sizePx).asImageBitmap()
+                } else {
+                    drawable.toBitmap(width = sizePx, height = sizePx).asImageBitmap()
+                }
             }.getOrNull()
             if (bitmap != null) cache.put(key, bitmap)
             bitmap
