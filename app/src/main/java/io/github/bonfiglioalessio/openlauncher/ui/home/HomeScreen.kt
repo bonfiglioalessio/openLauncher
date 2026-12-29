@@ -1695,14 +1695,14 @@ fun HomeScreen(
                     }
 
                     if (showChipsAtBottom) {
-                        renderQuickChipsRow(PaddingValues(horizontal = 24.dp))
+                        renderQuickChipsRow(PaddingValues(start = startPad, end = endPad))
                     }
 
                     AnimatedVisibility(
                         visible = showMedia,
                         enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 3 },
                         exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 3 },
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        modifier = Modifier.padding(start = startPad, end = endPad),
                     ) {
                         val activeMedia = mediaState ?: lastMediaState
                         if (activeMedia != null) {
@@ -1732,7 +1732,7 @@ fun HomeScreen(
                                 null
                             },
                             onVoiceLongClick = { modals.showEditAssistantApp = true },
-                            modifier = Modifier.padding(horizontal = 24.dp),
+                            modifier = Modifier.padding(start = startPad, end = endPad),
                         )
                         BottomBarMode.GEMINI -> {
                             val isGeminiAssistant =
@@ -1746,7 +1746,7 @@ fun HomeScreen(
                                 assistantLabel = resolvedAssistantLabel,
                                 showVoiceAndLiveActions = isGeminiAssistant,
                                 onLongClick = { modals.showEditAssistantApp = true },
-                                modifier = Modifier.padding(horizontal = 24.dp),
+                                modifier = Modifier.padding(start = startPad, end = endPad),
                             )
                         }
                         BottomBarMode.NONE -> Unit
