@@ -70,6 +70,7 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
     if (prefs.folderOpenStyle == FolderOpenStyle.POPUP.id) add("Folder popup window")
     if (!prefs.searchWeb) add("Web search off")
     if (prefs.searchContacts) add("Contact search")
+    if (prefs.searchFileFolders.isNotEmpty()) add("File search (${prefs.searchFileFolders.size} folders)")
     val font = AppFontPreset.entries.firstOrNull { it.id == prefs.appFontPreset }
     if (font != null && font != AppFontPreset.DEFAULT) add("App font: ${font.fixedLabel ?: font.id}")
     if (!prefs.hideStatusBar) add("Status bar shown")

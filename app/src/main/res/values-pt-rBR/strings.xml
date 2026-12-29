@@ -43,6 +43,19 @@
     <string name="search_section_apps">Apps</string>
     <string name="search_section_contacts">Contatos</string>
     <string name="search_section_shortcuts">Atalhos</string>
+    <string name="search_section_files">Arquivos</string>
+    <string name="search_file_unavailable">Nenhum app pode abrir este arquivo</string>
+    <string name="settings_search_files">Buscar arquivos</string>
+    <string name="settings_search_files_desc">Escolha pastas para buscar por nome de arquivo. Indexadas apenas na memória, nunca salvas</string>
+    <plurals name="settings_search_files_folders_count">
+        <item quantity="one">%1$d pasta indexada ao abrir a Busca</item>
+        <item quantity="other">%1$d pastas indexadas ao abrir a Busca</item>
+    </plurals>
+    <string name="settings_search_files_sheet_desc">Escolha pastas para incluir na Busca. Os nomes de arquivos de qualquer formato são indexados apenas na memória enquanto a Busca está aberta e nunca são salvos no disco. O Android 11+ bloqueia a seleção direta da raiz do armazenamento interno ou da pasta Download principal.</string>
+    <string name="settings_search_files_empty">Nenhuma pasta selecionada ainda.</string>
+    <string name="settings_search_files_add_folder">Adicionar pasta</string>
+    <string name="settings_search_files_access_lost">Acesso removido: remova e adicione esta pasta novamente</string>
+    <string name="settings_search_files_add_failed">Não foi possível conceder acesso a esta pasta</string>
     <string name="search_calculator_tap_to_copy">Toque para copiar o resultado</string>
     <string name="search_calculator_copied">Resultado copiado</string>
 

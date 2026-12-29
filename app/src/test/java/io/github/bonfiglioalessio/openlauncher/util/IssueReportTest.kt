@@ -39,6 +39,7 @@ class IssueReportTest {
         assertTrue("Media widget" in defaults)
         assertFalse("Web search off" in defaults)
         assertFalse("Left-hand mode" in defaults)
+        assertFalse(defaults.any { it.startsWith("File search") })
         assertFalse(defaults.any { it.startsWith("App font") })
 
         val custom = issueReportedSettings(
@@ -54,11 +55,13 @@ class IssueReportTest {
                 appFontPreset = AppFontPreset.WORK_SANS.id,
                 showClock = false,
                 searchWeb = false,
+                searchFileFolders = setOf("content://tree/docs", "content://tree/work"),
             )
         )
         assertEquals("Icon pack: Outline (built-in)", custom.first())
         assertFalse("Media widget" in custom)
         assertTrue("Web search off" in custom)
+        assertTrue("File search (2 folders)" in custom)
         assertTrue("Alphabet scroll on both sides" in custom)
         assertTrue("Left-hand mode" in custom)
         assertTrue("Ask Gemini bar" in custom)

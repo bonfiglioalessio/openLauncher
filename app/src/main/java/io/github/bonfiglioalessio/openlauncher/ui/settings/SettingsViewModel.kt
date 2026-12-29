@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -8,12 +9,14 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.CalendarRepository
 import io.github.bonfiglioalessio.openlauncher.data.calendar.DeviceCalendar
 import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
+import io.github.bonfiglioalessio.openlauncher.data.files.FileSearchRepository
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchFolderInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppIcons
 import io.github.bonfiglioalessio.openlauncher.data.model.applyCustomAppLabels
@@ -29,9 +32,12 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconCache
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -49,6 +55,7 @@ class SettingsViewModel internal constructor(
     val backupRepository: LauncherBackupRepository,
     private val calendarRepository: CalendarRepository,
     private val ioDispatcher: CoroutineDispatcher,
+    private val fileSearchRepository: FileSearchRepository? = null,
 ) : ViewModel() {
 
     @Inject
@@ -61,6 +68,7 @@ class SettingsViewModel internal constructor(
         widgetHostManager: HomeWidgetHostManager,
         backupRepository: LauncherBackupRepository,
         calendarRepository: CalendarRepository,
+        fileSearchRepository: FileSearchRepository,
     ) : this(
         prefsRepository = prefsRepository,
         favoriteDao = favoriteDao,
@@ -71,10 +79,11 @@ class SettingsViewModel internal constructor(
         backupRepository = backupRepository,
         calendarRepository = calendarRepository,
         ioDispatcher = Dispatchers.IO,
+        fileSearchRepository = fileSearchRepository,
     )
 
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomePrefs())
+        .stateIn(viewModelScope, SharingStarted.Eagerly, HomePrefs())
 
     val weatherSnapshot: StateFlow<WeatherSnapshot?> = prefsRepository.weatherSnapshot
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -179,6 +188,39 @@ class SettingsViewModel internal constructor(
     fun refreshCalendars() {
         viewModelScope.launch(ioDispatcher) {
             calendarRepository.refresh()
+        }
+    }
+
+    private val searchFileFoldersRefreshTick = MutableStateFlow(0)
+
+    fun refreshSearchFileFolders() {
+        searchFileFoldersRefreshTick.value++
+    }
+
+    val searchFileFolders: StateFlow<List<SearchFolderInfo>> = combine(
+        prefsRepository.homePrefs
+            .map { it.searchFileFolders }
+            .distinctUntilChanged(),
+        searchFileFoldersRefreshTick,
+    ) { uris, _ -> uris }
+        .map { uris -> fileSearchRepository?.describeFolders(uris).orEmpty() }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Persists SAF read permission for [treeUri] and saves it; returns false if access failed. */
+    fun addSearchFileFolder(treeUri: Uri): Boolean {
+        val repo = fileSearchRepository ?: return false
+        if (!repo.persistFolderAccess(treeUri)) return false
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.addSearchFileFolder(treeUri.toString())
+        }
+        return true
+    }
+
+    fun removeSearchFileFolder(uriString: String) {
+        viewModelScope.launch(ioDispatcher) {
+            fileSearchRepository?.releaseFolderAccess(uriString)
+            prefsRepository.removeSearchFileFolder(uriString)
         }
     }
 }

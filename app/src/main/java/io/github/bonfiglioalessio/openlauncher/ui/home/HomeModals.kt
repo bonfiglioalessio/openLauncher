@@ -940,6 +940,7 @@ internal fun HomeSearchLayer(
     val filteredApps by viewModel.filteredApps.collectAsStateWithLifecycle()
     val filteredShortcuts by viewModel.filteredShortcuts.collectAsStateWithLifecycle()
     val filteredContacts by viewModel.filteredContacts.collectAsStateWithLifecycle()
+    val filteredFiles by viewModel.filteredFiles.collectAsStateWithLifecycle()
     val privateSpaceState by viewModel.privateSpaceState.collectAsStateWithLifecycle()
     var showWebSearchEnginePicker by remember { mutableStateOf(false) }
     var showAssistantSearchEnginePicker by remember { mutableStateOf(false) }
@@ -966,6 +967,14 @@ internal fun HomeSearchLayer(
                 viewModel.closeSearch()
             } else {
                 context.showToast(resources.getString(R.string.search_contact_unavailable))
+            }
+        },
+        filteredFiles = filteredFiles,
+        onFileClick = { file ->
+            if (viewModel.openSearchFile(file)) {
+                viewModel.closeSearch()
+            } else {
+                context.showToast(resources.getString(R.string.search_file_unavailable))
             }
         },
         onClose = { viewModel.closeSearch() },

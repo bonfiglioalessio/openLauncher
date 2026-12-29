@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -29,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
@@ -36,6 +38,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchFolderInfo
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -917,6 +920,103 @@ internal fun SupportOpenLauncherSheet(
                     color = SheetInk.copy(alpha = 0.75f),
                 )
             }
+        }
+    }
+}
+
+@Composable
+internal fun SearchFilesSheet(
+    folders: List<SearchFolderInfo>,
+    maxFolders: Int,
+    onAddFolder: () -> Unit,
+    onRemoveFolder: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp)
+                .verticalScroll(rememberScrollState()),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_search_files),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(6.dp))
+            Text(
+                text = stringResource(R.string.settings_search_files_sheet_desc),
+                style = MaterialTheme.typography.bodyMedium,
+                color = SheetInk.copy(alpha = 0.62f),
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            if (folders.isEmpty()) {
+                Text(
+                    text = stringResource(R.string.settings_search_files_empty),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = SheetInk.copy(alpha = 0.62f),
+                    modifier = Modifier.padding(vertical = 12.dp, horizontal = 4.dp),
+                )
+            } else {
+                folders.forEach { folder ->
+                    val subtitle = when {
+                        !folder.hasAccess -> stringResource(R.string.settings_search_files_access_lost)
+                        else -> folder.pathHint?.takeIf { it != folder.label }
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp, horizontal = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_folder),
+                            contentDescription = null,
+                            tint = if (folder.hasAccess) SheetInk else SheetInk.copy(alpha = 0.45f),
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = folder.label,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = if (folder.hasAccess) SheetInk else SheetInk.copy(alpha = 0.62f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (subtitle != null) {
+                                Text(
+                                    text = subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SheetInk.copy(alpha = 0.62f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                        }
+                        IconButton(onClick = { onRemoveFolder(folder.uri) }) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_delete),
+                                contentDescription = stringResource(R.string.action_remove),
+                                tint = SheetInk.copy(alpha = 0.72f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+                onClick = onAddFolder,
+                enabled = folders.size < maxFolders,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text(text = stringResource(R.string.settings_search_files_add_folder))
+            }
+            Spacer(modifier = Modifier.height(8.dp))
         }
     }
 }

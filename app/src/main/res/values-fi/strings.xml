@@ -43,6 +43,19 @@
     <string name="search_section_apps">Sovellukset</string>
     <string name="search_section_contacts">Yhteystiedot</string>
     <string name="search_section_shortcuts">Pikakuvakkeet</string>
+    <string name="search_section_files">Tiedostot</string>
+    <string name="search_file_unavailable">Mikään sovellus ei voi avata tätä tiedostoa</string>
+    <string name="settings_search_files">Hae tiedostoja</string>
+    <string name="settings_search_files_desc">Valitse kansiot, joista haetaan tiedostonimen perusteella. Indeksoidaan vain muistiin, ei koskaan tallenneta</string>
+    <plurals name="settings_search_files_folders_count">
+        <item quantity="one">%1$d kansio indeksoidaan haun avautuessa</item>
+        <item quantity="other">%1$d kansiota indeksoidaan haun avautuessa</item>
+    </plurals>
+    <string name="settings_search_files_sheet_desc">Valitse hakuun sisällytettävät kansiot. Kaikenmuotoiset tiedostonimet indeksoidaan vain muistiin haun ollessa auki eikä niitä koskaan tallenneta levylle. Android 11+ estää sisäisen tallennustilan juuren tai ylimmän Download-kansion suoran valinnan.</string>
+    <string name="settings_search_files_empty">Kansioita ei ole vielä valittu.</string>
+    <string name="settings_search_files_add_folder">Lisää kansio</string>
+    <string name="settings_search_files_access_lost">Käyttöoikeus poistettu: poista ja lisää tämä kansio uudelleen</string>
+    <string name="settings_search_files_add_failed">Käyttöoikeutta tähän kansioon ei voitu myöntää</string>
     <string name="search_calculator_tap_to_copy">Kopioi tulos napauttamalla</string>
     <string name="search_calculator_copied">Tulos kopioitu</string>
 

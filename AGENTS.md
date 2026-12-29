@@ -26,6 +26,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   ├── backup/                          # Settings → Backup: versioned JSON (LauncherBackup codec, BackupSetting allow-list,
 │   │                                    #   BackupMapping profile remap personal/work + RestorePlan, LauncherBackupRepository via SAF)
 │   ├── contacts/ContactsRepository.kt   # Opt-in READ_CONTACTS names for Search (in memory, read when Search opens)
+│   ├── files/FileSearchRepository.kt    # Opt-in SAF folder-based file search (in memory, read when Search opens)
 │   ├── db/
 │   │   ├── OpenLauncherDatabase.kt      # Room DB v12 + MIGRATION_5_6 … MIGRATION_11_12
 │   │   ├── HomeShortcutDao.kt           # home_shortcuts rows (profile-scoped deletes)
@@ -40,6 +41,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── FavoriteApp.kt               # Room entity ("favorite_apps", no FK)
 │   │   ├── HomeShortcut.kt              # Room entity ("home_shortcuts", PK package+shortcutId+user) + LiveShortcut
 │   │   ├── SearchContact.kt             # In-memory contact for Search results + matchSearchContacts scorer
+│   │   ├── SearchFile.kt                # In-memory SAF file for Search results + matchSearchFiles scorer
 │   │   ├── SearchShortcut.kt            # In-memory shortcut for Search results + matchSearchShortcuts scorer
 │   │   └── SearchHistoryEntry.kt        # Room entity ("search_history")
 │   └── repository/
@@ -131,6 +133,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
     - `MediaNotificationListener` and `NotificationPreviewStore` must store **zero** notifications on disk (no Room/DataStore/file persistence, no `Bitmap`/`PendingIntent` retention) — ephemeral single-line summaries in RAM only. Titles and texts are read (`Notification.extras`) only while `NotificationPreviewStore.needsDetails` is true (Hub chip/overlay or an inline-notifications surface on); the count-only badges never read them.
     - Backups (`data/backup/`) go through the system file picker only (no storage permission, no network). Never export search history, notifications, widget ids or Private Space apps; a new persisted setting must be added to `BackupSetting.all` (or the app-key settings in `BackupMapping`) or deliberately left out.
     - Contacts in Search are opt-in (`HomePrefs.searchContacts` + `READ_CONTACTS`): `ContactsRepository` reads names only while `HomeUiMode.Search` is open, once per opening (never per keystroke), and they stay in memory only: never Room/DataStore, search history or backups.
+    - File search is opt-in via SAF (`HomePrefs.searchFileFolders`, zero storage permissions): `FileSearchRepository` scans user-picked folders via `DocumentsContract` only while `HomeUiMode.Search` is open, once per opening (never per keystroke), keeping filenames in memory only (never Room/DataStore, search history or backups). `SEARCH_FILE_FOLDERS` stays device-local and is excluded from backups because persistable URI grants are device-local.
     - Weather in Home header is opt-in (`HomePrefs.showWeather`, off by default, zero `INTERNET`/location permissions): `WeatherBroadcastReceiver` ignores `ACTION_GENERIC_WEATHER` broadcasts while off, caches only the latest snapshot in local DataStore (never exported in backups), and clears it when turned off.
     - Never bypass Android permission checks or grant `enabled_notification_listeners` via `adb shell cmd notification allow_listener` or similar; users grant Notification Access in system Settings.
 12. **Device Deployment**: Always check `adb devices -l`, pass `-s <serial>` explicitly, verify `ro.product.model`, and never run `adb uninstall` automatically on signature mismatch.

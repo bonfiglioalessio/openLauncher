@@ -89,6 +89,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchContact
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchFile
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.matchesPrivateSpaceSearch
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
@@ -146,6 +147,8 @@ fun SearchOverlay(
     onShortcutLongClick: (SearchShortcut) -> Unit = {},
     filteredContacts: List<SearchContact> = emptyList(),
     onContactClick: (SearchContact) -> Unit = {},
+    filteredFiles: List<SearchFile> = emptyList(),
+    onFileClick: (SearchFile) -> Unit = {},
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -402,6 +405,8 @@ fun SearchOverlay(
                                             .takeIf { trimmed.isNotEmpty() }
                                         val contactTarget = filteredContacts.firstOrNull()
                                             .takeIf { trimmed.isNotEmpty() }
+                                        val fileTarget = filteredFiles.firstOrNull()
+                                            .takeIf { trimmed.isNotEmpty() }
                                         if (target != null) {
                                             keyboardController?.hide()
                                             onAppClick(target)
@@ -414,6 +419,9 @@ fun SearchOverlay(
                                         } else if (shortcutTarget != null) {
                                             keyboardController?.hide()
                                             onShortcutClick(shortcutTarget)
+                                        } else if (fileTarget != null) {
+                                            keyboardController?.hide()
+                                            onFileClick(fileTarget)
                                         } else if (trimmed.isNotEmpty() && webSearchEnabled) {
                                             keyboardController?.hide()
                                             onWebSearch(trimmed)
@@ -645,7 +653,8 @@ fun SearchOverlay(
                     val hasPrivateSpace = showPrivateSpaceAction
                     val hasContacts = filteredContacts.isNotEmpty()
                     val hasShortcuts = filteredShortcuts.isNotEmpty()
-                    val hasAnyResult = hasQuickTool || hasApps || hasPrivateSpace || hasContacts || hasShortcuts
+                    val hasFiles = filteredFiles.isNotEmpty()
+                    val hasAnyResult = hasQuickTool || hasApps || hasPrivateSpace || hasContacts || hasShortcuts || hasFiles
                     if (calculatorResult != null) {
                         item(key = "calculator_result") {
                             SearchActionRow(
@@ -694,7 +703,7 @@ fun SearchOverlay(
                             )
                         }
                     }
-                    if (hasApps && (hasContacts || hasShortcuts)) {
+                    if (hasApps && (hasContacts || hasShortcuts || hasFiles)) {
                         item(key = "search_section_apps") {
                             SearchSectionHeader(
                                 title = stringResource(R.string.search_section_apps),
@@ -810,6 +819,28 @@ fun SearchOverlay(
                             onLongClick = { onShortcutLongClick(shortcut) },
                             onSwipeAction = { onShortcutLongClick(shortcut) },
                             modifier = Modifier.padding(horizontal = 6.dp),
+                        )
+                    }
+                    if (hasFiles) {
+                        item(key = "search_section_files") {
+                            SearchSectionHeader(
+                                title = stringResource(R.string.search_section_files),
+                                showTopDivider = hasQuickTool || hasApps || hasPrivateSpace || hasContacts || hasShortcuts,
+                            )
+                        }
+                    }
+                    items(
+                        items = filteredFiles,
+                        key = { "file:${it.uri}" },
+                    ) { file ->
+                        SearchActionRow(
+                            iconRes = R.drawable.ic_file,
+                            title = file.name,
+                            subtitle = file.folderLabel,
+                            onClick = {
+                                keyboardController?.hide()
+                                onFileClick(file)
+                            },
                         )
                     }
                     if (webSearchEnabled) {

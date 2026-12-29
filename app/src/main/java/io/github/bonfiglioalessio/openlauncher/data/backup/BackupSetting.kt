@@ -37,8 +37,9 @@ import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 /**
  * Plain settings a backup carries, named after their DataStore keys. Settings that point at
  * apps (hidden apps, names, quick chips, gestures) are handled apart because their app keys
- * must be remapped. Widgets, the imported font file, search history, and device-local hidden
- * calendar IDs (`HIDDEN_CALENDAR_IDS`) are never included.
+ * must be remapped. Widgets, the imported font file, search history, device-local hidden
+ * calendar IDs (`HIDDEN_CALENDAR_IDS`), and device-local SAF folder grants
+ * (`SEARCH_FILE_FOLDERS`) are never included.
  */
 sealed class BackupSetting(val name: String) {
     class Flag(val key: Preferences.Key<Boolean>) : BackupSetting(key.name)

@@ -43,6 +43,19 @@
     <string name="search_section_apps">Apps</string>
     <string name="search_section_contacts">Contacts</string>
     <string name="search_section_shortcuts">Shortcuts</string>
+    <string name="search_section_files">Files</string>
+    <string name="search_file_unavailable">No app can open this file</string>
+    <string name="settings_search_files">Search files</string>
+    <string name="settings_search_files_desc">Pick folders to search by filename. Indexed in memory only, never saved</string>
+    <plurals name="settings_search_files_folders_count">
+        <item quantity="one">%1$d folder indexed when Search opens</item>
+        <item quantity="other">%1$d folders indexed when Search opens</item>
+    </plurals>
+    <string name="settings_search_files_sheet_desc">Choose folders to include in Search. Filenames of any format are indexed in memory only while Search is open and never saved to disk. Android 11+ blocks picking internal storage root or top-level Download directly.</string>
+    <string name="settings_search_files_empty">No folders selected yet.</string>
+    <string name="settings_search_files_add_folder">Add folder</string>
+    <string name="settings_search_files_access_lost">Access removed: remove and add this folder again</string>
+    <string name="settings_search_files_add_failed">Could not grant access to this folder</string>
     <string name="search_calculator_tap_to_copy">Tap to copy the result</string>
     <string name="search_calculator_copied">Result copied</string>
 

@@ -43,6 +43,19 @@
     <string name="search_section_apps">Εφαρμογές</string>
     <string name="search_section_contacts">Επαφές</string>
     <string name="search_section_shortcuts">Συντομεύσεις</string>
+    <string name="search_section_files">Αρχεία</string>
+    <string name="search_file_unavailable">Καμία εφαρμογή δεν μπορεί να ανοίξει αυτό το αρχείο</string>
+    <string name="settings_search_files">Αναζήτηση αρχείων</string>
+    <string name="settings_search_files_desc">Επιλέξτε φακέλους για αναζήτηση βάσει ονόματος αρχείου. Ευρετηριάζονται μόνο στη μνήμη, δεν αποθηκεύονται ποτέ</string>
+    <plurals name="settings_search_files_folders_count">
+        <item quantity="one">%1$d φάκελος ευρετηριάζεται όταν ανοίγει η Αναζήτηση</item>
+        <item quantity="other">%1$d φάκελοι ευρετηριάζονται όταν ανοίγει η Αναζήτηση</item>
+    </plurals>
+    <string name="settings_search_files_sheet_desc">Επιλέξτε φακέλους για συμπερίληψη στην Αναζήτηση. Τα ονόματα αρχείων κάθε μορφής ευρετηριάζονται μόνο στη μνήμη όσο είναι ανοιχτή η Αναζήτηση και δεν αποθηκεύονται ποτέ στον δίσκο. Το Android 11+ δεν επιτρέπει την απευθείας επιλογή της ρίζας του εσωτερικού χώρου αποθήκευσης ή του κεντρικού φακέλου Download.</string>
+    <string name="settings_search_files_empty">Δεν έχουν επιλεγεί φάκελοι ακόμα.</string>
+    <string name="settings_search_files_add_folder">Προσθήκη φακέλου</string>
+    <string name="settings_search_files_access_lost">Η πρόσβαση αφαιρέθηκε: αφαιρέστε και προσθέστε ξανά αυτόν τον φάκελο</string>
+    <string name="settings_search_files_add_failed">Δεν ήταν δυνατή η παροχή πρόσβασης σε αυτόν τον φάκελο</string>
     <string name="search_calculator_tap_to_copy">Πατήστε για αντιγραφή του αποτελέσματος</string>
     <string name="search_calculator_copied">Το αποτέλεσμα αντιγράφηκε</string>
 

@@ -43,6 +43,19 @@
     <string name="search_section_apps">Applications</string>
     <string name="search_section_contacts">Contacts</string>
     <string name="search_section_shortcuts">Raccourcis</string>
+    <string name="search_section_files">Fichiers</string>
+    <string name="search_file_unavailable">Aucune application ne peut ouvrir ce fichier</string>
+    <string name="settings_search_files">Rechercher des fichiers</string>
+    <string name="settings_search_files_desc">Choisissez des dossiers à rechercher par nom de fichier. Indexés uniquement en mémoire, jamais enregistrés</string>
+    <plurals name="settings_search_files_folders_count">
+        <item quantity="one">%1$d dossier indexé à l\'ouverture de la recherche</item>
+        <item quantity="other">%1$d dossiers indexés à l\'ouverture de la recherche</item>
+    </plurals>
+    <string name="settings_search_files_sheet_desc">Choisissez les dossiers à inclure dans la recherche. Les noms de fichiers de tout format sont indexés uniquement en mémoire pendant que la recherche est ouverte et ne sont jamais enregistrés sur le disque. Android 11+ empêche de choisir directement la racine du stockage interne ou le dossier Download principal.</string>
+    <string name="settings_search_files_empty">Aucun dossier sélectionné pour le moment.</string>
+    <string name="settings_search_files_add_folder">Ajouter un dossier</string>
+    <string name="settings_search_files_access_lost">Accès retiré : supprimez puis ajoutez à nouveau ce dossier</string>
+    <string name="settings_search_files_add_failed">Impossible d\'accorder l\'accès à ce dossier</string>
     <string name="search_calculator_tap_to_copy">Toucher pour copier le résultat</string>
     <string name="search_calculator_copied">Résultat copié</string>
 

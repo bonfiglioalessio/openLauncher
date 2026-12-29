@@ -65,6 +65,7 @@ import io.github.bonfiglioalessio.openlauncher.data.weather.formatWeatherTempera
 import io.github.bonfiglioalessio.openlauncher.data.weather.isWeatherSnapshotFresh
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_SEARCH_FILE_FOLDERS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
@@ -149,6 +150,7 @@ fun SettingsScreen(
     val appList by viewModel.appList.collectAsStateWithLifecycle()
     val hiddenApps by viewModel.hiddenApps.collectAsStateWithLifecycle()
     val calendars by viewModel.calendars.collectAsStateWithLifecycle()
+    val searchFileFolders by viewModel.searchFileFolders.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
 
     val directToCategory = initialSection != SettingsInitialSection.HUB
@@ -172,6 +174,7 @@ fun SettingsScreen(
     var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
     var showHiddenApps by remember { mutableStateOf(false) }
+    var showSearchFilesSheet by remember { mutableStateOf(false) }
     var showCalendarPicker by remember { mutableStateOf(false) }
     var showAssistantAppPicker by remember { mutableStateOf(false) }
     var showAssistantOtherAppPicker by remember { mutableStateOf(false) }
@@ -230,6 +233,13 @@ fun SettingsScreen(
                 pendingEnableContacts = true
                 context.openAppInfo(context.packageName)
             }
+        }
+    }
+    val searchFolderPickerLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocumentTree(),
+    ) { treeUri ->
+        if (treeUri != null && !viewModel.addSearchFileFolder(treeUri)) {
+            context.showToast(resources.getString(R.string.settings_search_files_add_failed))
         }
     }
     var isAccessibilityEnabled by remember {
@@ -448,6 +458,7 @@ fun SettingsScreen(
                     showCalendarPicker = false
                 }
                 viewModel.refreshCalendars()
+                viewModel.refreshSearchFileFolders()
                 isAccessibilityEnabled = ScreenLockAccessibilityService.isEnabled(context)
                 isContactsGranted = ContextCompat.checkSelfPermission(
                     context,
@@ -736,6 +747,7 @@ fun SettingsScreen(
                                 selectedWebSearchEngine = selectedWebSearchEngine,
                                 selectedAssistantSearchEngine = selectedAssistantSearchEngine,
                                 isContactsGranted = isContactsGranted,
+                                searchFileFoldersCount = homePrefs.searchFileFolders.size,
                                 quickButtonSubtitle = quickButtonSubtitle,
                                 isAccessibilityEnabled = isAccessibilityEnabled,
                                 accessibilityMissing = accessibilityMissing,
@@ -760,6 +772,7 @@ fun SettingsScreen(
                                         scope.launch { prefsRepository.setSearchContacts(enabled) }
                                     }
                                 },
+                                onOpenSearchFiles = { showSearchFilesSheet = true },
                                 swipeSubtitle = { direction ->
                                     formatQuickButtonActionLabel(homePrefs.resolvedSwipe(direction), appList)
                                 },
@@ -1374,6 +1387,21 @@ fun SettingsScreen(
                 }
             },
             onDismiss = { showSupportSheet = false },
+        )
+    }
+
+    if (showSearchFilesSheet) {
+        SearchFilesSheet(
+            folders = searchFileFolders,
+            maxFolders = MAX_SEARCH_FILE_FOLDERS,
+            onAddFolder = {
+                runCatching { searchFolderPickerLauncher.launch(null) }
+                    .onFailure {
+                        context.showToast(resources.getString(R.string.settings_search_files_add_failed))
+                    }
+            },
+            onRemoveFolder = { uri -> viewModel.removeSearchFileFolder(uri) },
+            onDismiss = { showSearchFilesSheet = false },
         )
     }
 }

@@ -42,6 +42,20 @@
     <string name="search_section_apps">Apps</string>
     <string name="search_section_contacts">Contactos</string>
     <string name="search_section_shortcuts">Accesos directos</string>
+    <string name="search_section_files">Archivos</string>
+    <string name="search_file_unavailable">Ninguna app puede abrir este archivo</string>
+    <string name="settings_search_files">Buscar archivos</string>
+    <string name="settings_search_files_desc">Elige carpetas para buscar por nombre de archivo. Indexadas solo en memoria, nunca guardadas</string>
+    <plurals name="settings_search_files_folders_count">
+        <item quantity="one">%1$d carpeta indexada al abrir Búsqueda</item>
+        <item quantity="many">%1$d carpetas indexadas al abrir Búsqueda</item>
+        <item quantity="other">%1$d carpetas indexadas al abrir Búsqueda</item>
+    </plurals>
+    <string name="settings_search_files_sheet_desc">Elige las carpetas que se incluirán en la búsqueda. Los nombres de archivos de cualquier formato se indexan solo en memoria mientras Búsqueda está abierta y nunca se guardan en disco. Android 11+ impide seleccionar directamente la raíz del almacenamiento interno o la carpeta Download principal.</string>
+    <string name="settings_search_files_empty">Aún no hay carpetas seleccionadas.</string>
+    <string name="settings_search_files_add_folder">Añadir carpeta</string>
+    <string name="settings_search_files_access_lost">Acceso revocado: quita y vuelve a añadir esta carpeta</string>
+    <string name="settings_search_files_add_failed">No se pudo conceder acceso a esta carpeta</string>
     <string name="search_calculator_tap_to_copy">Toca para copiar el resultado</string>
     <string name="search_calculator_copied">Resultado copiado</string>
 

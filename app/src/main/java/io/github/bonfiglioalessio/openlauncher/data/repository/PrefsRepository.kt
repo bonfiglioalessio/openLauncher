@@ -45,6 +45,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.serializeStoredHomeWid
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_SEARCH_FILE_FOLDERS
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
@@ -137,6 +138,8 @@ data class HomePrefs(
     val assistantSearchEngine: String = AssistantSearchEngine.GEMINI.id,
     /** Search lists matching contacts; also needs READ_CONTACTS. */
     val searchContacts: Boolean = false,
+    /** SAF tree URIs picked for opt-in file search; device-local, never exported in backups. */
+    val searchFileFolders: Set<String> = emptySet(),
     /** Home swipe actions as `QuickButtonAction` storage values; null follows the direction's default. */
     val swipeUpAction: String? = null,
     val swipeDownAction: String? = null,
@@ -303,6 +306,8 @@ class PrefsRepository internal constructor(
         val SEARCH_ASSISTANT = booleanPreferencesKey("search_assistant")
         val ASSISTANT_SEARCH_ENGINE = stringPreferencesKey("assistant_search_engine")
         val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
+        /** SAF tree URIs picked for opt-in file search; device-local, never exported in backups. */
+        val SEARCH_FILE_FOLDERS = stringSetPreferencesKey("search_file_folders")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val SWIPE_UP_ACTION = stringPreferencesKey("swipe_up_action")
@@ -453,6 +458,7 @@ class PrefsRepository internal constructor(
             searchAssistant = p[SEARCH_ASSISTANT] ?: true,
             assistantSearchEngine = AssistantSearchEngine.fromId(p[ASSISTANT_SEARCH_ENGINE]).id,
             searchContacts = p[SEARCH_CONTACTS] ?: false,
+            searchFileFolders = p[SEARCH_FILE_FOLDERS] ?: emptySet(),
             swipeUpAction = parseHomeSwipeAction(p[SWIPE_UP_ACTION])?.toStorageValue(),
             swipeDownAction = parseHomeSwipeAction(p[SWIPE_DOWN_ACTION])?.toStorageValue(),
             swipeRightAction = parseHomeSwipeAction(p[SWIPE_RIGHT_ACTION])?.toStorageValue(),
@@ -642,6 +648,28 @@ class PrefsRepository internal constructor(
 
     suspend fun setSearchContacts(enabled: Boolean) {
         dataStore.edit { it[SEARCH_CONTACTS] = enabled }
+    }
+
+    suspend fun addSearchFileFolder(treeUri: String) {
+        val clean = treeUri.trim()
+        if (clean.isEmpty()) return
+        dataStore.edit { prefs ->
+            val current = prefs[SEARCH_FILE_FOLDERS] ?: emptySet()
+            if (clean in current || current.size >= MAX_SEARCH_FILE_FOLDERS) return@edit
+            prefs[SEARCH_FILE_FOLDERS] = current + clean
+        }
+    }
+
+    suspend fun removeSearchFileFolder(treeUri: String) {
+        dataStore.edit { prefs ->
+            val current = prefs[SEARCH_FILE_FOLDERS] ?: return@edit
+            val updated = current - treeUri
+            if (updated.isEmpty()) {
+                prefs.remove(SEARCH_FILE_FOLDERS)
+            } else {
+                prefs[SEARCH_FILE_FOLDERS] = updated
+            }
+        }
     }
 
     suspend fun setDoubleTapToLock(enabled: Boolean) {

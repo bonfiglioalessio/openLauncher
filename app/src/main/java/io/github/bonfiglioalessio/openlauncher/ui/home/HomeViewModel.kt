@@ -40,9 +40,12 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.contacts.ContactsRepository
+import io.github.bonfiglioalessio.openlauncher.data.files.FileSearchRepository
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchContact
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchFile
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchContacts
+import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchFiles
 import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchShortcuts
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
@@ -147,6 +150,7 @@ class HomeViewModel internal constructor(
     private val folderDao: FolderDao? = null,
     private val shortcutRepository: HomeShortcutRepository? = null,
     private val contactsRepository: ContactsRepository? = null,
+    private val fileSearchRepository: FileSearchRepository? = null,
 ) : ViewModel() {
 
     @Inject
@@ -163,6 +167,7 @@ class HomeViewModel internal constructor(
         folderDao: FolderDao,
         shortcutRepository: HomeShortcutRepository,
         contactsRepository: ContactsRepository,
+        fileSearchRepository: FileSearchRepository,
     ) : this(
         appRepository = appRepository,
         favoriteDao = favoriteDao,
@@ -178,6 +183,7 @@ class HomeViewModel internal constructor(
         folderDao = folderDao,
         shortcutRepository = shortcutRepository,
         contactsRepository = contactsRepository,
+        fileSearchRepository = fileSearchRepository,
     )
 
     private val _uiMode = MutableStateFlow<HomeUiMode>(HomeUiMode.Home)
@@ -642,6 +648,35 @@ class HomeViewModel internal constructor(
     /** Opens a contact found in Search; false when no app can show it. */
     fun openSearchContact(contact: SearchContact): Boolean =
         contactsRepository?.open(contact) ?: false
+
+    /**
+     * Files Search can match: scanned once each time Search opens with SAF folders configured,
+     * dropped when it closes. Never stored on disk.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val searchableFiles: StateFlow<List<SearchFile>> = combine(
+        _uiMode.map { it is HomeUiMode.Search }.distinctUntilChanged(),
+        prefsRepository.homePrefs.map { it.searchFileFolders }.distinctUntilChanged(),
+    ) { searchOpen, folders -> if (searchOpen) folders else emptySet() }
+        .distinctUntilChanged()
+        .flatMapLatest { folders ->
+            val repo = fileSearchRepository
+            if (folders.isEmpty() || repo == null) flowOf(emptyList()) else flow { emit(repo.searchableFiles(folders)) }
+        }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Files matching the query, shown under the app, contact, and shortcut results. */
+    val filteredFiles: StateFlow<List<SearchFile>> = combine(
+        _searchQuery,
+        searchableFiles,
+    ) { query, files -> matchSearchFiles(query, files) }
+        .flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Opens a file found in Search; false when no app can show it. */
+    fun openSearchFile(file: SearchFile): Boolean =
+        fileSearchRepository?.open(file) ?: false
 
     init {
         viewModelScope.launch(ioDispatcher) {

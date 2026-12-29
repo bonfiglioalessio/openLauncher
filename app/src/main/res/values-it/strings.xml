@@ -42,6 +42,20 @@
     <string name="search_section_apps">App</string>
     <string name="search_section_contacts">Contatti</string>
     <string name="search_section_shortcuts">Scorciatoie</string>
+    <string name="search_section_files">File</string>
+    <string name="search_file_unavailable">Nessuna app può aprire questo file</string>
+    <string name="settings_search_files">Cerca nei file</string>
+    <string name="settings_search_files_desc">Scegli le cartelle da cercare per nome file. Indicizzate solo in memoria, mai salvate</string>
+    <plurals name="settings_search_files_folders_count">
+        <item quantity="one">%1$d cartella indicizzata all\'apertura di Cerca</item>
+        <item quantity="many">%1$d cartelle indicizzate all\'apertura di Cerca</item>
+        <item quantity="other">%1$d cartelle indicizzate all\'apertura di Cerca</item>
+    </plurals>
+    <string name="settings_search_files_sheet_desc">Scegli le cartelle da includere nella ricerca. I nomi dei file di qualsiasi formato vengono indicizzati solo in memoria mentre Cerca è aperta e non vengono mai salvati su disco. Android 11+ impedisce di scegliere direttamente la radice della memoria interna o la cartella Download principale.</string>
+    <string name="settings_search_files_empty">Nessuna cartella selezionata.</string>
+    <string name="settings_search_files_add_folder">Aggiungi cartella</string>
+    <string name="settings_search_files_access_lost">Accesso rimosso: rimuovi e aggiungi di nuovo questa cartella</string>
+    <string name="settings_search_files_add_failed">Impossibile ottenere l\'accesso a questa cartella</string>
     <string name="search_calculator_tap_to_copy">Tocca per copiare il risultato</string>
     <string name="search_calculator_copied">Risultato copiato</string>
 

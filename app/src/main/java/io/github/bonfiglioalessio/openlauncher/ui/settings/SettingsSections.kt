@@ -921,6 +921,7 @@ internal fun NavigationAndSearchSettingsContent(
     selectedWebSearchEngine: WebSearchEngine,
     selectedAssistantSearchEngine: AssistantSearchEngine,
     isContactsGranted: Boolean,
+    searchFileFoldersCount: Int,
     quickButtonSubtitle: String,
     isAccessibilityEnabled: Boolean,
     accessibilityMissing: Boolean,
@@ -933,6 +934,7 @@ internal fun NavigationAndSearchSettingsContent(
     onSearchAssistantChange: (Boolean) -> Unit,
     onOpenAssistantSearchEngineDialog: () -> Unit,
     onSearchContactsChange: (Boolean) -> Unit,
+    onOpenSearchFiles: () -> Unit,
     swipeSubtitle: @Composable (HomeSwipeDirection) -> String,
     onEditSwipe: (HomeSwipeDirection) -> Unit,
     onOpenEditQuickButton: () -> Unit,
@@ -1011,6 +1013,19 @@ internal fun NavigationAndSearchSettingsContent(
         ),
         checked = homePrefs.searchContacts && isContactsGranted,
         onCheckedChange = onSearchContactsChange,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_search_files),
+        subtitle = if (searchFileFoldersCount == 0) {
+            stringResource(R.string.settings_search_files_desc)
+        } else {
+            pluralStringResource(
+                R.plurals.settings_search_files_folders_count,
+                searchFileFoldersCount,
+                searchFileFoldersCount,
+            )
+        },
+        onClick = onOpenSearchFiles,
     )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
