@@ -187,6 +187,7 @@ fun SettingsScreen(
     var showClockFontDialog by remember { mutableStateOf(false) }
     var showSystemMetricsSheet by remember { mutableStateOf(false) }
     var showAppFontDialog by remember { mutableStateOf(false) }
+    var showNotificationBadgeStyleDialog by remember { mutableStateOf(false) }
     var showInlineNotificationsDialog by remember { mutableStateOf(false) }
     var showBottomBarDialog by remember { mutableStateOf(false) }
     var showSearchEngineDialog by remember { mutableStateOf(false) }
@@ -718,6 +719,9 @@ fun SettingsScreen(
                             onShowNotificationPreviewsChange = { enabled ->
                                 scope.launch { prefsRepository.setShowNotificationPreviews(enabled) }
                             },
+                            onOpenNotificationBadgeStyleDialog = {
+                                showNotificationBadgeStyleDialog = true
+                            },
                             onOpenInlineNotificationsDialog = {
                                 showInlineNotificationsDialog = true
                             },
@@ -1232,6 +1236,17 @@ fun SettingsScreen(
                 showFolderOpenStyleDialog = false
             },
             onDismiss = { showFolderOpenStyleDialog = false },
+        )
+    }
+
+    if (showNotificationBadgeStyleDialog) {
+        NotificationBadgeStylePickerSheet(
+            selectedStyle = homePrefs.resolvedNotificationBadgeStyle,
+            onSelect = { style ->
+                scope.launch { prefsRepository.setNotificationBadgeStyle(style) }
+                showNotificationBadgeStyleDialog = false
+            },
+            onDismiss = { showNotificationBadgeStyleDialog = false },
         )
     }
 

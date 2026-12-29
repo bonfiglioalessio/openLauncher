@@ -53,6 +53,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
@@ -209,6 +210,7 @@ fun FolderRow(
         )
     }
     val badgeLabel = formatNotificationBadge(notificationCount)
+    val notificationBadgeStyle = LocalNotificationBadgeStyle.current
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val effectiveShowLabel = showLabel || !showIcon
     val iconOnly = showIcon && !effectiveShowLabel
@@ -301,9 +303,13 @@ fun FolderRow(
                     NotificationCountBadge(
                         badgeLabel = badgeLabel,
                         badgeStyle = badgeStyle,
+                        style = notificationBadgeStyle,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = 5.dp, y = (-4).dp),
+                            .offset(
+                                x = if (notificationBadgeStyle == NotificationBadgeStyle.DOT) 2.dp else 5.dp,
+                                y = if (notificationBadgeStyle == NotificationBadgeStyle.DOT) (-2).dp else (-4).dp,
+                            ),
                     )
                 }
             }
@@ -330,6 +336,7 @@ fun FolderRow(
                     NotificationCountBadge(
                         badgeLabel = badgeLabel,
                         badgeStyle = badgeStyle,
+                        style = notificationBadgeStyle,
                     )
                 }
             }

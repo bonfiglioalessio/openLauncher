@@ -161,6 +161,11 @@
     <string name="settings_media_widget_desc">Näyttää Spotifyn ja median ohjaimet toiston aikana</string>
     <string name="settings_notif_badges">Ilmoitusmerkit</string>
     <string name="settings_notif_badges_desc">Näyttää yksityisyyden vuoksi vain ilmoitusten määrän (esim. 1), ei tekstiä</string>
+    <string name="settings_notif_badge_style">Merkin tyyli</string>
+    <string name="notif_badge_style_count">Numero</string>
+    <string name="notif_badge_style_count_desc">Näyttää lukemattomien ilmoitusten määrän (esim. 3)</string>
+    <string name="notif_badge_style_dot">Piste</string>
+    <string name="notif_badge_style_dot_desc">Näyttää huomaamattoman pisteen ilman määrää</string>
     <plurals name="notification_preview_count">
         <item quantity="one">%1$d ilmoitus</item>
         <item quantity="other">%1$d ilmoitusta</item>

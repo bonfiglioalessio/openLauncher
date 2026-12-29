@@ -18,6 +18,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -60,6 +61,27 @@ class PrefsRepositoryTest {
     }
 
     @Test
+    fun `notificationBadgeStyle persists dot and falls back to COUNT on unknown stored value`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_badge_style_${System.nanoTime()}.preferences_pb")
+            val dataStore = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            assertEquals(NotificationBadgeStyle.COUNT, repo.homePrefs.first().resolvedNotificationBadgeStyle)
+
+            repo.setNotificationBadgeStyle(NotificationBadgeStyle.DOT)
+            assertEquals(NotificationBadgeStyle.DOT.id, repo.homePrefs.first().notificationBadgeStyle)
+            assertEquals(NotificationBadgeStyle.DOT, repo.homePrefs.first().resolvedNotificationBadgeStyle)
+
+            dataStore.edit { it[PrefsRepository.NOTIFICATION_BADGE_STYLE] = "bogus_style" }
+            assertEquals(NotificationBadgeStyle.COUNT.id, repo.homePrefs.first().notificationBadgeStyle)
+            assertEquals(NotificationBadgeStyle.COUNT, repo.homePrefs.first().resolvedNotificationBadgeStyle)
+        }
+
+    @Test
     fun `homePrefs defaults to immersive right-handed 100 percent text scale`() =
         runTest(UnconfinedTestDispatcher()) {
             val repo = createRepo(backgroundScope)
@@ -81,6 +103,8 @@ class PrefsRepositoryTest {
             assertEquals(AppFontPreset.DEFAULT.id, prefs.appFontPreset)
             assertNull(prefs.appFontCustomName)
             assertTrue(prefs.showNotificationPreviews)
+            assertEquals(NotificationBadgeStyle.COUNT.id, prefs.notificationBadgeStyle)
+            assertEquals(NotificationBadgeStyle.COUNT, prefs.resolvedNotificationBadgeStyle)
             assertEquals(0, prefs.wallpaperDimPercent)
             assertEquals(ClockStyle.OUTLINE.id, prefs.clockStyle)
             assertFalse(prefs.showGeminiBar)

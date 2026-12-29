@@ -10,6 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Added
 
+- **Notification Badge Style (Number / Dot)**: Added a **Badge style** selector (**Number**, **Dot**) under Settings -> Home & Notifications -> Notifications (included in backups) across Home favorites, folders, folder popups, the A-Z app drawer, and Quick chips (both app and Hub chips), preserving count-only privacy with zero notification text reading.
 - **French Localization**: Added a complete French (`values-fr`) translation and registered `fr` in `localeFilters`.
 - **Dual-Edge Alphabet Customization**: Added a **Single-side alphabet only** toggle (keeps the visible rail on your preferred side while scrubbing from either edge) and an **Edge swipe size** slider (16-64 dp) under Settings -> Navigation & Search (#76).
 - **Disable Web Search** (#70): Added a **Web search** toggle under `Settings -> Navigation & Search -> Search` (included in backups) to hide the web search action and disable the keyboard Search fallback to the browser. The web search engine picker stays visible while web search is on or assigned to the Quick button, and the Home search bar placeholder updates accordingly.

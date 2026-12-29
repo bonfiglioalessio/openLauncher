@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -45,6 +46,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.home.ResolvedQuickChip
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
@@ -71,9 +73,30 @@ internal fun resolveQuickChipAppNotificationCount(
 internal fun formatQuickChipAppLabel(
     appLabel: String,
     notificationCount: Int,
+    badgeStyle: NotificationBadgeStyle = NotificationBadgeStyle.COUNT,
 ): String {
+    if (badgeStyle == NotificationBadgeStyle.DOT) return appLabel
     val badge = formatNotificationBadge(notificationCount) ?: return appLabel
     return "$appLabel · $badge"
+}
+
+internal fun shouldShowQuickChipDot(
+    hasUnread: Boolean,
+    badgeStyle: NotificationBadgeStyle,
+): Boolean = hasUnread && badgeStyle == NotificationBadgeStyle.DOT
+
+internal fun shouldShowQuickChipCount(
+    hasUnread: Boolean,
+    badgeStyle: NotificationBadgeStyle,
+): Boolean = hasUnread && badgeStyle == NotificationBadgeStyle.COUNT
+
+@Composable
+private fun QuickChipNotificationDot() {
+    Box(
+        modifier = Modifier
+            .size(6.dp)
+            .background(color = HomeTextColor, shape = CircleShape),
+    )
 }
 
 internal fun resolveQuickChipCornerShape(shape: QuickChipsShape): Shape = when (shape) {
@@ -121,6 +144,7 @@ fun QuickChipsRow(
     contentPadding: PaddingValues = PaddingValues(horizontal = 24.dp),
     notificationPreviews: Map<String, AppNotificationPreview> = emptyMap(),
     showNotificationBadges: Boolean = false,
+    badgeStyle: NotificationBadgeStyle = LocalNotificationBadgeStyle.current,
     shape: QuickChipsShape = QuickChipsShape.ROUNDED,
     alignment: QuickChipsAlignment = QuickChipsAlignment.START,
     displayMode: QuickChipsDisplayMode = QuickChipsDisplayMode.DEFAULT,
@@ -164,7 +188,7 @@ fun QuickChipsRow(
                     val label = when (action) {
                         QuickChipAction.ALL_APPS -> stringResource(R.string.chip_all_apps)
                         QuickChipAction.TIMELINE -> stringResource(R.string.chip_timeline)
-                        QuickChipAction.HUB -> if (hubNotificationCount > 0) {
+                        QuickChipAction.HUB -> if (shouldShowQuickChipCount(hubUnread, badgeStyle)) {
                             stringResource(R.string.chip_hub_count, hubNotificationCount)
                         } else {
                             stringResource(R.string.chip_hub)
@@ -237,15 +261,23 @@ fun QuickChipsRow(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            if (shouldShowQuickChipDot(hubUnread, badgeStyle)) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                QuickChipNotificationDot()
+                            }
                         } else if (hubUnread) {
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = formatNotificationBadge(hubNotificationCount) ?: hubNotificationCount.toString(),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = HomeTextColor,
-                                maxLines = 1,
-                            )
+                            if (badgeStyle == NotificationBadgeStyle.DOT) {
+                                QuickChipNotificationDot()
+                            } else {
+                                Text(
+                                    text = formatNotificationBadge(hubNotificationCount) ?: hubNotificationCount.toString(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = HomeTextColor,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }
@@ -257,7 +289,7 @@ fun QuickChipsRow(
                         showBadges = showNotificationBadges,
                     )
                     val hasUnread = unreadCount > 0
-                    val label = formatQuickChipAppLabel(item.app.appLabel, unreadCount)
+                    val label = formatQuickChipAppLabel(item.app.appLabel, unreadCount, badgeStyle)
                     Row(
                         modifier = Modifier
                             .clip(chipShape)
@@ -293,15 +325,23 @@ fun QuickChipsRow(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            if (shouldShowQuickChipDot(hasUnread, badgeStyle)) {
+                                Spacer(modifier = Modifier.width(6.dp))
+                                QuickChipNotificationDot()
+                            }
                         } else if (hasUnread) {
                             Spacer(modifier = Modifier.width(4.dp))
-                            Text(
-                                text = formatNotificationBadge(unreadCount).orEmpty(),
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                color = HomeTextColor,
-                                maxLines = 1,
-                            )
+                            if (badgeStyle == NotificationBadgeStyle.DOT) {
+                                QuickChipNotificationDot()
+                            } else {
+                                Text(
+                                    text = formatNotificationBadge(unreadCount).orEmpty(),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = HomeTextColor,
+                                    maxLines = 1,
+                                )
+                            }
                         }
                     }
                 }

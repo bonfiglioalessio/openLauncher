@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import java.net.URLEncoder
 import java.util.Locale
@@ -58,7 +59,15 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
     if (prefs.showQuickButton) add("Quick button")
     if (prefs.showHomeWidgets && prefs.homeWidgets.isNotEmpty()) add("Home widgets (${prefs.homeWidgets.size})")
     if (prefs.overlayWidgets.isNotEmpty()) add("Widgets overlay (${prefs.overlayWidgets.size})")
-    if (prefs.showNotificationPreviews) add("Notification badges")
+    if (prefs.showNotificationPreviews) {
+        add(
+            if (prefs.resolvedNotificationBadgeStyle == NotificationBadgeStyle.DOT) {
+                "Notification badges (dot)"
+            } else {
+                "Notification badges"
+            },
+        )
+    }
     val inline = buildList {
         if (prefs.inlineNotificationsFavorites) add("favorites")
         if (prefs.inlineNotificationsFolders) add("folders")

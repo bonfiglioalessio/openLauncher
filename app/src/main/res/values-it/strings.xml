@@ -163,6 +163,11 @@
     <string name="settings_media_widget_desc">Mostra Spotify e i controlli media quando in riproduzione</string>
     <string name="settings_notif_badges">Badge notifiche</string>
     <string name="settings_notif_badges_desc">Mostra solo il numero di notifiche (es. 1) senza testo per privacy</string>
+    <string name="settings_notif_badge_style">Stile badge</string>
+    <string name="notif_badge_style_count">Numero</string>
+    <string name="notif_badge_style_count_desc">Mostra il numero di notifiche non lette (es. 3)</string>
+    <string name="notif_badge_style_dot">Puntino</string>
+    <string name="notif_badge_style_dot_desc">Mostra un puntino minimale senza indicare il numero</string>
     <plurals name="notification_preview_count">
         <item quantity="one">%1$d notifica</item>
         <item quantity="many">%1$d notifiche</item>

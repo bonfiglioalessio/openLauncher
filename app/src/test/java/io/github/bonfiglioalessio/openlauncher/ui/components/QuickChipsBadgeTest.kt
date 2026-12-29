@@ -9,8 +9,11 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class QuickChipsBadgeTest {
@@ -37,6 +40,21 @@ class QuickChipsBadgeTest {
         assertEquals("WhatsApp · 3", formatQuickChipAppLabel("WhatsApp", 3))
         assertEquals("WhatsApp · 99", formatQuickChipAppLabel("WhatsApp", 99))
         assertEquals("WhatsApp · 99+", formatQuickChipAppLabel("WhatsApp", 142))
+        assertEquals("WhatsApp", formatQuickChipAppLabel("WhatsApp", 3, NotificationBadgeStyle.DOT))
+        assertEquals("WhatsApp", formatQuickChipAppLabel("WhatsApp", 142, NotificationBadgeStyle.DOT))
+    }
+
+    @Test
+    fun `shouldShowQuickChipDot and shouldShowQuickChipCount match badge style and unread state`() {
+        assertFalse(shouldShowQuickChipDot(hasUnread = false, badgeStyle = NotificationBadgeStyle.COUNT))
+        assertFalse(shouldShowQuickChipDot(hasUnread = false, badgeStyle = NotificationBadgeStyle.DOT))
+        assertFalse(shouldShowQuickChipDot(hasUnread = true, badgeStyle = NotificationBadgeStyle.COUNT))
+        assertTrue(shouldShowQuickChipDot(hasUnread = true, badgeStyle = NotificationBadgeStyle.DOT))
+
+        assertFalse(shouldShowQuickChipCount(hasUnread = false, badgeStyle = NotificationBadgeStyle.COUNT))
+        assertFalse(shouldShowQuickChipCount(hasUnread = false, badgeStyle = NotificationBadgeStyle.DOT))
+        assertTrue(shouldShowQuickChipCount(hasUnread = true, badgeStyle = NotificationBadgeStyle.COUNT))
+        assertFalse(shouldShowQuickChipCount(hasUnread = true, badgeStyle = NotificationBadgeStyle.DOT))
     }
 
     @Test

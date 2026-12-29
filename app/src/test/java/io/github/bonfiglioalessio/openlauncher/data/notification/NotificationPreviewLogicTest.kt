@@ -433,4 +433,12 @@ class NotificationPreviewLogicTest {
         assertTrue(built[0].actions[1].isReply)
         assertEquals(listOf("Yes", "No"), built[0].actions[1].quickReplies)
     }
+
+    @Test
+    fun `NotificationBadgeStyle fromId parses known values and defaults to COUNT`() {
+        assertEquals(NotificationBadgeStyle.COUNT, NotificationBadgeStyle.fromId("count"))
+        assertEquals(NotificationBadgeStyle.DOT, NotificationBadgeStyle.fromId("dot"))
+        assertEquals(NotificationBadgeStyle.COUNT, NotificationBadgeStyle.fromId(null))
+        assertEquals(NotificationBadgeStyle.COUNT, NotificationBadgeStyle.fromId("unknown"))
+    }
 }

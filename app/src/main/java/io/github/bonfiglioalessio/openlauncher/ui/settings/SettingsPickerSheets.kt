@@ -39,6 +39,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchFolderInfo
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.NiagaraBottomSheet
@@ -408,6 +409,38 @@ internal fun FolderOpenStylePickerSheet(
                 PickerOptionRow(
                     title = folderOpenStyleLabel(style),
                     subtitle = folderOpenStyleDesc(style),
+                    selected = selectedStyle == style,
+                    onClick = { onSelect(style) },
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+    }
+}
+
+@Composable
+internal fun NotificationBadgeStylePickerSheet(
+    selectedStyle: NotificationBadgeStyle,
+    onSelect: (NotificationBadgeStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_notif_badge_style),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            NotificationBadgeStyle.entries.forEach { style ->
+                PickerOptionRow(
+                    title = notificationBadgeStyleLabel(style),
+                    subtitle = notificationBadgeStyleDesc(style),
                     selected = selectedStyle == style,
                     onClick = { onSelect(style) },
                 )

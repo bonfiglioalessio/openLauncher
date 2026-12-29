@@ -36,6 +36,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
@@ -426,6 +427,18 @@ internal fun folderOpenStyleLabel(style: FolderOpenStyle): String = when (style)
 internal fun folderOpenStyleDesc(style: FolderOpenStyle): String = when (style) {
     FolderOpenStyle.BOTTOM_SHEET -> stringResource(R.string.folder_open_style_bottom_sheet_desc)
     FolderOpenStyle.POPUP -> stringResource(R.string.folder_open_style_popup_desc)
+}
+
+@Composable
+internal fun notificationBadgeStyleLabel(style: NotificationBadgeStyle): String = when (style) {
+    NotificationBadgeStyle.COUNT -> stringResource(R.string.notif_badge_style_count)
+    NotificationBadgeStyle.DOT -> stringResource(R.string.notif_badge_style_dot)
+}
+
+@Composable
+internal fun notificationBadgeStyleDesc(style: NotificationBadgeStyle): String = when (style) {
+    NotificationBadgeStyle.COUNT -> stringResource(R.string.notif_badge_style_count_desc)
+    NotificationBadgeStyle.DOT -> stringResource(R.string.notif_badge_style_dot_desc)
 }
 
 @Composable

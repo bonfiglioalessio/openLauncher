@@ -161,6 +161,11 @@
     <string name="settings_media_widget_desc">Affiche les commandes de Spotify et des autres lecteurs pendant la lecture</string>
     <string name="settings_notif_badges">Pastilles de notification</string>
     <string name="settings_notif_badges_desc">Affiche seulement le nombre de notifications (ex. 1), sans texte, pour préserver la vie privée</string>
+    <string name="settings_notif_badge_style">Style de pastille</string>
+    <string name="notif_badge_style_count">Nombre</string>
+    <string name="notif_badge_style_count_desc">Affiche le nombre de notifications non lues (ex. 3)</string>
+    <string name="notif_badge_style_dot">Point</string>
+    <string name="notif_badge_style_dot_desc">Affiche un point discret sans indiquer le nombre</string>
     <plurals name="notification_preview_count">
         <item quantity="one">%1$d notification</item>
         <item quantity="other">%1$d notifications</item>

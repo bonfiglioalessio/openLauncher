@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -87,6 +88,8 @@ import kotlin.math.roundToInt
 val LocalIconPackKey = compositionLocalOf<String?> { null }
 
 val LocalIconGeneration = compositionLocalOf { 0 }
+
+val LocalNotificationBadgeStyle = compositionLocalOf { NotificationBadgeStyle.COUNT }
 
 /**
  * True on light surfaces (light-theme sheets): the built-in outline pack is drawn white with a
@@ -309,6 +312,7 @@ fun AppRow(
         )
     }
     val badgeLabel = formatNotificationBadge(notificationCount)
+    val notificationBadgeStyle = LocalNotificationBadgeStyle.current
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val effectiveShowLabel = showLabel || !showIcon
     val iconOnly = showIcon && !effectiveShowLabel && subtitle.isNullOrBlank()
@@ -384,9 +388,13 @@ fun AppRow(
                     NotificationCountBadge(
                         badgeLabel = badgeLabel,
                         badgeStyle = badgeStyle,
+                        style = notificationBadgeStyle,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = 5.dp, y = (-4).dp),
+                            .offset(
+                                x = if (notificationBadgeStyle == NotificationBadgeStyle.DOT) 2.dp else 5.dp,
+                                y = if (notificationBadgeStyle == NotificationBadgeStyle.DOT) (-2).dp else (-4).dp,
+                            ),
                     )
                 }
             }
@@ -413,6 +421,7 @@ fun AppRow(
                             NotificationCountBadge(
                                 badgeLabel = badgeLabel,
                                 badgeStyle = badgeStyle,
+                                style = notificationBadgeStyle,
                             )
                         }
                     }
@@ -571,7 +580,24 @@ internal fun NotificationCountBadge(
     badgeLabel: String,
     badgeStyle: TextStyle,
     modifier: Modifier = Modifier,
+    style: NotificationBadgeStyle = LocalNotificationBadgeStyle.current,
 ) {
+    if (style == NotificationBadgeStyle.DOT) {
+        Box(
+            modifier = modifier
+                .size(10.dp)
+                .background(
+                    color = HomeTextColor,
+                    shape = CircleShape,
+                )
+                .border(
+                    width = 1.5.dp,
+                    color = Color(0xE60D0D10),
+                    shape = CircleShape,
+                ),
+        )
+        return
+    }
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)

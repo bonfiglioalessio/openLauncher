@@ -175,6 +175,17 @@ fun formatNotificationBadge(count: Int): String? = when {
     else -> count.toString()
 }
 
+/** How unread notification badges are shown on apps, folders, and Quick chips. */
+enum class NotificationBadgeStyle(val id: String) {
+    COUNT("count"),
+    DOT("dot");
+
+    companion object {
+        fun fromId(id: String?): NotificationBadgeStyle =
+            entries.firstOrNull { it.id == id } ?: COUNT
+    }
+}
+
 fun buildHubNotifications(
     notifications: List<RawNotificationInfo>,
     selfPackageName: String,

@@ -161,6 +161,11 @@
     <string name="settings_media_widget_desc">Mostra o Spotify e os controles de mídia durante a reprodução</string>
     <string name="settings_notif_badges">Selos de notificação</string>
     <string name="settings_notif_badges_desc">Mostra apenas a quantidade de notificações (ex.: 1), sem texto, para preservar a privacidade</string>
+    <string name="settings_notif_badge_style">Estilo do selo</string>
+    <string name="notif_badge_style_count">Número</string>
+    <string name="notif_badge_style_count_desc">Mostra a quantidade de notificações não lidas (ex.: 3)</string>
+    <string name="notif_badge_style_dot">Ponto</string>
+    <string name="notif_badge_style_dot_desc">Mostra um ponto discreto sem exibir o número</string>
     <plurals name="notification_preview_count">
         <item quantity="one">%1$d notificação</item>
         <item quantity="other">%1$d notificações</item>

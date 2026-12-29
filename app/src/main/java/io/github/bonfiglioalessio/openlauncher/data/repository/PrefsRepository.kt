@@ -55,6 +55,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_SEARCH_FILE_FOLDERS
 import io.github.bonfiglioalessio.openlauncher.data.model.clampMindfulDelaySeconds
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
@@ -118,6 +119,7 @@ data class HomePrefs(
     val appFontPreset: String = AppFontPreset.DEFAULT.id,
     val appFontCustomName: String? = null,
     val showNotificationPreviews: Boolean = true,
+    val notificationBadgeStyle: String = NotificationBadgeStyle.COUNT.id,
     /** Tapping an app's badge expands its notifications under the row, per surface. */
     val inlineNotificationsFavorites: Boolean = false,
     val inlineNotificationsFolders: Boolean = false,
@@ -231,6 +233,9 @@ data class HomePrefs(
     val resolvedFolderOpenStyle: FolderOpenStyle
         get() = FolderOpenStyle.fromId(folderOpenStyle)
 
+    val resolvedNotificationBadgeStyle: NotificationBadgeStyle
+        get() = NotificationBadgeStyle.fromId(notificationBadgeStyle)
+
     val resolvedQuickButtonTap: QuickButtonAction
         get() = QuickButtonAction.fromStorageValue(quickButtonTapAction, DEFAULT_QUICK_BUTTON_TAP)
 
@@ -320,6 +325,7 @@ class PrefsRepository internal constructor(
         val APP_FONT_PRESET = stringPreferencesKey("app_font_preset")
         val APP_FONT_CUSTOM_NAME = stringPreferencesKey("app_font_custom_name")
         val SHOW_NOTIFICATION_PREVIEWS = booleanPreferencesKey("show_notification_previews")
+        val NOTIFICATION_BADGE_STYLE = stringPreferencesKey("notification_badge_style")
         val INLINE_NOTIFICATIONS_FAVORITES = booleanPreferencesKey("inline_notifications_favorites")
         val INLINE_NOTIFICATIONS_FOLDERS = booleanPreferencesKey("inline_notifications_folders")
         val INLINE_NOTIFICATIONS_APP_LIST = booleanPreferencesKey("inline_notifications_app_list")
@@ -483,6 +489,7 @@ class PrefsRepository internal constructor(
             appFontPreset = AppFontPreset.fromId(p[APP_FONT_PRESET]).id,
             appFontCustomName = p[APP_FONT_CUSTOM_NAME]?.takeIf { it.isNotBlank() },
             showNotificationPreviews = p[SHOW_NOTIFICATION_PREVIEWS] ?: true,
+            notificationBadgeStyle = NotificationBadgeStyle.fromId(p[NOTIFICATION_BADGE_STYLE]).id,
             inlineNotificationsFavorites = p[INLINE_NOTIFICATIONS_FAVORITES] ?: false,
             inlineNotificationsFolders = p[INLINE_NOTIFICATIONS_FOLDERS] ?: false,
             inlineNotificationsAppList = p[INLINE_NOTIFICATIONS_APP_LIST] ?: false,
@@ -658,6 +665,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setShowNotificationPreviews(show: Boolean) {
         dataStore.edit { it[SHOW_NOTIFICATION_PREVIEWS] = show }
+    }
+
+    suspend fun setNotificationBadgeStyle(style: NotificationBadgeStyle) {
+        dataStore.edit { it[NOTIFICATION_BADGE_STYLE] = style.id }
     }
 
     suspend fun setInlineNotificationsFavorites(enabled: Boolean) {

@@ -70,6 +70,39 @@ class LauncherBackupTest {
         (decodeLauncherBackup(encodeLauncherBackup(backup)) as BackupDecodeResult.Success).backup
 
     @Test
+    fun `notificationBadgeStyle backs up, restores dot, and drops unknown choice`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.NOTIFICATION_BADGE_STYLE to "dot",
+        )
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals("dot", backup.settings.choices[PrefsRepository.NOTIFICATION_BADGE_STYLE.name])
+
+        val plan = planRestore(backup, target(emptyList()))
+        assertEquals("dot", plan.prefValues[PrefsRepository.NOTIFICATION_BADGE_STYLE])
+
+        val invalid = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    choices = mapOf(PrefsRepository.NOTIFICATION_BADGE_STYLE.name to "unknown"),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertNull(invalid.settings.choices[PrefsRepository.NOTIFICATION_BADGE_STYLE.name])
+    }
+
+    @Test
     fun `export then import keeps settings, Home order and app references across profiles`() {
         val prefs = mutablePreferencesOf(
             PrefsRepository.LEFT_HAND_MODE to true,

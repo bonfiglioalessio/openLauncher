@@ -2,6 +2,7 @@ package io.github.bonfiglioalessio.openlauncher.util
 
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import java.net.URLDecoder
 import org.junit.Assert.assertEquals
@@ -74,6 +75,12 @@ class IssueReportTest {
         assertTrue("File search (2 folders)" in custom)
         assertTrue("Widgets overlay (2)" in custom)
         assertTrue("Mindful delay (5s, 2 apps)" in custom)
+        assertTrue("Notification badges" in defaults)
+        assertTrue(
+            "Notification badges (dot)" in issueReportedSettings(
+                HomePrefs(notificationBadgeStyle = NotificationBadgeStyle.DOT.id),
+            ),
+        )
         assertTrue("Alphabet scroll on both sides" in custom)
         assertTrue("Left-hand mode" in custom)
         assertTrue("Ask Gemini bar" in custom)
