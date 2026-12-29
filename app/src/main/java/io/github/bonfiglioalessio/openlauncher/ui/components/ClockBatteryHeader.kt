@@ -23,12 +23,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +59,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.platform.LocalContext
@@ -278,7 +281,7 @@ fun ClockBatteryHeader(
             var lastStepDirection by remember { mutableIntStateOf(1) }
             val density = LocalDensity.current
             val touchSlop = LocalViewConfiguration.current.touchSlop
-            val metricSwipeThresholdPx = with(density) { 24.dp.toPx() }
+            val metricSwipeThresholdPx = with(density) { 18.dp.toPx() }
             val currentOnSelectMetric by rememberUpdatedState(onSelectSystemMetric)
             val currentEnabledMetrics by rememberUpdatedState(enabledSystemMetrics)
             val canCycleMetrics = enabledSystemMetrics.size > 1 && onSelectSystemMetric != null
@@ -305,8 +308,60 @@ fun ClockBatteryHeader(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier
-                    .weight(1f, fill = false)
-                    .padding(end = if (activeWeather != null) 12.dp else 0.dp),
+                    .weight(1f)
+                    .defaultMinSize(minHeight = 40.dp)
+                    .padding(end = if (activeWeather != null) 12.dp else 0.dp)
+                    .then(
+                        if (canCycleMetrics && visibleMetric != null) {
+                            Modifier.pointerInput(enabledSystemMetrics, touchSlop, metricSwipeThresholdPx) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(
+                                        requireUnconsumed = false,
+                                        pass = PointerEventPass.Initial,
+                                    )
+                                    var totalDx = 0f
+                                    var totalDy = 0f
+                                    var horizontalLocked = false
+                                    var fired = false
+                                    while (true) {
+                                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                                        val change = event.changes.firstOrNull { it.id == down.id }
+                                            ?: event.changes.firstOrNull()
+                                            ?: break
+                                        if (!horizontalLocked) {
+                                            if (!change.pressed || change.isConsumed) break
+                                            val delta = change.positionChange()
+                                            totalDx += delta.x
+                                            totalDy += delta.y
+                                            val absX = abs(totalDx)
+                                            val absY = abs(totalDy)
+                                            if (maxOf(absX, absY) >= touchSlop) {
+                                                if (absX > absY * 1.2f) {
+                                                    horizontalLocked = true
+                                                    change.consume()
+                                                } else {
+                                                    break
+                                                }
+                                            }
+                                        } else {
+                                            val delta = change.positionChange()
+                                            totalDx += delta.x
+                                            totalDy += delta.y
+                                            change.consume()
+                                            if (!fired && abs(totalDx) >= metricSwipeThresholdPx) {
+                                                fired = true
+                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                                stepActiveMetric(if (totalDx < 0f) 1 else -1)
+                                            }
+                                            if (!change.pressed) break
+                                        }
+                                    }
+                                }
+                            }
+                        } else {
+                            Modifier
+                        }
+                    ),
             ) {
                 Text(
                     text = formattedDate,
@@ -316,7 +371,6 @@ fun ClockBatteryHeader(
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
-                        .weight(1f, fill = false)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -345,6 +399,7 @@ fun ClockBatteryHeader(
                     val metricLabel = stringResource(visibleMetric.labelRes)
                     val metricA11y = stringResource(R.string.system_info_header_cd, metricLabel, displayText)
                     val metricColor = overlayTextColor.copy(alpha = 0.72f)
+                    val metricInteractionSource = remember { MutableInteractionSource() }
                     Spacer(modifier = Modifier.width(6.dp))
                     Box(
                         modifier = Modifier
@@ -355,13 +410,14 @@ fun ClockBatteryHeader(
                     Spacer(modifier = Modifier.width(4.dp))
                     Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .weight(1f)
+                            .defaultMinSize(minHeight = 40.dp)
                             .semantics(mergeDescendants = true) {
                                 contentDescription = metricA11y
                             }
                             .combinedClickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = ripple(color = overlayTextColor),
+                                interactionSource = metricInteractionSource,
+                                indication = null,
                                 onClick = {
                                     if (canCycleMetrics) {
                                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
@@ -378,74 +434,37 @@ fun ClockBatteryHeader(
                                         callback(fresh)
                                     }
                                 },
-                            )
-                            .then(
-                                if (canCycleMetrics) {
-                                    Modifier.pointerInput(enabledSystemMetrics, touchSlop, metricSwipeThresholdPx) {
-                                        awaitEachGesture {
-                                            val down = awaitFirstDown(requireUnconsumed = false)
-                                            var totalDx = 0f
-                                            var totalDy = 0f
-                                            var horizontalLocked = false
-                                            var fired = false
-                                            while (true) {
-                                                val event = awaitPointerEvent()
-                                                val change = event.changes.firstOrNull { it.id == down.id }
-                                                    ?: event.changes.firstOrNull()
-                                                    ?: break
-                                                if (!change.pressed || change.isConsumed) break
-                                                val delta = change.positionChange()
-                                                totalDx += delta.x
-                                                totalDy += delta.y
-                                                if (!horizontalLocked) {
-                                                    val absX = abs(totalDx)
-                                                    val absY = abs(totalDy)
-                                                    if (maxOf(absX, absY) >= touchSlop) {
-                                                        if (absX > absY * 1.2f) {
-                                                            horizontalLocked = true
-                                                        } else {
-                                                            break
-                                                        }
-                                                    }
-                                                }
-                                                if (horizontalLocked) {
-                                                    change.consume()
-                                                    if (!fired && abs(totalDx) >= metricSwipeThresholdPx) {
-                                                        fired = true
-                                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                        stepActiveMetric(if (totalDx < 0f) 1 else -1)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
-                                } else {
-                                    Modifier
-                                }
-                            )
-                            .padding(horizontal = 4.dp, vertical = 4.dp)
-                            .clipToBounds(),
+                            ),
+                        contentAlignment = Alignment.CenterStart,
                     ) {
-                        AnimatedContent(
-                            targetState = visibleMetric to formattedMetricCopy,
-                            contentKey = { it.first },
-                            transitionSpec = {
-                                val dir = if (lastStepDirection >= 0) 1 else -1
-                                (slideInHorizontally(animationSpec = tween(160)) { it * dir } +
-                                    fadeIn(animationSpec = tween(160))) togetherWith
-                                    (slideOutHorizontally(animationSpec = tween(160)) { -it * dir } +
-                                        fadeOut(animationSpec = tween(120)))
-                            },
-                            label = "header_system_metric",
-                        ) { (_, text) ->
-                            Text(
-                                text = text,
-                                style = subtitleStyle,
-                                color = metricColor,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                            )
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .indication(metricInteractionSource, ripple(color = overlayTextColor))
+                                .padding(horizontal = 4.dp, vertical = 4.dp)
+                                .clipToBounds(),
+                        ) {
+                            AnimatedContent(
+                                targetState = visibleMetric to formattedMetricCopy,
+                                contentKey = { it.first },
+                                transitionSpec = {
+                                    val dir = if (lastStepDirection >= 0) 1 else -1
+                                    (slideInHorizontally(animationSpec = tween(160)) { it * dir } +
+                                        fadeIn(animationSpec = tween(160))) togetherWith
+                                        (slideOutHorizontally(animationSpec = tween(160)) { -it * dir } +
+                                            fadeOut(animationSpec = tween(120)))
+                                },
+                                label = "header_system_metric",
+                            ) { (_, text) ->
+                                Text(
+                                    text = text,
+                                    style = subtitleStyle,
+                                    color = metricColor,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                 }
