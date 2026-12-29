@@ -312,7 +312,7 @@
     <string name="glance_up_next_badge">PROSSIMO</string>
     <string name="glance_all_day">Tutto il giorno</string>
     <string name="schedule_badge_today">Oggi</string>
-    <string name="schedule_badge_tomorrow">Dom</string>
+    <string name="schedule_badge_tomorrow">Domani</string>
     <string name="schedule_badge_yesterday">Ieri</string>
     <string name="schedule_now">ORA</string>
     <string name="schedule_in">tra %1$s</string>
@@ -741,6 +741,7 @@
     <string name="settings_standby_summary_clock_only">Solo orologio</string>
     <string name="standby_set_screensaver">Imposta come screen saver Android</string>
     <string name="standby_set_screensaver_desc">Apri le impostazioni di sistema, scegli OpenLauncher StandBy e attivalo durante la ricarica.</string>
+    <string name="standby_low_light_hint">Se al buio compare un altro orologio, disattiva “Modalità Luce scarsa” nelle stesse impostazioni.</string>
     <string name="standby_preview">Anteprima StandBy</string>
     <string name="standby_preview_desc">Ruota il telefono per provare i layout orizzontale e verticale.</string>
     <string name="standby_preview_dismiss_hint">Tocca un punto qualsiasi per chiudere l\'anteprima</string>

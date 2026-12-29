@@ -734,6 +734,7 @@
     <string name="settings_standby_summary_clock_only">Μόνο ρολόι</string>
     <string name="standby_set_screensaver">Ορισμός ως προφύλαξη οθόνης Android</string>
     <string name="standby_set_screensaver_desc">Ανοίξτε τις ρυθμίσεις συστήματος, επιλέξτε OpenLauncher StandBy και ενεργοποιήστε το κατά τη φόρτιση.</string>
+    <string name="standby_low_light_hint">Αν στο σκοτάδι εμφανίζεται άλλο ρολόι, απενεργοποιήστε τη «Λειτουργία χαμηλού φωτισμού» στις ίδιες ρυθμίσεις.</string>
     <string name="standby_preview">Προεπισκόπηση StandBy</string>
     <string name="standby_preview_desc">Περιστρέψτε το τηλέφωνο για να δοκιμάσετε οριζόντια και κάθετη διάταξη.</string>
     <string name="standby_preview_dismiss_hint">Πατήστε οπουδήποτε για κλείσιμο της προεπισκόπησης</string>

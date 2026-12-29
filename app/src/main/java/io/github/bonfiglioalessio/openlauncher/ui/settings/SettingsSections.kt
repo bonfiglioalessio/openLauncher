@@ -856,6 +856,13 @@ internal fun StandbySettingsContent(
                 }
             }
 
+            Text(
+                text = stringResource(R.string.standby_low_light_hint),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            )
+
             SettingsAction(
                 title = stringResource(R.string.standby_preview),
                 subtitle = stringResource(R.string.standby_preview_desc),

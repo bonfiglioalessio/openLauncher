@@ -1003,7 +1003,7 @@ private fun StandbyAgendaPane(
     onToggleTask: (TodoTask) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    // There is room for the whole word: the short badge can read as a weekday ("Dom" in Italian).
+    // There is room for the whole word instead of the short badge ("Tmrw").
     val labels = rememberScheduleLabels().copy(
         badgeTomorrow = stringResource(R.string.todo_schedule_tomorrow),
     )
@@ -1474,29 +1474,32 @@ fun StandbySettingsPreviewCard(
                     )
                     Column(
                         modifier = Modifier.weight(0.48f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
-                        Text(
-                            text = stringResource(R.string.standby_timeline_today).uppercase(rememberAppLocale()),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                letterSpacing = 1.sp,
-                                fontWeight = FontWeight.SemiBold,
-                            ),
-                            color = palette.secondary,
-                            maxLines = 1,
-                        )
-                        StandbyPreviewTimelineRow(
-                            time = if (use24h) "09:30" else "9:30",
-                            widthFraction = 0.85f,
-                            highlighted = true,
+                        StandbyPreviewSection(
+                            title = stringResource(R.string.standby_timeline_today).uppercase(rememberAppLocale()),
+                            titleFraction = 0.85f,
                             palette = palette,
-                        )
-                        StandbyPreviewTimelineRow(
-                            time = if (use24h) "14:00" else "2:00",
-                            widthFraction = 0.65f,
-                            highlighted = false,
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(6.dp)
+                                    .clip(CircleShape)
+                                    .background(palette.accent),
+                            )
+                        }
+                        StandbyPreviewSection(
+                            title = stringResource(R.string.glance_todo_title),
+                            titleFraction = 0.65f,
                             palette = palette,
-                        )
+                        ) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_checkbox_unchecked),
+                                contentDescription = null,
+                                tint = palette.secondary,
+                                modifier = Modifier.size(12.dp),
+                            )
+                        }
                     }
                 }
             }
@@ -1520,44 +1523,43 @@ fun StandbySettingsPreviewCard(
     }
 }
 
+/** A list title and one sketched row: marker, title bar, and a shorter time bar underneath. */
 @Composable
-private fun StandbyPreviewTimelineRow(
-    time: String,
-    widthFraction: Float,
-    highlighted: Boolean,
+private fun StandbyPreviewSection(
+    title: String,
+    titleFraction: Float,
     palette: StandbyPalette,
+    marker: @Composable () -> Unit,
 ) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            text = time,
+            text = title,
             style = MaterialTheme.typography.labelSmall.copy(
-                fontFeatureSettings = "tnum",
-                fontSize = 10.sp,
+                letterSpacing = 1.sp,
+                fontWeight = FontWeight.SemiBold,
             ),
-            color = if (highlighted) palette.primary else palette.secondary,
-            modifier = Modifier.width(34.dp),
+            color = palette.secondary,
+            maxLines = 1,
         )
-        Box(
-            modifier = Modifier
-                .size(5.dp)
-                .clip(CircleShape)
-                .background(if (highlighted) palette.accent else palette.muted),
-        )
-        Spacer(modifier = Modifier.width(8.dp))
-        Box(
-            modifier = Modifier
-                .fillMaxWidth(widthFraction)
-                .height(20.dp)
-                .clip(RoundedCornerShape(6.dp))
-                .background(palette.cardBg)
-                .border(
-                    width = 1.dp,
-                    color = if (highlighted) palette.cardHighlightBorder else palette.cardBorder,
-                    shape = RoundedCornerShape(6.dp),
-                ),
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(modifier = Modifier.width(12.dp), contentAlignment = Alignment.Center) { marker() }
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(titleFraction)
+                        .height(6.dp)
+                        .clip(CircleShape)
+                        .background(palette.primary.copy(alpha = 0.7f)),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(titleFraction * 0.55f)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(palette.muted),
+                )
+            }
+        }
     }
 }

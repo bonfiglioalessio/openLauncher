@@ -731,6 +731,7 @@
     <string name="settings_standby_summary_clock_only">Horloge seule</string>
     <string name="standby_set_screensaver">Définir comme économiseur d\'écran Android</string>
     <string name="standby_set_screensaver_desc">Ouvrez les paramètres système, choisissez OpenLauncher StandBy et activez-le pendant la charge.</string>
+    <string name="standby_low_light_hint">Si une autre horloge s\'affiche dans le noir, désactivez « Mode faible luminosité » dans les mêmes paramètres.</string>
     <string name="standby_preview">Aperçu StandBy</string>
     <string name="standby_preview_desc">Tournez le téléphone pour tester les dispositions paysage et portrait.</string>
     <string name="standby_preview_dismiss_hint">Touchez n\'importe où pour fermer l\'aperçu</string>

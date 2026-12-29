@@ -731,6 +731,7 @@
     <string name="settings_standby_summary_clock_only">Clock only</string>
     <string name="standby_set_screensaver">Set as Android screen saver</string>
     <string name="standby_set_screensaver_desc">Open system settings, choose OpenLauncher StandBy, and enable it while charging.</string>
+    <string name="standby_low_light_hint">If another clock appears in the dark, turn off “Low light mode” in the same settings.</string>
     <string name="standby_preview">Preview StandBy</string>
     <string name="standby_preview_desc">Rotate the phone to try both landscape and portrait layouts.</string>
     <string name="standby_preview_dismiss_hint">Tap anywhere to close preview</string>

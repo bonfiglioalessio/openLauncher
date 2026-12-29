@@ -305,7 +305,7 @@
     <string name="glance_up_next_badge">SEURAAVAKSI</string>
     <string name="glance_all_day">Koko päivä</string>
     <string name="schedule_badge_today">Tänään</string>
-    <string name="schedule_badge_tomorrow">Huom.</string>
+    <string name="schedule_badge_tomorrow">Huomenna</string>
     <string name="schedule_badge_yesterday">Eilen</string>
     <string name="schedule_now">NYT</string>
     <string name="schedule_in">%1$s kuluttua</string>
@@ -731,6 +731,7 @@
     <string name="settings_standby_summary_clock_only">Vain kello</string>
     <string name="standby_set_screensaver">Aseta Androidin näytönsäästäjäksi</string>
     <string name="standby_set_screensaver_desc">Avaa järjestelmäasetukset, valitse OpenLauncher StandBy ja ota se käyttöön latauksen aikana.</string>
+    <string name="standby_low_light_hint">Jos pimeässä näkyy toinen kello, poista ”Vähäisen valon tila” käytöstä samoissa asetuksissa.</string>
     <string name="standby_preview">Esikatsele StandBy</string>
     <string name="standby_preview_desc">Käännä puhelin kokeillaksesi vaaka- ja pystyasettelua.</string>
     <string name="standby_preview_dismiss_hint">Sulje esikatselu napauttamalla mitä tahansa kohtaa</string>

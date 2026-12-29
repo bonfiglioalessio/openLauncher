@@ -741,6 +741,7 @@
     <string name="settings_standby_summary_clock_only">Solo reloj</string>
     <string name="standby_set_screensaver">Configurar como salvapantallas de Android</string>
     <string name="standby_set_screensaver_desc">Abre los ajustes del sistema, elige OpenLauncher StandBy y actívalo mientras carga.</string>
+    <string name="standby_low_light_hint">Si a oscuras aparece otro reloj, desactiva “Modo de poca luz” en los mismos ajustes.</string>
     <string name="standby_preview">Vista previa StandBy</string>
     <string name="standby_preview_desc">Gira el teléfono para probar los diseños horizontal y vertical.</string>
     <string name="standby_preview_dismiss_hint">Toca en cualquier lugar para cerrar la vista previa</string>
