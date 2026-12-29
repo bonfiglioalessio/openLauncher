@@ -858,4 +858,34 @@ class LauncherBackupTest {
         assertFalse(PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC.name in decodedNone.settings.choices)
     }
 
+    @Test
+    fun `list side padding round-trips and clamps out-of-range values`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.LIST_SIDE_PADDING_DP to 42,
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(42, decoded.settings.numbers[PrefsRepository.LIST_SIDE_PADDING_DP.name])
+
+        val clamped = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(PrefsRepository.LIST_SIDE_PADDING_DP.name to 120),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(64, clamped.settings.numbers[PrefsRepository.LIST_SIDE_PADDING_DP.name])
+    }
+
 }

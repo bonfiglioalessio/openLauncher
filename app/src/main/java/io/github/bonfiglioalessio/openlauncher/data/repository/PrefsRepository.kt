@@ -50,6 +50,8 @@ import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.data.weather.deserializeWeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.serializeWeatherSnapshot
+import io.github.bonfiglioalessio.openlauncher.ui.home.DEFAULT_LIST_SIDE_PADDING_DP
+import io.github.bonfiglioalessio.openlauncher.ui.home.clampListSidePaddingDp
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -120,6 +122,7 @@ data class HomePrefs(
     val doubleTapToLock: Boolean = false,
     val showAlphabetOnHome: Boolean = false,
     val alphabetRailPositionPercent: Int = 50,
+    val listSidePaddingDp: Int = DEFAULT_LIST_SIDE_PADDING_DP,
     val bottomBarMode: String = BottomBarMode.NONE.id,
     val assistantAppKey: String? = null,
     val calendarAppKey: String? = null,
@@ -276,6 +279,7 @@ class PrefsRepository internal constructor(
         val INLINE_NOTIFICATIONS_FOLDERS = booleanPreferencesKey("inline_notifications_folders")
         val INLINE_NOTIFICATIONS_APP_LIST = booleanPreferencesKey("inline_notifications_app_list")
         val WALLPAPER_DIM_PERCENT = intPreferencesKey("wallpaper_dim_percent")
+        val LIST_SIDE_PADDING_DP = intPreferencesKey("list_side_padding_dp")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
         val SHOW_CLOCK = booleanPreferencesKey("show_clock")
@@ -434,6 +438,7 @@ class PrefsRepository internal constructor(
             doubleTapToLock = p[DOUBLE_TAP_TO_LOCK] ?: false,
             showAlphabetOnHome = p[SHOW_ALPHABET_ON_HOME] ?: false,
             alphabetRailPositionPercent = (p[ALPHABET_RAIL_POSITION_PERCENT] ?: 50).coerceIn(0, 100),
+            listSidePaddingDp = clampListSidePaddingDp(p[LIST_SIDE_PADDING_DP] ?: DEFAULT_LIST_SIDE_PADDING_DP),
             bottomBarMode = resolvedBottomBarMode,
             assistantAppKey = p[ASSISTANT_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
             calendarAppKey = p[CALENDAR_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
@@ -601,6 +606,10 @@ class PrefsRepository internal constructor(
 
     suspend fun setWallpaperDimPercent(percent: Int) {
         dataStore.edit { it[WALLPAPER_DIM_PERCENT] = percent.coerceIn(0, 70) }
+    }
+
+    suspend fun setListSidePaddingDp(dp: Int) {
+        dataStore.edit { it[LIST_SIDE_PADDING_DP] = clampListSidePaddingDp(dp) }
     }
 
     suspend fun setClockStyle(styleId: String) {

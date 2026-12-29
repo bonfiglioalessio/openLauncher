@@ -89,17 +89,31 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlin.math.abs
 
+const val MIN_LIST_SIDE_PADDING_DP = 12
+const val MAX_LIST_SIDE_PADDING_DP = 64
+const val DEFAULT_LIST_SIDE_PADDING_DP = 24
+
+fun clampListSidePaddingDp(dp: Int): Int =
+    dp.coerceIn(MIN_LIST_SIDE_PADDING_DP, MAX_LIST_SIDE_PADDING_DP)
+
 /**
- * Horizontal content insets (start, end) shared by the Home list and the A–Z app list. When
+ * Horizontal content insets (start, end) shared by the Home list and the A-Z app list. When
  * [railVisible], the rail side reserves the wave alphabet's 44dp touch strip and the opposite
- * side keeps the standard list margin; without a shown rail both sides use the standard margin.
+ * side uses [sidePaddingDp]; without a shown rail the left edge uses [sidePaddingDp] while
+ * the right edge keeps the standard margin.
  */
-internal fun listInsets(leftHandMode: Boolean, railVisible: Boolean = true): Pair<Dp, Dp> =
-    when {
-        !railVisible -> OppositeEdgeInset to OppositeEdgeInset
-        leftHandMode -> RailEdgeInset to OppositeEdgeInset
-        else -> OppositeEdgeInset to RailEdgeInset
+internal fun listInsets(
+    leftHandMode: Boolean,
+    railVisible: Boolean = true,
+    sidePaddingDp: Int = DEFAULT_LIST_SIDE_PADDING_DP,
+): Pair<Dp, Dp> {
+    val sidePad = clampListSidePaddingDp(sidePaddingDp).dp
+    return when {
+        !railVisible -> sidePad to OppositeEdgeInset
+        leftHandMode -> maxOf(RailEdgeInset, sidePad) to OppositeEdgeInset
+        else -> sidePad to RailEdgeInset
     }
+}
 
 private val RailEdgeInset = 44.dp
 private val OppositeEdgeInset = 24.dp
@@ -195,6 +209,7 @@ fun AlphabetOverlay(
     inlineNotificationActions: InlineNotificationActions? = null,
     nowMillis: Long = 0L,
     folderIconStyle: FolderIconStyle = FolderIconStyle.CARD,
+    sidePaddingDp: Int = DEFAULT_LIST_SIDE_PADDING_DP,
 ) {
     val density = LocalDensity.current
     val containerSize = LocalWindowInfo.current.containerSize
@@ -340,7 +355,7 @@ fun AlphabetOverlay(
 
     val topPad = (screenHeightDp * 0.24f).dp
     val bottomPad = (screenHeightDp * 0.44f).dp
-    val (startPad, endPad) = listInsets(leftHandMode)
+    val (startPad, endPad) = listInsets(leftHandMode, sidePaddingDp = sidePaddingDp)
     val swipeBackThresholdPx = with(density) { 64.dp.toPx() }
 
     Box(

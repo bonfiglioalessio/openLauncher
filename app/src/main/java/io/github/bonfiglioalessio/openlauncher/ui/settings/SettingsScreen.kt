@@ -626,6 +626,9 @@ fun SettingsScreen(
                             onWallpaperDimChangeFinished = { percent ->
                                 scope.launch { prefsRepository.setWallpaperDimPercent(percent) }
                             },
+                            onSidePaddingChangeFinished = { dp ->
+                                scope.launch { prefsRepository.setListSidePaddingDp(dp) }
+                            },
                             onHideStatusBarChange = { enabled ->
                                 scope.launch { prefsRepository.setHideStatusBar(enabled) }
                             },

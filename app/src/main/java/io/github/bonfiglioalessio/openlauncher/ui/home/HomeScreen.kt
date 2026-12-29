@@ -1248,6 +1248,7 @@ fun HomeScreen(
             val (startPad, endPad) = listInsets(
                 leftHandMode = railVisibility.activeSide == RailSide.LEFT,
                 railVisible = homePrefs.showAlphabetOnHome,
+                sidePaddingDp = homePrefs.listSidePaddingDp,
             )
             val containerSize = LocalWindowInfo.current.containerSize
             val containerHeightDp = with(density) { containerSize.height.toDp() }
@@ -1776,6 +1777,7 @@ fun HomeScreen(
                     isActive = isAlphabetActive,
                     appIndex = appIndex,
                     leftHandMode = railVisibility.activeSide == RailSide.LEFT,
+                    sidePaddingDp = homePrefs.listSidePaddingDp,
                     notificationPreviews = notificationPreviews,
                     showNotificationBadges = homePrefs.showNotificationPreviews,
                     inlineNotifications = inlineNotifications,

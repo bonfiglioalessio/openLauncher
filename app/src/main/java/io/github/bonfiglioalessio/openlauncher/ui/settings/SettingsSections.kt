@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -22,6 +23,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
@@ -61,6 +63,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
+import io.github.bonfiglioalessio.openlauncher.ui.home.MAX_LIST_SIDE_PADDING_DP
+import io.github.bonfiglioalessio.openlauncher.ui.home.MIN_LIST_SIDE_PADDING_DP
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
@@ -136,6 +140,7 @@ internal fun AppearanceSettingsContent(
     onOpenLockScreenSettings: () -> Unit,
     onOpenNotificationSettings: () -> Unit,
     onWallpaperDimChangeFinished: (Int) -> Unit,
+    onSidePaddingChangeFinished: (Int) -> Unit,
     onHideStatusBarChange: (Boolean) -> Unit,
     onHideNavBarChange: (Boolean) -> Unit,
 ) {
@@ -150,6 +155,9 @@ internal fun AppearanceSettingsContent(
     }
     var wallpaperDimSlider by remember(homePrefs.wallpaperDimPercent) {
         mutableFloatStateOf(homePrefs.wallpaperDimPercent.toFloat())
+    }
+    var sidePaddingSlider by remember(homePrefs.listSidePaddingDp) {
+        mutableFloatStateOf(homePrefs.listSidePaddingDp.toFloat())
     }
 
     SectionHeader(stringResource(R.string.settings_subsection_style))
@@ -237,6 +245,103 @@ internal fun AppearanceSettingsContent(
         onValueChangeFinished = { onWallpaperDimChangeFinished(wallpaperDimSlider.roundToInt()) },
         valueRange = 0f..70f,
         steps = 13,
+    )
+    Spacer(modifier = Modifier.height(6.dp))
+    val sidePaddingRounded = sidePaddingSlider.roundToInt()
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(92.dp),
+    ) {
+        Row(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .width(sidePaddingRounded.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+            )
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .fillMaxHeight()
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
+            )
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .padding(horizontal = 10.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.Center,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(44.dp)
+                        .height(10.dp)
+                        .background(
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.72f),
+                            shape = RoundedCornerShape(4.dp),
+                        ),
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(16.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(5.dp),
+                            ),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(88.dp)
+                            .height(8.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(4.dp),
+                            ),
+                    )
+                }
+                Spacer(modifier = Modifier.height(8.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        modifier = Modifier
+                            .size(16.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.25f),
+                                shape = RoundedCornerShape(5.dp),
+                            ),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Box(
+                        modifier = Modifier
+                            .width(68.dp)
+                            .height(8.dp)
+                            .background(
+                                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.45f),
+                                shape = RoundedCornerShape(4.dp),
+                            ),
+                    )
+                }
+            }
+        }
+    }
+    SettingsSliderRow(
+        title = stringResource(R.string.settings_left_padding),
+        valueLabel = "$sidePaddingRounded dp",
+        subtitle = stringResource(R.string.settings_left_padding_desc),
+        value = sidePaddingSlider,
+        onValueChange = { sidePaddingSlider = it },
+        onValueChangeFinished = { onSidePaddingChangeFinished(sidePaddingSlider.roundToInt()) },
+        valueRange = MIN_LIST_SIDE_PADDING_DP.toFloat()..MAX_LIST_SIDE_PADDING_DP.toFloat(),
+        steps = (MAX_LIST_SIDE_PADDING_DP - MIN_LIST_SIDE_PADDING_DP) / 2 - 1,
     )
     SettingsToggle(
         title = stringResource(R.string.settings_hide_status_bar),
