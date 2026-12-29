@@ -723,4 +723,37 @@
     <string name="mindful_delay_open_anyway">Ouvrir quand même</string>
     <string name="mindful_delay_add">Ajouter une pause consciente</string>
     <string name="mindful_delay_remove">Retirer la pause consciente</string>
+
+    <string name="standby_dream_label">OpenLauncher StandBy</string>
+    <string name="settings_standby_title">Mode StandBy</string>
+    <string name="settings_standby_summary">%1$s · Mode nuit : %2$s</string>
+    <string name="settings_standby_summary_timeline">Horloge et Chronologie</string>
+    <string name="settings_standby_summary_clock_only">Horloge seule</string>
+    <string name="standby_set_screensaver">Définir comme économiseur d\'écran Android</string>
+    <string name="standby_set_screensaver_desc">Ouvrez les paramètres système, choisissez OpenLauncher StandBy et activez-le pendant la charge.</string>
+    <string name="standby_preview">Aperçu StandBy</string>
+    <string name="standby_preview_desc">Tournez le téléphone pour tester les dispositions paysage et portrait.</string>
+    <string name="standby_preview_dismiss_hint">Touchez n\'importe où pour fermer l\'aperçu</string>
+    <string name="standby_night_mode">Mode nuit</string>
+    <string name="standby_night_mode_off">Désactivé</string>
+    <string name="standby_night_mode_off_desc">Garder un texte blanc monochrome sur noir pur.</string>
+    <string name="standby_night_mode_auto">Auto</string>
+    <string name="standby_night_mode_auto_desc">Utiliser des teintes rouges tamisées de 22:00 à 07:00.</string>
+    <string name="standby_night_mode_always">Toujours</string>
+    <string name="standby_night_mode_always_desc">Toujours utiliser des teintes rouges tamisées.</string>
+    <string name="standby_show_date">Afficher la date</string>
+    <string name="standby_show_date_desc">Jour et date sous l\'horloge.</string>
+    <string name="standby_system_info_desc">La batterie est à côté de la date, le reste en bas. L\'accueil garde son propre choix.</string>
+    <string name="standby_show_timeline">Afficher la Chronologie</string>
+    <string name="standby_show_timeline_desc">Affiche vos tâches et les événements du jour, ou ceux de demain si la journée est vide.</string>
+    <string name="standby_hide_timeline_locked">Masquer la Chronologie verrouillé</string>
+    <string name="standby_hide_timeline_locked_desc">Garde vos événements et tâches privés lorsque l\'écran est verrouillé.</string>
+    <string name="standby_timeline_hidden_locked">Déverrouillez pour voir la Chronologie</string>
+    <string name="standby_show_media">Afficher le lecteur multimédia</string>
+    <string name="standby_show_media_desc">Affiche des commandes compactes lorsqu\'un média est actif.</string>
+    <string name="standby_clock_style_action">Style et police de l\'horloge</string>
+    <string name="standby_clock_style_action_desc">StandBy utilise le style, la police, la graisse et le format 12h/24h de l\'écran d\'accueil.</string>
+    <string name="standby_timeline_today">Aujourd\'hui</string>
+    <string name="standby_timeline_tomorrow">Demain</string>
+    <string name="standby_timeline_empty">Rien d\'autre de prévu</string>
 </resources>

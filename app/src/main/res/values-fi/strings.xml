@@ -723,4 +723,37 @@
     <string name="mindful_delay_open_anyway">Avaa silti</string>
     <string name="mindful_delay_add">Lisää tietoinen viive</string>
     <string name="mindful_delay_remove">Poista tietoinen viive</string>
+
+    <string name="standby_dream_label">OpenLauncher StandBy</string>
+    <string name="settings_standby_title">StandBy-tila</string>
+    <string name="settings_standby_summary">%1$s · Yötila: %2$s</string>
+    <string name="settings_standby_summary_timeline">Kello ja aikajana</string>
+    <string name="settings_standby_summary_clock_only">Vain kello</string>
+    <string name="standby_set_screensaver">Aseta Androidin näytönsäästäjäksi</string>
+    <string name="standby_set_screensaver_desc">Avaa järjestelmäasetukset, valitse OpenLauncher StandBy ja ota se käyttöön latauksen aikana.</string>
+    <string name="standby_preview">Esikatsele StandBy</string>
+    <string name="standby_preview_desc">Käännä puhelin kokeillaksesi vaaka- ja pystyasettelua.</string>
+    <string name="standby_preview_dismiss_hint">Sulje esikatselu napauttamalla mitä tahansa kohtaa</string>
+    <string name="standby_night_mode">Yötila</string>
+    <string name="standby_night_mode_off">Pois</string>
+    <string name="standby_night_mode_off_desc">Pidä yksivärinen valkoinen teksti puhtaalla mustalla taustalla.</string>
+    <string name="standby_night_mode_auto">Auto</string>
+    <string name="standby_night_mode_auto_desc">Käytä himmeitä punaisia sävyjä klo 22:00 - 07:00.</string>
+    <string name="standby_night_mode_always">Aina</string>
+    <string name="standby_night_mode_always_desc">Käytä aina himmeitä punaisia sävyjä.</string>
+    <string name="standby_show_date">Näytä päivämäärä</string>
+    <string name="standby_show_date_desc">Viikonpäivä ja päivämäärä kellon alla.</string>
+    <string name="standby_system_info_desc">Akku näkyy päivämäärän vieressä, muut alareunassa. Aloitusnäytöllä on oma valintansa.</string>
+    <string name="standby_show_timeline">Näytä aikajana</string>
+    <string name="standby_show_timeline_desc">Näytä tehtävät ja tämän päivän tapahtumat, tai huomisen kun päivä on ohi.</string>
+    <string name="standby_hide_timeline_locked">Piilota aikajana lukittuna</string>
+    <string name="standby_hide_timeline_locked_desc">Pidä kalenteritapahtumat ja tehtävät yksityisinä näytön ollessa lukittuna.</string>
+    <string name="standby_timeline_hidden_locked">Avaa lukitus nähdäksesi aikajanan</string>
+    <string name="standby_show_media">Näytä mediasoitin</string>
+    <string name="standby_show_media_desc">Näytä kompaktit toistosäätimet äänen soidessa.</string>
+    <string name="standby_clock_style_action">Kellon tyyli ja fontti</string>
+    <string name="standby_clock_style_action_desc">StandBy käyttää aloitusnäytön kellon tyyliä, fonttia, vahvuutta ja 12/24 h -muotoa.</string>
+    <string name="standby_timeline_today">Tänään</string>
+    <string name="standby_timeline_tomorrow">Huomenna</string>
+    <string name="standby_timeline_empty">Ei enempää merkintöjä aikataulussa</string>
 </resources>

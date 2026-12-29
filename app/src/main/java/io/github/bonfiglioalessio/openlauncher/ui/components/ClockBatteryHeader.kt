@@ -279,9 +279,6 @@ fun ClockBatteryHeader(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             var lastStepDirection by remember { mutableIntStateOf(1) }
-            val density = LocalDensity.current
-            val touchSlop = LocalViewConfiguration.current.touchSlop
-            val metricSwipeThresholdPx = with(density) { 18.dp.toPx() }
             val currentOnSelectMetric by rememberUpdatedState(onSelectSystemMetric)
             val currentEnabledMetrics by rememberUpdatedState(enabledSystemMetrics)
             val canCycleMetrics = enabledSystemMetrics.size > 1 && onSelectSystemMetric != null
@@ -313,51 +310,7 @@ fun ClockBatteryHeader(
                     .padding(end = if (activeWeather != null) 12.dp else 0.dp)
                     .then(
                         if (canCycleMetrics && visibleMetric != null) {
-                            Modifier.pointerInput(enabledSystemMetrics, touchSlop, metricSwipeThresholdPx) {
-                                awaitEachGesture {
-                                    val down = awaitFirstDown(
-                                        requireUnconsumed = false,
-                                        pass = PointerEventPass.Initial,
-                                    )
-                                    var totalDx = 0f
-                                    var totalDy = 0f
-                                    var horizontalLocked = false
-                                    var fired = false
-                                    while (true) {
-                                        val event = awaitPointerEvent(PointerEventPass.Initial)
-                                        val change = event.changes.firstOrNull { it.id == down.id }
-                                            ?: event.changes.firstOrNull()
-                                            ?: break
-                                        if (!horizontalLocked) {
-                                            if (!change.pressed || change.isConsumed) break
-                                            val delta = change.positionChange()
-                                            totalDx += delta.x
-                                            totalDy += delta.y
-                                            val absX = abs(totalDx)
-                                            val absY = abs(totalDy)
-                                            if (maxOf(absX, absY) >= touchSlop) {
-                                                if (absX > absY * 1.2f) {
-                                                    horizontalLocked = true
-                                                    change.consume()
-                                                } else {
-                                                    break
-                                                }
-                                            }
-                                        } else {
-                                            val delta = change.positionChange()
-                                            totalDx += delta.x
-                                            totalDy += delta.y
-                                            change.consume()
-                                            if (!fired && abs(totalDx) >= metricSwipeThresholdPx) {
-                                                fired = true
-                                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                stepActiveMetric(if (totalDx < 0f) 1 else -1)
-                                            }
-                                            if (!change.pressed) break
-                                        }
-                                    }
-                                }
-                            }
+                            Modifier.horizontalStepSwipe(::stepActiveMetric)
                         } else {
                             Modifier
                         }
@@ -381,21 +334,7 @@ fun ClockBatteryHeader(
                 )
                 if (visibleMetric != null) {
                     val displayText = metricValueText ?: "--"
-                    val formattedMetricCopy = when (visibleMetric) {
-                        SystemInfoMetric.BATTERY -> displayText
-                        SystemInfoMetric.RAM -> stringResource(R.string.system_info_header_ram, displayText)
-                        SystemInfoMetric.STORAGE -> if (metricValueText != null) {
-                            stringResource(R.string.system_info_header_storage_free, metricValueText)
-                        } else {
-                            "--"
-                        }
-                        SystemInfoMetric.TEMPERATURE -> if (metricValueText != null) {
-                            stringResource(R.string.system_info_header_temperature, metricValueText)
-                        } else {
-                            "--"
-                        }
-                        SystemInfoMetric.UPTIME -> stringResource(R.string.system_info_header_uptime, displayText)
-                    }
+                    val formattedMetricCopy = systemMetricCopy(visibleMetric, metricValueText)
                     val metricLabel = stringResource(visibleMetric.labelRes)
                     val metricA11y = stringResource(R.string.system_info_header_cd, metricLabel, displayText)
                     val metricColor = overlayTextColor.copy(alpha = 0.72f)
@@ -529,6 +468,84 @@ fun ClockBatteryHeader(
                         maxLines = 1,
                         softWrap = false,
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Short header text for [metric]; "--" stands in for values the device does not report. */
+@Composable
+internal fun systemMetricCopy(metric: SystemInfoMetric, valueText: String?): String {
+    val displayText = valueText ?: "--"
+    return when (metric) {
+        SystemInfoMetric.BATTERY -> displayText
+        SystemInfoMetric.RAM -> stringResource(R.string.system_info_header_ram, displayText)
+        SystemInfoMetric.STORAGE -> if (valueText != null) {
+            stringResource(R.string.system_info_header_storage_free, valueText)
+        } else {
+            displayText
+        }
+        SystemInfoMetric.TEMPERATURE -> if (valueText != null) {
+            stringResource(R.string.system_info_header_temperature, valueText)
+        } else {
+            displayText
+        }
+        SystemInfoMetric.UPTIME -> stringResource(R.string.system_info_header_uptime, displayText)
+    }
+}
+
+/**
+ * Calls [onStep] once per horizontal swipe: 1 when swiping left, -1 when swiping right.
+ * Taps and vertical drags pass through.
+ */
+@Composable
+private fun Modifier.horizontalStepSwipe(onStep: (Int) -> Unit): Modifier {
+    val haptic = LocalHapticFeedback.current
+    val touchSlop = LocalViewConfiguration.current.touchSlop
+    val thresholdPx = with(LocalDensity.current) { 18.dp.toPx() }
+    val currentOnStep by rememberUpdatedState(onStep)
+    return pointerInput(touchSlop, thresholdPx) {
+        awaitEachGesture {
+            val down = awaitFirstDown(
+                requireUnconsumed = false,
+                pass = PointerEventPass.Initial,
+            )
+            var totalDx = 0f
+            var totalDy = 0f
+            var horizontalLocked = false
+            var fired = false
+            while (true) {
+                val event = awaitPointerEvent(PointerEventPass.Initial)
+                val change = event.changes.firstOrNull { it.id == down.id }
+                    ?: event.changes.firstOrNull()
+                    ?: break
+                if (!horizontalLocked) {
+                    if (!change.pressed || change.isConsumed) break
+                    val delta = change.positionChange()
+                    totalDx += delta.x
+                    totalDy += delta.y
+                    val absX = abs(totalDx)
+                    val absY = abs(totalDy)
+                    if (maxOf(absX, absY) >= touchSlop) {
+                        if (absX > absY * 1.2f) {
+                            horizontalLocked = true
+                            change.consume()
+                        } else {
+                            break
+                        }
+                    }
+                } else {
+                    val delta = change.positionChange()
+                    totalDx += delta.x
+                    totalDy += delta.y
+                    change.consume()
+                    if (!fired && abs(totalDx) >= thresholdPx) {
+                        fired = true
+                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        currentOnStep(if (totalDx < 0f) 1 else -1)
+                    }
+                    if (!change.pressed) break
                 }
             }
         }

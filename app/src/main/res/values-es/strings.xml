@@ -733,4 +733,37 @@
     <string name="mindful_delay_open_anyway">Abrir igual</string>
     <string name="mindful_delay_add">Añadir pausa consciente</string>
     <string name="mindful_delay_remove">Quitar pausa consciente</string>
+
+    <string name="standby_dream_label">OpenLauncher StandBy</string>
+    <string name="settings_standby_title">Modo StandBy</string>
+    <string name="settings_standby_summary">%1$s · Modo noche: %2$s</string>
+    <string name="settings_standby_summary_timeline">Reloj y Cronología</string>
+    <string name="settings_standby_summary_clock_only">Solo reloj</string>
+    <string name="standby_set_screensaver">Configurar como salvapantallas de Android</string>
+    <string name="standby_set_screensaver_desc">Abre los ajustes del sistema, elige OpenLauncher StandBy y actívalo mientras carga.</string>
+    <string name="standby_preview">Vista previa StandBy</string>
+    <string name="standby_preview_desc">Gira el teléfono para probar los diseños horizontal y vertical.</string>
+    <string name="standby_preview_dismiss_hint">Toca en cualquier lugar para cerrar la vista previa</string>
+    <string name="standby_night_mode">Modo noche</string>
+    <string name="standby_night_mode_off">Desactivado</string>
+    <string name="standby_night_mode_off_desc">Mantén texto blanco monocromático sobre negro puro.</string>
+    <string name="standby_night_mode_auto">Auto</string>
+    <string name="standby_night_mode_auto_desc">Usa colores rojos tenues de 22:00 a 07:00.</string>
+    <string name="standby_night_mode_always">Siempre</string>
+    <string name="standby_night_mode_always_desc">Usa siempre colores rojos tenues de baja luminosidad.</string>
+    <string name="standby_show_date">Mostrar fecha</string>
+    <string name="standby_show_date_desc">Día y fecha bajo el reloj.</string>
+    <string name="standby_system_info_desc">La batería va junto a la fecha y el resto abajo. Inicio mantiene su propia selección.</string>
+    <string name="standby_show_timeline">Mostrar Cronología</string>
+    <string name="standby_show_timeline_desc">Muestra tus tareas y los eventos de hoy, o los de mañana si no quedan.</string>
+    <string name="standby_hide_timeline_locked">Ocultar Cronología al bloquear</string>
+    <string name="standby_hide_timeline_locked_desc">Mantén privados los eventos y tareas mientras la pantalla está bloqueada.</string>
+    <string name="standby_timeline_hidden_locked">Desbloquea para ver la Cronología</string>
+    <string name="standby_show_media">Mostrar reproductor multimedia</string>
+    <string name="standby_show_media_desc">Muestra controles compactos mientras haya audio activo.</string>
+    <string name="standby_clock_style_action">Estilo y fuente del reloj</string>
+    <string name="standby_clock_style_action_desc">StandBy usa el estilo, fuente, grosor y formato 12h/24h del reloj de Inicio.</string>
+    <string name="standby_timeline_today">Hoy</string>
+    <string name="standby_timeline_tomorrow">Mañana</string>
+    <string name="standby_timeline_empty">Nada más en tu agenda</string>
 </resources>

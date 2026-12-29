@@ -86,6 +86,8 @@ class MediaPlaybackMonitor @Inject constructor(
     val playbackState: StateFlow<MediaPlaybackState?> = _playbackState.asStateFlow()
 
     private val trackedControllers = mutableListOf<Pair<MediaController, MediaController.Callback>>()
+    private val activeOwners = HashSet<Any>()
+    private val defaultOwner = Any()
     private var activeController: MediaController? = null
     private var isListening = false
     private var cachedArtworkKey: ArtworkCacheKey? = null
@@ -95,9 +97,10 @@ class MediaPlaybackMonitor @Inject constructor(
         bindControllers(controllers.orEmpty())
     }
 
-    fun start() {
+    fun acquire(owner: Any) {
+        activeOwners.add(owner)
         if (!MediaNotificationListener.isEnabled(context)) {
-            stop()
+            stopInternal()
             return
         }
         val manager = sessionManager ?: return
@@ -110,11 +113,22 @@ class MediaPlaybackMonitor @Inject constructor(
             val current = manager.getActiveSessions(listenerComponent)
             bindControllers(current)
         } catch (_: SecurityException) {
-            stop()
+            stopInternal()
         }
     }
 
-    fun stop() {
+    fun release(owner: Any) {
+        activeOwners.remove(owner)
+        if (activeOwners.isEmpty()) {
+            stopInternal()
+        }
+    }
+
+    fun start() = acquire(defaultOwner)
+
+    fun stop() = release(defaultOwner)
+
+    private fun stopInternal() {
         clearControllerCallbacks()
         if (isListening) {
             runCatching { sessionManager?.removeOnActiveSessionsChangedListener(sessionsListener) }

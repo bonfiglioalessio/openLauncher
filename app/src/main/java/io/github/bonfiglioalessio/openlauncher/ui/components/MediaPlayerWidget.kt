@@ -28,7 +28,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -39,6 +41,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -92,15 +95,38 @@ internal fun shouldDismissMediaCard(
         ((velocityPx > 0f && offsetPx > 0f) || (velocityPx < 0f && offsetPx < 0f))
 }
 
+/** Card colors: Home defaults, overridden by StandBy for its low-light red Night mode. */
+@Immutable
+internal data class MediaPlayerColors(
+    val content: Color,
+    val contentDim: Color,
+    val card: Color,
+    val border: Color,
+    val buttonFill: Color,
+    val artworkFilter: ColorFilter? = null,
+)
+
 @Composable
-fun MediaPlayerWidget(
+@ReadOnlyComposable
+internal fun homeMediaPlayerColors(): MediaPlayerColors = MediaPlayerColors(
+    content = HomeTextColor,
+    contentDim = HomeTextColorDim,
+    card = LocalHomeControlColors.current.card,
+    border = Color.White.copy(alpha = 0.14f),
+    buttonFill = Color.White.copy(alpha = 0.12f),
+)
+
+/** With a null [onOpenApp] the card swallows taps, so near misses on the controls do nothing. */
+@Composable
+internal fun MediaPlayerWidget(
     state: MediaPlaybackState,
     onPrevious: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
-    onOpenApp: () -> Unit,
+    onOpenApp: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
+    colors: MediaPlayerColors = homeMediaPlayerColors(),
 ) {
     val cardShape = RoundedCornerShape(22.dp)
     val scope = rememberCoroutineScope()
@@ -167,13 +193,17 @@ fun MediaPlayerWidget(
                 }
             }
             .clip(cardShape)
-            .background(LocalHomeControlColors.current.card)
-            .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
+            .background(colors.card)
+            .border(1.dp, colors.border, cardShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = HomeTextColor.copy(alpha = 0.18f)),
-                onClickLabel = stringResource(R.string.media_open_app),
-                onClick = onOpenApp,
+                indication = if (onOpenApp != null) {
+                    ripple(bounded = true, color = colors.content.copy(alpha = 0.18f))
+                } else {
+                    null
+                },
+                onClickLabel = if (onOpenApp != null) stringResource(R.string.media_open_app) else null,
+                onClick = { onOpenApp?.invoke() },
             )
             .padding(all = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -184,7 +214,7 @@ fun MediaPlayerWidget(
                 .size(52.dp)
                 .clip(artShape)
                 .background(Color(0xCC1C1C20))
-                .border(0.75.dp, Color.White.copy(alpha = 0.14f), artShape),
+                .border(0.75.dp, colors.border, artShape),
             contentAlignment = Alignment.Center,
         ) {
             if (state.artwork != null) {
@@ -192,13 +222,14 @@ fun MediaPlayerWidget(
                     bitmap = state.artwork,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    colorFilter = colors.artworkFilter,
                     modifier = Modifier.size(52.dp),
                 )
             } else {
                 Icon(
                     painter = painterResource(R.drawable.ic_play),
                     contentDescription = null,
-                    tint = HomeTextColorDim,
+                    tint = colors.contentDim,
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -215,7 +246,7 @@ fun MediaPlayerWidget(
                     shadow = WallpaperTextShadow,
                 ),
                 fontWeight = FontWeight.SemiBold,
-                color = HomeTextColor,
+                color = colors.content,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
@@ -228,7 +259,7 @@ fun MediaPlayerWidget(
                         lineHeight = 17.sp,
                         shadow = WallpaperTextShadow,
                     ),
-                    color = HomeTextColorDim,
+                    color = colors.contentDim,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -244,6 +275,7 @@ fun MediaPlayerWidget(
             MediaControlIcon(
                 iconRes = R.drawable.ic_skip_previous,
                 contentDescription = stringResource(R.string.media_previous),
+                tint = colors.content,
                 onClick = onPrevious,
             )
 
@@ -251,11 +283,11 @@ fun MediaPlayerWidget(
                 modifier = Modifier
                     .size(42.dp)
                     .clip(CircleShape)
-                    .background(Color.White.copy(alpha = 0.12f))
-                    .border(1.35.dp, HomeTextColor.copy(alpha = 0.88f), CircleShape)
+                    .background(colors.buttonFill)
+                    .border(1.35.dp, colors.content.copy(alpha = 0.88f), CircleShape)
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(bounded = true, color = HomeTextColor.copy(alpha = 0.25f)),
+                        indication = ripple(bounded = true, color = colors.content.copy(alpha = 0.25f)),
                         onClick = onTogglePlayPause,
                     ),
                 contentAlignment = Alignment.Center,
@@ -267,7 +299,7 @@ fun MediaPlayerWidget(
                     contentDescription = stringResource(
                         if (state.isPlaying) R.string.media_pause else R.string.media_play
                     ),
-                    tint = HomeTextColor,
+                    tint = colors.content,
                     modifier = Modifier
                         .size(21.dp)
                         .offset(x = if (state.isPlaying) 0.dp else 1.dp),
@@ -277,6 +309,7 @@ fun MediaPlayerWidget(
             MediaControlIcon(
                 iconRes = R.drawable.ic_skip_next,
                 contentDescription = stringResource(R.string.media_next),
+                tint = colors.content,
                 onClick = onNext,
             )
         }
@@ -287,6 +320,7 @@ fun MediaPlayerWidget(
 private fun MediaControlIcon(
     iconRes: Int,
     contentDescription: String,
+    tint: Color,
     onClick: () -> Unit,
 ) {
     Box(
@@ -295,7 +329,7 @@ private fun MediaControlIcon(
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(bounded = true, color = HomeTextColor.copy(alpha = 0.25f)),
+                indication = ripple(bounded = true, color = tint.copy(alpha = 0.25f)),
                 onClick = onClick,
             ),
         contentAlignment = Alignment.Center,
@@ -303,7 +337,7 @@ private fun MediaControlIcon(
         Icon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
-            tint = HomeTextColor,
+            tint = tint,
             modifier = Modifier.size(21.dp),
         )
     }

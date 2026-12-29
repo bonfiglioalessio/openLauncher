@@ -723,4 +723,37 @@
     <string name="mindful_delay_open_anyway">Open anyway</string>
     <string name="mindful_delay_add">Add mindful delay</string>
     <string name="mindful_delay_remove">Remove mindful delay</string>
+
+    <string name="standby_dream_label">OpenLauncher StandBy</string>
+    <string name="settings_standby_title">StandBy mode</string>
+    <string name="settings_standby_summary">%1$s · Night mode: %2$s</string>
+    <string name="settings_standby_summary_timeline">Clock and Timeline</string>
+    <string name="settings_standby_summary_clock_only">Clock only</string>
+    <string name="standby_set_screensaver">Set as Android screen saver</string>
+    <string name="standby_set_screensaver_desc">Open system settings, choose OpenLauncher StandBy, and enable it while charging.</string>
+    <string name="standby_preview">Preview StandBy</string>
+    <string name="standby_preview_desc">Rotate the phone to try both landscape and portrait layouts.</string>
+    <string name="standby_preview_dismiss_hint">Tap anywhere to close preview</string>
+    <string name="standby_night_mode">Night mode</string>
+    <string name="standby_night_mode_off">Off</string>
+    <string name="standby_night_mode_off_desc">Keep monochrome white text on pure black.</string>
+    <string name="standby_night_mode_auto">Auto</string>
+    <string name="standby_night_mode_auto_desc">Use dimmed red low-light colors from 22:00 to 07:00.</string>
+    <string name="standby_night_mode_always">Always</string>
+    <string name="standby_night_mode_always_desc">Always use dimmed red low-light colors.</string>
+    <string name="standby_show_date">Show date</string>
+    <string name="standby_show_date_desc">Day and date under the clock.</string>
+    <string name="standby_system_info_desc">The battery sits next to the date, the rest at the bottom. Home keeps its own choice.</string>
+    <string name="standby_show_timeline">Show Timeline</string>
+    <string name="standby_show_timeline_desc">Show your to-dos and today\'s events, or tomorrow\'s when the day is done.</string>
+    <string name="standby_hide_timeline_locked">Hide Timeline when locked</string>
+    <string name="standby_hide_timeline_locked_desc">Keep calendar events and tasks private while the screen is locked.</string>
+    <string name="standby_timeline_hidden_locked">Unlock to view Timeline</string>
+    <string name="standby_show_media">Show media player</string>
+    <string name="standby_show_media_desc">Display compact playback controls while audio is active.</string>
+    <string name="standby_clock_style_action">Clock style and font</string>
+    <string name="standby_clock_style_action_desc">StandBy uses your Home clock style, font, weight, and 12h/24h format.</string>
+    <string name="standby_timeline_today">Today</string>
+    <string name="standby_timeline_tomorrow">Tomorrow</string>
+    <string name="standby_timeline_empty">Nothing left on your schedule</string>
 </resources>

@@ -17,6 +17,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.standby.StandbyNightMode
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
@@ -1140,6 +1141,47 @@ class LauncherBackupTest {
         assertEquals(70, clampedHigh.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name])
         assertEquals(23 * 60 + 59, clampedHigh.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name])
         assertEquals(23 * 60 + 59, clampedHigh.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name])
+    }
+
+    @Test
+    fun `standby preferences round-trip through backup codec and drop unknown night mode`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.STANDBY_SHOW_DATE to false,
+            PrefsRepository.STANDBY_SYSTEM_METRICS to "battery,ram",
+            PrefsRepository.STANDBY_SHOW_TIMELINE to false,
+            PrefsRepository.STANDBY_SHOW_MEDIA to false,
+            PrefsRepository.STANDBY_HIDE_TIMELINE_WHEN_LOCKED to true,
+            PrefsRepository.STANDBY_NIGHT_MODE to StandbyNightMode.ALWAYS.id,
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_DATE])
+        assertEquals("battery,ram", plan.prefValues[PrefsRepository.STANDBY_SYSTEM_METRICS])
+        assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_TIMELINE])
+        assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_MEDIA])
+        assertEquals(true, plan.prefValues[PrefsRepository.STANDBY_HIDE_TIMELINE_WHEN_LOCKED])
+        assertEquals(StandbyNightMode.ALWAYS.id, plan.prefValues[PrefsRepository.STANDBY_NIGHT_MODE])
+
+        val invalid = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    choices = mapOf(PrefsRepository.STANDBY_NIGHT_MODE.name to "neon_mode"),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertNull(invalid.settings.choices[PrefsRepository.STANDBY_NIGHT_MODE.name])
     }
 
 }

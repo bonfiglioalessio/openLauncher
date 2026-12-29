@@ -77,6 +77,36 @@
                 android:resource="@xml/screen_lock_accessibility_service" />
         </service>
 
+        <service
+            android:name=".service.StandbyDreamService"
+            android:exported="true"
+            android:label="@string/standby_dream_label"
+            android:permission="android.permission.BIND_DREAM_SERVICE">
+            <intent-filter>
+                <action android:name="android.service.dreams.DreamService" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.service.dream"
+                android:resource="@xml/standby_dream" />
+        </service>
+
+        <activity
+            android:name=".StandbySettingsActivity"
+            android:exported="true"
+            android:excludeFromRecents="true"
+            android:autoRemoveFromRecents="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.OpenLauncher.Translucent" />
+
+        <activity
+            android:name=".StandbyPreviewActivity"
+            android:exported="false"
+            android:excludeFromRecents="true"
+            android:screenOrientation="fullSensor"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"
+            android:theme="@style/Theme.OpenLauncher.Standby" />
+
         <!-- Opt-in offline weather updates from Breezy Weather and Gadgetbridge-compatible apps. -->
         <receiver
             android:name=".data.weather.WeatherBroadcastReceiver"

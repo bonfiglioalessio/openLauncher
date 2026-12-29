@@ -726,4 +726,37 @@
     <string name="mindful_delay_open_anyway">Άνοιγμα ούτως ή άλλως</string>
     <string name="mindful_delay_add">Προσθήκη συνειδητής παύσης</string>
     <string name="mindful_delay_remove">Αφαίρεση συνειδητής παύσης</string>
+
+    <string name="standby_dream_label">OpenLauncher StandBy</string>
+    <string name="settings_standby_title">Λειτουργία StandBy</string>
+    <string name="settings_standby_summary">%1$s · Νυχτερινή λειτουργία: %2$s</string>
+    <string name="settings_standby_summary_timeline">Ρολόι και Χρονολόγιο</string>
+    <string name="settings_standby_summary_clock_only">Μόνο ρολόι</string>
+    <string name="standby_set_screensaver">Ορισμός ως προφύλαξη οθόνης Android</string>
+    <string name="standby_set_screensaver_desc">Ανοίξτε τις ρυθμίσεις συστήματος, επιλέξτε OpenLauncher StandBy και ενεργοποιήστε το κατά τη φόρτιση.</string>
+    <string name="standby_preview">Προεπισκόπηση StandBy</string>
+    <string name="standby_preview_desc">Περιστρέψτε το τηλέφωνο για να δοκιμάσετε οριζόντια και κάθετη διάταξη.</string>
+    <string name="standby_preview_dismiss_hint">Πατήστε οπουδήποτε για κλείσιμο της προεπισκόπησης</string>
+    <string name="standby_night_mode">Νυχτερινή λειτουργία</string>
+    <string name="standby_night_mode_off">Ανενεργή</string>
+    <string name="standby_night_mode_off_desc">Διατήρηση μονόχρωμου λευκού κειμένου σε καθαρό μαύρο.</string>
+    <string name="standby_night_mode_auto">Αυτόματη</string>
+    <string name="standby_night_mode_auto_desc">Χαμηλός κόκκινος φωτισμός από 22:00 έως 07:00.</string>
+    <string name="standby_night_mode_always">Πάντα</string>
+    <string name="standby_night_mode_always_desc">Πάντα χαμηλός κόκκινος φωτισμός.</string>
+    <string name="standby_show_date">Εμφάνιση ημερομηνίας</string>
+    <string name="standby_show_date_desc">Ημέρα και ημερομηνία κάτω από το ρολόι.</string>
+    <string name="standby_system_info_desc">Η μπαταρία εμφανίζεται δίπλα στην ημερομηνία και τα υπόλοιπα κάτω. Η αρχική οθόνη διατηρεί τη δική της επιλογή.</string>
+    <string name="standby_show_timeline">Εμφάνιση Χρονολογίου</string>
+    <string name="standby_show_timeline_desc">Εμφανίζει τις εργασίες σας και τα σημερινά συμβάντα, ή τα αυριανά αν δεν υπάρχουν άλλα.</string>
+    <string name="standby_hide_timeline_locked">Απόκρυψη Χρονολογίου όταν είναι κλειδωμένο</string>
+    <string name="standby_hide_timeline_locked_desc">Διατηρεί ιδιωτικά τα συμβάντα και τις εργασίες σε κλειδωμένη οθόνη.</string>
+    <string name="standby_timeline_hidden_locked">Ξεκλειδώστε για προβολή Χρονολογίου</string>
+    <string name="standby_show_media">Εμφάνιση πολυμέσων</string>
+    <string name="standby_show_media_desc">Εμφάνιση συμπαγών στοιχείων ελέγχου όσο παίζει ήχος.</string>
+    <string name="standby_clock_style_action">Στυλ και γραμματοσειρά ρολογιού</string>
+    <string name="standby_clock_style_action_desc">Το StandBy χρησιμοποιεί το στυλ, τη γραμματοσειρά, το πάχος και τη μορφή 12ω/24ω της Αρχικής.</string>
+    <string name="standby_timeline_today">Σήμερα</string>
+    <string name="standby_timeline_tomorrow">Αύριο</string>
+    <string name="standby_timeline_empty">Δεν απομένει τίποτα στο πρόγραμμα</string>
 </resources>

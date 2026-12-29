@@ -70,7 +70,9 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
+import io.github.bonfiglioalessio.openlauncher.data.standby.StandbyNightMode
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
+import io.github.bonfiglioalessio.openlauncher.ui.standby.StandbySettingsPreviewCard
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.MAX_LIST_SIDE_PADDING_DP
 import io.github.bonfiglioalessio.openlauncher.ui.home.MIN_LIST_SIDE_PADDING_DP
@@ -140,6 +142,7 @@ internal fun AppearanceSettingsContent(
     onDynamicColorChange: (Boolean) -> Unit,
     onOpenIconPackDialog: () -> Unit,
     onOpenClockDialog: () -> Unit,
+    onOpenStandbyDialog: () -> Unit,
     onOpenAppFontDialog: () -> Unit,
     onTextScaleChangeFinished: (Int) -> Unit,
     onSeparateTextSizesChange: (Boolean) -> Unit,
@@ -205,6 +208,19 @@ internal fun AppearanceSettingsContent(
             stringResource(R.string.clock_hidden)
         },
         onClick = onOpenClockDialog,
+    )
+    val standbyLayoutLabel = stringResource(
+        if (homePrefs.standbyShowTimeline) {
+            R.string.settings_standby_summary_timeline
+        } else {
+            R.string.settings_standby_summary_clock_only
+        },
+    )
+    val standbyNightLabel = stringResource(homePrefs.resolvedStandbyNightMode.labelRes)
+    SettingsAction(
+        title = stringResource(R.string.settings_standby_title),
+        subtitle = stringResource(R.string.settings_standby_summary, standbyLayoutLabel, standbyNightLabel),
+        onClick = onOpenStandbyDialog,
     )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
@@ -759,6 +775,193 @@ internal fun ClockSettingsContent(
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+internal fun StandbySettingsContent(
+    homePrefs: HomePrefs,
+    selectedClockStyle: ClockStyle,
+    selectedClockFormat: ClockFormat,
+    currentClockFontSpec: ClockFontSpec,
+    onOpenSystemDreamSettings: () -> Unit,
+    onOpenPreview: () -> Unit,
+    onSelectNightMode: (StandbyNightMode) -> Unit,
+    onShowDateChange: (Boolean) -> Unit,
+    onOpenSystemMetrics: () -> Unit,
+    onShowTimelineChange: (Boolean) -> Unit,
+    onHideTimelineWhenLockedChange: (Boolean) -> Unit,
+    onShowMediaChange: (Boolean) -> Unit,
+    onOpenClockSettings: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val selectedNightMode = homePrefs.resolvedStandbyNightMode
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .padding(horizontal = 20.dp),
+    ) {
+        StandbySettingsPreviewCard(
+            homePrefs = homePrefs,
+            selectedClockStyle = selectedClockStyle,
+            selectedClockFormat = selectedClockFormat,
+            currentClockFontSpec = currentClockFontSpec,
+            modifier = Modifier.padding(top = 8.dp, bottom = 12.dp),
+        )
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .padding(bottom = 16.dp),
+        ) {
+            Surface(
+                onClick = onOpenSystemDreamSettings,
+                shape = RoundedCornerShape(16.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = 4.dp),
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                        Text(
+                            text = stringResource(R.string.standby_set_screensaver),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            text = stringResource(R.string.standby_set_screensaver_desc),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Icon(
+                        painter = painterResource(R.drawable.ic_open_in_new),
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
+
+            SettingsAction(
+                title = stringResource(R.string.standby_preview),
+                subtitle = stringResource(R.string.standby_preview_desc),
+                onClick = onOpenPreview,
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            SectionHeader(stringResource(R.string.standby_night_mode))
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                StandbyNightMode.entries.forEach { mode ->
+                    val selected = selectedNightMode == mode
+                    Surface(
+                        onClick = { onSelectNightMode(mode) },
+                        shape = RoundedCornerShape(14.dp),
+                        color = if (selected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+                        },
+                        contentColor = if (selected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                        border = if (selected) {
+                            null
+                        } else {
+                            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+                        },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight(),
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 8.dp, vertical = 10.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(mode.labelRes),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                textAlign = TextAlign.Center,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            Text(
+                text = stringResource(selectedNightMode.subtitleRes),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            SettingsToggle(
+                title = stringResource(R.string.standby_show_date),
+                subtitle = stringResource(R.string.standby_show_date_desc),
+                checked = homePrefs.standbyShowDate,
+                onCheckedChange = onShowDateChange,
+            )
+            SettingsAction(
+                title = stringResource(R.string.settings_clock_system_info),
+                subtitle = homePrefs.standbySystemMetrics
+                    .map { stringResource(it.labelRes) }
+                    .joinToString(", ")
+                    .ifEmpty { stringResource(R.string.settings_clock_system_info_off) },
+                onClick = onOpenSystemMetrics,
+            )
+            SettingsToggle(
+                title = stringResource(R.string.standby_show_timeline),
+                subtitle = stringResource(R.string.standby_show_timeline_desc),
+                checked = homePrefs.standbyShowTimeline,
+                onCheckedChange = onShowTimelineChange,
+            )
+            if (homePrefs.standbyShowTimeline) {
+                SettingsToggle(
+                    title = stringResource(R.string.standby_hide_timeline_locked),
+                    subtitle = stringResource(R.string.standby_hide_timeline_locked_desc),
+                    checked = homePrefs.standbyHideTimelineWhenLocked,
+                    onCheckedChange = onHideTimelineWhenLockedChange,
+                )
+            }
+            SettingsToggle(
+                title = stringResource(R.string.standby_show_media),
+                subtitle = stringResource(R.string.standby_show_media_desc),
+                checked = homePrefs.standbyShowMedia,
+                onCheckedChange = onShowMediaChange,
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+            SettingsAction(
+                title = stringResource(R.string.standby_clock_style_action),
+                subtitle = stringResource(R.string.standby_clock_style_action_desc),
+                onClick = onOpenClockSettings,
+            )
         }
     }
 }

@@ -62,6 +62,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_MINDFUL_DELAY_
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_SEARCH_FILE_FOLDERS
 import io.github.bonfiglioalessio.openlauncher.data.model.clampMindfulDelaySeconds
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
+import io.github.bonfiglioalessio.openlauncher.data.standby.StandbyNightMode
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
@@ -210,6 +211,12 @@ data class HomePrefs(
     val mindfulDelaySeconds: Int = DEFAULT_MINDFUL_DELAY_SECONDS,
     /** Profile-scoped `AppInfo.appKey`s (`package|userSerial`) delayed on launch; Private Space excluded. */
     val mindfulDelayAppKeys: Set<String> = emptySet(),
+    val standbyShowDate: Boolean = true,
+    val standbySystemMetrics: List<SystemInfoMetric> = SystemInfoMetric.DEFAULT_ENABLED,
+    val standbyShowTimeline: Boolean = true,
+    val standbyShowMedia: Boolean = true,
+    val standbyNightMode: String = StandbyNightMode.AUTO.id,
+    val standbyHideTimelineWhenLocked: Boolean = false,
 ) {
     val resolvedFavoritesDisplayMode: FavoritesDisplayMode
         get() = FavoritesDisplayMode.fromId(favoritesDisplayMode)
@@ -276,6 +283,9 @@ data class HomePrefs(
 
     val resolvedActiveSystemMetric: SystemInfoMetric?
         get() = SystemInfoMetric.resolveActive(headerActiveSystemMetric, headerSystemMetrics)
+
+    val resolvedStandbyNightMode: StandbyNightMode
+        get() = StandbyNightMode.fromId(standbyNightMode)
 
     fun resolvedSwipe(direction: HomeSwipeDirection): QuickButtonAction {
         val stored = when (direction) {
@@ -421,6 +431,12 @@ class PrefsRepository internal constructor(
         val MINDFUL_DELAY_SECONDS = intPreferencesKey("mindful_delay_seconds")
         /** `AppInfo.appKey`s (`package|userSerial`) paused behind mindful delay; Private Space excluded. */
         val MINDFUL_DELAY_APP_KEYS = stringSetPreferencesKey("mindful_delay_app_keys")
+        val STANDBY_SHOW_DATE = booleanPreferencesKey("standby_show_date")
+        val STANDBY_SYSTEM_METRICS = stringPreferencesKey("standby_system_metrics")
+        val STANDBY_SHOW_TIMELINE = booleanPreferencesKey("standby_show_timeline")
+        val STANDBY_SHOW_MEDIA = booleanPreferencesKey("standby_show_media")
+        val STANDBY_NIGHT_MODE = stringPreferencesKey("standby_night_mode")
+        val STANDBY_HIDE_TIMELINE_WHEN_LOCKED = booleanPreferencesKey("standby_hide_timeline_when_locked")
     }
 
     /** Apps hidden from the drawer (A–Z, Work, recent installs); search shows them only on an exact full-name match. */
@@ -604,6 +620,12 @@ class PrefsRepository internal constructor(
             mindfulDelayEnabled = p[MINDFUL_DELAY_ENABLED] ?: false,
             mindfulDelaySeconds = clampMindfulDelaySeconds(p[MINDFUL_DELAY_SECONDS] ?: DEFAULT_MINDFUL_DELAY_SECONDS),
             mindfulDelayAppKeys = p[MINDFUL_DELAY_APP_KEYS] ?: emptySet(),
+            standbyShowDate = p[STANDBY_SHOW_DATE] ?: true,
+            standbySystemMetrics = SystemInfoMetric.parseEnabled(p[STANDBY_SYSTEM_METRICS]),
+            standbyShowTimeline = p[STANDBY_SHOW_TIMELINE] ?: true,
+            standbyShowMedia = p[STANDBY_SHOW_MEDIA] ?: true,
+            standbyNightMode = StandbyNightMode.fromId(p[STANDBY_NIGHT_MODE]).id,
+            standbyHideTimelineWhenLocked = p[STANDBY_HIDE_TIMELINE_WHEN_LOCKED] ?: false,
         )
     }.distinctUntilChanged()
 
@@ -1196,6 +1218,30 @@ class PrefsRepository internal constructor(
                 prefs[MINDFUL_DELAY_APP_KEYS] = appKeys
             }
         }
+    }
+
+    suspend fun setStandbyShowDate(enabled: Boolean) {
+        dataStore.edit { it[STANDBY_SHOW_DATE] = enabled }
+    }
+
+    suspend fun setStandbySystemMetrics(metrics: List<SystemInfoMetric>) {
+        dataStore.edit { it[STANDBY_SYSTEM_METRICS] = SystemInfoMetric.encodeEnabled(metrics) }
+    }
+
+    suspend fun setStandbyShowTimeline(enabled: Boolean) {
+        dataStore.edit { it[STANDBY_SHOW_TIMELINE] = enabled }
+    }
+
+    suspend fun setStandbyShowMedia(enabled: Boolean) {
+        dataStore.edit { it[STANDBY_SHOW_MEDIA] = enabled }
+    }
+
+    suspend fun setStandbyNightMode(mode: StandbyNightMode) {
+        dataStore.edit { it[STANDBY_NIGHT_MODE] = mode.id }
+    }
+
+    suspend fun setStandbyHideTimelineWhenLocked(enabled: Boolean) {
+        dataStore.edit { it[STANDBY_HIDE_TIMELINE_WHEN_LOCKED] = enabled }
     }
 
     suspend fun setAppMindfulDelay(appKey: String, enabled: Boolean) {

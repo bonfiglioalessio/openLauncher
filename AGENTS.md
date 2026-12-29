@@ -21,6 +21,8 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 ├── MainActivity.kt                      # Single Activity, edge-to-edge host, NavHost ("home", "settings"), homePressed bus
 ├── OpenLauncherApp.kt                   # Hilt Application + onTrimMemory hook -> AppIconCache.trimMemory
 ├── PinShortcutActivity.kt               # ACTION_CONFIRM_PIN_SHORTCUT: confirm sheet for shortcuts apps pin to Home
+├── StandbyPreviewActivity.kt            # Rotatable full-screen StandBy preview launched from Settings
+├── StandbySettingsActivity.kt           # Trampoline from Android Screen Saver gear icon to Settings → StandBy
 ├── di/AppModule.kt                      # Hilt bindings for Room DB (v12), DAOs, DataStore PrefsRepository
 ├── data/
 │   ├── backup/                          # Settings → Backup: versioned JSON (LauncherBackup codec, BackupSetting allow-list,
@@ -34,6 +36,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   └── SearchHistoryDao.kt          # recordLaunch upsert + observeAll sorted by searchCount/lastSearchedAt
 │   ├── media/MediaPlaybackMonitor.kt    # Active MediaSession tracker (PlaybackState + resilient metadata + 160px artwork)
 │   ├── notification/NotificationPreviewStore.kt # Ephemeral in-memory notification summaries, action metadata, and live hooks (zero disk storage)
+│   ├── standby/StandbyModels.kt         # StandBy Night mode, OLED burn-in drift, Today/Tomorrow Timeline builder
 │   ├── weather/                         # Opt-in offline weather (WeatherModels parser/formatter + WeatherBroadcastReceiver for ACTION_GENERIC_WEATHER)
 │   ├── model/
 │   │   ├── AppInfo.kt                   # @Immutable metadata-only model + normalizeAppLabel / initials / fuzzy scorer
@@ -49,6 +52,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │       ├── HomeShortcutRepository.kt    # Live shortcut state, startShortcut, pin requests, pinned-set sync, searchableShortcuts
 │       └── PrefsRepository.kt           # Slim DataStore prefs (HomePrefs: hideStatusBar, hideNavBar, leftHandMode, showMediaWidget, iconPackPackage, clockFontPreset, clockFormat, showNotificationPreviews, textSizeScale, separateTextSizes + home/drawer text sp)
 ├── service/MediaNotificationListener.kt # Ephemeral in-memory NotificationListenerService (media + Home previews, zero disk storage)
+├── service/StandbyDreamService.kt       # Android DreamService hosting StandbyHost with Hilt EntryPoint + Compose lifecycle
 ├── ui/
 │   ├── home/
 │   │   ├── HomeViewModel.kt             # HomeUiMode state machine (Home, AlphabetScrubbing, AlphabetBrowse, RecentInstalls, Search)
@@ -69,6 +73,8 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── MediaPlayerWidget.kt         # Transparent Spotify/media widget
 │   │   └── DragDropList.kt              # Lightweight drag-reorder list for EditFavoritesSheet
 │   ├── settings/SettingsScreen.kt       # Minimal settings (favorites sheet, system bars, left-hand, media + notif previews, icon packs, clock fonts, text scale + separate Home/drawer sizes, default home)
+│   ├── standby/StandbyHost.kt           # Data/actions behind StandbyScreen, shared by the DreamService and the preview (black until prefs and to-dos load)
+│   ├── standby/StandbyScreen.kt         # OLED StandBy UI (clock, date/battery, weather, Timeline + open to-dos, media controls, bottom system info line, pixel-shift, Night mode) + Settings preview card
 │   ├── theme/{Color,Theme,Type}.kt      # Monochrome dark-friendly palette & font scaling (AreaTextScale: per-area typography for Home / drawer)
 │   └── theme/DynamicColor.kt            # Opt-in Material You (API 31+): sheet colors from the M3 scheme, HomeControlColors tint for chips/Quick button/bottom bar/Home and overlay cards
 └── util/

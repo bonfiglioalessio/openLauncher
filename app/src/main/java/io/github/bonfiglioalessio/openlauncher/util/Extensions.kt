@@ -213,6 +213,13 @@ fun Context.openLockScreenSettings() = openSettingsPage(ACTION_LOCK_SCREEN_SETTI
 
 fun Context.openNotificationSettings() = openSettingsPage(ACTION_NOTIFICATION_SETTINGS)
 
+fun Context.openDreamSettings() {
+    for (candidate in listOf(Settings.ACTION_DREAM_SETTINGS, Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS)) {
+        if (tryStartActivity(Intent(candidate).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return
+    }
+    showToast(AppLocale.localizedString(this, R.string.toast_cannot_open_system_settings))
+}
+
 fun Context.openBatterySettings() {
     val intent = Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     if (!tryStartActivity(intent)) {

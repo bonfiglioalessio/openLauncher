@@ -73,4 +73,25 @@ class WallpaperIntentTest {
         app.openNotificationSettings()
         assertEquals(Settings.ACTION_SETTINGS, shadowOf(app).nextStartedActivity.action)
     }
+
+    @Test
+    fun `dream settings opens ACTION_DREAM_SETTINGS when available`() {
+        install(Settings.ACTION_DREAM_SETTINGS, Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS)
+        app.openDreamSettings()
+        assertEquals(Settings.ACTION_DREAM_SETTINGS, shadowOf(app).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `dream settings falls back to display settings`() {
+        install(Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS)
+        app.openDreamSettings()
+        assertEquals(Settings.ACTION_DISPLAY_SETTINGS, shadowOf(app).nextStartedActivity.action)
+    }
+
+    @Test
+    fun `dream settings falls back to main settings when display settings is missing`() {
+        install(Settings.ACTION_SETTINGS)
+        app.openDreamSettings()
+        assertEquals(Settings.ACTION_SETTINGS, shadowOf(app).nextStartedActivity.action)
+    }
 }

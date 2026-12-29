@@ -319,6 +319,7 @@ private fun SystemInfoActionRow(
 fun HeaderSystemMetricsSheet(
     enabledMetrics: List<SystemInfoMetric>,
     onToggleMetric: (SystemInfoMetric, Boolean) -> Unit,
+    description: String = stringResource(R.string.settings_clock_system_info_desc),
 ) {
     val enabledSet = enabledMetrics.toSet()
     Column(modifier = Modifier.padding(top = 6.dp, bottom = 12.dp)) {
@@ -331,7 +332,7 @@ fun HeaderSystemMetricsSheet(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = stringResource(R.string.settings_clock_system_info_desc),
+                text = description,
                 style = MaterialTheme.typography.bodySmall,
                 color = SheetInk.copy(alpha = 0.68f),
             )

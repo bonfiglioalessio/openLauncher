@@ -19,6 +19,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
+import io.github.bonfiglioalessio.openlauncher.data.standby.StandbyNightMode
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
@@ -882,4 +884,47 @@ class PrefsRepositoryTest {
             assertEquals(6 * 60 + 30, updatedRoot.wallpaperNightDimEndMinutes)
         }
 
+    @Test
+    fun `standby preferences emit defaults, persist changes, and fall back on invalid night mode`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("standby_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            val defaults = repo.homePrefs.first()
+            assertTrue(defaults.standbyShowDate)
+            assertEquals(SystemInfoMetric.entries.toList(), defaults.standbySystemMetrics)
+            assertTrue(defaults.standbyShowTimeline)
+            assertTrue(defaults.standbyShowMedia)
+            assertEquals(StandbyNightMode.AUTO, defaults.resolvedStandbyNightMode)
+            assertFalse(defaults.standbyHideTimelineWhenLocked)
+
+            repo.setStandbyShowDate(false)
+            repo.setStandbySystemMetrics(listOf(SystemInfoMetric.UPTIME, SystemInfoMetric.BATTERY))
+            repo.setStandbyShowTimeline(false)
+            repo.setStandbyShowMedia(false)
+            repo.setStandbyNightMode(StandbyNightMode.ALWAYS)
+            repo.setStandbyHideTimelineWhenLocked(true)
+
+            val updated = repo.homePrefs.first()
+            assertFalse(updated.standbyShowDate)
+            assertEquals(
+                listOf(SystemInfoMetric.BATTERY, SystemInfoMetric.UPTIME),
+                updated.standbySystemMetrics,
+            )
+            assertEquals(SystemInfoMetric.entries.toList(), updated.headerSystemMetrics)
+            repo.setStandbySystemMetrics(emptyList())
+            assertTrue(repo.homePrefs.first().standbySystemMetrics.isEmpty())
+            assertFalse(updated.standbyShowTimeline)
+            assertFalse(updated.standbyShowMedia)
+            assertEquals(StandbyNightMode.ALWAYS, updated.resolvedStandbyNightMode)
+            assertTrue(updated.standbyHideTimelineWhenLocked)
+
+            dataStore.edit { it[PrefsRepository.STANDBY_NIGHT_MODE] = "invalid_mode" }
+            assertEquals(StandbyNightMode.AUTO.id, repo.homePrefs.first().standbyNightMode)
+            assertEquals(StandbyNightMode.AUTO, repo.homePrefs.first().resolvedStandbyNightMode)
+        }
 }

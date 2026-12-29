@@ -23,6 +23,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
+import io.github.bonfiglioalessio.openlauncher.data.standby.StandbyNightMode
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
@@ -91,6 +92,10 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SHOW_WEATHER),
             Flag(PrefsRepository.DYNAMIC_COLOR),
             Flag(PrefsRepository.MINDFUL_DELAY_ENABLED),
+            Flag(PrefsRepository.STANDBY_SHOW_DATE),
+            Flag(PrefsRepository.STANDBY_SHOW_TIMELINE),
+            Flag(PrefsRepository.STANDBY_SHOW_MEDIA),
+            Flag(PrefsRepository.STANDBY_HIDE_TIMELINE_WHEN_LOCKED),
             Number(PrefsRepository.MINDFUL_DELAY_SECONDS, MIN_MINDFUL_DELAY_SECONDS..MAX_MINDFUL_DELAY_SECONDS),
             Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),
             Number(PrefsRepository.HOME_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
@@ -180,6 +185,12 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.WEATHER_TEMP_UNIT) { id ->
                 WeatherTempUnit.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.STANDBY_NIGHT_MODE) { id ->
+                StandbyNightMode.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.STANDBY_SYSTEM_METRICS) { raw ->
+                SystemInfoMetric.normalizeEnabledForBackup(raw)
             },
             Choice(PrefsRepository.HEADER_SYSTEM_METRICS) { raw ->
                 SystemInfoMetric.normalizeEnabledForBackup(raw)
