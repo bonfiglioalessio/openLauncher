@@ -107,3 +107,18 @@ enum class QuickChipsAlignment(val id: String) {
             entries.firstOrNull { it.id == id } ?: START
     }
 }
+
+/** What each quick chip displays: icon and text, icon only, or text only. */
+enum class QuickChipsDisplayMode(val id: String) {
+    DEFAULT("default"),
+    ICONS_ONLY("icons_only"),
+    TEXT_ONLY("text_only");
+
+    val showIcon: Boolean get() = this != TEXT_ONLY
+    val showText: Boolean get() = this != ICONS_ONLY
+
+    companion object {
+        fun fromId(id: String?): QuickChipsDisplayMode =
+            entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}

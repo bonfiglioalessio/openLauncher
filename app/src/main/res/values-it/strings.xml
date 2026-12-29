@@ -73,6 +73,8 @@
         <item quantity="other">%1$d elementi nella Home</item>
     </plurals>
     <string name="settings_favorites_display_mode">Visualizzazione preferiti</string>
+    <string name="settings_drawer_display_mode">Visualizzazione drawer</string>
+    <string name="settings_search_display_mode">Visualizzazione ricerca</string>
     <string name="favorites_display_default">Predefinita</string>
     <string name="favorites_display_default_desc">Mostra sia icone che nomi</string>
     <string name="favorites_display_icons_only">Solo icone</string>
@@ -418,6 +420,8 @@
     <string name="edit_chips_alignment">Allineamento</string>
     <string name="quick_chips_alignment_start">Inizio</string>
     <string name="quick_chips_alignment_center">Centro</string>
+    <string name="edit_chips_display_mode">Visualizzazione</string>
+    <string name="quick_chips_display_text_only">Solo testo</string>
 
     <string name="settings_section_home_widgets">Widget e Barra Rapida</string>
     <string name="settings_show_home_widgets">Mostra widget ORA e To-Do</string>

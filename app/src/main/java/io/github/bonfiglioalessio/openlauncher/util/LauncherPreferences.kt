@@ -113,7 +113,7 @@ enum class ThemeMode(val id: String) {
     }
 }
 
-/** How favorite items (apps, folders, shortcuts) are displayed on Home. */
+/** How apps, folders, and shortcuts are displayed across Home favorites, App drawer, and Search. */
 enum class FavoritesDisplayMode(val id: String) {
     DEFAULT("default"),
     ICONS_ONLY("icons_only"),

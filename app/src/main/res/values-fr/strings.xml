@@ -72,6 +72,8 @@
         <item quantity="other">%1$d éléments sur l\'accueil</item>
     </plurals>
     <string name="settings_favorites_display_mode">Affichage des favoris</string>
+    <string name="settings_drawer_display_mode">Affichage de la liste</string>
+    <string name="settings_search_display_mode">Affichage de la recherche</string>
     <string name="favorites_display_default">Par défaut</string>
     <string name="favorites_display_default_desc">Afficher les icônes et les noms</string>
     <string name="favorites_display_icons_only">Icônes seules</string>
@@ -410,6 +412,8 @@
     <string name="edit_chips_alignment">Alignement</string>
     <string name="quick_chips_alignment_start">Début</string>
     <string name="quick_chips_alignment_center">Centre</string>
+    <string name="edit_chips_display_mode">Affichage</string>
+    <string name="quick_chips_display_text_only">Texte seul</string>
 
     <string name="settings_section_home_widgets">Widgets et barre d\'actions</string>
     <string name="settings_show_home_widgets">Afficher les widgets MAINTENANT et Tâches</string>

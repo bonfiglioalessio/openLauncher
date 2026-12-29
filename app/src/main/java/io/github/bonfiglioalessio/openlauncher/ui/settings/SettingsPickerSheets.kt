@@ -453,6 +453,7 @@ internal fun FavoritesDisplayModePickerSheet(
     selectedMode: FavoritesDisplayMode,
     onSelect: (FavoritesDisplayMode) -> Unit,
     onDismiss: () -> Unit,
+    title: String = stringResource(R.string.settings_favorites_display_mode),
 ) {
     NiagaraBottomSheet(onDismiss = onDismiss) {
         Column(
@@ -461,7 +462,7 @@ internal fun FavoritesDisplayModePickerSheet(
                 .padding(horizontal = 22.dp, vertical = 6.dp),
         ) {
             Text(
-                text = stringResource(R.string.settings_favorites_display_mode),
+                text = title,
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 color = SheetInk,

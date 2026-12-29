@@ -9,6 +9,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeAppKeyValues
@@ -335,6 +336,56 @@ class LauncherBackupTest {
     }
 
     @Test
+    fun `drawerDisplayMode and searchDisplayMode round-trip through backup codec and ignore unknown ids`() {
+        val original = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.DRAWER_DISPLAY_MODE.name to FavoritesDisplayMode.NAMES_ONLY.id,
+                    PrefsRepository.SEARCH_DISPLAY_MODE.name to FavoritesDisplayMode.ICONS_ONLY.id,
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val decoded = roundTrip(original)
+        assertEquals(
+            FavoritesDisplayMode.NAMES_ONLY.id,
+            decoded.settings.choices[PrefsRepository.DRAWER_DISPLAY_MODE.name],
+        )
+        assertEquals(
+            FavoritesDisplayMode.ICONS_ONLY.id,
+            decoded.settings.choices[PrefsRepository.SEARCH_DISPLAY_MODE.name],
+        )
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(
+            FavoritesDisplayMode.NAMES_ONLY.id,
+            plan.prefValues[PrefsRepository.DRAWER_DISPLAY_MODE],
+        )
+        assertEquals(
+            FavoritesDisplayMode.ICONS_ONLY.id,
+            plan.prefValues[PrefsRepository.SEARCH_DISPLAY_MODE],
+        )
+
+        val unknown = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.DRAWER_DISPLAY_MODE.name to "bogus_mode",
+                    PrefsRepository.SEARCH_DISPLAY_MODE.name to "unknown_mode",
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val unknownPlan = planRestore(roundTrip(unknown), target(emptyList()))
+        assertFalse(PrefsRepository.DRAWER_DISPLAY_MODE in unknownPlan.prefValues)
+        assertFalse(PrefsRepository.SEARCH_DISPLAY_MODE in unknownPlan.prefValues)
+    }
+
+    @Test
     fun `favoritesSpacing round-trips through backup codec and ignores unknown ids`() {
         listOf(FavoritesSpacing.COMPACT, FavoritesSpacing.RELAXED).forEach { spacing ->
             val original = LauncherBackup(
@@ -386,6 +437,7 @@ class LauncherBackupTest {
                     PrefsRepository.QUICK_CHIPS_PLACEMENT.name to QuickChipsPlacement.TOP.id,
                     PrefsRepository.QUICK_CHIPS_SHAPE.name to QuickChipsShape.PILL.id,
                     PrefsRepository.QUICK_CHIPS_ALIGNMENT.name to QuickChipsAlignment.CENTER.id,
+                    PrefsRepository.QUICK_CHIPS_DISPLAY_MODE.name to QuickChipsDisplayMode.ICONS_ONLY.id,
                 ),
             ),
             home = emptyList(),
@@ -405,6 +457,10 @@ class LauncherBackupTest {
             QuickChipsAlignment.CENTER.id,
             plan.prefValues[PrefsRepository.QUICK_CHIPS_ALIGNMENT],
         )
+        assertEquals(
+            QuickChipsDisplayMode.ICONS_ONLY.id,
+            plan.prefValues[PrefsRepository.QUICK_CHIPS_DISPLAY_MODE],
+        )
 
         val unknown = LauncherBackup(
             appVersion = null,
@@ -414,6 +470,7 @@ class LauncherBackupTest {
                     PrefsRepository.QUICK_CHIPS_PLACEMENT.name to "floating",
                     PrefsRepository.QUICK_CHIPS_SHAPE.name to "hexagon",
                     PrefsRepository.QUICK_CHIPS_ALIGNMENT.name to "justify",
+                    PrefsRepository.QUICK_CHIPS_DISPLAY_MODE.name to "emoji_only",
                 ),
             ),
             home = emptyList(),
@@ -423,6 +480,7 @@ class LauncherBackupTest {
         assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_PLACEMENT])
         assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_SHAPE])
         assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_ALIGNMENT])
+        assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_DISPLAY_MODE])
     }
 
     @Test

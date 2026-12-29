@@ -72,6 +72,8 @@
         <item quantity="other">%1$d items on Home</item>
     </plurals>
     <string name="settings_favorites_display_mode">Favorites display mode</string>
+    <string name="settings_drawer_display_mode">Drawer display mode</string>
+    <string name="settings_search_display_mode">Search display mode</string>
     <string name="favorites_display_default">Default</string>
     <string name="favorites_display_default_desc">Show both icons and names</string>
     <string name="favorites_display_icons_only">Icons only</string>
@@ -414,6 +416,8 @@
     <string name="edit_chips_alignment">Alignment</string>
     <string name="quick_chips_alignment_start">Start</string>
     <string name="quick_chips_alignment_center">Center</string>
+    <string name="edit_chips_display_mode">Display</string>
+    <string name="quick_chips_display_text_only">Text only</string>
 
     <string name="settings_section_home_widgets">Widgets &amp; Quick Bar</string>
     <string name="settings_show_home_widgets">Show NOW &amp; To-Do widgets</string>

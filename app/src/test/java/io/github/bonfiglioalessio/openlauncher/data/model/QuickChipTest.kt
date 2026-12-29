@@ -51,5 +51,18 @@ class QuickChipTest {
         assertEquals(QuickChipsAlignment.CENTER, QuickChipsAlignment.fromId("center"))
         assertEquals(QuickChipsAlignment.START, QuickChipsAlignment.fromId(null))
         assertEquals(QuickChipsAlignment.START, QuickChipsAlignment.fromId("unknown"))
+
+        assertEquals(QuickChipsDisplayMode.DEFAULT, QuickChipsDisplayMode.fromId("default"))
+        assertEquals(QuickChipsDisplayMode.ICONS_ONLY, QuickChipsDisplayMode.fromId("icons_only"))
+        assertEquals(QuickChipsDisplayMode.TEXT_ONLY, QuickChipsDisplayMode.fromId("text_only"))
+        assertEquals(QuickChipsDisplayMode.DEFAULT, QuickChipsDisplayMode.fromId(null))
+        assertEquals(QuickChipsDisplayMode.DEFAULT, QuickChipsDisplayMode.fromId("unknown"))
+
+        assertTrue(QuickChipsDisplayMode.DEFAULT.showIcon)
+        assertTrue(QuickChipsDisplayMode.DEFAULT.showText)
+        assertTrue(QuickChipsDisplayMode.ICONS_ONLY.showIcon)
+        assertEquals(false, QuickChipsDisplayMode.ICONS_ONLY.showText)
+        assertEquals(false, QuickChipsDisplayMode.TEXT_ONLY.showIcon)
+        assertTrue(QuickChipsDisplayMode.TEXT_ONLY.showText)
     }
 }

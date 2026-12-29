@@ -78,9 +78,12 @@ fun FolderPopupSheet(
     widgetMonochromeTheme: Boolean = true,
     widgetCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO,
     isPopupStyle: Boolean = false,
+    showIcons: Boolean = true,
+    showLabels: Boolean = true,
 ) {
     var expandedAppKeys by remember(folder.id) { mutableStateOf(emptySet<String>()) }
     val hasWidget = resolvedWidget != null && widgetHostManager != null
+    val effectiveShowLabels = showLabels || !showIcons
 
     Column(
         modifier = modifier
@@ -245,7 +248,7 @@ fun FolderPopupSheet(
                     } else {
                         0
                     }
-                    val subtitle = if (app.isWorkProfile) {
+                    val subtitle = if (effectiveShowLabels && app.isWorkProfile) {
                         stringResource(R.string.work_section_title)
                     } else {
                         null
@@ -263,6 +266,8 @@ fun FolderPopupSheet(
                         actions = inlineActions,
                         nowMillis = nowMillis,
                         iconSize = 36.dp,
+                        showIcon = showIcons,
+                        showLabel = showLabels,
                         onClick = {
                             onDismiss()
                             onAppClick(app)
@@ -277,6 +282,8 @@ fun FolderPopupSheet(
                     HomeShortcutRow(
                         entry = shortcut,
                         iconSize = 36.dp,
+                        showIcon = showIcons,
+                        showLabel = showLabels,
                         onClick = {
                             onDismiss()
                             onShortcutClick(shortcut)

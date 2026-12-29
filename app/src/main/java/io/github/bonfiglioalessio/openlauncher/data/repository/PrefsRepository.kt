@@ -36,6 +36,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_OVERLAY_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
@@ -160,6 +161,7 @@ data class HomePrefs(
     val quickChipsPlacement: String = QuickChipsPlacement.BOTTOM.id,
     val quickChipsShape: String = QuickChipsShape.ROUNDED.id,
     val quickChipsAlignment: String = QuickChipsAlignment.START.id,
+    val quickChipsDisplayMode: String = QuickChipsDisplayMode.DEFAULT.id,
     val showQuickButton: Boolean = false,
     val quickButtonTapAction: String = QuickButtonAction.ID_SEARCH,
     val quickButtonSwipeUpAction: String = QuickButtonAction.ID_WEB_SEARCH,
@@ -169,6 +171,8 @@ data class HomePrefs(
     val hiddenCalendarIds: Set<Long> = emptySet(),
     val showFavoriteLabels: Boolean = true,
     val favoritesDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
+    val drawerDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
+    val searchDisplayMode: String = FavoritesDisplayMode.DEFAULT.id,
     val favoritesSpacing: String = FavoritesSpacing.DEFAULT.id,
     /** When false, Home shows no favorites, folders or shortcuts; the drawer still has them. */
     val showFavoritesOnHome: Boolean = true,
@@ -200,6 +204,24 @@ data class HomePrefs(
     val showFavoriteIcons: Boolean
         get() = resolvedFavoritesDisplayMode.showIcon
 
+    val resolvedDrawerDisplayMode: FavoritesDisplayMode
+        get() = FavoritesDisplayMode.fromId(drawerDisplayMode)
+
+    val showDrawerIcons: Boolean
+        get() = resolvedDrawerDisplayMode.showIcon
+
+    val showDrawerLabels: Boolean
+        get() = resolvedDrawerDisplayMode.showLabel
+
+    val resolvedSearchDisplayMode: FavoritesDisplayMode
+        get() = FavoritesDisplayMode.fromId(searchDisplayMode)
+
+    val showSearchIcons: Boolean
+        get() = resolvedSearchDisplayMode.showIcon
+
+    val showSearchLabels: Boolean
+        get() = resolvedSearchDisplayMode.showLabel
+
     val resolvedDrawerFoldersMode: DrawerFoldersMode
         get() = DrawerFoldersMode.fromId(drawerFoldersMode)
 
@@ -226,6 +248,9 @@ data class HomePrefs(
 
     val resolvedQuickChipsAlignment: QuickChipsAlignment
         get() = QuickChipsAlignment.fromId(quickChipsAlignment)
+
+    val resolvedQuickChipsDisplayMode: QuickChipsDisplayMode
+        get() = QuickChipsDisplayMode.fromId(quickChipsDisplayMode)
 
     val resolvedWeatherTempUnit: WeatherTempUnit
         get() = WeatherTempUnit.fromId(weatherTempUnit)
@@ -343,6 +368,7 @@ class PrefsRepository internal constructor(
         val QUICK_CHIPS_PLACEMENT = stringPreferencesKey("quick_chips_placement")
         val QUICK_CHIPS_SHAPE = stringPreferencesKey("quick_chips_shape")
         val QUICK_CHIPS_ALIGNMENT = stringPreferencesKey("quick_chips_alignment")
+        val QUICK_CHIPS_DISPLAY_MODE = stringPreferencesKey("quick_chips_display_mode")
         val SHOW_QUICK_BUTTON = booleanPreferencesKey("show_quick_button")
         val QUICK_BUTTON_TAP_ACTION = stringPreferencesKey("quick_button_tap_action")
         val QUICK_BUTTON_SWIPE_UP_ACTION = stringPreferencesKey("quick_button_swipe_up_action")
@@ -352,6 +378,8 @@ class PrefsRepository internal constructor(
         val HIDDEN_CALENDAR_IDS = stringSetPreferencesKey("hidden_calendar_ids")
         val SHOW_FAVORITE_LABELS = booleanPreferencesKey("show_favorite_labels")
         val FAVORITES_DISPLAY_MODE = stringPreferencesKey("favorites_display_mode")
+        val DRAWER_DISPLAY_MODE = stringPreferencesKey("drawer_display_mode")
+        val SEARCH_DISPLAY_MODE = stringPreferencesKey("search_display_mode")
         val FAVORITES_SPACING = stringPreferencesKey("favorites_spacing")
         val SHOW_FAVORITES_ON_HOME = booleanPreferencesKey("show_favorites_on_home")
         val DRAWER_FOLDERS_MODE = stringPreferencesKey("drawer_folders_mode")
@@ -495,6 +523,7 @@ class PrefsRepository internal constructor(
             quickChipsPlacement = QuickChipsPlacement.fromId(p[QUICK_CHIPS_PLACEMENT]).id,
             quickChipsShape = QuickChipsShape.fromId(p[QUICK_CHIPS_SHAPE]).id,
             quickChipsAlignment = QuickChipsAlignment.fromId(p[QUICK_CHIPS_ALIGNMENT]).id,
+            quickChipsDisplayMode = QuickChipsDisplayMode.fromId(p[QUICK_CHIPS_DISPLAY_MODE]).id,
             showQuickButton = p[SHOW_QUICK_BUTTON] ?: false,
             quickButtonTapAction = QuickButtonAction.fromStorageValue(
                 p[QUICK_BUTTON_TAP_ACTION],
@@ -513,6 +542,8 @@ class PrefsRepository internal constructor(
                 .mapNotNullTo(HashSet()) { it.toLongOrNull() },
             showFavoriteLabels = resolvedFavoritesDisplayMode.showLabel,
             favoritesDisplayMode = resolvedFavoritesDisplayMode.id,
+            drawerDisplayMode = FavoritesDisplayMode.fromId(p[DRAWER_DISPLAY_MODE]).id,
+            searchDisplayMode = FavoritesDisplayMode.fromId(p[SEARCH_DISPLAY_MODE]).id,
             favoritesSpacing = FavoritesSpacing.fromId(p[FAVORITES_SPACING]).id,
             showFavoritesOnHome = p[SHOW_FAVORITES_ON_HOME] ?: true,
             drawerFoldersMode = DrawerFoldersMode.fromId(p[DRAWER_FOLDERS_MODE]).id,
@@ -815,11 +846,13 @@ class PrefsRepository internal constructor(
         placement: QuickChipsPlacement,
         shape: QuickChipsShape,
         alignment: QuickChipsAlignment,
+        displayMode: QuickChipsDisplayMode = QuickChipsDisplayMode.DEFAULT,
     ) {
         dataStore.edit { prefs ->
             prefs[QUICK_CHIPS_PLACEMENT] = placement.id
             prefs[QUICK_CHIPS_SHAPE] = shape.id
             prefs[QUICK_CHIPS_ALIGNMENT] = alignment.id
+            prefs[QUICK_CHIPS_DISPLAY_MODE] = displayMode.id
         }
     }
 
@@ -943,6 +976,14 @@ class PrefsRepository internal constructor(
             prefs[FAVORITES_DISPLAY_MODE] = mode.id
             prefs[SHOW_FAVORITE_LABELS] = mode.showLabel
         }
+    }
+
+    suspend fun setDrawerDisplayMode(mode: FavoritesDisplayMode) {
+        dataStore.edit { it[DRAWER_DISPLAY_MODE] = mode.id }
+    }
+
+    suspend fun setSearchDisplayMode(mode: FavoritesDisplayMode) {
+        dataStore.edit { it[SEARCH_DISPLAY_MODE] = mode.id }
     }
 
     suspend fun setFavoritesSpacing(spacing: FavoritesSpacing) {

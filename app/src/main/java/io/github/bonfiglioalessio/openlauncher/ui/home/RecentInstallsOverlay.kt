@@ -52,6 +52,8 @@ fun RecentInstallsOverlay(
     onClearAll: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    showIcons: Boolean = true,
+    showLabels: Boolean = true,
 ) {
     BackHandler(onBack = onBack)
     val density = LocalDensity.current
@@ -120,6 +122,8 @@ fun RecentInstallsOverlay(
                 ) { app ->
                     AppRow(
                         app = app,
+                        showIcon = showIcons,
+                        showLabel = showLabels,
                         fillWidth = fillRowWidth,
                         onClick = { onAppClick(app) },
                         onLongClick = { onAppLongClick(app) },

@@ -358,6 +358,7 @@ internal fun BoxScope.HomeModalsHost(
     val isPopupFolderStyle = homePrefs.resolvedFolderOpenStyle == FolderOpenStyle.POPUP
     val shortcutUnavailableText = stringResource(R.string.shortcut_unavailable)
     val folderPopupBody: @Composable (HomeEntry.Folder) -> Unit = { shownFolder ->
+        val folderOpenedFromHome = uiMode is HomeUiMode.Home
         CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
             FolderPopupSheet(
                 folder = shownFolder,
@@ -366,6 +367,8 @@ internal fun BoxScope.HomeModalsHost(
                 inlineNotifications = inlineNotifications,
                 inlineEnabled = homePrefs.inlineNotificationsFolders,
                 nowMillis = nowMillis,
+                showIcons = if (folderOpenedFromHome) homePrefs.showFavoriteIcons else homePrefs.showDrawerIcons,
+                showLabels = if (folderOpenedFromHome) homePrefs.showFavoriteLabels else homePrefs.showDrawerLabels,
                 inlineActions = remember(inlineNotificationActions) {
                     InlineNotificationActions(
                         onOpen = { item ->
@@ -687,7 +690,8 @@ internal fun BoxScope.HomeModalsHost(
                     placement = homePrefs.resolvedQuickChipsPlacement,
                     shape = homePrefs.resolvedQuickChipsShape,
                     alignment = homePrefs.resolvedQuickChipsAlignment,
-                    onSaveStyle = { p, s, a -> viewModel.saveQuickChipsStyle(p, s, a) },
+                    displayMode = homePrefs.resolvedQuickChipsDisplayMode,
+                    onSaveStyle = { p, s, a, d -> viewModel.saveQuickChipsStyle(p, s, a, d) },
                     onSave = { updated ->
                         viewModel.saveQuickChips(updated)
                         modals.showEditQuickChips = false
@@ -964,6 +968,8 @@ internal fun HomeSearchLayer(
     onLaunchApp: (AppInfo) -> Unit,
     onLaunchSearchShortcut: (SearchShortcut) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
+    showIcons: Boolean = true,
+    showLabels: Boolean = true,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -982,6 +988,8 @@ internal fun HomeSearchLayer(
         suggestions = searchSuggestions,
         filteredApps = filteredApps,
         hiddenAppKeys = hiddenAppKeys,
+        showIcons = showIcons,
+        showLabels = showLabels,
         onQueryChange = { viewModel.updateSearchQuery(it) },
         onAppClick = onLaunchApp,
         onAppLongClick = onAppLongClick,

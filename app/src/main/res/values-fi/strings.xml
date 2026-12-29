@@ -72,6 +72,8 @@
         <item quantity="other">%1$d kohdetta aloitusnäytössä</item>
     </plurals>
     <string name="settings_favorites_display_mode">Suosikkien näyttötapa</string>
+    <string name="settings_drawer_display_mode">Sovellusluettelon näyttötapa</string>
+    <string name="settings_search_display_mode">Haun näyttötapa</string>
     <string name="favorites_display_default">Oletus</string>
     <string name="favorites_display_default_desc">Näytä sekä kuvakkeet että nimet</string>
     <string name="favorites_display_icons_only">Vain kuvakkeet</string>
@@ -410,6 +412,8 @@
     <string name="edit_chips_alignment">Tasaus</string>
     <string name="quick_chips_alignment_start">Alku</string>
     <string name="quick_chips_alignment_center">Keskitetty</string>
+    <string name="edit_chips_display_mode">Näyttötapa</string>
+    <string name="quick_chips_display_text_only">Vain teksti</string>
 
     <string name="settings_section_home_widgets">Widgetit ja pikapalkki</string>
     <string name="settings_show_home_widgets">Näytä NYT- ja tehtäväwidgetit</string>

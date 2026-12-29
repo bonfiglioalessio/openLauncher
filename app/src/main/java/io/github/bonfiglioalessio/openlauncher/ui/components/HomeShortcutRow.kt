@@ -287,6 +287,9 @@ fun SearchShortcutRow(
     onLongClick: () -> Unit,
     modifier: Modifier = Modifier,
     iconSize: Dp = 32.dp,
+    showIcon: Boolean = true,
+    showLabel: Boolean = true,
+    fillWidth: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -300,14 +303,24 @@ fun SearchShortcutRow(
         typography.bodySmall.copy(shadow = overlayText.shadow)
     }
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
+    val effectiveShowLabel = showLabel || !showIcon
+    val iconOnly = showIcon && !effectiveShowLabel
+    val touchStyle = resolveRowTouchTargetStyle(
+        fillWidth = fillWidth,
+        showIcon = showIcon,
+        iconOnly = iconOnly,
+    )
 
     Row(
         modifier = modifier
-            .fillMaxWidth()
+            .then(if (touchStyle.fillWidth) Modifier.fillMaxWidth() else Modifier)
+            .defaultMinSize(minWidth = touchStyle.minWidth, minHeight = touchStyle.minHeight)
             .graphicsLayer {
                 translationX = swipeOffsetPx.floatValue
                 alpha = if (shortcut.app.isProfilePaused) 0.5f else 1f
             }
+            .then(if (touchStyle.clipRounded) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = shortcut.label } else Modifier)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = rippleIndication,
@@ -319,31 +332,37 @@ fun SearchShortcutRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = 1f,
             )
-            .padding(vertical = 10.dp),
+            .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        ShortcutIcon(
-            app = shortcut.app,
-            shortcutId = shortcut.shortcutId,
-            size = iconSize,
-            showAppBadge = true,
-        )
-        Spacer(modifier = Modifier.width(18.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = shortcut.label,
-                style = labelStyle,
-                color = overlayText.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+        if (showIcon) {
+            ShortcutIcon(
+                app = shortcut.app,
+                shortcutId = shortcut.shortcutId,
+                size = iconSize,
+                showAppBadge = true,
             )
-            Text(
-                text = subtitle,
-                style = subtitleStyle,
-                color = overlayText.textDim,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        }
+        if (effectiveShowLabel) {
+            if (showIcon) {
+                Spacer(modifier = Modifier.width(18.dp))
+            }
+            Column(modifier = Modifier.weight(1f, fill = touchStyle.fillWidth)) {
+                Text(
+                    text = shortcut.label,
+                    style = labelStyle,
+                    color = overlayText.text,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = subtitle,
+                    style = subtitleStyle,
+                    color = overlayText.textDim,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

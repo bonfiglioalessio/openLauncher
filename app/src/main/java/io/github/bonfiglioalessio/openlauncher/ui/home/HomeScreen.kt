@@ -1317,6 +1317,7 @@ fun HomeScreen(
                     showNotificationBadges = homePrefs.showNotificationPreviews,
                     shape = homePrefs.resolvedQuickChipsShape,
                     alignment = homePrefs.resolvedQuickChipsAlignment,
+                    displayMode = homePrefs.resolvedQuickChipsDisplayMode,
                     contentPadding = padding,
                     onActionClick = { action ->
                         when (action) {
@@ -1953,6 +1954,8 @@ fun HomeScreen(
                     onShortcutLongClick = { modals.modalShortcut = it },
                     onOpenRecentInstalls = { viewModel.openRecentInstalls() },
                     folderIconStyle = homePrefs.resolvedFolderIconStyle,
+                    showIcons = homePrefs.showDrawerIcons,
+                    showLabels = homePrefs.showDrawerLabels,
                     onOpenSettings = {
                         viewModel.returnHome()
                         onNavigateToSettings()
@@ -2107,6 +2110,8 @@ fun HomeScreen(
                 AreaTextScale(homePrefs.drawerTextScale) {
                     RecentInstallsOverlay(
                         recentApps = appIndex.recentInstalls,
+                        showIcons = homePrefs.showDrawerIcons,
+                        showLabels = homePrefs.showDrawerLabels,
                         onAppClick = { launchApp(it, false) },
                         onAppLongClick = { modals.modalApp = it },
                         onClearAll = { viewModel.clearRecentInstalls() },
@@ -2139,6 +2144,8 @@ fun HomeScreen(
                         webSearchEngine = webSearchEngine,
                         assistantSearchEnabled = homePrefs.searchAssistant,
                         assistantSearchEngine = assistantSearchEngine,
+                        showIcons = homePrefs.showSearchIcons,
+                        showLabels = homePrefs.showSearchLabels,
                         onLaunchApp = { launchApp(it, true) },
                         onLaunchSearchShortcut = launchSearchShortcut,
                         onAppLongClick = { modals.modalApp = it },

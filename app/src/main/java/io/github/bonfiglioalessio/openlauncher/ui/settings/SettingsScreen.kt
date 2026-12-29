@@ -193,6 +193,8 @@ fun SettingsScreen(
     var showAssistantSearchEngineDialog by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showFavoritesDisplayModeDialog by remember { mutableStateOf(false) }
+    var showDrawerDisplayModeDialog by remember { mutableStateOf(false) }
+    var showSearchDisplayModeDialog by remember { mutableStateOf(false) }
     var showFavoritesSpacingDialog by remember { mutableStateOf(false) }
     var showDrawerFoldersModeDialog by remember { mutableStateOf(false) }
     var showFolderIconStyleDialog by remember { mutableStateOf(false) }
@@ -787,6 +789,7 @@ fun SettingsScreen(
                                     }
                                 },
                                 onOpenSearchFiles = { showSearchFilesSheet = true },
+                                onOpenSearchDisplayModeDialog = { showSearchDisplayModeDialog = true },
                                 swipeSubtitle = { direction ->
                                     formatQuickButtonActionLabel(homePrefs.resolvedSwipe(direction), appList)
                                 },
@@ -800,6 +803,7 @@ fun SettingsScreen(
                                 },
                                 onOpenAccessibilityDisclosure = { showAccessibilityDisclosure = true },
                                 onOpenHiddenApps = { showHiddenApps = true },
+                                onOpenDrawerDisplayModeDialog = { showDrawerDisplayModeDialog = true },
                                 onLeftHandModeChange = { enabled ->
                                     scope.launch { prefsRepository.setLeftHandMode(enabled) }
                                 },
@@ -897,8 +901,9 @@ fun SettingsScreen(
                     placement = homePrefs.resolvedQuickChipsPlacement,
                     shape = homePrefs.resolvedQuickChipsShape,
                     alignment = homePrefs.resolvedQuickChipsAlignment,
-                    onSaveStyle = { p, s, a ->
-                        scope.launch { prefsRepository.setQuickChipsStyle(p, s, a) }
+                    displayMode = homePrefs.resolvedQuickChipsDisplayMode,
+                    onSaveStyle = { p, s, a, d ->
+                        scope.launch { prefsRepository.setQuickChipsStyle(p, s, a, d) }
                     },
                     onSave = { updated ->
                         viewModel.saveQuickChips(updated)
@@ -1159,6 +1164,30 @@ fun SettingsScreen(
                 showFavoritesDisplayModeDialog = false
             },
             onDismiss = { showFavoritesDisplayModeDialog = false },
+        )
+    }
+
+    if (showDrawerDisplayModeDialog) {
+        FavoritesDisplayModePickerSheet(
+            title = stringResource(R.string.settings_drawer_display_mode),
+            selectedMode = homePrefs.resolvedDrawerDisplayMode,
+            onSelect = { mode ->
+                scope.launch { prefsRepository.setDrawerDisplayMode(mode) }
+                showDrawerDisplayModeDialog = false
+            },
+            onDismiss = { showDrawerDisplayModeDialog = false },
+        )
+    }
+
+    if (showSearchDisplayModeDialog) {
+        FavoritesDisplayModePickerSheet(
+            title = stringResource(R.string.settings_search_display_mode),
+            selectedMode = homePrefs.resolvedSearchDisplayMode,
+            onSelect = { mode ->
+                scope.launch { prefsRepository.setSearchDisplayMode(mode) }
+                showSearchDisplayModeDialog = false
+            },
+            onDismiss = { showSearchDisplayModeDialog = false },
         )
     }
 

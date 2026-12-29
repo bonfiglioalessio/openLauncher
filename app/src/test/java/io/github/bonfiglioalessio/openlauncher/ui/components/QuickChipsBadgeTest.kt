@@ -4,10 +4,13 @@ import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
+import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 
 class QuickChipsBadgeTest {
@@ -47,5 +50,22 @@ class QuickChipsBadgeTest {
     fun `resolveQuickChipsSnapPosition matches horizontal alignment`() {
         assertEquals(SnapPosition.Start, resolveQuickChipsSnapPosition(QuickChipsAlignment.START))
         assertEquals(SnapPosition.Center, resolveQuickChipsSnapPosition(QuickChipsAlignment.CENTER))
+    }
+
+    @Test
+    fun `resolveQuickChipActionIconRes gives ADD_TODO an icon only when text is hidden`() {
+        assertNull(resolveQuickChipActionIconRes(QuickChipAction.ADD_TODO, showText = true))
+        assertEquals(
+            R.drawable.ic_checklist,
+            resolveQuickChipActionIconRes(QuickChipAction.ADD_TODO, showText = false),
+        )
+        assertEquals(
+            R.drawable.ic_apps,
+            resolveQuickChipActionIconRes(QuickChipAction.ALL_APPS, showText = true),
+        )
+        assertEquals(
+            R.drawable.ic_apps,
+            resolveQuickChipActionIconRes(QuickChipAction.ALL_APPS, showText = false),
+        )
     }
 }

@@ -36,6 +36,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
@@ -1356,9 +1357,10 @@ class HomeViewModel internal constructor(
         placement: QuickChipsPlacement,
         shape: QuickChipsShape,
         alignment: QuickChipsAlignment,
+        displayMode: QuickChipsDisplayMode = QuickChipsDisplayMode.DEFAULT,
     ) {
         viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickChipsStyle(placement, shape, alignment)
+            prefsRepository.setQuickChipsStyle(placement, shape, alignment, displayMode)
         }
     }
 

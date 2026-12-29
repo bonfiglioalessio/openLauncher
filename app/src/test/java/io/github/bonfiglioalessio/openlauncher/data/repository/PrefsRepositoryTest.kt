@@ -13,6 +13,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
@@ -102,6 +103,7 @@ class PrefsRepositoryTest {
             assertEquals(QuickChipsPlacement.BOTTOM, prefs.resolvedQuickChipsPlacement)
             assertEquals(QuickChipsShape.ROUNDED, prefs.resolvedQuickChipsShape)
             assertEquals(QuickChipsAlignment.START, prefs.resolvedQuickChipsAlignment)
+            assertEquals(QuickChipsDisplayMode.DEFAULT, prefs.resolvedQuickChipsDisplayMode)
             assertFalse(prefs.showQuickButton)
             assertEquals(DEFAULT_QUICK_BUTTON_TAP, prefs.resolvedQuickButtonTap)
             assertEquals(DEFAULT_QUICK_BUTTON_SWIPE_UP, prefs.resolvedQuickButtonSwipeUp)
@@ -109,6 +111,12 @@ class PrefsRepositoryTest {
             assertTrue(prefs.showFavoriteLabels)
             assertTrue(prefs.showFavoriteIcons)
             assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.favoritesDisplayMode)
+            assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.drawerDisplayMode)
+            assertTrue(prefs.showDrawerIcons)
+            assertTrue(prefs.showDrawerLabels)
+            assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.searchDisplayMode)
+            assertTrue(prefs.showSearchIcons)
+            assertTrue(prefs.showSearchLabels)
             assertEquals(FavoritesSpacing.DEFAULT.id, prefs.favoritesSpacing)
             assertEquals(FavoritesSpacing.DEFAULT, prefs.resolvedFavoritesSpacing)
             assertEquals(FolderIconStyle.CARD.id, prefs.folderIconStyle)
@@ -421,6 +429,45 @@ class PrefsRepositoryTest {
         }
 
     @Test
+    fun `drawerDisplayMode and searchDisplayMode switch independently from favoritesDisplayMode`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setDrawerDisplayMode(FavoritesDisplayMode.NAMES_ONLY)
+            val afterDrawer = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.NAMES_ONLY, afterDrawer.resolvedDrawerDisplayMode)
+            assertFalse(afterDrawer.showDrawerIcons)
+            assertTrue(afterDrawer.showDrawerLabels)
+            assertEquals(FavoritesDisplayMode.DEFAULT, afterDrawer.resolvedFavoritesDisplayMode)
+            assertEquals(FavoritesDisplayMode.DEFAULT, afterDrawer.resolvedSearchDisplayMode)
+
+            repo.setSearchDisplayMode(FavoritesDisplayMode.ICONS_ONLY)
+            val afterSearch = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.ICONS_ONLY, afterSearch.resolvedSearchDisplayMode)
+            assertTrue(afterSearch.showSearchIcons)
+            assertFalse(afterSearch.showSearchLabels)
+            assertEquals(FavoritesDisplayMode.NAMES_ONLY, afterSearch.resolvedDrawerDisplayMode)
+            assertEquals(FavoritesDisplayMode.DEFAULT, afterSearch.resolvedFavoritesDisplayMode)
+
+            repo.setDrawerDisplayMode(FavoritesDisplayMode.ICONS_ONLY)
+            repo.setSearchDisplayMode(FavoritesDisplayMode.NAMES_ONLY)
+            val swapped = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.ICONS_ONLY, swapped.resolvedDrawerDisplayMode)
+            assertTrue(swapped.showDrawerIcons)
+            assertFalse(swapped.showDrawerLabels)
+            assertEquals(FavoritesDisplayMode.NAMES_ONLY, swapped.resolvedSearchDisplayMode)
+            assertFalse(swapped.showSearchIcons)
+            assertTrue(swapped.showSearchLabels)
+            assertEquals(FavoritesDisplayMode.DEFAULT, swapped.resolvedFavoritesDisplayMode)
+
+            repo.setDrawerDisplayMode(FavoritesDisplayMode.DEFAULT)
+            repo.setSearchDisplayMode(FavoritesDisplayMode.DEFAULT)
+            val reset = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.DEFAULT, reset.resolvedDrawerDisplayMode)
+            assertEquals(FavoritesDisplayMode.DEFAULT, reset.resolvedSearchDisplayMode)
+        }
+
+    @Test
     fun `favoritesSpacing switches across compact, relaxed, and default`() =
         runTest(UnconfinedTestDispatcher()) {
             val repo = createRepo(backgroundScope)
@@ -465,7 +512,7 @@ class PrefsRepositoryTest {
         }
 
     @Test
-    fun `setQuickChipsStyle persists placement, shape, and alignment`() =
+    fun `setQuickChipsStyle persists placement, shape, alignment, and displayMode`() =
         runTest(UnconfinedTestDispatcher()) {
             val repo = createRepo(backgroundScope)
 
@@ -473,21 +520,25 @@ class PrefsRepositoryTest {
                 placement = QuickChipsPlacement.TOP,
                 shape = QuickChipsShape.PILL,
                 alignment = QuickChipsAlignment.CENTER,
+                displayMode = QuickChipsDisplayMode.ICONS_ONLY,
             )
             val updated = repo.homePrefs.first()
             assertEquals(QuickChipsPlacement.TOP, updated.resolvedQuickChipsPlacement)
             assertEquals(QuickChipsShape.PILL, updated.resolvedQuickChipsShape)
             assertEquals(QuickChipsAlignment.CENTER, updated.resolvedQuickChipsAlignment)
+            assertEquals(QuickChipsDisplayMode.ICONS_ONLY, updated.resolvedQuickChipsDisplayMode)
 
             repo.setQuickChipsStyle(
                 placement = QuickChipsPlacement.ABOVE_FAVORITES,
                 shape = QuickChipsShape.SQUARE,
                 alignment = QuickChipsAlignment.START,
+                displayMode = QuickChipsDisplayMode.TEXT_ONLY,
             )
             val second = repo.homePrefs.first()
             assertEquals(QuickChipsPlacement.ABOVE_FAVORITES, second.resolvedQuickChipsPlacement)
             assertEquals(QuickChipsShape.SQUARE, second.resolvedQuickChipsShape)
             assertEquals(QuickChipsAlignment.START, second.resolvedQuickChipsAlignment)
+            assertEquals(QuickChipsDisplayMode.TEXT_ONLY, second.resolvedQuickChipsDisplayMode)
         }
 
     @Test

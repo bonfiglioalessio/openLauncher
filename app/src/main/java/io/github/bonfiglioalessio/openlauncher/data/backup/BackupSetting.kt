@@ -12,6 +12,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
@@ -122,6 +123,12 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.FAVORITES_DISPLAY_MODE) { id ->
                 FavoritesDisplayMode.entries.idOrNull(id) { it.id }
             },
+            Choice(PrefsRepository.DRAWER_DISPLAY_MODE) { id ->
+                FavoritesDisplayMode.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.SEARCH_DISPLAY_MODE) { id ->
+                FavoritesDisplayMode.entries.idOrNull(id) { it.id }
+            },
             Choice(PrefsRepository.FAVORITES_SPACING) { id ->
                 FavoritesSpacing.entries.idOrNull(id) { it.id }
             },
@@ -142,6 +149,9 @@ sealed class BackupSetting(val name: String) {
             },
             Choice(PrefsRepository.QUICK_CHIPS_ALIGNMENT) { id ->
                 QuickChipsAlignment.entries.idOrNull(id) { it.id }
+            },
+            Choice(PrefsRepository.QUICK_CHIPS_DISPLAY_MODE) { id ->
+                QuickChipsDisplayMode.entries.idOrNull(id) { it.id }
             },
             Choice(PrefsRepository.WEATHER_TEMP_UNIT) { id ->
                 WeatherTempUnit.entries.idOrNull(id) { it.id }

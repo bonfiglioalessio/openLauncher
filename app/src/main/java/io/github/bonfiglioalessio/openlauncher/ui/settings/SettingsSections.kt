@@ -980,12 +980,14 @@ internal fun NavigationAndSearchSettingsContent(
     onOpenAssistantSearchEngineDialog: () -> Unit,
     onSearchContactsChange: (Boolean) -> Unit,
     onOpenSearchFiles: () -> Unit,
+    onOpenSearchDisplayModeDialog: () -> Unit,
     swipeSubtitle: @Composable (HomeSwipeDirection) -> String,
     onEditSwipe: (HomeSwipeDirection) -> Unit,
     onOpenEditQuickButton: () -> Unit,
     onDoubleTapToLockChange: (Boolean) -> Unit,
     onOpenAccessibilityDisclosure: () -> Unit,
     onOpenHiddenApps: () -> Unit,
+    onOpenDrawerDisplayModeDialog: () -> Unit,
     onLeftHandModeChange: (Boolean) -> Unit,
     onAlphabetOnBothSidesChange: (Boolean) -> Unit,
     onAlphabetRightSideOnlyChange: (Boolean) -> Unit,
@@ -1072,6 +1074,11 @@ internal fun NavigationAndSearchSettingsContent(
         },
         onClick = onOpenSearchFiles,
     )
+    SettingsAction(
+        title = stringResource(R.string.settings_search_display_mode),
+        subtitle = favoritesDisplayModeLabel(homePrefs.resolvedSearchDisplayMode),
+        onClick = onOpenSearchDisplayModeDialog,
+    )
 
     HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
     SectionHeader(stringResource(R.string.settings_section_gestures))
@@ -1117,6 +1124,11 @@ internal fun NavigationAndSearchSettingsContent(
             )
         },
         onClick = onOpenHiddenApps,
+    )
+    SettingsAction(
+        title = stringResource(R.string.settings_drawer_display_mode),
+        subtitle = favoritesDisplayModeLabel(homePrefs.resolvedDrawerDisplayMode),
+        onClick = onOpenDrawerDisplayModeDialog,
     )
     SettingsToggle(
         title = stringResource(R.string.settings_left_hand_mode),

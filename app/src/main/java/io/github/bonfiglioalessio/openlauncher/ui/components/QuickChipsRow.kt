@@ -33,6 +33,8 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -40,6 +42,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
@@ -91,6 +94,20 @@ internal fun resolveQuickChipsSnapPosition(alignment: QuickChipsAlignment): Snap
         QuickChipsAlignment.CENTER -> SnapPosition.Center
     }
 
+internal fun resolveQuickChipActionIconRes(
+    action: QuickChipAction,
+    showText: Boolean,
+): Int? = when (action) {
+    QuickChipAction.ALL_APPS -> R.drawable.ic_apps
+    QuickChipAction.TIMELINE -> R.drawable.ic_calendar
+    QuickChipAction.HUB -> R.drawable.ic_notifications
+    QuickChipAction.WIDGETS -> R.drawable.ic_widgets
+    QuickChipAction.ADD_TODO -> if (showText) null else R.drawable.ic_checklist
+    QuickChipAction.TORCH -> R.drawable.ic_flashlight
+    QuickChipAction.SEARCH -> R.drawable.ic_search
+    QuickChipAction.SETTINGS -> R.drawable.ic_settings
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun QuickChipsRow(
@@ -106,12 +123,20 @@ fun QuickChipsRow(
     showNotificationBadges: Boolean = false,
     shape: QuickChipsShape = QuickChipsShape.ROUNDED,
     alignment: QuickChipsAlignment = QuickChipsAlignment.START,
+    displayMode: QuickChipsDisplayMode = QuickChipsDisplayMode.DEFAULT,
 ) {
     if (chips.isEmpty()) return
 
     val haptic = LocalHapticFeedback.current
     val chipShape = resolveQuickChipCornerShape(shape)
-    val horizontalChipPadding = if (shape == QuickChipsShape.PILL) 12.dp else 10.dp
+    val showIcon = displayMode.showIcon
+    val showText = displayMode.showText
+    val horizontalChipPadding = when {
+        !showText -> 10.dp
+        shape == QuickChipsShape.PILL -> 12.dp
+        else -> 10.dp
+    }
+    val verticalChipPadding = if (!showText) 8.dp else 6.dp
     val listState = rememberLazyListState()
     val flingBehavior = rememberSnapFlingBehavior(
         lazyListState = listState,
@@ -152,16 +177,7 @@ fun QuickChipsRow(
                         QuickChipAction.SEARCH -> stringResource(R.string.chip_search)
                         QuickChipAction.SETTINGS -> stringResource(R.string.chip_settings)
                     }
-                    val iconRes = when (action) {
-                        QuickChipAction.ALL_APPS -> R.drawable.ic_apps
-                        QuickChipAction.TIMELINE -> R.drawable.ic_calendar
-                        QuickChipAction.HUB -> R.drawable.ic_notifications
-                        QuickChipAction.WIDGETS -> R.drawable.ic_widgets
-                        QuickChipAction.ADD_TODO -> null
-                        QuickChipAction.TORCH -> R.drawable.ic_flashlight
-                        QuickChipAction.SEARCH -> R.drawable.ic_search
-                        QuickChipAction.SETTINGS -> R.drawable.ic_settings
-                    }
+                    val iconRes = if (showIcon) resolveQuickChipActionIconRes(action, showText) else null
 
                     Row(
                         modifier = Modifier
@@ -182,6 +198,7 @@ fun QuickChipsRow(
                                 },
                                 shape = chipShape,
                             )
+                            .then(if (!showText) Modifier.semantics { contentDescription = label } else Modifier)
                             .combinedClickable(
                                 onClick = { onActionClick(action) },
                                 onLongClick = {
@@ -189,7 +206,7 @@ fun QuickChipsRow(
                                     onCustomizeChips()
                                 },
                             )
-                            .padding(horizontal = horizontalChipPadding, vertical = 6.dp),
+                            .padding(horizontal = horizontalChipPadding, vertical = verticalChipPadding),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (iconRes != null) {
@@ -201,22 +218,35 @@ fun QuickChipsRow(
                                     hubUnread -> HomeTextColor
                                     else -> HomeTextColorDim
                                 },
-                                modifier = Modifier.size(14.dp),
+                                modifier = Modifier.size(if (showText) 14.dp else 16.dp),
                             )
-                            Spacer(modifier = Modifier.width(5.dp))
                         }
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isHighlighted) FontWeight.SemiBold else FontWeight.Medium,
-                            color = when {
-                                torchActive -> ChipOnActive
-                                hubUnread -> HomeTextColor
-                                else -> HomeTextColorDim
-                            },
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        if (showText) {
+                            if (iconRes != null) {
+                                Spacer(modifier = Modifier.width(5.dp))
+                            }
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (isHighlighted) FontWeight.SemiBold else FontWeight.Medium,
+                                color = when {
+                                    torchActive -> ChipOnActive
+                                    hubUnread -> HomeTextColor
+                                    else -> HomeTextColorDim
+                                },
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        } else if (hubUnread) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = formatNotificationBadge(hubNotificationCount) ?: hubNotificationCount.toString(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = HomeTextColor,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
 
@@ -237,6 +267,7 @@ fun QuickChipsRow(
                                 color = if (hasUnread) ChipBorderHighlight else ChipBorder,
                                 shape = chipShape,
                             )
+                            .then(if (!showText) Modifier.semantics { contentDescription = label } else Modifier)
                             .combinedClickable(
                                 onClick = { onAppClick(item.app) },
                                 onLongClick = {
@@ -244,19 +275,34 @@ fun QuickChipsRow(
                                     onCustomizeChips()
                                 },
                             )
-                            .padding(horizontal = horizontalChipPadding, vertical = 6.dp),
+                            .padding(horizontal = horizontalChipPadding, vertical = verticalChipPadding),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        AppIcon(app = item.app, size = 16.dp)
-                        Spacer(modifier = Modifier.width(5.dp))
-                        Text(
-                            text = label,
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (hasUnread) FontWeight.SemiBold else FontWeight.Medium,
-                            color = if (hasUnread) HomeTextColor else HomeTextColor.copy(alpha = 0.90f),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        if (showIcon) {
+                            AppIcon(app = item.app, size = if (showText) 16.dp else 18.dp)
+                        }
+                        if (showText) {
+                            if (showIcon) {
+                                Spacer(modifier = Modifier.width(5.dp))
+                            }
+                            Text(
+                                text = label,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (hasUnread) FontWeight.SemiBold else FontWeight.Medium,
+                                color = if (hasUnread) HomeTextColor else HomeTextColor.copy(alpha = 0.90f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        } else if (hasUnread) {
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = formatNotificationBadge(unreadCount).orEmpty(),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                color = HomeTextColor,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }

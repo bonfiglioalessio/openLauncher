@@ -72,6 +72,8 @@
         <item quantity="other">%1$d στοιχεία στην Αρχική</item>
     </plurals>
     <string name="settings_favorites_display_mode">Τρόπος εμφάνισης αγαπημένων</string>
+    <string name="settings_drawer_display_mode">Τρόπος εμφάνισης συρταριού</string>
+    <string name="settings_search_display_mode">Τρόπος εμφάνισης αναζήτησης</string>
     <string name="favorites_display_default">Προεπιλογή</string>
     <string name="favorites_display_default_desc">Εμφάνιση εικονιδίων και ονομάτων</string>
     <string name="favorites_display_icons_only">Μόνο εικονίδια</string>
@@ -398,6 +400,8 @@
     <string name="edit_chips_alignment">Στοίχιση</string>
     <string name="quick_chips_alignment_start">Αρχή</string>
     <string name="quick_chips_alignment_center">Κέντρο</string>
+    <string name="edit_chips_display_mode">Εμφάνιση</string>
+    <string name="quick_chips_display_text_only">Μόνο κείμενο</string>
 
     <string name="settings_section_home_widgets">Γραφικά στοιχεία &amp; Γρήγορη γραμμή</string>
     <string name="settings_show_home_widgets">Εμφάνιση γραφικών στοιχείων ΤΩΡΑ &amp; Εκκρεμοτήτων</string>
