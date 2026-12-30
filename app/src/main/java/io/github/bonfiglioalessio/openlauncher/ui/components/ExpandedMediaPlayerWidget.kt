@@ -427,9 +427,11 @@ private fun MediaSeekBar(
     )
     // Phase advances only while playing, resumed, visible and not touching/dragging; it is read
     // in the Canvas draw scope, never in composition. repeatOnLifecycle owns cancellation below
-    // RESUMED; keying the effect on isTouching/dragFraction stops frame work while flat.
+    // RESUMED; keying the effect on showWave alone stops frame work while flat and restarts it
+    // when the wave resumes, without relaunching on every drag pixel. The inner condition reads
+    // current values, so the loop exits if the wave flattens mid-frame.
     val phaseState = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(showWave, isTouching, dragFraction) {
+    LaunchedEffect(showWave) {
         if (!showWave) return@LaunchedEffect
         lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             var lastFrameNanos = 0L

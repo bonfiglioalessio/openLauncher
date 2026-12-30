@@ -259,6 +259,13 @@ class MediaPlaybackMonitor @Inject constructor(
         if (!styleChangeNeedsRefresh(previousStyle, style) && nextArtworkMax == currentArtworkMax) return
         artworkMaxSizePx = nextArtworkMax
         customActionsEnabled = nextCustomActions
+        if (!nextCustomActions) {
+            // Switching back to Default drops all custom-action memory (cached icons, key and
+            // snapshot); only the EXPANDED -> DEFAULT transition clears it.
+            customActionIconCache.clear()
+            customActionsKey = null
+            customActionsSnapshot = null
+        }
         if (isListening) {
             refreshFromControllers(
                 trackedControllers.map { it.first },
