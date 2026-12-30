@@ -44,9 +44,23 @@ import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.toBugReportUrl
 import io.github.bonfiglioalessio.openlauncher.util.toMarkdown
 
-/** The first page of Settings: one row per category, then the app's version and links. */
+/**
+ * The first page of Settings: the search field, one row per category, then the app's version and
+ * links. While [query] is not blank its results take the place of everything under the field.
+ */
 @Composable
-internal fun SettingsHubPage(ui: SettingsUi) {
+internal fun SettingsHubPage(
+    ui: SettingsUi,
+    query: String,
+    onQueryChange: (String) -> Unit,
+    onOpenSetting: (Setting) -> Unit,
+) {
+    SettingsSearchField(query = query, onQueryChange = onQueryChange)
+    Spacer(modifier = Modifier.height(8.dp))
+    if (query.isNotBlank()) {
+        SettingsSearchResults(query = query, onOpenSetting = onOpenSetting)
+        return
+    }
     SettingsCategory.entries.forEach { category ->
         SettingsCategoryRow(
             iconRes = category.iconRes,

@@ -74,11 +74,13 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   └── DragDropList.kt              # Lightweight drag-reorder list for EditFavoritesSheet
 │   ├── settings/
 │   │   ├── SettingsCatalog.kt           # Every Settings row (Setting: id, title, page/section, prefKeys, availability) + SettingsPage / SettingsSection
-│   │   ├── SettingsScreen.kt            # Scaffold: top bar, page transitions, Back, system bars, scroll to the row it was opened on
+│   │   ├── SettingsScreen.kt            # Scaffold: top bar, page transitions, Back, system bars, scroll to the row it was opened on, search query
 │   │   ├── SettingsNavState.kt          # Saveable stack of pages + the single route "settings?focus=<id>" (settingsRoute, openSettingsOn)
-│   │   ├── SettingsFocus.kt             # Row anchors (rememberSettingAnchor) and scroll-to-row for a deep link
+│   │   ├── SettingsFocus.kt             # Row anchors (rememberSettingAnchor), scroll-to-row and highlight for a deep link or a search result
 │   │   ├── SettingsUi.kt                # State holder handed to rows and sheets: prefs, permissions, open sheet, pickers, actions
 │   │   ├── SettingsSheet.kt             # Sealed list of the sheets/dialogs; SettingsSheetsHost.kt shows the open one
+│   │   ├── HomeSettingsSheets.kt        # The same sheets opened over Home, with an "All settings" link to their row
+│   │   ├── SettingsSearch.kt            # Search index and ranking (pure); SettingsSearchUi.kt draws the field and results
 │   │   ├── SettingsHub.kt               # Hub page (SettingsCategory rows) + footer
 │   │   ├── {Appearance,Home,Clock,Gestures,AppList,Search,Notifications,Standby,SystemAndBackup}Page.kt  # One file per page: an ordered list of row composables
 │   │   └── SettingsComponents.kt        # Row components keyed by Setting (SettingsToggle/Action/SliderRow, SettingBlock, SectionHeader)
@@ -110,7 +112,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 ```
 
 - **Verification commands**:
-  - Unit tests (607 tests across 90 suites): `:app:testDebugUnitTest`
+  - Unit tests (618 tests across 92 suites): `:app:testDebugUnitTest`
   - Android Lint: `:app:lintDebug`
   - R8 release APK (~1.7 MB): `:app:assembleRelease` (`app/build/outputs/apk/release/app-release.apk`)
   - Debug APK: `:app:assembleDebug` (`app/build/outputs/apk/debug/app-debug.apk`)
@@ -156,7 +158,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
     - Never bypass Android permission checks or grant `enabled_notification_listeners` via `adb shell cmd notification allow_listener` or similar; users grant Notification Access in system Settings.
 12. **Device Deployment**: Always check `adb devices -l`, pass `-s <serial>` explicitly, verify `ro.product.model`, and never run `adb uninstall` automatically on signature mismatch.
 13. **No Proprietary Assets**: Never read, inspect, or copy code/assets from third-party APK dumps.
-14. **Settings catalog**: every Settings row is a `Setting` entry in `ui/settings/SettingsCatalog.kt` (title, page, section, the `PrefsRepository` keys it writes, where it is available) and is drawn with the row components that take that entry, so add the entry before the row. Open Settings on a row with `settingsRoute(Setting.X)` (`settings?focus=<id>`), never with a new route. A sheet or dialog is a `SettingsSheet` case shown by `SettingsSheetsHost`, opened with `ui.open(...)`: no `show…` booleans. `SettingsCatalogTest` fails when a `BackupSetting.all` key has neither a row nor an entry in `Setting.backupKeysWithoutRow`.
+14. **Settings catalog**: every Settings row is a `Setting` entry in `ui/settings/SettingsCatalog.kt` (title, page, section, the `PrefsRepository` keys it writes, where it is available) and is drawn with the row components that take that entry, so add the entry before the row. Open Settings on a row with `settingsRoute(Setting.X)` (`settings?focus=<id>`), never with a new route. A sheet or dialog is a `SettingsSheet` case shown by `SettingsSheetsHost`, opened with `ui.open(...)`: no `show…` booleans. Every option has a row in Settings; a long-press on Home is a shortcut that opens the very same sheet with `modals.open(SettingsSheet.X)` (`HomeSettingsSheets`), never a copy, and `SettingsSheet.setting` names the row its "All settings" link leads to. Settings search reads the catalog, so a new row is found by its texts; add `keywordsRes` (comma-separated, in every language) only for words those texts do not contain. `SettingsCatalogTest` fails when a `BackupSetting.all` key has neither a row nor an entry in `Setting.backupKeysWithoutRow`.
 
 ---
 

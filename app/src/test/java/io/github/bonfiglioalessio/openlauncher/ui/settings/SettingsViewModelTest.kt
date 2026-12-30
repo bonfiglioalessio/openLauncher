@@ -13,6 +13,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
@@ -23,12 +24,16 @@ import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -48,6 +53,10 @@ class SettingsViewModelTest {
     private lateinit var calendarsFlow: MutableStateFlow<List<DeviceCalendar>>
     private lateinit var calendarRepository: CalendarRepository
     private lateinit var prefsRepository: PrefsRepository
+    private lateinit var homePrefsFlow: MutableSharedFlow<HomePrefs>
+    private lateinit var labelsFlow: MutableStateFlow<Map<String, String>>
+    private lateinit var iconsFlow: MutableStateFlow<Map<String, String>>
+    private lateinit var widgetHostManager: HomeWidgetHostManager
     private lateinit var viewModel: SettingsViewModel
 
     private fun app(
@@ -69,18 +78,27 @@ class SettingsViewModelTest {
         appListFlow = MutableStateFlow(emptyList())
         hiddenKeysFlow = MutableStateFlow(emptySet())
         calendarsFlow = MutableStateFlow(emptyList())
+        homePrefsFlow = MutableSharedFlow(replay = 1)
+        homePrefsFlow.tryEmit(HomePrefs())
+        labelsFlow = MutableStateFlow(emptyMap())
+        iconsFlow = MutableStateFlow(emptyMap())
+        widgetHostManager = mockk(relaxed = true)
         calendarRepository = mockk(relaxed = true) {
             every { calendars } returns calendarsFlow
         }
+        prefsRepository = mockk(relaxed = true) {
+            every { homePrefs } returns homePrefsFlow
+            every { themeMode } returns MutableStateFlow(ThemeMode.SYSTEM)
+            every { customAppLabels } returns labelsFlow
+            every { customAppIcons } returns iconsFlow
+            every { hiddenAppKeys } returns hiddenKeysFlow
+        }
+        viewModel = createViewModel()
+    }
+
+    private fun createViewModel(): SettingsViewModel {
         val appRepository = mockk<AppRepository>(relaxed = true) {
             every { appList } returns appListFlow
-        }
-        prefsRepository = mockk(relaxed = true) {
-            every { homePrefs } returns MutableStateFlow(HomePrefs())
-            every { themeMode } returns MutableStateFlow(ThemeMode.SYSTEM)
-            every { customAppLabels } returns MutableStateFlow(emptyMap())
-            every { customAppIcons } returns MutableStateFlow(emptyMap())
-            every { hiddenAppKeys } returns hiddenKeysFlow
         }
         val favoriteDao = mockk<FavoriteDao>(relaxed = true) {
             every { getAllFavorites() } returns MutableStateFlow(emptyList<FavoriteApp>())
@@ -92,13 +110,13 @@ class SettingsViewModelTest {
         val homeFolderRepository = mockk<HomeFolderRepository>(relaxed = true) {
             every { observeHomeShortcuts() } returns MutableStateFlow(emptyList<HomeShortcut>())
         }
-        viewModel = SettingsViewModel(
+        return SettingsViewModel(
             prefsRepository = prefsRepository,
             favoriteDao = favoriteDao,
             folderDao = folderDao,
             homeFolderRepository = homeFolderRepository,
             appRepository = appRepository,
-            widgetHostManager = mockk<HomeWidgetHostManager>(relaxed = true),
+            widgetHostManager = widgetHostManager,
             backupRepository = mockk<LauncherBackupRepository>(relaxed = true),
             calendarRepository = calendarRepository,
             ioDispatcher = mainDispatcherRule.testDispatcher,
@@ -170,5 +188,62 @@ class SettingsViewModelTest {
             prefsRepository.setMindfulDelayAppKeys(setOf(personal.appKey, work.appKey))
         }
         job.cancel()
+    }
+
+    @Test
+    fun `customizedApps lists renamed and re-iconed apps but never Private Space ones`() = runTest {
+        val renamed = app("Browser", "com.browser")
+        val reIconed = app("Camera", "com.camera")
+        val plain = app("Notes", "com.notes")
+        val privateApp = app("Vault", "com.vault", serial = 15L, isPrivate = true)
+        appListFlow.value = listOf(renamed, reIconed, plain, privateApp)
+        labelsFlow.value = mapOf(renamed.appKey to "Web", privateApp.appKey to "Mine")
+        iconsFlow.value = mapOf(reIconed.appKey to "glyph:camera", privateApp.appKey to "glyph:lock")
+
+        val job = backgroundScope.launch { viewModel.customizedApps.collect {} }
+        val result = viewModel.customizedApps.first { it.size >= 2 }
+
+        assertEquals(listOf("Camera", "Web"), result.map { it.appLabel })
+        assertEquals("Browser", result.last().systemLabel)
+        job.cancel()
+    }
+
+    @Test
+    fun `resetAppCustomization clears both the name and the icon`() = runTest {
+        val target = app("Browser", "com.browser", serial = 10L)
+
+        viewModel.resetAppCustomization(target)
+
+        coVerify(exactly = 1) { prefsRepository.setCustomAppLabel(target.appKey, null) }
+        coVerify(exactly = 1) { prefsRepository.setCustomAppIcon(target.appKey, null) }
+    }
+
+    @Test
+    fun `awaitLoaded waits for the saved settings, not for the defaults`() = runTest {
+        homePrefsFlow = MutableSharedFlow(replay = 1)
+        every { prefsRepository.homePrefs } returns homePrefsFlow
+        viewModel = createViewModel()
+
+        val waiting = backgroundScope.launch { viewModel.awaitLoaded() }
+        testScheduler.runCurrent()
+        assertFalse(waiting.isCompleted)
+
+        homePrefsFlow.emit(HomePrefs(showClock = false))
+        testScheduler.runCurrent()
+        assertTrue(waiting.isCompleted)
+        assertFalse(viewModel.homePrefs.value.showClock)
+    }
+
+    @Test
+    fun `removeHomeWidget frees the host id and reorderHomeWidgets saves the new order`() = runTest {
+        val first = StoredHomeWidget(41, "com.one", 0L)
+        val second = StoredHomeWidget(42, "com.two", 0L)
+
+        viewModel.removeHomeWidget(41)
+        verify(exactly = 1) { widgetHostManager.deleteAppWidgetId(41) }
+        coVerify(exactly = 1) { prefsRepository.removeHomeWidget(41) }
+
+        viewModel.reorderHomeWidgets(listOf(second, first))
+        coVerify(exactly = 1) { prefsRepository.setHomeWidgets(listOf(second, first)) }
     }
 }

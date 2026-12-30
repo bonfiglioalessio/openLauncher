@@ -784,4 +784,63 @@
     <string name="standby_timeline_today">Σήμερα</string>
     <string name="standby_timeline_tomorrow">Αύριο</string>
     <string name="standby_timeline_empty">Δεν υπάρχουν άλλα συμβάντα</string>
+
+    <!-- Settings search and shared sheets -->
+    <string name="settings_search_hint">Αναζήτηση στις ρυθμίσεις</string>
+    <string name="settings_search_empty">Δεν βρέθηκαν ρυθμίσεις</string>
+    <string name="settings_all_settings">Όλες οι ρυθμίσεις</string>
+    <string name="action_reset">Επαναφορά</string>
+    <string name="settings_widgets_page">Σελίδα widget</string>
+    <string name="settings_widgets_page_empty">Κενή · Πατήστε για άνοιγμα και προσθήκη widget</string>
+    <string name="settings_customized_apps">Προσαρμοσμένα ονόματα και εικονίδια</string>
+    <string name="settings_customized_apps_none">Κανένα. Πατήστε παρατεταμένα μια εφαρμογή για μετονομασία ή αλλαγή εικονιδίου</string>
+    <string name="settings_customized_apps_desc">Για μετονομασία ή αλλαγή εικονιδίου, πατήστε παρατεταμένα την εφαρμογή. Η επαναφορά δίνει ξανά το αρχικό όνομα και εικονίδιο.</string>
+    <string name="settings_customized_apps_icon">Προσαρμοσμένο εικονίδιο</string>
+    <string name="settings_muted_hub_apps">Εφαρμογές σε σίγαση στο Hub</string>
+    <string name="settings_muted_hub_apps_none">Καμία. Πατήστε παρατεταμένα μια ειδοποίηση στο Hub για σίγαση της εφαρμογής</string>
+    <string name="settings_muted_hub_apps_desc">Οι ειδοποιήσεις τους δεν εμφανίζονται στο Notification Hub. Τα σήματα και οι ειδοποιήσεις συστήματος δεν αλλάζουν.</string>
+    <string name="settings_muted_hub_apps_unmute">Κατάργηση σίγασης</string>
+    <plurals name="settings_widgets_page_count">
+        <item quantity="one">%d widget</item>
+        <item quantity="other">%d widget</item>
+    </plurals>
+    <plurals name="settings_customized_apps_count">
+        <item quantity="one">%d εφαρμογή</item>
+        <item quantity="other">%d εφαρμογές</item>
+    </plurals>
+    <plurals name="settings_muted_hub_apps_count">
+        <item quantity="one">%d εφαρμογή</item>
+        <item quantity="other">%d εφαρμογές</item>
+    </plurals>
+    <!-- Extra words Settings search finds a row by, comma-separated. Never shown. -->
+    <string name="settings_keywords_theme">σκούρο, ανοιχτό, νύχτα, dark, χρώματα</string>
+    <string name="settings_keywords_font">γραμματοσειρά, τυπογραφία, font</string>
+    <string name="settings_keywords_text_size">μεγάλο, μικρό, ζουμ, κλίμακα</string>
+    <string name="settings_keywords_icons">outline, μονόχρωμο, περίγραμμα</string>
+    <string name="settings_keywords_wallpaper">φόντο, φωτογραφία, εικόνα</string>
+    <string name="settings_keywords_margin">περιθώριο, κενό, εσοχή</string>
+    <string name="settings_keywords_clock_format">24 ώρες, 12 ώρες, 24h, 12h, πμ, μμ</string>
+    <string name="settings_keywords_system_info">μπαταρία, RAM, μνήμη, χώρος, θερμοκρασία, uptime</string>
+    <string name="settings_keywords_weather">θερμοκρασία, πρόγνωση, Breezy, Gadgetbridge</string>
+    <string name="settings_keywords_weather_unit">Κελσίου, Φαρενάιτ, βαθμοί, Celsius, καιρός</string>
+    <string name="settings_keywords_agenda">ατζέντα, συμβάντα, εργασίες, υπενθυμίσεις</string>
+    <string name="settings_keywords_media">μουσική, αναπαραγωγή, Spotify</string>
+    <string name="settings_keywords_fullscreen">πλήρης οθόνη</string>
+    <string name="settings_keywords_screen_off">απενεργοποίηση, κλείδωμα, αναστολή</string>
+    <string name="settings_keywords_gesture">χειρονομία, σάρωση, swipe</string>
+    <string name="settings_keywords_chips">κουμπιά, συντομεύσεις, γραμμή</string>
+    <string name="settings_keywords_dock">dock, γραμμή αναζήτησης, Gemini</string>
+    <string name="settings_keywords_assistant">AI, Gemini, ChatGPT, Claude, φωνή</string>
+    <string name="settings_keywords_hidden">απόκρυψη, ιδιωτικό, μυστικό</string>
+    <string name="settings_keywords_browser">Google, DuckDuckGo, πρόγραμμα περιήγησης</string>
+    <string name="settings_keywords_badges">κουκκίδα, μετρητής, μη αναγνωσμένα</string>
+    <string name="settings_keywords_mindful">ευεξία, παύση, όριο, περισπασμοί</string>
+    <string name="settings_keywords_backup">αντίγραφο ασφαλείας, αποθήκευση, μεταφορά, backup</string>
+    <string name="settings_keywords_restore">αντίγραφο ασφαλείας, επαναφορά, μεταφορά, backup</string>
+    <string name="settings_keywords_language">μετάφραση, language</string>
+    <string name="settings_keywords_tablet">tablet, αναδιπλούμενο, οριζόντια</string>
+    <string name="settings_keywords_alphabet">A-Z, γράμματα, ευρετήριο</string>
+    <string name="settings_keywords_rename">μετονομασία, ετικέτα, εικονίδιο</string>
+    <string name="settings_keywords_standby">φόρτιση, προφύλαξη οθόνης</string>
+    <string name="settings_keywords_launcher">εφαρμογή αρχικής οθόνης, launcher</string>
 </resources>

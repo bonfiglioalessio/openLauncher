@@ -15,6 +15,7 @@ import kotlin.math.roundToInt
 @Composable
 internal fun AppListPage(ui: SettingsUi) {
     HiddenAppsRow(ui)
+    CustomizedAppsRow(ui)
     DrawerDisplayModeRow(ui)
     DrawerFoldersRow(ui)
 
@@ -38,6 +39,20 @@ private fun HiddenAppsRow(ui: SettingsUi) {
             pluralStringResource(R.plurals.settings_hidden_apps_count, count, count)
         },
         onClick = { ui.open(SettingsSheet.HiddenApps) },
+    )
+}
+
+@Composable
+private fun CustomizedAppsRow(ui: SettingsUi) {
+    val count = ui.customizedApps.size
+    SettingsAction(
+        setting = Setting.CUSTOMIZED_APPS,
+        subtitle = if (count == 0) {
+            stringResource(R.string.settings_customized_apps_none)
+        } else {
+            pluralStringResource(R.plurals.settings_customized_apps_count, count, count)
+        },
+        onClick = { ui.open(SettingsSheet.CustomizedApps) },
     )
 }
 

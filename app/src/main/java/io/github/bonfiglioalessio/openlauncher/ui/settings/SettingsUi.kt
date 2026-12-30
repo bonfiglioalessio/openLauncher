@@ -79,6 +79,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import androidx.compose.runtime.rememberUpdatedState
 
 private val FONT_MIME_TYPES = arrayOf("font/*", "application/octet-stream", "*/*")
 
@@ -145,6 +146,8 @@ internal class SettingsUi(
     private val launchers: SettingsLaunchers,
     private val activeSheet: MutableState<SettingsSheet?>,
     private val includeTodosInExport: MutableState<Boolean>,
+    /** Leaves Settings for the Widgets page over Home, where its widgets are added and arranged. */
+    val openWidgetsPage: () -> Unit,
     homePrefs: State<HomePrefs>,
     themeMode: State<ThemeMode>,
     weatherSnapshot: State<WeatherSnapshot?>,
@@ -154,6 +157,7 @@ internal class SettingsUi(
     homeShortcuts: State<List<HomeShortcut>>,
     appList: State<List<AppInfo>>,
     hiddenApps: State<List<AppInfo>>,
+    customizedApps: State<List<AppInfo>>,
     calendars: State<List<DeviceCalendar>>,
     searchFileFolders: State<List<SearchFolderInfo>>,
     installedIconPacks: State<List<IconPackInfo>>,
@@ -168,6 +172,7 @@ internal class SettingsUi(
     val homeShortcuts: List<HomeShortcut> by homeShortcuts
     val appList: List<AppInfo> by appList
     val hiddenApps: List<AppInfo> by hiddenApps
+    val customizedApps: List<AppInfo> by customizedApps
     val calendars: List<DeviceCalendar> by calendars
     val searchFileFolders: List<SearchFolderInfo> by searchFileFolders
     val installedIconPacks: List<IconPackInfo> by installedIconPacks
@@ -357,14 +362,19 @@ internal class SettingsUi(
  * shows and keeps permissions and calendars fresh while it is on screen.
  */
 @Composable
-internal fun rememberSettingsUi(viewModel: SettingsViewModel, nav: SettingsNavState): SettingsUi {
+internal fun rememberSettingsUi(
+    viewModel: SettingsViewModel,
+    nav: SettingsNavState,
+    activeSheet: MutableState<SettingsSheet?> = remember { mutableStateOf(null) },
+    onOpenWidgetsPage: () -> Unit = {},
+): SettingsUi {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val prefsRepository = viewModel.prefsRepository
     val backupRepository = viewModel.backupRepository
 
-    val activeSheet = remember { mutableStateOf<SettingsSheet?>(null) }
+    val currentOnOpenWidgetsPage by rememberUpdatedState(onOpenWidgetsPage)
     val includeTodosInExport = remember { mutableStateOf(false) }
     val permissions = remember(context) { SettingsPermissions(context) }
 
@@ -486,6 +496,7 @@ internal fun rememberSettingsUi(viewModel: SettingsViewModel, nav: SettingsNavSt
     val homeShortcuts = viewModel.homeShortcuts.collectAsStateWithLifecycle()
     val appList = viewModel.appList.collectAsStateWithLifecycle()
     val hiddenApps = viewModel.hiddenApps.collectAsStateWithLifecycle()
+    val customizedApps = viewModel.customizedApps.collectAsStateWithLifecycle()
     val calendars = viewModel.calendars.collectAsStateWithLifecycle()
     val searchFileFolders = viewModel.searchFileFolders.collectAsStateWithLifecycle()
     val appFontVersion = customAppFontVersion.collectAsStateWithLifecycle()
@@ -500,7 +511,7 @@ internal fun rememberSettingsUi(viewModel: SettingsViewModel, nav: SettingsNavSt
         }
     }
 
-    val ui = remember(viewModel, nav, permissions, context, resources, scope, launchers) {
+    val ui = remember(viewModel, nav, permissions, context, resources, scope, launchers, activeSheet) {
         SettingsUi(
             viewModel = viewModel,
             nav = nav,
@@ -511,6 +522,7 @@ internal fun rememberSettingsUi(viewModel: SettingsViewModel, nav: SettingsNavSt
             launchers = launchers,
             activeSheet = activeSheet,
             includeTodosInExport = includeTodosInExport,
+            openWidgetsPage = { currentOnOpenWidgetsPage() },
             homePrefs = homePrefs,
             themeMode = themeMode,
             weatherSnapshot = weatherSnapshot,
@@ -520,6 +532,7 @@ internal fun rememberSettingsUi(viewModel: SettingsViewModel, nav: SettingsNavSt
             homeShortcuts = homeShortcuts,
             appList = appList,
             hiddenApps = hiddenApps,
+            customizedApps = customizedApps,
             calendars = calendars,
             searchFileFolders = searchFileFolders,
             installedIconPacks = installedIconPacks,
@@ -547,14 +560,16 @@ internal fun rememberSettingsUi(viewModel: SettingsViewModel, nav: SettingsNavSt
 /** Whether [setting] exists on this device and at this window size. */
 @Composable
 @ReadOnlyComposable
-internal fun isAvailable(setting: Setting): Boolean {
+internal fun isAvailable(setting: Setting): Boolean = setting.isAvailable(settingsEnvironment())
+
+@Composable
+@ReadOnlyComposable
+internal fun settingsEnvironment(): SettingsEnvironment {
     val configuration = LocalConfiguration.current
-    return setting.isAvailable(
-        SettingsEnvironment(
-            sdkInt = Build.VERSION.SDK_INT,
-            smallestScreenWidthDp = configuration.smallestScreenWidthDp,
-            screenWidthDp = configuration.screenWidthDp,
-        ),
+    return SettingsEnvironment(
+        sdkInt = Build.VERSION.SDK_INT,
+        smallestScreenWidthDp = configuration.smallestScreenWidthDp,
+        screenWidthDp = configuration.screenWidthDp,
     )
 }
 

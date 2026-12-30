@@ -791,4 +791,63 @@
     <string name="standby_timeline_today">Oggi</string>
     <string name="standby_timeline_tomorrow">Domani</string>
     <string name="standby_timeline_empty">Nessun altro evento</string>
+
+    <!-- Settings search and shared sheets -->
+    <string name="settings_search_hint">Cerca nelle impostazioni</string>
+    <string name="settings_search_empty">Nessuna impostazione trovata</string>
+    <string name="settings_all_settings">Tutte le impostazioni</string>
+    <string name="action_reset">Ripristina</string>
+    <string name="settings_widgets_page">Pagina Widget</string>
+    <string name="settings_widgets_page_empty">Vuota · Tocca per aprirla e aggiungere widget</string>
+    <string name="settings_customized_apps">Nomi e icone personalizzati</string>
+    <string name="settings_customized_apps_none">Nessuno. Tieni premuta un\'app per rinominarla o cambiarne l\'icona</string>
+    <string name="settings_customized_apps_desc">Per rinominare un\'app o cambiarne l\'icona, tienila premuta. Ripristina le restituisce nome e icona originali.</string>
+    <string name="settings_customized_apps_icon">Icona personalizzata</string>
+    <string name="settings_muted_hub_apps">App silenziate nell\'Hub</string>
+    <string name="settings_muted_hub_apps_none">Nessuna. Tieni premuta una notifica nell\'Hub per silenziarne l\'app</string>
+    <string name="settings_muted_hub_apps_desc">Le loro notifiche non compaiono nel Notification Hub. Badge e notifiche di sistema non cambiano.</string>
+    <string name="settings_muted_hub_apps_unmute">Riattiva</string>
+    <plurals name="settings_widgets_page_count">
+        <item quantity="one">%d widget</item>
+        <item quantity="other">%d widget</item>
+    </plurals>
+    <plurals name="settings_customized_apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d app</item>
+    </plurals>
+    <plurals name="settings_muted_hub_apps_count">
+        <item quantity="one">%d app</item>
+        <item quantity="other">%d app</item>
+    </plurals>
+    <!-- Extra words Settings search finds a row by, comma-separated. Never shown. -->
+    <string name="settings_keywords_theme">scuro, chiaro, notte, dark, colori</string>
+    <string name="settings_keywords_font">carattere, tipografia, font</string>
+    <string name="settings_keywords_text_size">grande, piccolo, zoom, scala</string>
+    <string name="settings_keywords_icons">outline, monocromatico, contorno</string>
+    <string name="settings_keywords_wallpaper">immagine, foto, wallpaper</string>
+    <string name="settings_keywords_margin">margine, spazio, rientro</string>
+    <string name="settings_keywords_clock_format">24 ore, 12 ore, 24h, 12h, AM, PM</string>
+    <string name="settings_keywords_system_info">batteria, RAM, memoria, spazio, temperatura, uptime</string>
+    <string name="settings_keywords_weather">temperatura, previsioni, Breezy, Gadgetbridge</string>
+    <string name="settings_keywords_weather_unit">Celsius, Fahrenheit, gradi, meteo</string>
+    <string name="settings_keywords_agenda">agenda, eventi, attività, promemoria</string>
+    <string name="settings_keywords_media">musica, player, riproduzione, Spotify</string>
+    <string name="settings_keywords_fullscreen">schermo intero, immersivo</string>
+    <string name="settings_keywords_screen_off">spegnere, blocco, sospendere</string>
+    <string name="settings_keywords_gesture">gesto, scorrere, swipe</string>
+    <string name="settings_keywords_chips">pulsanti, scorciatoie, barra</string>
+    <string name="settings_keywords_dock">dock, barra di ricerca, Gemini</string>
+    <string name="settings_keywords_assistant">AI, IA, Gemini, ChatGPT, Claude, voce</string>
+    <string name="settings_keywords_hidden">nascondere, privato, segreto</string>
+    <string name="settings_keywords_browser">Google, DuckDuckGo, browser</string>
+    <string name="settings_keywords_badges">pallino, contatore, non lette</string>
+    <string name="settings_keywords_mindful">benessere, pausa, limite, distrazioni</string>
+    <string name="settings_keywords_backup">backup, salvare, trasferire</string>
+    <string name="settings_keywords_restore">backup, ripristinare, trasferire</string>
+    <string name="settings_keywords_language">traduzione, language</string>
+    <string name="settings_keywords_tablet">tablet, pieghevole, orizzontale</string>
+    <string name="settings_keywords_alphabet">A-Z, lettere, indice</string>
+    <string name="settings_keywords_rename">rinominare, etichetta, icona</string>
+    <string name="settings_keywords_standby">ricarica, carica, salvaschermo</string>
+    <string name="settings_keywords_launcher">app home, launcher</string>
 </resources>

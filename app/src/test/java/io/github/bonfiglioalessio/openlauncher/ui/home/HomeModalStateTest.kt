@@ -7,6 +7,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoSnapshot
 import io.github.bonfiglioalessio.openlauncher.ui.components.PendingMindfulLaunch
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsSheet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -49,12 +50,8 @@ class HomeModalStateTest {
         state.showTodoEditor = true
         state.editingTodoTask = TodoTask(id = 1L, text = "Task")
         state.todoInitialDayMillis = 12345L
-        state.showEditQuickChips = true
-        state.showEditQuickButton = true
-        state.showEditWidgets = true
-        state.showAccessibilityDisclosure = true
+        state.open(SettingsSheet.EditQuickChips)
         state.systemInfoSheetSnapshot = SystemInfoSnapshot(batteryPercent = 80)
-        state.showEditSystemMetrics = true
         state.showHomeMenu = true
         state.pendingMindfulLaunch = PendingMindfulLaunch.App(
             app = app,
@@ -75,12 +72,8 @@ class HomeModalStateTest {
         assertFalse(state.showTodoEditor)
         assertNull(state.editingTodoTask)
         assertNull(state.todoInitialDayMillis)
-        assertFalse(state.showEditQuickChips)
-        assertFalse(state.showEditQuickButton)
-        assertFalse(state.showEditWidgets)
-        assertFalse(state.showAccessibilityDisclosure)
+        assertNull(state.settingsSheet.value)
         assertNull(state.systemInfoSheetSnapshot)
-        assertFalse(state.showEditSystemMetrics)
         assertFalse(state.showHomeMenu)
         assertNull(state.pendingMindfulLaunch)
     }

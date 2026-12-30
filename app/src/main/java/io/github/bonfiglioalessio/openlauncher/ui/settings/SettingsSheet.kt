@@ -17,6 +17,8 @@ internal sealed interface SettingsSheet {
     data object EditWidgets : SettingsSheet
     data object MindfulDelayApps : SettingsSheet
     data object HiddenApps : SettingsSheet
+    data object CustomizedApps : SettingsSheet
+    data object MutedHubApps : SettingsSheet
     data object SearchFiles : SettingsSheet
     data object CalendarPicker : SettingsSheet
     data object AssistantApp : SettingsSheet
@@ -50,3 +52,19 @@ internal sealed interface SettingsSheet {
     data class Swipe(val direction: HomeSwipeDirection) : SettingsSheet
     data class NightDimTime(val target: NightDimTimeTarget) : SettingsSheet
 }
+
+/** The row a sheet opened from Home leads to in Settings; null for one that belongs to no row. */
+internal val SettingsSheet.setting: Setting?
+    get() = when (this) {
+        SettingsSheet.EditQuickChips -> Setting.QUICK_CHIPS
+        SettingsSheet.EditQuickButton -> Setting.QUICK_BUTTON
+        SettingsSheet.EditWidgets -> Setting.WIDGET_CAROUSEL
+        SettingsSheet.CalendarPicker -> Setting.CALENDARS
+        SettingsSheet.AssistantApp, SettingsSheet.AssistantOtherApp -> Setting.ASSISTANT_APP
+        SettingsSheet.WeatherTempUnit -> Setting.WEATHER_UNIT
+        SettingsSheet.WeatherApp -> Setting.WEATHER_APP
+        SettingsSheet.SystemMetrics -> Setting.CLOCK_SYSTEM_INFO
+        SettingsSheet.SearchEngine -> Setting.WEB_SEARCH_ENGINE
+        SettingsSheet.AssistantSearchEngine -> Setting.ASSISTANT_SEARCH_ENGINE
+        else -> null
+    }

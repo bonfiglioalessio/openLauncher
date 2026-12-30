@@ -159,6 +159,21 @@ internal fun SettingsSheetsHost(ui: SettingsUi) {
             onDismiss = ui::closeSheet,
         )
 
+        SettingsSheet.CustomizedApps -> CustomizedAppsSheet(
+            iconPackPackage = prefs.iconPackPackage,
+            apps = ui.customizedApps,
+            onReset = ui.viewModel::resetAppCustomization,
+            onDismiss = ui::closeSheet,
+        )
+
+        SettingsSheet.MutedHubApps -> MutedHubAppsSheet(
+            iconPackPackage = prefs.iconPackPackage,
+            mutedPackages = prefs.mutedHubPackages,
+            apps = ui.persistableApps,
+            onUnmute = { pkg -> ui.save { setHubPackageMuted(pkg, false) } },
+            onDismiss = ui::closeSheet,
+        )
+
         SettingsSheet.MindfulDelayApps -> AppSheet(ui, sheetGesturesEnabled = false) {
             val initialSelectedKeys = remember(prefs.mindfulDelayAppKeys) { prefs.mindfulDelayAppKeys }
             PickFavoriteAppsSheet(

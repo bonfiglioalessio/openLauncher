@@ -781,4 +781,63 @@
     <string name="standby_timeline_today">Tänään</string>
     <string name="standby_timeline_tomorrow">Huomenna</string>
     <string name="standby_timeline_empty">Ei muita tapahtumia</string>
+
+    <!-- Settings search and shared sheets -->
+    <string name="settings_search_hint">Hae asetuksista</string>
+    <string name="settings_search_empty">Asetuksia ei löytynyt</string>
+    <string name="settings_all_settings">Kaikki asetukset</string>
+    <string name="action_reset">Palauta</string>
+    <string name="settings_widgets_page">Widget-sivu</string>
+    <string name="settings_widgets_page_empty">Tyhjä · Avaa ja lisää widgetejä napauttamalla</string>
+    <string name="settings_customized_apps">Omat nimet ja kuvakkeet</string>
+    <string name="settings_customized_apps_none">Ei yhtään. Nimeä sovellus uudelleen tai vaihda sen kuvake painamalla sitä pitkään</string>
+    <string name="settings_customized_apps_desc">Nimeä sovellus uudelleen tai vaihda sen kuvake painamalla sitä pitkään. Palauta antaa takaisin alkuperäisen nimen ja kuvakkeen.</string>
+    <string name="settings_customized_apps_icon">Oma kuvake</string>
+    <string name="settings_muted_hub_apps">Hubissa mykistetyt sovellukset</string>
+    <string name="settings_muted_hub_apps_none">Ei yhtään. Mykistä sovellus painamalla sen ilmoitusta Hubissa pitkään</string>
+    <string name="settings_muted_hub_apps_desc">Niiden ilmoitukset eivät näy Notification Hubissa. Merkit ja järjestelmän ilmoitukset eivät muutu.</string>
+    <string name="settings_muted_hub_apps_unmute">Poista mykistys</string>
+    <plurals name="settings_widgets_page_count">
+        <item quantity="one">%d widget</item>
+        <item quantity="other">%d widgetiä</item>
+    </plurals>
+    <plurals name="settings_customized_apps_count">
+        <item quantity="one">%d sovellus</item>
+        <item quantity="other">%d sovellusta</item>
+    </plurals>
+    <plurals name="settings_muted_hub_apps_count">
+        <item quantity="one">%d sovellus</item>
+        <item quantity="other">%d sovellusta</item>
+    </plurals>
+    <!-- Extra words Settings search finds a row by, comma-separated. Never shown. -->
+    <string name="settings_keywords_theme">tumma, vaalea, yö, dark, värit</string>
+    <string name="settings_keywords_font">kirjasin, typografia, font</string>
+    <string name="settings_keywords_text_size">suuri, pieni, zoomaus, skaala</string>
+    <string name="settings_keywords_icons">outline, yksivärinen, ääriviiva</string>
+    <string name="settings_keywords_wallpaper">tausta, valokuva, kuva</string>
+    <string name="settings_keywords_margin">marginaali, tila, sisennys</string>
+    <string name="settings_keywords_clock_format">24 tuntia, 12 tuntia, 24h, 12h, AM, PM</string>
+    <string name="settings_keywords_system_info">akku, RAM, muisti, tallennustila, lämpötila, uptime</string>
+    <string name="settings_keywords_weather">lämpötila, ennuste, Breezy, Gadgetbridge</string>
+    <string name="settings_keywords_weather_unit">Celsius, Fahrenheit, asteet, sää</string>
+    <string name="settings_keywords_agenda">agenda, tapahtumat, tehtävät, muistutukset</string>
+    <string name="settings_keywords_media">musiikki, soitin, Spotify</string>
+    <string name="settings_keywords_fullscreen">koko näyttö</string>
+    <string name="settings_keywords_screen_off">sammuta, lukitus, lepotila</string>
+    <string name="settings_keywords_gesture">ele, pyyhkäisy, swipe</string>
+    <string name="settings_keywords_chips">painikkeet, pikakuvakkeet, palkki</string>
+    <string name="settings_keywords_dock">dock, hakupalkki, Gemini</string>
+    <string name="settings_keywords_assistant">AI, tekoäly, Gemini, ChatGPT, Claude, ääni</string>
+    <string name="settings_keywords_hidden">piilota, yksityinen, salainen</string>
+    <string name="settings_keywords_browser">Google, DuckDuckGo, selain</string>
+    <string name="settings_keywords_badges">piste, laskuri, lukemattomat</string>
+    <string name="settings_keywords_mindful">hyvinvointi, tauko, raja, häiriöt</string>
+    <string name="settings_keywords_backup">varmuuskopio, tallenna, siirrä, backup</string>
+    <string name="settings_keywords_restore">varmuuskopio, palauta, siirrä, backup</string>
+    <string name="settings_keywords_language">käännös, language</string>
+    <string name="settings_keywords_tablet">tabletti, taittuva, vaaka</string>
+    <string name="settings_keywords_alphabet">A-Z, kirjaimet, hakemisto</string>
+    <string name="settings_keywords_rename">nimeä uudelleen, nimi, kuvake</string>
+    <string name="settings_keywords_standby">lataus, näytönsäästäjä</string>
+    <string name="settings_keywords_launcher">aloitussovellus, launcher</string>
 </resources>

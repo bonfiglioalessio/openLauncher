@@ -44,6 +44,8 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 
 @HiltViewModel
 class SettingsViewModel internal constructor(
@@ -83,7 +85,10 @@ class SettingsViewModel internal constructor(
         fileSearchRepository = fileSearchRepository,
     )
 
+    private val prefsLoaded = MutableStateFlow(false)
+
     val homePrefs: StateFlow<HomePrefs> = prefsRepository.homePrefs
+        .onEach { prefsLoaded.value = true }
         .stateIn(viewModelScope, SharingStarted.Eagerly, HomePrefs())
 
     val weatherSnapshot: StateFlow<WeatherSnapshot?> = prefsRepository.weatherSnapshot
@@ -125,6 +130,30 @@ class SettingsViewModel internal constructor(
             apps.filter { !it.isPrivateSpace && it.appKey in hiddenKeys }.sorted()
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Installed apps shown under a name or an icon the user picked. */
+    val customizedApps: StateFlow<List<AppInfo>> = appList
+        .map { apps ->
+            apps.filter { !it.isPrivateSpace && (it.hasCustomLabel || it.iconOverrideId != null) }.sorted()
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Returns once the saved settings and the installed apps can be shown. An editor opened
+     * earlier would start from the defaults, and saving it would overwrite the user's setup.
+     */
+    suspend fun awaitLoaded() {
+        prefsLoaded.first { it }
+        appList.first { it.isNotEmpty() || appRepository.appList.value.isEmpty() }
+    }
+
+    /** Gives [app] back its own name and the icon of the current pack. */
+    fun resetAppCustomization(app: AppInfo) {
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setCustomAppLabel(app.appKey, null)
+            prefsRepository.setCustomAppIcon(app.appKey, null)
+        }
+    }
 
     fun saveHomeLayout(draft: HomeEditDraft, folderFallbackName: String) {
         val privateKeys = appList.value

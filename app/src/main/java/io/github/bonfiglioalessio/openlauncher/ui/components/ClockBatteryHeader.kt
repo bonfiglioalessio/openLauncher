@@ -116,6 +116,7 @@ import kotlin.math.abs
 fun ClockBatteryHeader(
     onClockClick: () -> Unit,
     onDateClick: () -> Unit,
+    onClockLongClick: (() -> Unit)? = null,
     clockFontPreset: String = ClockFontPreset.JOSEFIN_SANS.id,
     clockFontWeight: String = ClockFontWeight.BOLD.id,
     clockFontCustomName: String? = null,
@@ -265,10 +266,17 @@ fun ClockBatteryHeader(
             clockFontCustomName = clockFontCustomName,
             appFontPreset = appFontPreset,
             appFontVersion = appFontVersion,
-            modifier = Modifier.clickable(
+            modifier = Modifier.combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = null,
                 onClick = onClockClick,
+                onLongClickLabel = stringResource(R.string.settings_clock_title),
+                onLongClick = onClockLongClick?.let { callback ->
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        callback()
+                    }
+                },
             ),
         )
         Row(

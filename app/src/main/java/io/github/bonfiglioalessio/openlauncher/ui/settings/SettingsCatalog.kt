@@ -80,6 +80,9 @@ internal data class SettingsEnvironment(
  *
  * [parent] is the row to show instead while this one is hidden, usually the switch that reveals
  * it. [prefKeys] are the DataStore keys the row, or the editor it opens, writes.
+ * [keywordsRes] are comma-separated words people may search it by that its texts do not say.
+ * The prompts for a missing grant are not [isSearchable]: they come and go, and the Permissions
+ * section always lists the same grants.
  */
 internal enum class Setting(
     val place: SettingsPlace,
@@ -87,10 +90,17 @@ internal enum class Setting(
     @param:StringRes val descriptionRes: Int? = null,
     val parent: Setting? = null,
     val prefKeys: List<Preferences.Key<*>> = emptyList(),
+    @param:StringRes val keywordsRes: Int? = null,
+    val isSearchable: Boolean = true,
     val isAvailable: (SettingsEnvironment) -> Boolean = { true },
 ) {
     // Appearance
-    THEME(SettingsSection.STYLE, R.string.settings_theme, prefKeys = listOf(PrefsRepository.THEME_MODE)),
+    THEME(
+        SettingsSection.STYLE,
+        R.string.settings_theme,
+        prefKeys = listOf(PrefsRepository.THEME_MODE),
+        keywordsRes = R.string.settings_keywords_theme,
+    ),
     DYNAMIC_COLOR(
         SettingsSection.STYLE,
         R.string.settings_dynamic_color,
@@ -102,16 +112,19 @@ internal enum class Setting(
         SettingsSection.STYLE,
         R.string.settings_icon_pack,
         prefKeys = listOf(PrefsRepository.ICON_PACK_PACKAGE),
+        keywordsRes = R.string.settings_keywords_icons,
     ),
     APP_FONT(
         SettingsSection.TEXT,
         R.string.settings_app_font,
         prefKeys = listOf(PrefsRepository.APP_FONT_PRESET, PrefsRepository.APP_FONT_CUSTOM_NAME),
+        keywordsRes = R.string.settings_keywords_font,
     ),
     TEXT_SIZE(
         SettingsSection.TEXT,
         R.string.settings_text_size,
         prefKeys = listOf(PrefsRepository.TEXT_SIZE_SCALE),
+        keywordsRes = R.string.settings_keywords_text_size,
     ),
     SEPARATE_TEXT_SIZES(
         SettingsSection.TEXT,
@@ -131,7 +144,12 @@ internal enum class Setting(
         parent = SEPARATE_TEXT_SIZES,
         prefKeys = listOf(PrefsRepository.DRAWER_TEXT_SIZE_SP),
     ),
-    WALLPAPER(SettingsSection.SCREEN, R.string.settings_wallpaper, R.string.settings_wallpaper_desc),
+    WALLPAPER(
+        SettingsSection.SCREEN,
+        R.string.settings_wallpaper,
+        R.string.settings_wallpaper_desc,
+        keywordsRes = R.string.settings_keywords_wallpaper,
+    ),
     WALLPAPER_DIM(
         SettingsSection.SCREEN,
         R.string.settings_wallpaper_dim,
@@ -167,6 +185,7 @@ internal enum class Setting(
         R.string.settings_left_padding,
         R.string.settings_left_padding_desc,
         prefKeys = listOf(PrefsRepository.LIST_SIDE_PADDING_DP),
+        keywordsRes = R.string.settings_keywords_margin,
     ),
     FOLDER_ICON_STYLE(
         SettingsSection.FOLDERS,
@@ -186,12 +205,14 @@ internal enum class Setting(
         R.string.settings_show_weather,
         R.string.settings_show_weather_desc,
         prefKeys = listOf(PrefsRepository.SHOW_WEATHER),
+        keywordsRes = R.string.settings_keywords_weather,
     ),
     WEATHER_UNIT(
         SettingsSection.HEADER,
         R.string.settings_weather_unit,
         parent = WEATHER,
         prefKeys = listOf(PrefsRepository.WEATHER_TEMP_UNIT),
+        keywordsRes = R.string.settings_keywords_weather_unit,
     ),
     WEATHER_APP(
         SettingsSection.HEADER,
@@ -204,6 +225,7 @@ internal enum class Setting(
         R.string.settings_show_home_widgets,
         R.string.settings_show_home_widgets_desc,
         prefKeys = listOf(PrefsRepository.SHOW_HOME_WIDGETS),
+        keywordsRes = R.string.settings_keywords_agenda,
     ),
     CALENDARS(
         SettingsSection.HOME_WIDGETS,
@@ -224,6 +246,11 @@ internal enum class Setting(
             PrefsRepository.WIDGET_MONOCHROME_THEME,
             PrefsRepository.WIDGET_CORNER_RADIUS_DP,
         ),
+    ),
+    WIDGETS_PAGE(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_widgets_page,
+        prefKeys = listOf(PrefsRepository.OVERLAY_WIDGETS_RAW),
     ),
     SHOW_FAVORITES_ON_HOME(
         SettingsSection.FAVORITES,
@@ -248,18 +275,21 @@ internal enum class Setting(
         R.string.settings_media_widget,
         R.string.settings_media_widget_desc,
         prefKeys = listOf(PrefsRepository.SHOW_MEDIA_WIDGET),
+        keywordsRes = R.string.settings_keywords_media,
     ),
     HIDE_STATUS_BAR(
         SettingsSection.SYSTEM_BARS,
         R.string.settings_hide_status_bar,
         R.string.settings_hide_status_bar_desc,
         prefKeys = listOf(PrefsRepository.HIDE_STATUS_BAR),
+        keywordsRes = R.string.settings_keywords_fullscreen,
     ),
     HIDE_NAV_BAR(
         SettingsSection.SYSTEM_BARS,
         R.string.settings_hide_nav_bar,
         R.string.settings_hide_nav_bar_desc,
         prefKeys = listOf(PrefsRepository.HIDE_NAV_BAR),
+        keywordsRes = R.string.settings_keywords_fullscreen,
     ),
     ALLOW_ROTATION(
         SettingsSection.WIDE,
@@ -274,6 +304,7 @@ internal enum class Setting(
         R.string.settings_two_column_desc,
         prefKeys = listOf(PrefsRepository.TWO_COLUMN_LAYOUT),
         isAvailable = { it.isWide },
+        keywordsRes = R.string.settings_keywords_tablet,
     ),
     HOME_SIDE_PADDING(
         SettingsSection.WIDE,
@@ -301,6 +332,7 @@ internal enum class Setting(
         R.string.settings_clock_font,
         parent = SHOW_CLOCK,
         prefKeys = listOf(PrefsRepository.CLOCK_FONT_PRESET, PrefsRepository.CLOCK_FONT_CUSTOM_NAME),
+        keywordsRes = R.string.settings_keywords_font,
     ),
     CLOCK_FONT_WEIGHT(
         SettingsPage.CLOCK,
@@ -313,6 +345,7 @@ internal enum class Setting(
         R.string.settings_clock_format,
         parent = SHOW_CLOCK,
         prefKeys = listOf(PrefsRepository.CLOCK_FORMAT),
+        keywordsRes = R.string.settings_keywords_clock_format,
     ),
     CLOCK_POSITION(
         SettingsPage.CLOCK,
@@ -326,6 +359,7 @@ internal enum class Setting(
         R.string.settings_clock_system_info,
         parent = SHOW_CLOCK,
         prefKeys = listOf(PrefsRepository.HEADER_SYSTEM_METRICS),
+        keywordsRes = R.string.settings_keywords_system_info,
     ),
 
     // Gestures & quick actions
@@ -333,21 +367,25 @@ internal enum class Setting(
         SettingsSection.GESTURES,
         R.string.settings_swipe_up,
         prefKeys = listOf(PrefsRepository.SWIPE_UP_ACTION),
+        keywordsRes = R.string.settings_keywords_gesture,
     ),
     SWIPE_DOWN(
         SettingsSection.GESTURES,
         R.string.settings_swipe_down,
         prefKeys = listOf(PrefsRepository.SWIPE_DOWN_ACTION),
+        keywordsRes = R.string.settings_keywords_gesture,
     ),
     SWIPE_LEFT(
         SettingsSection.GESTURES,
         R.string.settings_swipe_left,
         prefKeys = listOf(PrefsRepository.SWIPE_LEFT_ACTION),
+        keywordsRes = R.string.settings_keywords_gesture,
     ),
     SWIPE_RIGHT(
         SettingsSection.GESTURES,
         R.string.settings_swipe_right,
         prefKeys = listOf(PrefsRepository.SWIPE_RIGHT_ACTION),
+        keywordsRes = R.string.settings_keywords_gesture,
     ),
     DOUBLE_TAP_LOCK(
         SettingsSection.GESTURES,
@@ -355,6 +393,7 @@ internal enum class Setting(
         R.string.settings_double_tap_lock_desc,
         prefKeys = listOf(PrefsRepository.DOUBLE_TAP_TO_LOCK),
         isAvailable = { it.sdkInt >= Build.VERSION_CODES.P },
+        keywordsRes = R.string.settings_keywords_screen_off,
     ),
     ENABLE_ACCESSIBILITY(
         SettingsSection.GESTURES,
@@ -362,6 +401,7 @@ internal enum class Setting(
         R.string.settings_enable_accessibility_desc,
         parent = DOUBLE_TAP_LOCK,
         isAvailable = { it.sdkInt >= Build.VERSION_CODES.P },
+        isSearchable = false,
     ),
     QUICK_BUTTON(
         SettingsSection.QUICK_ACTIONS,
@@ -384,17 +424,20 @@ internal enum class Setting(
             PrefsRepository.QUICK_CHIPS_ALIGNMENT,
             PrefsRepository.QUICK_CHIPS_DISPLAY_MODE,
         ),
+        keywordsRes = R.string.settings_keywords_chips,
     ),
     BOTTOM_BAR(
         SettingsSection.QUICK_ACTIONS,
         R.string.settings_bottom_bar,
         prefKeys = listOf(PrefsRepository.BOTTOM_BAR_MODE),
+        keywordsRes = R.string.settings_keywords_dock,
     ),
     ASSISTANT_APP(
         SettingsSection.QUICK_ACTIONS,
         R.string.settings_assistant_app,
         parent = BOTTOM_BAR,
         prefKeys = listOf(PrefsRepository.ASSISTANT_APP_KEY, PrefsRepository.ASSISTANT_SEARCH_ENGINE),
+        keywordsRes = R.string.settings_keywords_assistant,
     ),
 
     // App list
@@ -402,6 +445,13 @@ internal enum class Setting(
         SettingsPage.APP_LIST,
         R.string.settings_hidden_apps,
         prefKeys = listOf(PrefsRepository.HIDDEN_APP_KEYS),
+        keywordsRes = R.string.settings_keywords_hidden,
+    ),
+    CUSTOMIZED_APPS(
+        SettingsPage.APP_LIST,
+        R.string.settings_customized_apps,
+        prefKeys = listOf(PrefsRepository.CUSTOM_APP_LABELS, PrefsRepository.CUSTOM_APP_ICONS),
+        keywordsRes = R.string.settings_keywords_rename,
     ),
     DRAWER_DISPLAY_MODE(
         SettingsPage.APP_LIST,
@@ -443,6 +493,7 @@ internal enum class Setting(
         R.string.settings_alphabet_position,
         R.string.settings_alphabet_position_desc,
         prefKeys = listOf(PrefsRepository.ALPHABET_RAIL_POSITION_PERCENT),
+        keywordsRes = R.string.settings_keywords_alphabet,
     ),
     ALPHABET_EDGE_SIZE(
         SettingsSection.ALPHABET,
@@ -463,6 +514,7 @@ internal enum class Setting(
         R.string.settings_web_search_engine,
         parent = SEARCH_WEB,
         prefKeys = listOf(PrefsRepository.WEB_SEARCH_ENGINE),
+        keywordsRes = R.string.settings_keywords_browser,
     ),
     SEARCH_ASSISTANT(
         SettingsPage.SEARCH,
@@ -475,6 +527,7 @@ internal enum class Setting(
         R.string.settings_assistant_search_engine,
         parent = SEARCH_ASSISTANT,
         prefKeys = listOf(PrefsRepository.ASSISTANT_SEARCH_ENGINE),
+        keywordsRes = R.string.settings_keywords_assistant,
     ),
     SEARCH_CONTACTS(
         SettingsPage.SEARCH,
@@ -499,12 +552,14 @@ internal enum class Setting(
         SettingsSection.NOTIFICATIONS,
         R.string.settings_enable_notif_access,
         R.string.settings_enable_notif_access_hub_desc,
+        isSearchable = false,
     ),
     NOTIFICATION_BADGES(
         SettingsSection.NOTIFICATIONS,
         R.string.settings_notif_badges,
         R.string.settings_notif_badges_desc,
         prefKeys = listOf(PrefsRepository.SHOW_NOTIFICATION_PREVIEWS),
+        keywordsRes = R.string.settings_keywords_badges,
     ),
     NOTIFICATION_BADGE_STYLE(
         SettingsSection.NOTIFICATIONS,
@@ -521,6 +576,11 @@ internal enum class Setting(
             PrefsRepository.INLINE_NOTIFICATIONS_APP_LIST,
         ),
     ),
+    MUTED_HUB_APPS(
+        SettingsSection.NOTIFICATIONS,
+        R.string.settings_muted_hub_apps,
+        prefKeys = listOf(PrefsRepository.MUTED_HUB_PACKAGES),
+    ),
     SYSTEM_NOTIFICATIONS(
         SettingsSection.NOTIFICATIONS,
         R.string.settings_system_notifications,
@@ -531,6 +591,7 @@ internal enum class Setting(
         R.string.settings_mindful_delay,
         R.string.settings_mindful_delay_desc,
         prefKeys = listOf(PrefsRepository.MINDFUL_DELAY_ENABLED),
+        keywordsRes = R.string.settings_keywords_mindful,
     ),
     MINDFUL_DELAY_DURATION(
         SettingsSection.FOCUS,
@@ -550,6 +611,7 @@ internal enum class Setting(
         SettingsPage.STANDBY,
         R.string.standby_set_screensaver,
         R.string.standby_set_screensaver_desc,
+        keywordsRes = R.string.settings_keywords_standby,
     ),
     STANDBY_PREVIEW(SettingsPage.STANDBY, R.string.standby_preview, R.string.standby_preview_desc),
     STANDBY_NIGHT_MODE(
@@ -567,6 +629,7 @@ internal enum class Setting(
         SettingsPage.STANDBY,
         R.string.settings_clock_system_info,
         prefKeys = listOf(PrefsRepository.STANDBY_SYSTEM_METRICS),
+        keywordsRes = R.string.settings_keywords_system_info,
     ),
     STANDBY_SHOW_TIMELINE(
         SettingsPage.STANDBY,
@@ -598,11 +661,13 @@ internal enum class Setting(
         SettingsSection.BACKUP,
         R.string.settings_backup_export,
         R.string.settings_backup_export_desc,
+        keywordsRes = R.string.settings_keywords_backup,
     ),
     BACKUP_IMPORT(
         SettingsSection.BACKUP,
         R.string.settings_backup_import,
         R.string.settings_backup_import_desc,
+        keywordsRes = R.string.settings_keywords_restore,
     ),
     REFRESH_APPS(
         SettingsSection.SYSTEM,
@@ -613,8 +678,13 @@ internal enum class Setting(
         SettingsSection.SYSTEM,
         R.string.settings_default_launcher,
         R.string.settings_default_launcher_desc,
+        keywordsRes = R.string.settings_keywords_launcher,
     ),
-    LANGUAGE(SettingsSection.SYSTEM, R.string.settings_language),
+    LANGUAGE(
+        SettingsSection.SYSTEM,
+        R.string.settings_language,
+        keywordsRes = R.string.settings_keywords_language,
+    ),
     LOCK_SCREEN(
         SettingsSection.SYSTEM,
         R.string.settings_lock_screen,

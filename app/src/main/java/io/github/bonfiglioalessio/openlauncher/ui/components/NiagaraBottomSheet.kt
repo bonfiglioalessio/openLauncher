@@ -17,6 +17,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -29,6 +30,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+
+/** What to draw under the content of every sheet opened below the provider; null for nothing. */
+internal val LocalSheetFooter = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /**
  * Shared Niagara-style bottom sheet rising cleanly from the bottom edge.
@@ -116,8 +120,16 @@ fun NiagaraBottomSheet(
                     .fillMaxWidth()
                     .then(if (isFloating) Modifier else Modifier.navigationBarsPadding())
                     .padding(bottom = if (isFloating) 16.dp else 12.dp),
-                content = content,
-            )
+            ) {
+                val footer = LocalSheetFooter.current
+                if (footer == null) {
+                    content()
+                } else {
+                    // Tall content gives up the room the footer needs, so both stay on screen.
+                    Column(modifier = Modifier.weight(1f, fill = false), content = content)
+                    footer()
+                }
+            }
         }
     }
 }

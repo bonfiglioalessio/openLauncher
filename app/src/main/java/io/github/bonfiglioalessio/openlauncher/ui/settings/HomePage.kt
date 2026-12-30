@@ -34,6 +34,7 @@ internal fun HomePage(ui: SettingsUi) {
     CalendarsRow(ui)
     CalendarAppRow(ui)
     WidgetCarouselRow(ui)
+    WidgetsPageRow(ui)
 
     SectionDivider()
     SectionHeader(SettingsSection.FAVORITES)
@@ -217,6 +218,20 @@ private fun FavoritesSpacingRow(ui: SettingsUi) {
         setting = Setting.FAVORITES_SPACING,
         subtitle = favoritesSpacingLabel(ui.homePrefs.resolvedFavoritesSpacing),
         onClick = { ui.open(SettingsSheet.FavoritesSpacing) },
+    )
+}
+
+@Composable
+private fun WidgetsPageRow(ui: SettingsUi) {
+    val count = ui.homePrefs.overlayWidgets.size
+    SettingsAction(
+        setting = Setting.WIDGETS_PAGE,
+        subtitle = if (count == 0) {
+            stringResource(R.string.settings_widgets_page_empty)
+        } else {
+            pluralStringResource(R.plurals.settings_widgets_page_count, count, count)
+        },
+        onClick = ui.openWidgetsPage,
     )
 }
 

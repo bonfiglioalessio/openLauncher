@@ -24,6 +24,7 @@ internal fun NotificationsPage(ui: SettingsUi) {
     NotificationBadgesRow(ui)
     NotificationBadgeStyleRow(ui)
     InlineNotificationsRow(ui)
+    MutedHubAppsRow(ui)
     SystemNotificationsRow()
 
     SectionDivider()
@@ -83,6 +84,20 @@ private fun InlineNotificationsRow(ui: SettingsUi) {
             offLabel = stringResource(R.string.settings_off),
         ),
         onClick = { ui.open(SettingsSheet.InlineNotifications) },
+    )
+}
+
+@Composable
+private fun MutedHubAppsRow(ui: SettingsUi) {
+    val count = ui.homePrefs.mutedHubPackages.size
+    SettingsAction(
+        setting = Setting.MUTED_HUB_APPS,
+        subtitle = if (count == 0) {
+            stringResource(R.string.settings_muted_hub_apps_none)
+        } else {
+            pluralStringResource(R.plurals.settings_muted_hub_apps_count, count, count)
+        },
+        onClick = { ui.open(SettingsSheet.MutedHubApps) },
     )
 }
 

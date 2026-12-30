@@ -71,18 +71,17 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 fun EditQuickChipsSheet(
     currentChips: List<QuickChip>,
     allApps: List<AppInfo>,
+    showQuickChips: Boolean,
+    onToggleShowQuickChips: (Boolean) -> Unit,
+    placement: QuickChipsPlacement,
+    shape: QuickChipsShape,
+    alignment: QuickChipsAlignment,
+    displayMode: QuickChipsDisplayMode,
+    onSaveStyle: (QuickChipsPlacement, QuickChipsShape, QuickChipsAlignment, QuickChipsDisplayMode) -> Unit,
     onSave: (List<QuickChip>) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    showQuickChips: Boolean? = null,
-    onToggleShowQuickChips: ((Boolean) -> Unit)? = null,
-    placement: QuickChipsPlacement = QuickChipsPlacement.BOTTOM,
-    shape: QuickChipsShape = QuickChipsShape.ROUNDED,
-    alignment: QuickChipsAlignment = QuickChipsAlignment.START,
-    displayMode: QuickChipsDisplayMode = QuickChipsDisplayMode.DEFAULT,
-    onSaveStyle: ((QuickChipsPlacement, QuickChipsShape, QuickChipsAlignment, QuickChipsDisplayMode) -> Unit)? = null,
 ) {
-    val chipsEnabled = showQuickChips != false
     val editList = remember(currentChips) { currentChips.toMutableStateList() }
     var selectedPlacement by remember(placement) { mutableStateOf(placement) }
     var selectedShape by remember(shape) { mutableStateOf(shape) }
@@ -134,13 +133,13 @@ fun EditQuickChipsSheet(
                 color = SheetInk,
             )
             Row {
-                if (chipsEnabled) {
+                if (showQuickChips) {
                     TextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.action_cancel), color = SheetInk.copy(alpha = 0.72f))
                     }
                     TextButton(
                         onClick = {
-                            onSaveStyle?.invoke(
+                            onSaveStyle(
                                 selectedPlacement,
                                 selectedShape,
                                 selectedAlignment,
@@ -179,39 +178,37 @@ fun EditQuickChipsSheet(
                 .verticalScroll(rememberScrollState()),
         ) {
 
-        if (showQuickChips != null && onToggleShowQuickChips != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onToggleShowQuickChips(!showQuickChips) }
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_show_quick_chips),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = SheetInk,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_show_quick_chips_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SheetInk.copy(alpha = 0.62f),
-                    )
-                }
-                Switch(
-                    checked = showQuickChips,
-                    onCheckedChange = onToggleShowQuickChips,
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onToggleShowQuickChips(!showQuickChips) }
+                .padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_show_quick_chips),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = SheetInk,
+                )
+                Text(
+                    text = stringResource(R.string.settings_show_quick_chips_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SheetInk.copy(alpha = 0.62f),
                 )
             }
-            HorizontalDivider(
-                color = SheetInk.copy(alpha = 0.10f),
-                modifier = Modifier.padding(vertical = 8.dp),
+            Switch(
+                checked = showQuickChips,
+                onCheckedChange = onToggleShowQuickChips,
             )
         }
+        HorizontalDivider(
+            color = SheetInk.copy(alpha = 0.10f),
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
 
-        if (!chipsEnabled) {
+        if (!showQuickChips) {
             Text(
                 text = stringResource(R.string.edit_chips_disabled_hint),
                 style = MaterialTheme.typography.bodyMedium,

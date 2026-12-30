@@ -28,7 +28,7 @@ All contributions are reviewed before merging. Only repository maintainers can m
 ### Build & Test Commands
 
 ```bash
-# Run all JVM unit tests (607 tests across 90 suites)
+# Run all JVM unit tests (618 tests across 92 suites)
 ./gradlew --no-daemon :app:testDebugUnitTest
 
 # Build debug APK

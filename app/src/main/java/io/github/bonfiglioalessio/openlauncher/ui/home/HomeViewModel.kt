@@ -20,7 +20,6 @@ import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
-import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
@@ -33,12 +32,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.homeShortcutKey
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.contacts.ContactsRepository
 import io.github.bonfiglioalessio.openlauncher.data.files.FileSearchRepository
@@ -1307,18 +1301,6 @@ class HomeViewModel internal constructor(
         }
     }
 
-    fun setCalendarHidden(calendarId: Long, hidden: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setCalendarHidden(calendarId, hidden)
-        }
-    }
-
-    fun setHiddenCalendarIds(ids: Set<Long>) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setHiddenCalendarIds(ids)
-        }
-    }
-
     fun dismissHubNotification(key: String) {
         NotificationPreviewStore.dismissNotification(key)
     }
@@ -1344,112 +1326,11 @@ class HomeViewModel internal constructor(
         }
     }
 
-    fun saveQuickChips(chips: List<QuickChip>) {
-        // Private Space apps must never be persisted to quick chips.
-        val privateKeys = appRepository.appList.value
-            .asSequence()
-            .filter { it.isPrivateSpace }
-            .map { it.appKey }
-            .toSet()
-        val sanitized = chips.filterNot { it is QuickChip.App && it.appKey in privateKeys }
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickChips(sanitized)
-        }
-    }
-
-    fun saveQuickChipsStyle(
-        placement: QuickChipsPlacement,
-        shape: QuickChipsShape,
-        alignment: QuickChipsAlignment,
-        displayMode: QuickChipsDisplayMode = QuickChipsDisplayMode.DEFAULT,
-    ) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickChipsStyle(placement, shape, alignment, displayMode)
-        }
-    }
-
-    fun setShowQuickButton(show: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setShowQuickButton(show)
-        }
-    }
-
-    fun setQuickButtonTapAction(action: QuickButtonAction) {
-        if (isPrivateSpaceQuickButtonAction(action)) return
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickButtonTapAction(action)
-        }
-    }
-
-    fun setQuickButtonSwipeUpAction(action: QuickButtonAction) {
-        if (isPrivateSpaceQuickButtonAction(action)) return
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickButtonSwipeUpAction(action)
-        }
-    }
-
-    fun setQuickButtonLongPressAction(action: QuickButtonAction) {
-        if (isPrivateSpaceQuickButtonAction(action)) return
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickButtonLongPressAction(action)
-        }
-    }
-
-    fun setWebSearchEngine(engineId: String) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWebSearchEngine(engineId)
-        }
-    }
-
-    fun setAssistantSearchEngine(engineId: String) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setAssistantSearchEngine(engineId)
-        }
-    }
-
-    fun setWeatherTempUnit(unit: WeatherTempUnit) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWeatherTempUnit(unit)
-        }
-    }
-
-    fun setWeatherAppKey(appKey: String?) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWeatherAppKey(appKey)
-        }
-    }
-
-    fun setHeaderSystemMetrics(metrics: List<SystemInfoMetric>) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setHeaderSystemMetrics(metrics)
-        }
-    }
-
     fun setHeaderActiveSystemMetric(metric: SystemInfoMetric) {
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.setHeaderActiveSystemMetric(metric)
         }
     }
-
-    fun setAssistantProvider(engineId: String) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setAssistantSearchEngine(engineId)
-            prefsRepository.setAssistantAppKey(null)
-        }
-    }
-
-    fun setAssistantAppKey(appKey: String?) {
-        if (appKey != null && appRepository.appList.value.any { it.isPrivateSpace && it.appKey == appKey }) {
-            return
-        }
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setAssistantAppKey(appKey)
-        }
-    }
-
-    private fun isPrivateSpaceQuickButtonAction(action: QuickButtonAction): Boolean =
-        action is QuickButtonAction.LaunchApp &&
-            appRepository.appList.value.any { it.isPrivateSpace && it.appKey == action.appKey }
 
     fun reconcileHomeWidgets() {
         val host = widgetHostManager ?: return
@@ -1524,19 +1405,6 @@ class HomeViewModel internal constructor(
         }
     }
 
-    fun reorderHomeWidgets(reordered: List<StoredHomeWidget>) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setHomeWidgets(reordered)
-        }
-    }
-
-    fun removeHomeWidget(appWidgetId: Int) {
-        widgetHostManager?.deleteAppWidgetId(appWidgetId)
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.removeHomeWidget(appWidgetId)
-        }
-    }
-
     fun reorderOverlayWidgets(reordered: List<StoredOverlayWidget>) {
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.setOverlayWidgets(reordered)
@@ -1553,24 +1421,6 @@ class HomeViewModel internal constructor(
     fun setOverlayWidgetHeight(appWidgetId: Int, height: WidgetOverlayHeight) {
         viewModelScope.launch(ioDispatcher) {
             prefsRepository.setOverlayWidgetHeight(appWidgetId, height)
-        }
-    }
-
-    fun setWidgetCarouselHeight(heightId: String) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWidgetCarouselHeight(heightId)
-        }
-    }
-
-    fun setWidgetMonochromeTheme(enabled: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWidgetMonochromeTheme(enabled)
-        }
-    }
-
-    fun setWidgetCornerRadiusDp(radiusDp: Int) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWidgetCornerRadiusDp(radiusDp)
         }
     }
 

@@ -21,7 +21,6 @@ import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
-import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
@@ -37,10 +36,8 @@ import io.mockk.verify
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -205,34 +202,6 @@ class HomeViewModelWidgetTest {
 
             verify(exactly = 0) { widgetHostManager.deleteOrphanedHostIds(any()) }
             verify(exactly = 0) { widgetHostManager.deleteAppWidgetId(33) }
-        }
-
-    @Test
-    fun `removeHomeWidget deletes host id and removes from prefs`() =
-        runTest {
-            val w1 = StoredHomeWidget(41, "com.one", 0L)
-            val w2 = StoredHomeWidget(42, "com.two", 0L)
-            homePrefsFlow.value = HomePrefs(homeWidgets = listOf(w1, w2))
-
-            viewModel.removeHomeWidget(41)
-
-            verify(exactly = 1) { widgetHostManager.deleteAppWidgetId(41) }
-            assertEquals(listOf(w2), homePrefsFlow.value.homeWidgets)
-            assertTrue(viewModel.resolvedHomeWidgets.value.isEmpty())
-        }
-
-    @Test
-    fun `reorderHomeWidgets and setWidgetCarouselHeight persist updates`() =
-        runTest {
-            val w1 = StoredHomeWidget(51, "com.one", 0L)
-            val w2 = StoredHomeWidget(52, "com.two", 0L)
-            homePrefsFlow.value = HomePrefs(homeWidgets = listOf(w1, w2))
-
-            viewModel.reorderHomeWidgets(listOf(w2, w1))
-            viewModel.setWidgetCarouselHeight(WidgetCarouselHeight.LARGE.id)
-
-            coVerify { prefsRepository.setHomeWidgets(listOf(w2, w1)) }
-            coVerify { prefsRepository.setWidgetCarouselHeight(WidgetCarouselHeight.LARGE.id) }
         }
 
     @Test

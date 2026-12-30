@@ -23,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -108,6 +109,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         const val EXTRA_OPEN_SETTINGS = "open_settings"
         const val EXTRA_OPEN_STANDBY_SETTINGS = "open_standby_settings"
+
+        /** Set on the Home destination by Settings to have it show the Widgets page. */
+        private const val OPEN_WIDGETS_PAGE_KEY = "open_widgets_page"
 
         private val _homePressed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val homePressed = _homePressed.asSharedFlow()
@@ -300,12 +304,18 @@ class MainActivity : ComponentActivity() {
                         navController = navController,
                         startDestination = "home",
                     ) {
-                        composable("home") {
+                        composable("home") { entry ->
                             BackHandler { }
+                            val openWidgetsPage by entry.savedStateHandle
+                                .getStateFlow(OPEN_WIDGETS_PAGE_KEY, false)
+                                .collectAsStateWithLifecycle()
                             HomeScreen(
-                                onNavigateToSettings = { navController.navigate(settingsRoute()) },
-                                onNavigateToWeatherSettings = {
-                                    navController.navigate(settingsRoute(Setting.WEATHER))
+                                onNavigateToSettings = { setting ->
+                                    navController.navigate(settingsRoute(setting))
+                                },
+                                openWidgetsPage = openWidgetsPage,
+                                onWidgetsPageOpened = {
+                                    entry.savedStateHandle[OPEN_WIDGETS_PAGE_KEY] = false
                                 },
                             )
                         }
@@ -322,6 +332,11 @@ class MainActivity : ComponentActivity() {
                             SettingsScreen(
                                 focusId = entry.arguments?.getString(SETTINGS_FOCUS_ARG),
                                 onBack = { navController.popBackStack() },
+                                onOpenWidgetsPage = {
+                                    navController.getBackStackEntry("home")
+                                        .savedStateHandle[OPEN_WIDGETS_PAGE_KEY] = true
+                                    navController.popBackStack("home", inclusive = false)
+                                },
                             )
                         }
                     }

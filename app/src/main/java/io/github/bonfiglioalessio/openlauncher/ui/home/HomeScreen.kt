@@ -213,11 +213,14 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineIcons
+import io.github.bonfiglioalessio.openlauncher.ui.settings.Setting
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsSheet
 
 @Composable
-fun HomeScreen(
-    onNavigateToSettings: () -> Unit,
-    onNavigateToWeatherSettings: () -> Unit = onNavigateToSettings,
+internal fun HomeScreen(
+    onNavigateToSettings: (Setting?) -> Unit,
+    openWidgetsPage: Boolean = false,
+    onWidgetsPageOpened: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -718,6 +721,14 @@ fun HomeScreen(
         onDispose { }
     }
 
+    // Settings leaves its Widgets page row to Home, which owns that page.
+    LaunchedEffect(openWidgetsPage) {
+        if (openWidgetsPage) {
+            viewModel.openWidgets()
+            onWidgetsPageOpened()
+        }
+    }
+
     LaunchedEffect(Unit) {
         MainActivity.homePressed.collect {
             modals.dismissAll()
@@ -1064,11 +1075,11 @@ fun HomeScreen(
             QuickButtonAction.Assistant -> openAssistantText()
             QuickButtonAction.LockScreen -> {
                 if (!ScreenLockAccessibilityService.lockScreen()) {
-                    modals.showAccessibilityDisclosure = true
+                    modals.open(SettingsSheet.AccessibilityDisclosure)
                 }
             }
             QuickButtonAction.ExpandNotifications -> context.expandNotificationDrawer()
-            QuickButtonAction.EditQuickButton -> modals.showEditQuickButton = true
+            QuickButtonAction.EditQuickButton -> modals.open(SettingsSheet.EditQuickButton)
             QuickButtonAction.AllApps -> viewModel.openAlphabetList()
             QuickButtonAction.Timeline -> viewModel.openTimeline()
             QuickButtonAction.Hub -> viewModel.openNotificationHub()
@@ -1084,7 +1095,7 @@ fun HomeScreen(
             QuickButtonAction.AddTodo -> modals.openNewTodo()
             QuickButtonAction.Settings -> {
                 viewModel.returnHome()
-                onNavigateToSettings()
+                onNavigateToSettings(null)
             }
             is QuickButtonAction.LaunchApp -> {
                 val target = viewModel.resolveAppByKey(action.appKey)
@@ -1303,7 +1314,7 @@ fun HomeScreen(
                                         !carouselBoundsHolder.rect.contains(tapOffset))
                                 ) {
                                     if (!ScreenLockAccessibilityService.lockScreen()) {
-                                        modals.showAccessibilityDisclosure = true
+                                        modals.open(SettingsSheet.AccessibilityDisclosure)
                                     }
                                 }
                             }
@@ -1375,12 +1386,12 @@ fun HomeScreen(
                             QuickChipAction.SEARCH -> viewModel.openSearch()
                             QuickChipAction.SETTINGS -> {
                                 viewModel.returnHome()
-                                onNavigateToSettings()
+                                onNavigateToSettings(null)
                             }
                         }
                     },
                     onAppClick = { app -> launchApp(app, false) },
-                    onCustomizeChips = { modals.showEditQuickChips = true },
+                    onCustomizeChips = { modals.open(SettingsSheet.EditQuickChips) },
                 )
             }
             var lastMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
@@ -1481,6 +1492,7 @@ fun HomeScreen(
                             onDateClick = {
                                 viewModel.openTimeline()
                             },
+                            onClockLongClick = { onNavigateToSettings(Setting.CLOCK_STYLE) },
                             clockFontPreset = homePrefs.clockFontPreset,
                             clockFontWeight = homePrefs.clockFontWeight,
                             clockFontCustomName = homePrefs.clockFontCustomName,
@@ -1540,7 +1552,7 @@ fun HomeScreen(
                                 carouselHeight = carouselHeight,
                                 monochromeTheme = homePrefs.widgetMonochromeTheme,
                                 cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
-                                onOpenWidgetManager = { modals.showEditWidgets = true },
+                                onOpenWidgetManager = { modals.open(SettingsSheet.EditWidgets) },
                                 onBoundsChanged = { carouselBoundsHolder.rect = it },
                                 dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
                             )
@@ -1977,11 +1989,11 @@ fun HomeScreen(
                             webSearchEnabled = homePrefs.searchWeb,
                             assistantAppLabel = resolvedAssistantLabel,
                             onSearchLongClick = if (homePrefs.searchWeb) {
-                                { modals.showEditWebSearchEngine = true }
+                                { modals.open(SettingsSheet.SearchEngine) }
                             } else {
                                 null
                             },
-                            onVoiceLongClick = { modals.showEditAssistantApp = true },
+                            onVoiceLongClick = { modals.open(SettingsSheet.AssistantApp) },
                             modifier = Modifier.padding(horizontal = dockHorizontalPad),
                         )
                         BottomBarMode.GEMINI -> {
@@ -1995,7 +2007,7 @@ fun HomeScreen(
                                 assistantApp = resolvedAssistantApp,
                                 assistantLabel = resolvedAssistantLabel,
                                 showVoiceAndLiveActions = isGeminiAssistant,
-                                onLongClick = { modals.showEditAssistantApp = true },
+                                onLongClick = { modals.open(SettingsSheet.AssistantApp) },
                                 modifier = Modifier.padding(horizontal = dockHorizontalPad),
                             )
                         }
@@ -2049,7 +2061,7 @@ fun HomeScreen(
                     showLabels = homePrefs.showDrawerLabels,
                     onOpenSettings = {
                         viewModel.returnHome()
-                        onNavigateToSettings()
+                        onNavigateToSettings(null)
                     },
                     onReturnHome = { viewModel.returnHome() },
                     onOpenSearch = { viewModel.openSearch() },
@@ -2242,6 +2254,7 @@ fun HomeScreen(
                         showLabels = homePrefs.showSearchLabels,
                         onLaunchApp = { launchApp(it, true) },
                         onLaunchSearchShortcut = launchSearchShortcut,
+                        onOpenSheet = modals::open,
                         onAppLongClick = { modals.modalApp = it },
                     )
                 }
@@ -2268,6 +2281,7 @@ fun HomeScreen(
                     nowMillis = nowMillis,
                     onAddTask = { dayMillis -> modals.openNewTodo(dayMillis, EditorEntryKind.EVENT) },
                     onEditTask = { task -> modals.openEditTodo(task) },
+                    onOpenSheet = modals::open,
                 )
             }
         }
@@ -2350,13 +2364,9 @@ fun HomeScreen(
             nowMillis = nowMillis,
             weatherSnapshot = weatherSnapshot,
             onOpenWeatherApp = openWeatherAppOrToast,
-            onOpenSettings = {
+            onOpenSettings = { setting ->
                 viewModel.returnHome()
-                onNavigateToSettings()
-            },
-            onOpenWeatherSettings = {
-                viewModel.returnHome()
-                onNavigateToWeatherSettings()
+                onNavigateToSettings(setting)
             },
             onLaunchApp = launchApp,
             onLaunchHomeShortcut = launchHomeShortcut,

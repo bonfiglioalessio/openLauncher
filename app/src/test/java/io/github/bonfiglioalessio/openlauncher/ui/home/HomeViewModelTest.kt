@@ -13,8 +13,6 @@ import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.RECENT_INSTALLS_WINDOW_MS
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchHistoryEntry
@@ -557,30 +555,6 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `saveQuickChips strips private space apps before persisting`() = runTest {
-        val privateBank = app("Bank", "com.bank", serial = 11L, isPrivate = true)
-        val spotify = app("Spotify", "com.spotify", serial = 0L)
-        appListFlow.value = listOf(privateBank, spotify)
-
-        viewModel.saveQuickChips(
-            listOf(
-                QuickChip.Action(QuickChipAction.ALL_APPS),
-                QuickChip.App(privateBank.appKey),
-                QuickChip.App(spotify.appKey),
-            )
-        )
-
-        coVerify {
-            prefsRepository.setQuickChips(
-                listOf(
-                    QuickChip.Action(QuickChipAction.ALL_APPS),
-                    QuickChip.App(spotify.appKey),
-                )
-            )
-        }
-    }
-
-    @Test
     fun `addTodoTask stores the explicit schedule and inserts into todoTaskDao`() = runTest {
         val scheduledAt = 1_800_000_000_000L
         viewModel.addTodoTask("Submit audit report", scheduledAt, allDay = false)
@@ -593,7 +567,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `calendarEvents reactively excludes hiddenCalendarIds and setters delegate to prefsRepository`() = runTest {
+    fun `calendarEvents reactively excludes hiddenCalendarIds`() = runTest {
         val e1 = CalendarEvent(1L, 10L, "Standup", 100L, 200L, false, calendarId = 1L)
         val e2 = CalendarEvent(2L, 20L, "Holidays", 100L, 200L, true, calendarId = 2L)
         calendarEventsFlow.value = listOf(e1, e2)
@@ -605,12 +579,6 @@ class HomeViewModelTest {
 
         homePrefsFlow.value = homePrefsFlow.value.copy(hiddenCalendarIds = setOf(1L, 2L))
         assertTrue(viewModel.calendarEvents.value.isEmpty())
-
-        viewModel.setCalendarHidden(2L, hidden = true)
-        coVerify { prefsRepository.setCalendarHidden(2L, true) }
-
-        viewModel.setHiddenCalendarIds(setOf(1L))
-        coVerify { prefsRepository.setHiddenCalendarIds(setOf(1L)) }
     }
 
     @Test

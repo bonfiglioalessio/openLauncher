@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,11 +27,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
@@ -45,6 +50,9 @@ import kotlinx.coroutines.delay
 /** Lets the entered page lay out before scrolling it to the row Settings was opened on. */
 private const val FOCUS_SCROLL_DELAY_MS = 150L
 
+/** How long the row Settings scrolled to stays tinted. */
+private const val HIGHLIGHT_MS = 1_400L
+
 /**
  * The Settings screen. [focusId] is the [Setting.id] it was opened on: Settings then starts on
  * that row's page, scrolled to it, and Back leaves instead of going up to the hub.
@@ -54,21 +62,38 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     focusId: String? = null,
+    onOpenWidgetsPage: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
     val focusSetting = remember(focusId) { Setting.fromId(focusId) }
     val nav = rememberSaveable(focusId, saver = SettingsNavState.Saver) { SettingsNavState(focusSetting) }
     val focus = rememberSettingsFocus(focusSetting)
-    val ui = rememberSettingsUi(viewModel, nav)
+    val ui = rememberSettingsUi(viewModel, nav, onOpenWidgetsPage = onOpenWidgetsPage)
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    val keyboard = LocalSoftwareKeyboardController.current
 
-    BackHandler(enabled = nav.canGoBack) { nav.back() }
+    // Back leaves a search before it leaves the hub.
+    val searching = nav.current == SettingsPage.HUB && searchQuery.isNotEmpty()
+    val goBack: () -> Unit = {
+        when {
+            searching -> searchQuery = ""
+            !nav.back() -> onBack()
+        }
+    }
+    BackHandler(enabled = nav.canGoBack || searching, onBack = goBack)
     SettingsSystemBars()
 
     val currentPage = nav.current
-    LaunchedEffect(focus, currentPage) {
+    LaunchedEffect(focus, focus.target, currentPage) {
         if (focus.target?.page == currentPage) {
             delay(FOCUS_SCROLL_DELAY_MS)
             focus.showTarget()
+        }
+    }
+    LaunchedEffect(focus, focus.highlighted) {
+        if (focus.highlighted != null) {
+            delay(HIGHLIGHT_MS)
+            focus.clearHighlight()
         }
     }
 
@@ -86,11 +111,12 @@ fun SettingsScreen(
                     .widthIn(max = 680.dp)
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .navigationBarsPadding(),
+                    .navigationBarsPadding()
+                    .imePadding(),
             ) {
                 SettingsTopBar(
                     title = stringResource(currentPage.titleRes),
-                    onBack = { if (!nav.back()) onBack() },
+                    onBack = goBack,
                     modifier = Modifier.padding(start = 12.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
                 )
 
@@ -125,7 +151,16 @@ fun SettingsScreen(
                                     .padding(horizontal = 20.dp, vertical = 12.dp),
                             ) {
                                 when (page) {
-                                    SettingsPage.HUB -> SettingsHubPage(ui)
+                                    SettingsPage.HUB -> SettingsHubPage(
+                                        ui = ui,
+                                        query = searchQuery,
+                                        onQueryChange = { searchQuery = it },
+                                        onOpenSetting = { setting ->
+                                            keyboard?.hide()
+                                            focus.request(setting)
+                                            nav.open(setting.page)
+                                        },
+                                    )
                                     SettingsPage.APPEARANCE -> AppearancePage(ui)
                                     SettingsPage.HOME -> HomePage(ui)
                                     SettingsPage.GESTURES -> GesturesPage(ui)

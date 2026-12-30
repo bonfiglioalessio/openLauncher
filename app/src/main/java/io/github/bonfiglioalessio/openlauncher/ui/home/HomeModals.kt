@@ -33,12 +33,10 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_OVERLAY_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
-import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
-import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
@@ -46,13 +44,9 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.filterWidgetProviders
 import io.github.bonfiglioalessio.openlauncher.data.widget.groupWidgetProvidersByApp
 import io.github.bonfiglioalessio.openlauncher.data.widget.readSystemWidgetCornerRadiusPx
 import io.github.bonfiglioalessio.openlauncher.data.widget.resolveWidgetCornerRadiusDp
-import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
-import io.github.bonfiglioalessio.openlauncher.ui.components.AccessibilityDisclosureDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppActionModal
-import io.github.bonfiglioalessio.openlauncher.ui.components.CalendarPickerSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeIconSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ChangeShortcutIconSheet
-import io.github.bonfiglioalessio.openlauncher.ui.components.HeaderSystemMetricsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.HomeQuickMenuSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowBottomSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.InWindowPopup
@@ -68,12 +62,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.RenameShortcutSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutActionModal
 import io.github.bonfiglioalessio.openlauncher.ui.components.SystemInfoDetailsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.components.WeatherDetailsSheet
-import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantProviderPickerSheet
-import io.github.bonfiglioalessio.openlauncher.ui.settings.AssistantSearchEnginePickerSheet
-import io.github.bonfiglioalessio.openlauncher.ui.settings.DefaultAppPickerSheet
-import io.github.bonfiglioalessio.openlauncher.ui.settings.EditQuickButtonSheet
-import io.github.bonfiglioalessio.openlauncher.ui.settings.SearchEnginePickerSheet
-import io.github.bonfiglioalessio.openlauncher.ui.settings.WeatherTempUnitPickerSheet
+import io.github.bonfiglioalessio.openlauncher.ui.settings.HomeSettingsSheets
+import io.github.bonfiglioalessio.openlauncher.ui.settings.Setting
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsSheet
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -92,6 +83,8 @@ import io.github.bonfiglioalessio.openlauncher.util.uninstallApp
 
 @Stable
 internal class HomeModalState {
+    /** The Settings sheet open over Home, if any. */
+    val settingsSheet = mutableStateOf<SettingsSheet?>(null)
     var modalApp by mutableStateOf<AppInfo?>(null)
     var modalFolderContextId by mutableStateOf<Long?>(null)
     var modalShortcut by mutableStateOf<HomeEntry.Shortcut?>(null)
@@ -107,22 +100,16 @@ internal class HomeModalState {
     var editingTodoTask by mutableStateOf<TodoTask?>(null)
     var todoInitialDayMillis by mutableStateOf<Long?>(null)
     var todoEditorInitialKind by mutableStateOf(EditorEntryKind.TODO)
-    var showEditQuickChips by mutableStateOf(false)
-    var showEditQuickButton by mutableStateOf(false)
-    var showEditAssistantApp by mutableStateOf(false)
-    var showEditAssistantOtherApp by mutableStateOf(false)
-    var showEditWebSearchEngine by mutableStateOf(false)
-    var showEditWidgets by mutableStateOf(false)
     var sortFavoritesMode by mutableStateOf(false)
-    var showAccessibilityDisclosure by mutableStateOf(false)
     var showWeatherDetails by mutableStateOf(false)
-    var showEditWeatherApp by mutableStateOf(false)
-    var showEditWeatherTempUnit by mutableStateOf(false)
     var systemInfoSheetSnapshot by mutableStateOf<SystemInfoSnapshot?>(null)
-    var showEditSystemMetrics by mutableStateOf(false)
     var showHomeMenu by mutableStateOf(false)
     var replyTarget by mutableStateOf<PendingNotificationReply?>(null)
     var pendingMindfulLaunch by mutableStateOf<PendingMindfulLaunch?>(null)
+
+    fun open(sheet: SettingsSheet) {
+        settingsSheet.value = sheet
+    }
 
     fun openNewTodo(
         dayMillis: Long? = null,
@@ -142,6 +129,7 @@ internal class HomeModalState {
     }
 
     fun dismissAll() {
+        settingsSheet.value = null
         modalApp = null
         modalFolderContextId = null
         modalShortcut = null
@@ -156,19 +144,9 @@ internal class HomeModalState {
         showTodoEditor = false
         editingTodoTask = null
         todoInitialDayMillis = null
-        showEditQuickChips = false
-        showEditQuickButton = false
-        showEditAssistantApp = false
-        showEditAssistantOtherApp = false
-        showEditWebSearchEngine = false
-        showEditWidgets = false
         sortFavoritesMode = false
-        showAccessibilityDisclosure = false
         showWeatherDetails = false
-        showEditWeatherApp = false
-        showEditWeatherTempUnit = false
         systemInfoSheetSnapshot = null
-        showEditSystemMetrics = false
         showHomeMenu = false
         replyTarget = null
         pendingMindfulLaunch = null
@@ -201,8 +179,7 @@ internal fun BoxScope.HomeModalsHost(
     nowMillis: Long,
     weatherSnapshot: WeatherSnapshot? = null,
     onOpenWeatherApp: () -> Unit = {},
-    onOpenSettings: () -> Unit = {},
-    onOpenWeatherSettings: () -> Unit = onOpenSettings,
+    onOpenSettings: (Setting?) -> Unit = {},
     onLaunchApp: (AppInfo, Boolean) -> Unit,
     onLaunchHomeShortcut: (HomeEntry.Shortcut) -> Unit,
     onExecutePendingMindfulLaunch: (PendingMindfulLaunch) -> Unit,
@@ -217,7 +194,7 @@ internal fun BoxScope.HomeModalsHost(
     var widgetPrivateProfileSerials by remember { mutableStateOf<Set<Long>>(emptySet()) }
     var isLoadingWidgetProviders by remember { mutableStateOf(false) }
 
-    val needsWidgetProviders = modals.showEditWidgets || modals.editingFolderId != null
+    val needsWidgetProviders = modals.editingFolderId != null
     LaunchedEffect(needsWidgetProviders) {
         if (needsWidgetProviders) {
             isLoadingWidgetProviders = true
@@ -686,151 +663,6 @@ internal fun BoxScope.HomeModalsHost(
         }
     }
 
-    // 8. Customize Quick Chips Bottom Sheet
-    if (modals.showEditQuickChips) {
-        NiagaraBottomSheet(
-            onDismiss = { modals.showEditQuickChips = false },
-            sheetGesturesEnabled = false,
-        ) {
-            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                EditQuickChipsSheet(
-                    currentChips = homePrefs.quickChips,
-                    allApps = allApps,
-                    placement = homePrefs.resolvedQuickChipsPlacement,
-                    shape = homePrefs.resolvedQuickChipsShape,
-                    alignment = homePrefs.resolvedQuickChipsAlignment,
-                    displayMode = homePrefs.resolvedQuickChipsDisplayMode,
-                    onSaveStyle = { p, s, a, d -> viewModel.saveQuickChipsStyle(p, s, a, d) },
-                    onSave = { updated ->
-                        viewModel.saveQuickChips(updated)
-                        modals.showEditQuickChips = false
-                    },
-                    onDismiss = { modals.showEditQuickChips = false },
-                )
-            }
-        }
-    }
-
-    // 8b. Customize Quick Button Bottom Sheet
-    if (modals.showEditQuickButton) {
-        NiagaraBottomSheet(onDismiss = { modals.showEditQuickButton = false }) {
-            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                EditQuickButtonSheet(
-                    showQuickButton = homePrefs.showQuickButton,
-                    tapAction = homePrefs.resolvedQuickButtonTap,
-                    swipeUpAction = homePrefs.resolvedQuickButtonSwipeUp,
-                    longPressAction = homePrefs.resolvedQuickButtonLongPress,
-                    apps = allApps,
-                    isAccessibilityEnabled = ScreenLockAccessibilityService.isEnabled(context),
-                    onShowQuickButtonChange = { enabled ->
-                        viewModel.setShowQuickButton(enabled)
-                    },
-                    onTapActionChange = { action ->
-                        viewModel.setQuickButtonTapAction(action)
-                    },
-                    onSwipeUpActionChange = { action ->
-                        viewModel.setQuickButtonSwipeUpAction(action)
-                    },
-                    onLongPressActionChange = { action ->
-                        viewModel.setQuickButtonLongPressAction(action)
-                    },
-                    onOpenAccessibilityDisclosure = {
-                        modals.showEditQuickButton = false
-                        modals.showAccessibilityDisclosure = true
-                    },
-                    onDismiss = { modals.showEditQuickButton = false },
-                )
-            }
-        }
-    }
-
-    // 8c. Quick-pick default Assistant provider from Home bottom bar long-press
-    if (modals.showEditAssistantApp) {
-        AssistantProviderPickerSheet(
-            selectedEngine = AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine),
-            selectedCustomAppKey = homePrefs.assistantAppKey,
-            apps = allApps,
-            onSelectProvider = { engine ->
-                viewModel.setAssistantProvider(engine.id)
-                modals.showEditAssistantApp = false
-            },
-            onSelectOtherApp = {
-                modals.showEditAssistantApp = false
-                modals.showEditAssistantOtherApp = true
-            },
-            onDismiss = { modals.showEditAssistantApp = false },
-        )
-    }
-
-    if (modals.showEditAssistantOtherApp) {
-        NiagaraBottomSheet(onDismiss = { modals.showEditAssistantOtherApp = false }) {
-            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                DefaultAppPickerSheet(
-                    title = stringResource(R.string.settings_assistant_app),
-                    selectedAppKey = homePrefs.assistantAppKey,
-                    apps = allApps.filterNot { it.isPrivateSpace },
-                    onSelect = { key ->
-                        viewModel.setAssistantAppKey(key)
-                        modals.showEditAssistantOtherApp = false
-                    },
-                )
-            }
-        }
-    }
-
-    // 8d. Quick-pick Web search engine from Home search bar long-press
-    if (modals.showEditWebSearchEngine) {
-        SearchEnginePickerSheet(
-            selectedEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine),
-            onSelect = { engine ->
-                viewModel.setWebSearchEngine(engine.id)
-                modals.showEditWebSearchEngine = false
-            },
-            onDismiss = { modals.showEditWebSearchEngine = false },
-        )
-    }
-
-    // 9. Customize Home Widget Carousel Bottom Sheet
-    if (modals.showEditWidgets && hostMgr != null) {
-        NiagaraBottomSheet(
-            onDismiss = { modals.showEditWidgets = false },
-            sheetGesturesEnabled = false,
-        ) {
-            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                EditWidgetsSheet(
-                    activeWidgets = homePrefs.homeWidgets,
-                    carouselHeight = WidgetCarouselHeight.fromId(homePrefs.widgetCarouselHeight),
-                    monochromeTheme = homePrefs.widgetMonochromeTheme,
-                    onMonochromeThemeChange = { viewModel.setWidgetMonochromeTheme(it) },
-                    cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
-                    onCornerRadiusChange = { viewModel.setWidgetCornerRadiusDp(it) },
-                    hostManager = hostMgr,
-                    allApps = allApps,
-                    providers = widgetProviders,
-                    isLoadingProviders = isLoadingWidgetProviders,
-                    privateProfileSerials = widgetPrivateProfileSerials,
-                    onHeightChange = { preset -> viewModel.setWidgetCarouselHeight(preset.id) },
-                    onReorder = { reordered -> viewModel.reorderHomeWidgets(reordered) },
-                    onReconfigure = { id -> widgetController?.reconfigureWidget(id) },
-                    onRemove = { id -> viewModel.removeHomeWidget(id) },
-                    onAddWidget = { item -> widgetController?.addWidget(item) },
-                    onDismiss = { modals.showEditWidgets = false },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-    }
-
-    if (modals.showAccessibilityDisclosure) {
-        AccessibilityDisclosureDialog(
-            onConfirm = {
-                modals.showAccessibilityDisclosure = false
-                ScreenLockAccessibilityService.openSettings(context)
-            },
-            onDismiss = { modals.showAccessibilityDisclosure = false },
-        )
-    }
-
     InWindowBottomSheet(
         item = if (modals.showWeatherDetails) weatherSnapshot else null,
         onDismiss = { modals.showWeatherDetails = false },
@@ -850,9 +682,9 @@ internal fun BoxScope.HomeModalsHost(
             canOpenWeatherApp = canOpen,
             weatherAppLabel = weatherAppLabel,
             onOpenWeatherApp = onOpenWeatherApp,
-            onChooseWeatherApp = { modals.showEditWeatherApp = true },
-            onChooseTempUnit = { modals.showEditWeatherTempUnit = true },
-            onOpenSettings = onOpenWeatherSettings,
+            onChooseWeatherApp = { modals.open(SettingsSheet.WeatherApp) },
+            onChooseTempUnit = { modals.open(SettingsSheet.WeatherTempUnit) },
+            onOpenSettings = { onOpenSettings(Setting.WEATHER) },
             onDismiss = { modals.showWeatherDetails = false },
         )
     }
@@ -866,7 +698,7 @@ internal fun BoxScope.HomeModalsHost(
             tempUnit = homePrefs.resolvedWeatherTempUnit,
             onOpenBatterySettings = { context.openBatterySettings() },
             onOpenStorageSettings = { context.openStorageSettings() },
-            onCustomizeMetrics = { modals.showEditSystemMetrics = true },
+            onCustomizeMetrics = { modals.open(SettingsSheet.SystemMetrics) },
             onDismiss = { modals.systemInfoSheetSnapshot = null },
         )
     }
@@ -878,55 +710,15 @@ internal fun BoxScope.HomeModalsHost(
         HomeQuickMenuSheet(
             showFavoritesOnHome = homePrefs.showFavoritesOnHome,
             onEditFavorites = { modals.sortFavoritesMode = true },
-            onEditWidgets = { modals.showEditWidgets = true },
+            onEditWidgets = { modals.open(SettingsSheet.EditWidgets) },
             onOpenWallpaperPicker = { context.openWallpaperPicker() },
-            onOpenSettings = onOpenSettings,
+            onOpenSettings = { onOpenSettings(null) },
             onDismiss = { modals.showHomeMenu = false },
         )
     }
 
-    if (modals.showEditSystemMetrics) {
-        NiagaraBottomSheet(onDismiss = { modals.showEditSystemMetrics = false }) {
-            HeaderSystemMetricsSheet(
-                enabledMetrics = homePrefs.headerSystemMetrics,
-                onToggleMetric = { metric, enabled ->
-                    val updated = if (enabled) {
-                        SystemInfoMetric.entries.filter { it == metric || it in homePrefs.headerSystemMetrics }
-                    } else {
-                        homePrefs.headerSystemMetrics.filterNot { it == metric }
-                    }
-                    viewModel.setHeaderSystemMetrics(updated)
-                },
-            )
-        }
-    }
-
-    if (modals.showEditWeatherApp) {
-        NiagaraBottomSheet(onDismiss = { modals.showEditWeatherApp = false }) {
-            CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
-                DefaultAppPickerSheet(
-                    title = stringResource(R.string.settings_weather_app),
-                    selectedAppKey = homePrefs.weatherAppKey,
-                    apps = allApps.filterNot { it.isPrivateSpace },
-                    onSelect = { key ->
-                        viewModel.setWeatherAppKey(key)
-                        modals.showEditWeatherApp = false
-                    },
-                )
-            }
-        }
-    }
-
-    if (modals.showEditWeatherTempUnit) {
-        WeatherTempUnitPickerSheet(
-            selectedUnit = homePrefs.resolvedWeatherTempUnit,
-            onSelect = { unit ->
-                viewModel.setWeatherTempUnit(unit)
-                modals.showEditWeatherTempUnit = false
-            },
-            onDismiss = { modals.showEditWeatherTempUnit = false },
-        )
-    }
+    // 8. The sheets Home shares with Settings
+    HomeSettingsSheets(activeSheet = modals.settingsSheet, onOpenSettings = onOpenSettings)
 
     val activeReplyTarget = modals.replyTarget
     if (activeReplyTarget != null) {
@@ -978,6 +770,7 @@ internal fun HomeSearchLayer(
     onLaunchSearchShortcut: (SearchShortcut) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
     showIcons: Boolean = true,
+    onOpenSheet: (SettingsSheet) -> Unit,
     showLabels: Boolean = true,
 ) {
     val context = LocalContext.current
@@ -989,8 +782,6 @@ internal fun HomeSearchLayer(
     val filteredContacts by viewModel.filteredContacts.collectAsStateWithLifecycle()
     val filteredFiles by viewModel.filteredFiles.collectAsStateWithLifecycle()
     val privateSpaceState by viewModel.privateSpaceState.collectAsStateWithLifecycle()
-    var showWebSearchEnginePicker by remember { mutableStateOf(false) }
-    var showAssistantSearchEnginePicker by remember { mutableStateOf(false) }
 
     SearchOverlay(
         query = searchQuery,
@@ -1029,14 +820,14 @@ internal fun HomeSearchLayer(
             context.openSearch(q, webSearchEngine)
             viewModel.closeSearch()
         },
-        onWebSearchLongClick = { showWebSearchEnginePicker = true },
+        onWebSearchLongClick = { onOpenSheet(SettingsSheet.SearchEngine) },
         assistantSearchEnabled = assistantSearchEnabled,
         assistantSearchEngineLabel = assistantSearchEngine.label,
         onAssistantSearch = { q ->
             context.openAssistantSearch(q, assistantSearchEngine)
             viewModel.closeSearch()
         },
-        onAssistantSearchLongClick = { showAssistantSearchEnginePicker = true },
+        onAssistantSearchLongClick = { onOpenSheet(SettingsSheet.AssistantSearchEngine) },
         privateSpaceState = privateSpaceState,
         onPrivateSpaceClick = {
             if (privateSpaceState.requiresDefaultHome) {
@@ -1051,28 +842,6 @@ internal fun HomeSearchLayer(
             viewModel.closeSearch()
         },
     )
-
-    if (showWebSearchEnginePicker) {
-        SearchEnginePickerSheet(
-            selectedEngine = webSearchEngine,
-            onSelect = { engine ->
-                viewModel.setWebSearchEngine(engine.id)
-                showWebSearchEnginePicker = false
-            },
-            onDismiss = { showWebSearchEnginePicker = false },
-        )
-    }
-
-    if (showAssistantSearchEnginePicker) {
-        AssistantSearchEnginePickerSheet(
-            selectedEngine = assistantSearchEngine,
-            onSelect = { engine ->
-                viewModel.setAssistantSearchEngine(engine.id)
-                showAssistantSearchEnginePicker = false
-            },
-            onDismiss = { showAssistantSearchEnginePicker = false },
-        )
-    }
 }
 
 @Composable
@@ -1083,12 +852,12 @@ internal fun HomeTimelineLayer(
     nowMillis: Long,
     onAddTask: (Long?) -> Unit,
     onEditTask: (TodoTask) -> Unit,
+    onOpenSheet: (SettingsSheet) -> Unit,
 ) {
     val context = LocalContext.current
     val hasCalendarPermission by viewModel.hasCalendarPermission.collectAsStateWithLifecycle()
     val deviceCalendars by viewModel.deviceCalendars.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
-    var showCalendarPicker by remember { mutableStateOf(false) }
     val shownCalendarCount = remember(deviceCalendars, homePrefs.hiddenCalendarIds) {
         countShownCalendars(deviceCalendars, homePrefs.hiddenCalendarIds)
     }
@@ -1129,23 +898,9 @@ internal fun HomeTimelineLayer(
         totalCalendarCount = deviceCalendars.size,
         onOpenCalendarPicker = {
             viewModel.refreshCalendar()
-            showCalendarPicker = true
+            onOpenSheet(SettingsSheet.CalendarPicker)
         },
     )
-
-    if (showCalendarPicker && hasCalendarPermission) {
-        CalendarPickerSheet(
-            calendars = deviceCalendars,
-            hiddenCalendarIds = homePrefs.hiddenCalendarIds,
-            onToggleCalendar = { calendarId, shown ->
-                viewModel.setCalendarHidden(calendarId, hidden = !shown)
-            },
-            onSetHiddenCalendarIds = { ids ->
-                viewModel.setHiddenCalendarIds(ids)
-            },
-            onDismiss = { showCalendarPicker = false },
-        )
-    }
 }
 
 @Composable
