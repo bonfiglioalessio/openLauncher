@@ -84,6 +84,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import androidx.lifecycle.repeatOnLifecycle
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.media.MAX_EXPANDED_CUSTOM_ACTIONS
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaCustomAction
@@ -135,12 +136,11 @@ fun ExpandedMediaPlayerWidget(
     onDismiss: (() -> Unit)? = null,
     isVisible: Boolean = true,
 ) {
-    // Only animate and poll playback position while the Home content and this card can actually
-    // be seen: the lifecycle is RESUMED and the caller has not hidden the widget (search, drawer,
-    // settings, dismissed card). All gating flows down to MediaSeekBar.
-    val lifecycleOwner = LocalLifecycleOwner.current
-    val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
-    val isActive = lifecycleState.isAtLeast(Lifecycle.State.RESUMED) && isVisible
+    // Visibility comes from the caller (showHomeContent && showMedia); lifecycle gating is done
+    // inside MediaSeekBar with repeatOnLifecycle(RESUMED). The lifecycle state is read here only
+    // to keep the squiggle amplitude visually flat outside RESUMED.
+    val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+    val isResumed = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
     val cardShape = RoundedCornerShape(28.dp)
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
@@ -331,7 +331,8 @@ fun ExpandedMediaPlayerWidget(
                     MediaSeekBar(
                         state = state,
                         onSeek = onSeek,
-                        isActive = isActive,
+                        isVisible = isVisible,
+                        isResumed = isResumed,
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 4.dp),
@@ -356,25 +357,35 @@ fun ExpandedMediaPlayerWidget(
 private fun MediaSeekBar(
     state: MediaPlaybackState,
     onSeek: (Long) -> Unit,
-    isActive: Boolean,
+    isVisible: Boolean,
+    isResumed: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var nowMs by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     // True while a finger is down on the seek bar (tap or drag).
     var isTouching by remember { mutableStateOf(false) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    // current values read from inside the repeatOnLifecycle blocks so restarts after a lifecycle
+    // return see the latest visibility/playback state without keying the lifecycle collection.
+    val isVisibleNow by rememberUpdatedState(isVisible)
     val isPlayingNow by rememberUpdatedState(state.isPlaying)
-    // Current visibility/resume gate, read from the polling loop so it reacts immediately.
-    val activeNow by rememberUpdatedState(isActive)
-    // Advances the interpolated position clock only while playback is active and the card is
-    // actually visible. The effect restarts (and refreshes nowMs once) whenever playback resumes,
-    // the session reports a new position, or the card becomes active/visible again.
-    LaunchedEffect(isActive, state.isPlaying, state.positionMs, state.positionUpdateTimeMs, state.playbackSpeed) {
+    val isResumedNow by rememberUpdatedState(isResumed)
+    val dragFractionNow by rememberUpdatedState(dragFraction)
+    val isTouchingNow by rememberUpdatedState(isTouching)
+    // Advances the interpolated position clock only while playback is running and the card is
+    // visible. repeatOnLifecycle owns cancellation: the loop stops as soon as the lifecycle drops
+    // below RESUMED and restarts when it returns; nowMs is refreshed whenever the effect
+    // (re)starts after a visibility, lifecycle or playback change.
+    LaunchedEffect(isVisible, state.isPlaying, state.positionMs, state.positionUpdateTimeMs, state.playbackSpeed) {
         nowMs = SystemClock.elapsedRealtime()
-        if (!isActive || !state.isPlaying) return@LaunchedEffect
-        while (isPlayingNow && activeNow) {
-            delay(500)
+        if (!isVisible || !state.isPlaying) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             nowMs = SystemClock.elapsedRealtime()
+            while (isPlayingNow && isVisibleNow) {
+                delay(500)
+                nowMs = SystemClock.elapsedRealtime()
+            }
         }
     }
     val livePosition = interpolatedMediaPositionMs(
@@ -404,32 +415,33 @@ private fun MediaSeekBar(
     } else {
         0f
     }
-    // Squiggle amplitude eases between a wave (playing, active, untouched and visible) and a flat
-    // line (paused, hidden, inactive, being dragged, or the wave frame loop is not running), like
-    // AOSP SquigglyProgress. When inactive the phase loop is stopped, so the line stays flat.
+    // Squiggle amplitude eases between a wave (playing, resumed, untouched, not dragging and
+    // visible) and a flat line (paused, hidden, outside RESUMED, touching/dragging, or the wave
+    // frame loop is not running), like AOSP SquigglyProgress. When flat the phase loop is stopped,
+    // so the line stays flat.
+    val showWave = isResumed && isVisible && state.isPlaying && !isTouching && dragFraction == null
     val amplitudeState = animateFloatAsState(
-        targetValue = if (isActive && state.isPlaying && !isTouching && dragFraction == null) {
-            SQUIGGLE_AMPLITUDE_DP
-        } else {
-            0f
-        },
+        targetValue = if (showWave) SQUIGGLE_AMPLITUDE_DP else 0f,
         animationSpec = tween(durationMillis = if (state.isPlaying) 220 else 350),
         label = "mediaSquiggleAmplitude",
     )
-    // Phase advances only while playing, active and visible; it is read in the Canvas draw scope,
-    // never in composition.
+    // Phase advances only while playing, resumed, visible and not touching/dragging; it is read
+    // in the Canvas draw scope, never in composition. repeatOnLifecycle owns cancellation below
+    // RESUMED; keying the effect on isTouching/dragFraction stops frame work while flat.
     val phaseState = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(isActive, state.isPlaying) {
-        if (!isActive || !state.isPlaying) return@LaunchedEffect
-        var lastFrameNanos = 0L
-        while (true) {
-            withFrameNanos { frameNanos ->
-                if (lastFrameNanos != 0L) {
-                    val dtSeconds = (frameNanos - lastFrameNanos) / 1_000_000_000f
-                    val next = phaseState.floatValue + dtSeconds * SQUIGGLE_PHASE_SPEED
-                    phaseState.floatValue = next % (2f * Math.PI.toFloat())
+    LaunchedEffect(showWave, isTouching, dragFraction) {
+        if (!showWave) return@LaunchedEffect
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            var lastFrameNanos = 0L
+            while (isResumedNow && isVisibleNow && isPlayingNow && !isTouchingNow && dragFractionNow == null) {
+                withFrameNanos { frameNanos ->
+                    if (lastFrameNanos != 0L) {
+                        val dtSeconds = (frameNanos - lastFrameNanos) / 1_000_000_000f
+                        val next = phaseState.floatValue + dtSeconds * SQUIGGLE_PHASE_SPEED
+                        phaseState.floatValue = next % (2f * Math.PI.toFloat())
+                    }
+                    lastFrameNanos = frameNanos
                 }
-                lastFrameNanos = frameNanos
             }
         }
     }
