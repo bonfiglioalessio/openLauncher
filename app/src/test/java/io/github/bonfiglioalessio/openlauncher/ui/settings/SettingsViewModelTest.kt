@@ -20,6 +20,7 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.util.MainDispatcherRule
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.mockk.coVerify
 import io.mockk.every
@@ -245,5 +246,11 @@ class SettingsViewModelTest {
 
         viewModel.reorderHomeWidgets(listOf(second, first))
         coVerify(exactly = 1) { prefsRepository.setHomeWidgets(listOf(second, first)) }
+    }
+
+    @Test
+    fun `savePref persists on viewModelScope`() = runTest {
+        viewModel.savePref { setMediaWidgetStyle(MediaWidgetStyle.EXPANDED) }
+        coVerify(exactly = 1) { prefsRepository.setMediaWidgetStyle(MediaWidgetStyle.EXPANDED) }
     }
 }

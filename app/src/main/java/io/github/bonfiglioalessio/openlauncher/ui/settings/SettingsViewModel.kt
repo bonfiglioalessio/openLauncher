@@ -230,6 +230,11 @@ class SettingsViewModel internal constructor(
         appRepository.appList.value.size
     }
 
+    /** Persists a preference on [viewModelScope] so closing a sheet never cancels the write. */
+    fun savePref(write: suspend PrefsRepository.() -> Unit) {
+        viewModelScope.launch { prefsRepository.write() }
+    }
+
     fun refreshCalendars() {
         viewModelScope.launch(ioDispatcher) {
             calendarRepository.refresh()

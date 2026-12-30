@@ -239,7 +239,7 @@ internal class SettingsUi(
 
     /** Writes a preference from a row or sheet callback. */
     fun save(write: suspend PrefsRepository.() -> Unit) {
-        scope.launch { viewModel.prefsRepository.write() }
+        viewModel.savePref(write)
     }
 
     fun requestCalendarAccess() {
@@ -384,7 +384,7 @@ internal fun rememberSettingsUi(
         permissions.contacts = granted
         if (granted) {
             permissions.enableContactsOnReturn = false
-            scope.launch { prefsRepository.setSearchContacts(true) }
+            viewModel.savePref { setSearchContacts(true) }
         } else if (context.cannotAskAgain(Manifest.permission.READ_CONTACTS)) {
             permissions.enableContactsOnReturn = true
             context.openAppInfo(context.packageName)
