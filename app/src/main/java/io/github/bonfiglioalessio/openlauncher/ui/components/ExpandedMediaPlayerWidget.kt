@@ -11,6 +11,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -67,9 +68,11 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -134,6 +137,7 @@ fun ExpandedMediaPlayerWidget(
     onCustomAction: (MediaCustomAction) -> Unit,
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     isVisible: Boolean = true,
 ) {
     // Visibility comes from the caller (showHomeContent && showMedia); lifecycle gating is done
@@ -143,6 +147,7 @@ fun ExpandedMediaPlayerWidget(
     val isResumed = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
     val cardShape = RoundedCornerShape(28.dp)
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     val offsetX = remember { Animatable(0f) }
     var widthPx by remember { mutableIntStateOf(0) }
     val currentOnDismiss by rememberUpdatedState(onDismiss)
@@ -204,11 +209,22 @@ fun ExpandedMediaPlayerWidget(
             .clip(cardShape)
             .background(Color(0xF016161A))
             .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = true, color = Color.White.copy(alpha = 0.18f)),
                 onClickLabel = stringResource(R.string.media_open_app),
                 onClick = onOpenApp,
+                onLongClickLabel = if (onLongClick != null) {
+                    stringResource(R.string.settings_media_widget_style)
+                } else {
+                    null
+                },
+                onLongClick = onLongClick?.let { callback ->
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        callback()
+                    }
+                },
             ),
     ) {
         if (state.artwork != null) {

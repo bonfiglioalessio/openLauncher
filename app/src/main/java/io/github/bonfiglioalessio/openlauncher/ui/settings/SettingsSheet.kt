@@ -67,5 +67,6 @@ internal val SettingsSheet.setting: Setting?
         SettingsSheet.SystemMetrics -> Setting.CLOCK_SYSTEM_INFO
         SettingsSheet.SearchEngine -> Setting.WEB_SEARCH_ENGINE
         SettingsSheet.AssistantSearchEngine -> Setting.ASSISTANT_SEARCH_ENGINE
+        SettingsSheet.MediaWidgetStyle -> Setting.MEDIA_WIDGET_STYLE
         else -> null
     }
