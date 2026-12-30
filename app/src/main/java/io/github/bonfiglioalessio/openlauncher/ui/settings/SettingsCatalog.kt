@@ -1,0 +1,639 @@
+package io.github.bonfiglioalessio.openlauncher.ui.settings
+
+import android.os.Build
+import androidx.annotation.StringRes
+import androidx.datastore.preferences.core.Preferences
+import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
+import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
+import io.github.bonfiglioalessio.openlauncher.ui.home.rotationLockIsEnforced
+import io.github.bonfiglioalessio.openlauncher.ui.theme.supportsDynamicColor
+
+/** Where a [Setting] row lives: directly on a page, or under one of its section headers. */
+internal sealed interface SettingsPlace {
+    val page: SettingsPage
+}
+
+/** A screen of Settings. [parent] is the page that links to it; the hub has none. */
+internal enum class SettingsPage(
+    @param:StringRes val titleRes: Int,
+    val parent: SettingsPage?,
+) : SettingsPlace {
+    HUB(R.string.settings, null),
+    APPEARANCE(R.string.settings_section_appearance, HUB),
+    CLOCK(R.string.settings_clock_title, APPEARANCE),
+    STANDBY(R.string.settings_standby_title, APPEARANCE),
+    HOME(R.string.settings_category_home, HUB),
+    NAVIGATION_AND_SEARCH(R.string.settings_category_navigation_search, HUB),
+    SYSTEM_AND_BACKUP(R.string.settings_category_system_backup, HUB),
+    ;
+
+    override val page: SettingsPage get() = this
+
+    /** Steps from the hub: a deeper page slides in from the right, a shallower one from the left. */
+    val depth: Int get() = generateSequence(parent) { it.parent }.count()
+}
+
+/** A titled group of rows on a [page]. */
+internal enum class SettingsSection(
+    @param:StringRes val titleRes: Int,
+    override val page: SettingsPage,
+) : SettingsPlace {
+    STYLE(R.string.settings_subsection_style, SettingsPage.APPEARANCE),
+    TEXT(R.string.settings_subsection_text, SettingsPage.APPEARANCE),
+    SCREEN(R.string.settings_subsection_screen, SettingsPage.APPEARANCE),
+    SYSTEM_SETTINGS(R.string.settings_subsection_system_settings, SettingsPage.APPEARANCE),
+    FAVORITES(R.string.settings_section_favorites, SettingsPage.HOME),
+    HOME_WIDGETS(R.string.settings_section_home_widgets, SettingsPage.HOME),
+    NOTIFICATIONS(R.string.settings_section_notifications, SettingsPage.HOME),
+    FOCUS(R.string.settings_section_focus, SettingsPage.HOME),
+    SEARCH(R.string.settings_subsection_search, SettingsPage.NAVIGATION_AND_SEARCH),
+    GESTURES(R.string.settings_section_gestures, SettingsPage.NAVIGATION_AND_SEARCH),
+    DRAWER(R.string.settings_section_drawer, SettingsPage.NAVIGATION_AND_SEARCH),
+    WIDE(R.string.settings_subsection_wide, SettingsPage.NAVIGATION_AND_SEARCH),
+    BACKUP(R.string.settings_section_backup, SettingsPage.SYSTEM_AND_BACKUP),
+    SYSTEM(R.string.settings_section_system, SettingsPage.SYSTEM_AND_BACKUP),
+}
+
+/** What a row needs to know about the device to tell whether it exists here. */
+internal data class SettingsEnvironment(
+    val sdkInt: Int,
+    val smallestScreenWidthDp: Int,
+    val screenWidthDp: Int,
+) {
+    /** Tablets, unfolded foldables and landscape phones get the wide-screen layout options. */
+    val isWide: Boolean
+        get() = smallestScreenWidthDp >= LARGE_SCREEN_SW_DP || screenWidthDp >= LARGE_SCREEN_SW_DP
+}
+
+/**
+ * Every row of Settings, in the order it is shown. A row takes its title (and its description,
+ * when that never changes) from here, so nothing can be added to a page without being listed:
+ * this is what a deep link (`settings?focus=<id>`) points at.
+ *
+ * [parent] is the row to show instead while this one is hidden, usually the switch that reveals
+ * it. [prefKeys] are the DataStore keys the row, or the editor it opens, writes.
+ */
+internal enum class Setting(
+    val place: SettingsPlace,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val descriptionRes: Int? = null,
+    val parent: Setting? = null,
+    val prefKeys: List<Preferences.Key<*>> = emptyList(),
+    val isAvailable: (SettingsEnvironment) -> Boolean = { true },
+) {
+    // Appearance
+    THEME(SettingsSection.STYLE, R.string.settings_theme, prefKeys = listOf(PrefsRepository.THEME_MODE)),
+    DYNAMIC_COLOR(
+        SettingsSection.STYLE,
+        R.string.settings_dynamic_color,
+        R.string.settings_dynamic_color_desc,
+        prefKeys = listOf(PrefsRepository.DYNAMIC_COLOR),
+        isAvailable = { supportsDynamicColor(it.sdkInt) },
+    ),
+    ICON_PACK(
+        SettingsSection.STYLE,
+        R.string.settings_icon_pack,
+        prefKeys = listOf(PrefsRepository.ICON_PACK_PACKAGE),
+    ),
+    CLOCK(SettingsSection.STYLE, R.string.settings_clock_title),
+    STANDBY(SettingsSection.STYLE, R.string.settings_standby_title),
+    APP_FONT(
+        SettingsSection.TEXT,
+        R.string.settings_app_font,
+        prefKeys = listOf(PrefsRepository.APP_FONT_PRESET, PrefsRepository.APP_FONT_CUSTOM_NAME),
+    ),
+    TEXT_SIZE(
+        SettingsSection.TEXT,
+        R.string.settings_text_size,
+        prefKeys = listOf(PrefsRepository.TEXT_SIZE_SCALE),
+    ),
+    SEPARATE_TEXT_SIZES(
+        SettingsSection.TEXT,
+        R.string.settings_separate_text_sizes,
+        R.string.settings_separate_text_sizes_desc,
+        prefKeys = listOf(PrefsRepository.SEPARATE_TEXT_SIZES),
+    ),
+    HOME_TEXT_SIZE(
+        SettingsSection.TEXT,
+        R.string.settings_home_text_size,
+        parent = SEPARATE_TEXT_SIZES,
+        prefKeys = listOf(PrefsRepository.HOME_TEXT_SIZE_SP),
+    ),
+    DRAWER_TEXT_SIZE(
+        SettingsSection.TEXT,
+        R.string.settings_drawer_text_size,
+        parent = SEPARATE_TEXT_SIZES,
+        prefKeys = listOf(PrefsRepository.DRAWER_TEXT_SIZE_SP),
+    ),
+    WALLPAPER(SettingsSection.SCREEN, R.string.settings_wallpaper, R.string.settings_wallpaper_desc),
+    WALLPAPER_DIM(
+        SettingsSection.SCREEN,
+        R.string.settings_wallpaper_dim,
+        R.string.settings_wallpaper_dim_desc,
+        prefKeys = listOf(PrefsRepository.WALLPAPER_DIM_PERCENT),
+    ),
+    WALLPAPER_NIGHT_DIM(
+        SettingsSection.SCREEN,
+        R.string.settings_wallpaper_night_dim,
+        R.string.settings_wallpaper_night_dim_desc,
+        prefKeys = listOf(PrefsRepository.WALLPAPER_NIGHT_DIM_ENABLED),
+    ),
+    WALLPAPER_NIGHT_DIM_LEVEL(
+        SettingsSection.SCREEN,
+        R.string.settings_wallpaper_night_dim_level,
+        parent = WALLPAPER_NIGHT_DIM,
+        prefKeys = listOf(PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT),
+    ),
+    WALLPAPER_NIGHT_DIM_START(
+        SettingsSection.SCREEN,
+        R.string.settings_wallpaper_night_dim_start,
+        parent = WALLPAPER_NIGHT_DIM,
+        prefKeys = listOf(PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES),
+    ),
+    WALLPAPER_NIGHT_DIM_END(
+        SettingsSection.SCREEN,
+        R.string.settings_wallpaper_night_dim_end,
+        parent = WALLPAPER_NIGHT_DIM,
+        prefKeys = listOf(PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES),
+    ),
+    LEFT_PADDING(
+        SettingsSection.SCREEN,
+        R.string.settings_left_padding,
+        R.string.settings_left_padding_desc,
+        prefKeys = listOf(PrefsRepository.LIST_SIDE_PADDING_DP),
+    ),
+    HIDE_STATUS_BAR(
+        SettingsSection.SCREEN,
+        R.string.settings_hide_status_bar,
+        R.string.settings_hide_status_bar_desc,
+        prefKeys = listOf(PrefsRepository.HIDE_STATUS_BAR),
+    ),
+    HIDE_NAV_BAR(
+        SettingsSection.SCREEN,
+        R.string.settings_hide_nav_bar,
+        R.string.settings_hide_nav_bar_desc,
+        prefKeys = listOf(PrefsRepository.HIDE_NAV_BAR),
+    ),
+    LOCK_SCREEN(
+        SettingsSection.SYSTEM_SETTINGS,
+        R.string.settings_lock_screen,
+        R.string.settings_opens_system_settings,
+    ),
+    SYSTEM_NOTIFICATIONS(
+        SettingsSection.SYSTEM_SETTINGS,
+        R.string.settings_system_notifications,
+        R.string.settings_opens_system_settings,
+    ),
+
+    // Appearance → Clock
+    SHOW_CLOCK(
+        SettingsPage.CLOCK,
+        R.string.settings_show_clock,
+        R.string.settings_show_clock_desc,
+        prefKeys = listOf(PrefsRepository.SHOW_CLOCK),
+    ),
+    CLOCK_STYLE(
+        SettingsPage.CLOCK,
+        R.string.settings_clock_style,
+        parent = SHOW_CLOCK,
+        prefKeys = listOf(PrefsRepository.CLOCK_STYLE),
+    ),
+    CLOCK_FONT(
+        SettingsPage.CLOCK,
+        R.string.settings_clock_font,
+        parent = SHOW_CLOCK,
+        prefKeys = listOf(PrefsRepository.CLOCK_FONT_PRESET, PrefsRepository.CLOCK_FONT_CUSTOM_NAME),
+    ),
+    CLOCK_FONT_WEIGHT(
+        SettingsPage.CLOCK,
+        R.string.settings_clock_font_weight,
+        parent = CLOCK_FONT,
+        prefKeys = listOf(PrefsRepository.CLOCK_FONT_WEIGHT),
+    ),
+    CLOCK_FORMAT(
+        SettingsPage.CLOCK,
+        R.string.settings_clock_format,
+        parent = SHOW_CLOCK,
+        prefKeys = listOf(PrefsRepository.CLOCK_FORMAT),
+    ),
+    CLOCK_POSITION(
+        SettingsPage.CLOCK,
+        R.string.settings_clock_position,
+        R.string.settings_clock_position_desc,
+        parent = SHOW_CLOCK,
+        prefKeys = listOf(PrefsRepository.CLOCK_POSITION_PERCENT),
+    ),
+    CLOCK_SYSTEM_INFO(
+        SettingsPage.CLOCK,
+        R.string.settings_clock_system_info,
+        parent = SHOW_CLOCK,
+        prefKeys = listOf(PrefsRepository.HEADER_SYSTEM_METRICS),
+    ),
+
+    // Appearance → StandBy
+    STANDBY_SCREENSAVER(
+        SettingsPage.STANDBY,
+        R.string.standby_set_screensaver,
+        R.string.standby_set_screensaver_desc,
+    ),
+    STANDBY_PREVIEW(SettingsPage.STANDBY, R.string.standby_preview, R.string.standby_preview_desc),
+    STANDBY_NIGHT_MODE(
+        SettingsPage.STANDBY,
+        R.string.standby_night_mode,
+        prefKeys = listOf(PrefsRepository.STANDBY_NIGHT_MODE),
+    ),
+    STANDBY_SHOW_DATE(
+        SettingsPage.STANDBY,
+        R.string.standby_show_date,
+        R.string.standby_show_date_desc,
+        prefKeys = listOf(PrefsRepository.STANDBY_SHOW_DATE),
+    ),
+    STANDBY_SYSTEM_INFO(
+        SettingsPage.STANDBY,
+        R.string.settings_clock_system_info,
+        prefKeys = listOf(PrefsRepository.STANDBY_SYSTEM_METRICS),
+    ),
+    STANDBY_SHOW_TIMELINE(
+        SettingsPage.STANDBY,
+        R.string.standby_show_timeline,
+        R.string.standby_show_timeline_desc,
+        prefKeys = listOf(PrefsRepository.STANDBY_SHOW_TIMELINE),
+    ),
+    STANDBY_HIDE_TIMELINE_LOCKED(
+        SettingsPage.STANDBY,
+        R.string.standby_hide_timeline_locked,
+        R.string.standby_hide_timeline_locked_desc,
+        parent = STANDBY_SHOW_TIMELINE,
+        prefKeys = listOf(PrefsRepository.STANDBY_HIDE_TIMELINE_WHEN_LOCKED),
+    ),
+    STANDBY_SHOW_MEDIA(
+        SettingsPage.STANDBY,
+        R.string.standby_show_media,
+        R.string.standby_show_media_desc,
+        prefKeys = listOf(PrefsRepository.STANDBY_SHOW_MEDIA),
+    ),
+    STANDBY_CLOCK_STYLE(
+        SettingsPage.STANDBY,
+        R.string.standby_clock_style_action,
+        R.string.standby_clock_style_action_desc,
+    ),
+
+    // Home & Notifications
+    SHOW_FAVORITES_ON_HOME(
+        SettingsSection.FAVORITES,
+        R.string.settings_show_favorites_on_home,
+        R.string.settings_show_favorites_on_home_desc,
+        prefKeys = listOf(PrefsRepository.SHOW_FAVORITES_ON_HOME),
+    ),
+    MANAGE_FAVORITES(SettingsSection.FAVORITES, R.string.settings_manage_favorites),
+    FAVORITES_DISPLAY_MODE(
+        SettingsSection.FAVORITES,
+        R.string.settings_favorites_display_mode,
+        // The older "show labels" switch is still read while no display mode has been chosen.
+        prefKeys = listOf(PrefsRepository.FAVORITES_DISPLAY_MODE, PrefsRepository.SHOW_FAVORITE_LABELS),
+    ),
+    FAVORITES_SPACING(
+        SettingsSection.FAVORITES,
+        R.string.settings_favorites_spacing,
+        prefKeys = listOf(PrefsRepository.FAVORITES_SPACING),
+    ),
+    DRAWER_FOLDERS(
+        SettingsSection.FAVORITES,
+        R.string.settings_drawer_folders,
+        prefKeys = listOf(PrefsRepository.DRAWER_FOLDERS_MODE),
+    ),
+    FOLDER_ICON_STYLE(
+        SettingsSection.FAVORITES,
+        R.string.settings_folder_icon_style,
+        prefKeys = listOf(PrefsRepository.FOLDER_ICON_STYLE),
+    ),
+    FOLDER_OPEN_STYLE(
+        SettingsSection.FAVORITES,
+        R.string.settings_folder_open_style,
+        prefKeys = listOf(PrefsRepository.FOLDER_OPEN_STYLE),
+    ),
+    SHOW_HOME_WIDGETS(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_show_home_widgets,
+        R.string.settings_show_home_widgets_desc,
+        prefKeys = listOf(PrefsRepository.SHOW_HOME_WIDGETS),
+    ),
+    CALENDARS(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_calendars_title,
+        prefKeys = listOf(PrefsRepository.HIDDEN_CALENDAR_IDS),
+    ),
+    CALENDAR_APP(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_calendar_app,
+        prefKeys = listOf(PrefsRepository.CALENDAR_APP_KEY),
+    ),
+    WEATHER(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_show_weather,
+        R.string.settings_show_weather_desc,
+        prefKeys = listOf(PrefsRepository.SHOW_WEATHER),
+    ),
+    WEATHER_UNIT(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_weather_unit,
+        parent = WEATHER,
+        prefKeys = listOf(PrefsRepository.WEATHER_TEMP_UNIT),
+    ),
+    WEATHER_APP(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_weather_app,
+        parent = WEATHER,
+        prefKeys = listOf(PrefsRepository.WEATHER_APP_KEY),
+    ),
+    WIDGET_CAROUSEL(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_widget_carousel,
+        prefKeys = listOf(
+            PrefsRepository.HOME_WIDGETS_RAW,
+            PrefsRepository.WIDGET_CAROUSEL_HEIGHT,
+            PrefsRepository.WIDGET_MONOCHROME_THEME,
+            PrefsRepository.WIDGET_CORNER_RADIUS_DP,
+        ),
+    ),
+    QUICK_CHIPS(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_quick_chips_title,
+        prefKeys = listOf(
+            PrefsRepository.SHOW_QUICK_CHIPS,
+            PrefsRepository.QUICK_CHIPS_RAW,
+            PrefsRepository.QUICK_CHIPS_PLACEMENT,
+            PrefsRepository.QUICK_CHIPS_SHAPE,
+            PrefsRepository.QUICK_CHIPS_ALIGNMENT,
+            PrefsRepository.QUICK_CHIPS_DISPLAY_MODE,
+        ),
+    ),
+    MEDIA_WIDGET(
+        SettingsSection.HOME_WIDGETS,
+        R.string.settings_media_widget,
+        R.string.settings_media_widget_desc,
+        prefKeys = listOf(PrefsRepository.SHOW_MEDIA_WIDGET),
+    ),
+    NOTIFICATION_ACCESS(
+        SettingsSection.NOTIFICATIONS,
+        R.string.settings_enable_notif_access,
+        R.string.settings_enable_notif_access_hub_desc,
+    ),
+    NOTIFICATION_BADGES(
+        SettingsSection.NOTIFICATIONS,
+        R.string.settings_notif_badges,
+        R.string.settings_notif_badges_desc,
+        prefKeys = listOf(PrefsRepository.SHOW_NOTIFICATION_PREVIEWS),
+    ),
+    NOTIFICATION_BADGE_STYLE(
+        SettingsSection.NOTIFICATIONS,
+        R.string.settings_notif_badge_style,
+        parent = NOTIFICATION_BADGES,
+        prefKeys = listOf(PrefsRepository.NOTIFICATION_BADGE_STYLE),
+    ),
+    INLINE_NOTIFICATIONS(
+        SettingsSection.NOTIFICATIONS,
+        R.string.settings_inline_notif_title,
+        prefKeys = listOf(
+            PrefsRepository.INLINE_NOTIFICATIONS_FAVORITES,
+            PrefsRepository.INLINE_NOTIFICATIONS_FOLDERS,
+            PrefsRepository.INLINE_NOTIFICATIONS_APP_LIST,
+        ),
+    ),
+    MINDFUL_DELAY(
+        SettingsSection.FOCUS,
+        R.string.settings_mindful_delay,
+        R.string.settings_mindful_delay_desc,
+        prefKeys = listOf(PrefsRepository.MINDFUL_DELAY_ENABLED),
+    ),
+    MINDFUL_DELAY_DURATION(
+        SettingsSection.FOCUS,
+        R.string.settings_mindful_delay_duration,
+        parent = MINDFUL_DELAY,
+        prefKeys = listOf(PrefsRepository.MINDFUL_DELAY_SECONDS),
+    ),
+    MINDFUL_DELAY_APPS(
+        SettingsSection.FOCUS,
+        R.string.settings_mindful_delay_apps,
+        parent = MINDFUL_DELAY,
+        prefKeys = listOf(PrefsRepository.MINDFUL_DELAY_APP_KEYS),
+    ),
+
+    // Navigation & Search
+    BOTTOM_BAR(
+        SettingsSection.SEARCH,
+        R.string.settings_bottom_bar,
+        prefKeys = listOf(PrefsRepository.BOTTOM_BAR_MODE),
+    ),
+    ASSISTANT_APP(
+        SettingsSection.SEARCH,
+        R.string.settings_assistant_app,
+        parent = BOTTOM_BAR,
+        prefKeys = listOf(PrefsRepository.ASSISTANT_APP_KEY, PrefsRepository.ASSISTANT_SEARCH_ENGINE),
+    ),
+    SEARCH_WEB(
+        SettingsSection.SEARCH,
+        R.string.settings_search_web,
+        R.string.settings_search_web_desc,
+        prefKeys = listOf(PrefsRepository.SEARCH_WEB),
+    ),
+    WEB_SEARCH_ENGINE(
+        SettingsSection.SEARCH,
+        R.string.settings_web_search_engine,
+        parent = SEARCH_WEB,
+        prefKeys = listOf(PrefsRepository.WEB_SEARCH_ENGINE),
+    ),
+    SEARCH_ASSISTANT(
+        SettingsSection.SEARCH,
+        R.string.settings_search_assistant,
+        R.string.settings_search_assistant_desc,
+        prefKeys = listOf(PrefsRepository.SEARCH_ASSISTANT),
+    ),
+    ASSISTANT_SEARCH_ENGINE(
+        SettingsSection.SEARCH,
+        R.string.settings_assistant_search_engine,
+        parent = SEARCH_ASSISTANT,
+        prefKeys = listOf(PrefsRepository.ASSISTANT_SEARCH_ENGINE),
+    ),
+    SEARCH_CONTACTS(
+        SettingsSection.SEARCH,
+        R.string.settings_search_contacts,
+        R.string.settings_search_contacts_desc,
+        prefKeys = listOf(PrefsRepository.SEARCH_CONTACTS),
+    ),
+    SEARCH_FILES(
+        SettingsSection.SEARCH,
+        R.string.settings_search_files,
+        R.string.settings_search_files_desc,
+        prefKeys = listOf(PrefsRepository.SEARCH_FILE_FOLDERS),
+    ),
+    SEARCH_DISPLAY_MODE(
+        SettingsSection.SEARCH,
+        R.string.settings_search_display_mode,
+        prefKeys = listOf(PrefsRepository.SEARCH_DISPLAY_MODE),
+    ),
+    SWIPE_UP(
+        SettingsSection.GESTURES,
+        R.string.settings_swipe_up,
+        prefKeys = listOf(PrefsRepository.SWIPE_UP_ACTION),
+    ),
+    SWIPE_DOWN(
+        SettingsSection.GESTURES,
+        R.string.settings_swipe_down,
+        prefKeys = listOf(PrefsRepository.SWIPE_DOWN_ACTION),
+    ),
+    SWIPE_LEFT(
+        SettingsSection.GESTURES,
+        R.string.settings_swipe_left,
+        prefKeys = listOf(PrefsRepository.SWIPE_LEFT_ACTION),
+    ),
+    SWIPE_RIGHT(
+        SettingsSection.GESTURES,
+        R.string.settings_swipe_right,
+        prefKeys = listOf(PrefsRepository.SWIPE_RIGHT_ACTION),
+    ),
+    QUICK_BUTTON(
+        SettingsSection.GESTURES,
+        R.string.settings_quick_button_title,
+        prefKeys = listOf(
+            PrefsRepository.SHOW_QUICK_BUTTON,
+            PrefsRepository.QUICK_BUTTON_TAP_ACTION,
+            PrefsRepository.QUICK_BUTTON_SWIPE_UP_ACTION,
+            PrefsRepository.QUICK_BUTTON_LONG_PRESS_ACTION,
+        ),
+    ),
+    DOUBLE_TAP_LOCK(
+        SettingsSection.GESTURES,
+        R.string.settings_double_tap_lock,
+        R.string.settings_double_tap_lock_desc,
+        prefKeys = listOf(PrefsRepository.DOUBLE_TAP_TO_LOCK),
+        isAvailable = { it.sdkInt >= Build.VERSION_CODES.P },
+    ),
+    ENABLE_ACCESSIBILITY(
+        SettingsSection.GESTURES,
+        R.string.settings_enable_accessibility,
+        R.string.settings_enable_accessibility_desc,
+        parent = DOUBLE_TAP_LOCK,
+        isAvailable = { it.sdkInt >= Build.VERSION_CODES.P },
+    ),
+    HIDDEN_APPS(
+        SettingsSection.DRAWER,
+        R.string.settings_hidden_apps,
+        prefKeys = listOf(PrefsRepository.HIDDEN_APP_KEYS),
+    ),
+    DRAWER_DISPLAY_MODE(
+        SettingsSection.DRAWER,
+        R.string.settings_drawer_display_mode,
+        prefKeys = listOf(PrefsRepository.DRAWER_DISPLAY_MODE),
+    ),
+    LEFT_HAND_MODE(
+        SettingsSection.DRAWER,
+        R.string.settings_left_hand_mode,
+        R.string.settings_left_hand_mode_desc,
+        prefKeys = listOf(PrefsRepository.LEFT_HAND_MODE),
+    ),
+    ALPHABET_BOTH_SIDES(
+        SettingsSection.DRAWER,
+        R.string.settings_alphabet_both_sides,
+        R.string.settings_alphabet_both_sides_desc,
+        prefKeys = listOf(PrefsRepository.ALPHABET_ON_BOTH_SIDES),
+    ),
+    ALPHABET_RIGHT_ONLY(
+        SettingsSection.DRAWER,
+        R.string.settings_alphabet_right_only,
+        R.string.settings_alphabet_right_only_desc,
+        parent = ALPHABET_BOTH_SIDES,
+        prefKeys = listOf(PrefsRepository.ALPHABET_RIGHT_SIDE_ONLY),
+    ),
+    SHOW_ALPHABET_HOME(
+        SettingsSection.DRAWER,
+        R.string.settings_show_alphabet_home,
+        R.string.settings_show_alphabet_home_desc,
+        prefKeys = listOf(PrefsRepository.SHOW_ALPHABET_ON_HOME),
+    ),
+    ALPHABET_POSITION(
+        SettingsSection.DRAWER,
+        R.string.settings_alphabet_position,
+        R.string.settings_alphabet_position_desc,
+        prefKeys = listOf(PrefsRepository.ALPHABET_RAIL_POSITION_PERCENT),
+    ),
+    ALPHABET_EDGE_SIZE(
+        SettingsSection.DRAWER,
+        R.string.settings_alphabet_edge_size,
+        R.string.settings_alphabet_edge_size_desc,
+        prefKeys = listOf(PrefsRepository.ALPHABET_EDGE_SIZE_DP),
+    ),
+    ALLOW_ROTATION(
+        SettingsSection.WIDE,
+        R.string.settings_allow_rotation,
+        R.string.settings_allow_rotation_desc,
+        prefKeys = listOf(PrefsRepository.ALLOW_HOME_ROTATION),
+        isAvailable = { rotationLockIsEnforced(it.smallestScreenWidthDp, it.sdkInt) },
+    ),
+    TWO_COLUMN(
+        SettingsSection.WIDE,
+        R.string.settings_two_column,
+        R.string.settings_two_column_desc,
+        prefKeys = listOf(PrefsRepository.TWO_COLUMN_LAYOUT),
+        isAvailable = { it.isWide },
+    ),
+    HOME_SIDE_PADDING(
+        SettingsSection.WIDE,
+        R.string.settings_home_side_padding,
+        R.string.settings_home_side_padding_desc,
+        prefKeys = listOf(PrefsRepository.HOME_SIDE_PADDING_OFFSET_DP),
+        isAvailable = { it.isWide },
+    ),
+
+    // System & Backup
+    BACKUP_EXPORT(
+        SettingsSection.BACKUP,
+        R.string.settings_backup_export,
+        R.string.settings_backup_export_desc,
+    ),
+    BACKUP_IMPORT(
+        SettingsSection.BACKUP,
+        R.string.settings_backup_import,
+        R.string.settings_backup_import_desc,
+    ),
+    REFRESH_APPS(
+        SettingsSection.SYSTEM,
+        R.string.settings_refresh_apps,
+        R.string.settings_refresh_apps_desc,
+    ),
+    DEFAULT_LAUNCHER(
+        SettingsSection.SYSTEM,
+        R.string.settings_default_launcher,
+        R.string.settings_default_launcher_desc,
+    ),
+    LANGUAGE(SettingsSection.SYSTEM, R.string.settings_language),
+    ;
+
+    /** Stable name used in the `settings?focus=<id>` route. */
+    val id: String get() = name.lowercase()
+
+    val page: SettingsPage get() = place.page
+
+    val section: SettingsSection? get() = place as? SettingsSection
+
+    companion object {
+        fun fromId(id: String?): Setting? = entries.firstOrNull { it.id == id }
+
+        /**
+         * Backed-up settings that no Settings row writes: the system info shown in the Home
+         * header is picked by tapping it.
+         */
+        val backupKeysWithoutRow: Set<String> = setOf(PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC.name)
+    }
+}
+
+/** The Gestures row that sets what swiping in [this] direction on Home does. */
+internal val HomeSwipeDirection.setting: Setting
+    get() = when (this) {
+        HomeSwipeDirection.UP -> Setting.SWIPE_UP
+        HomeSwipeDirection.DOWN -> Setting.SWIPE_DOWN
+        HomeSwipeDirection.LEFT -> Setting.SWIPE_LEFT
+        HomeSwipeDirection.RIGHT -> Setting.SWIPE_RIGHT
+    }

@@ -23,9 +23,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
@@ -45,8 +47,12 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
 import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
 import io.github.bonfiglioalessio.openlauncher.ui.home.rotationLockIsEnforced
-import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsInitialSection
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SETTINGS_FOCUS_ARG
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SETTINGS_ROUTE
+import io.github.bonfiglioalessio.openlauncher.ui.settings.Setting
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
+import io.github.bonfiglioalessio.openlauncher.ui.settings.openSettingsOn
+import io.github.bonfiglioalessio.openlauncher.ui.settings.settingsRoute
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
@@ -271,20 +277,16 @@ class MainActivity : ComponentActivity() {
                     LaunchedEffect(Unit) {
                         if (intent.getBooleanExtra(EXTRA_OPEN_STANDBY_SETTINGS, false)) {
                             intent.removeExtra(EXTRA_OPEN_STANDBY_SETTINGS)
-                            navController.navigate("settings/standby") {
-                                launchSingleTop = true
-                            }
+                            navController.openSettingsOn(Setting.STANDBY_SCREENSAVER)
                         } else if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
                             intent.removeExtra(EXTRA_OPEN_SETTINGS)
-                            navController.navigate("settings")
+                            navController.navigate(settingsRoute())
                         }
                         launch {
                             pendingStandbySettings.collect { pending ->
                                 if (!pending) return@collect
                                 pendingStandbySettings.value = false
-                                navController.navigate("settings/standby") {
-                                    launchSingleTop = true
-                                }
+                                navController.openSettingsOn(Setting.STANDBY_SCREENSAVER)
                             }
                         }
                         homePressed.collect {
@@ -301,24 +303,24 @@ class MainActivity : ComponentActivity() {
                         composable("home") {
                             BackHandler { }
                             HomeScreen(
-                                onNavigateToSettings = { navController.navigate("settings") },
-                                onNavigateToWeatherSettings = { navController.navigate("settings/weather") },
+                                onNavigateToSettings = { navController.navigate(settingsRoute()) },
+                                onNavigateToWeatherSettings = {
+                                    navController.navigate(settingsRoute(Setting.WEATHER))
+                                },
                             )
                         }
-                        composable("settings") {
+                        composable(
+                            route = SETTINGS_ROUTE,
+                            arguments = listOf(
+                                navArgument(SETTINGS_FOCUS_ARG) {
+                                    type = NavType.StringType
+                                    nullable = true
+                                    defaultValue = null
+                                },
+                            ),
+                        ) { entry ->
                             SettingsScreen(
-                                onBack = { navController.popBackStack() },
-                            )
-                        }
-                        composable("settings/weather") {
-                            SettingsScreen(
-                                initialSection = SettingsInitialSection.WEATHER,
-                                onBack = { navController.popBackStack() },
-                            )
-                        }
-                        composable("settings/standby") {
-                            SettingsScreen(
-                                initialSection = SettingsInitialSection.STANDBY,
+                                focusId = entry.arguments?.getString(SETTINGS_FOCUS_ARG),
                                 onBack = { navController.popBackStack() },
                             )
                         }

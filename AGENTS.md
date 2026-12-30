@@ -18,7 +18,7 @@ Canonical reference for AI coding agents working in this repository. Keep [`CLAU
 
 ```text
 app/src/main/java/io/github/bonfiglioalessio/openlauncher/
-├── MainActivity.kt                      # Single Activity, edge-to-edge host, NavHost ("home", "settings"), homePressed bus
+├── MainActivity.kt                      # Single Activity, edge-to-edge host, NavHost ("home", "settings?focus=<id>"), homePressed bus
 ├── OpenLauncherApp.kt                   # Hilt Application + onTrimMemory hook -> AppIconCache.trimMemory
 ├── PinShortcutActivity.kt               # ACTION_CONFIRM_PIN_SHORTCUT: confirm sheet for shortcuts apps pin to Home
 ├── StandbyPreviewActivity.kt            # Rotatable full-screen StandBy preview launched from Settings
@@ -72,7 +72,16 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── ClockBatteryHeader.kt        # BroadcastReceiver-driven clock/date/battery (no polling loop)
 │   │   ├── MediaPlayerWidget.kt         # Transparent Spotify/media widget
 │   │   └── DragDropList.kt              # Lightweight drag-reorder list for EditFavoritesSheet
-│   ├── settings/SettingsScreen.kt       # Minimal settings (favorites sheet, system bars, left-hand, media + notif previews, icon packs, clock fonts, text scale + separate Home/drawer sizes, default home)
+│   ├── settings/
+│   │   ├── SettingsCatalog.kt           # Every Settings row (Setting: id, title, page/section, prefKeys, availability) + SettingsPage / SettingsSection
+│   │   ├── SettingsScreen.kt            # Scaffold: top bar, page transitions, Back, system bars, scroll to the row it was opened on
+│   │   ├── SettingsNavState.kt          # Saveable stack of pages + the single route "settings?focus=<id>" (settingsRoute, openSettingsOn)
+│   │   ├── SettingsFocus.kt             # Row anchors (rememberSettingAnchor) and scroll-to-row for a deep link
+│   │   ├── SettingsUi.kt                # State holder handed to rows and sheets: prefs, permissions, open sheet, pickers, actions
+│   │   ├── SettingsSheet.kt             # Sealed list of the sheets/dialogs; SettingsSheetsHost.kt shows the open one
+│   │   ├── SettingsHub.kt               # Hub page (SettingsCategory rows) + footer
+│   │   ├── {Appearance,Clock,Standby,Home,NavigationAndSearch,SystemAndBackup}Page.kt  # One file per page: an ordered list of row composables
+│   │   └── SettingsComponents.kt        # Row components keyed by Setting (SettingsToggle/Action/SliderRow, SettingBlock, SectionHeader)
 │   ├── standby/StandbyHost.kt           # Data/actions behind StandbyScreen, shared by the DreamService and the preview (black until prefs and to-dos load)
 │   ├── standby/StandbyScreen.kt         # OLED StandBy UI (clock, date/battery, weather, Timeline + open to-dos, media controls, bottom system info line, pixel-shift, Night mode) + Settings preview card
 │   ├── theme/{Color,Theme,Type}.kt      # Monochrome dark-friendly palette & font scaling (AreaTextScale: per-area typography for Home / drawer)
@@ -101,7 +110,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 ```
 
 - **Verification commands**:
-  - Unit tests (248 tests across 50 suites): `:app:testDebugUnitTest`
+  - Unit tests (607 tests across 90 suites): `:app:testDebugUnitTest`
   - Android Lint: `:app:lintDebug`
   - R8 release APK (~1.7 MB): `:app:assembleRelease` (`app/build/outputs/apk/release/app-release.apk`)
   - Debug APK: `:app:assembleDebug` (`app/build/outputs/apk/debug/app-debug.apk`)
@@ -147,6 +156,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
     - Never bypass Android permission checks or grant `enabled_notification_listeners` via `adb shell cmd notification allow_listener` or similar; users grant Notification Access in system Settings.
 12. **Device Deployment**: Always check `adb devices -l`, pass `-s <serial>` explicitly, verify `ro.product.model`, and never run `adb uninstall` automatically on signature mismatch.
 13. **No Proprietary Assets**: Never read, inspect, or copy code/assets from third-party APK dumps.
+14. **Settings catalog**: every Settings row is a `Setting` entry in `ui/settings/SettingsCatalog.kt` (title, page, section, the `PrefsRepository` keys it writes, where it is available) and is drawn with the row components that take that entry, so add the entry before the row. Open Settings on a row with `settingsRoute(Setting.X)` (`settings?focus=<id>`), never with a new route. A sheet or dialog is a `SettingsSheet` case shown by `SettingsSheetsHost`, opened with `ui.open(...)`: no `show…` booleans. `SettingsCatalogTest` fails when a `BackupSetting.all` key has neither a row nor an entry in `Setting.backupKeysWithoutRow`.
 
 ---
 

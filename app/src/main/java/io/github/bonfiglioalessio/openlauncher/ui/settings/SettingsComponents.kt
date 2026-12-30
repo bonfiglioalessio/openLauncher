@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +23,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -220,9 +223,10 @@ internal fun SettingsCategoryRow(
     }
 }
 
+/** Slider row of [setting]; [subtitle] defaults to its catalog description, when it has one. */
 @Composable
 internal fun SettingsSliderRow(
-    title: String,
+    setting: Setting,
     valueLabel: String,
     value: Float,
     onValueChange: (Float) -> Unit,
@@ -230,15 +234,19 @@ internal fun SettingsSliderRow(
     valueRange: ClosedFloatingPointRange<Float>,
     steps: Int,
     modifier: Modifier = Modifier,
-    subtitle: String? = null,
+    subtitle: String? = setting.descriptionRes?.let { stringResource(it) },
 ) {
-    Column(modifier = modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+    Column(
+        modifier = modifier
+            .settingAnchor(rememberSettingAnchor(setting))
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                text = title,
+                text = stringResource(setting.titleRes),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
@@ -266,6 +274,27 @@ internal fun SettingsSliderRow(
 
 @Composable
 internal fun SectionHeader(
+    section: SettingsSection,
+    modifier: Modifier = Modifier,
+) {
+    HeaderText(title = stringResource(section.titleRes), modifier = modifier)
+}
+
+/** A setting whose control is drawn under its title: a grid of styles, a row of choices. */
+@Composable
+internal fun SettingBlock(
+    setting: Setting,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.settingAnchor(rememberSettingAnchor(setting))) {
+        HeaderText(title = stringResource(setting.titleRes))
+        content()
+    }
+}
+
+@Composable
+private fun HeaderText(
     title: String,
     modifier: Modifier = Modifier,
 ) {
@@ -277,16 +306,30 @@ internal fun SectionHeader(
     )
 }
 
+/** Line between two sections of a settings page. */
+@Composable
+internal fun SectionDivider() {
+    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+}
+
+/** The catalog description of [setting], or an empty text for rows that build their own. */
+@Composable
+@ReadOnlyComposable
+internal fun settingDescription(setting: Setting): String =
+    setting.descriptionRes?.let { stringResource(it) }.orEmpty()
+
+/** Switch row of [setting]; [subtitle] defaults to its catalog description. */
 @Composable
 internal fun SettingsToggle(
-    title: String,
-    subtitle: String,
+    setting: Setting,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    subtitle: String = settingDescription(setting),
 ) {
     Row(
         modifier = modifier
+            .settingAnchor(rememberSettingAnchor(setting))
             .fillMaxWidth()
             .clickable { onCheckedChange(!checked) }
             .padding(vertical = 12.dp, horizontal = 4.dp),
@@ -294,7 +337,7 @@ internal fun SettingsToggle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            Text(text = stringResource(setting.titleRes), style = MaterialTheme.typography.bodyLarge)
             Text(
                 text = subtitle,
                 style = MaterialTheme.typography.bodyMedium,
@@ -308,21 +351,25 @@ internal fun SettingsToggle(
 /** Slider for an app-name size in sp, previewing the size in its own label. */
 @Composable
 internal fun TextSizeSpSlider(
-    title: String,
+    setting: Setting,
     value: Float,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val sp = value.roundToInt()
-    Column(modifier = modifier.padding(vertical = 10.dp, horizontal = 4.dp)) {
+    Column(
+        modifier = modifier
+            .settingAnchor(rememberSettingAnchor(setting))
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = title,
+                text = stringResource(setting.titleRes),
                 style = MaterialTheme.typography.bodyLarge,
             )
             Text(
@@ -341,15 +388,21 @@ internal fun TextSizeSpSlider(
     }
 }
 
+/**
+ * Tappable row of [setting]. [subtitle] defaults to its catalog description; [title] is only
+ * passed by a row whose wording follows its state.
+ */
 @Composable
 internal fun SettingsAction(
-    title: String,
-    subtitle: String,
+    setting: Setting,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    title: String = stringResource(setting.titleRes),
+    subtitle: String = settingDescription(setting),
 ) {
     Column(
         modifier = modifier
+            .settingAnchor(rememberSettingAnchor(setting))
             .fillMaxWidth()
             .clickable(onClick = onClick)
             .padding(vertical = 12.dp, horizontal = 4.dp),
