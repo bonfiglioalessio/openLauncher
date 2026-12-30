@@ -142,7 +142,6 @@
     <string name="change_icon_outline">Outline</string>
     <string name="change_icon_search_hint">Cerca icone</string>
     <string name="hidden_app_label">Nascosta</string>
-    <string name="settings_section_drawer">Elenco app e Alfabeto</string>
     <string name="settings_hidden_apps">App nascoste</string>
     <string name="settings_hidden_apps_none">Nessuna. Tieni premuta un\'app per nasconderla</string>
     <plurals name="settings_hidden_apps_count">
@@ -219,9 +218,8 @@
     <string name="settings_wallpaper_night_dim_end">Fine</string>
     <string name="settings_wallpaper">Sfondo</string>
     <string name="settings_wallpaper_desc">Scegli uno sfondo con il selettore di sistema o Foto</string>
-    <string name="settings_subsection_system_settings">Impostazioni di sistema</string>
     <string name="settings_lock_screen">Schermata di blocco</string>
-    <string name="settings_system_notifications">Notifiche</string>
+    <string name="settings_system_notifications">Impostazioni notifiche di Android</string>
     <string name="settings_opens_system_settings">Apre le impostazioni di sistema</string>
     <string name="settings_section_system">Sistema</string>
     <string name="settings_refresh_apps">Aggiorna lista app</string>
@@ -433,7 +431,7 @@
     <string name="edit_chips_display_mode">Visualizzazione</string>
     <string name="quick_chips_display_text_only">Solo testo</string>
 
-    <string name="settings_section_home_widgets">Widget e Barra Rapida</string>
+    <string name="settings_section_home_widgets">NOW e widget</string>
     <string name="settings_show_home_widgets">Mostra widget ORA e To-Do</string>
     <string name="settings_show_home_widgets_desc">Banner prossimo impegno e lista compatta dei To-Do sopra i preferiti</string>
     <string name="settings_show_quick_chips">Mostra barra chip rapidi</string>
@@ -577,13 +575,35 @@
     <string name="shortcut_pin_from_app">Da %1$s</string>
 
     <!-- Categorie e sottosezioni Impostazioni -->
-    <string name="settings_category_home">Home e Notifiche</string>
-    <string name="settings_category_navigation_search">Navigazione e Ricerca</string>
+    <string name="settings_category_home">Home</string>
+    <string name="settings_category_gestures">Gesti e azioni rapide</string>
+    <string name="settings_category_app_list">Elenco app</string>
+    <string name="settings_category_notifications">Notifiche e Focus</string>
+    <string name="settings_category_gestures_desc">Swipe, doppio tap, pulsante rapido, chip rapidi, barra inferiore</string>
+    <string name="settings_category_app_list_desc">App nascoste, visualizzazione, barra alfabeto</string>
+    <string name="settings_category_search_desc">Web, assistente, contatti, file</string>
+    <string name="settings_category_notifications_desc">Badge, notifiche inline, pausa consapevole</string>
+    <string name="settings_category_standby_desc">Salvaschermo in carica con orologio e timeline</string>
+    <string name="settings_subsection_folders">Cartelle</string>
+    <string name="settings_subsection_header">Orologio e meteo</string>
+    <string name="settings_subsection_system_bars">Barre di sistema</string>
+    <string name="settings_subsection_quick_actions">Azioni rapide</string>
+    <string name="settings_subsection_alphabet">Barra alfabeto</string>
+    <string name="settings_subsection_permissions">Permessi</string>
+    <string name="settings_permission_notifications">Accesso alle notifiche</string>
+    <string name="settings_permission_accessibility">Servizio di accessibilità</string>
+    <string name="settings_permission_contacts">Contatti</string>
+    <string name="settings_permission_calendar">Calendario</string>
+    <string name="settings_permission_notifications_use">badge, notifiche inline, media</string>
+    <string name="settings_permission_accessibility_use">doppio tap per bloccare</string>
+    <string name="settings_permission_contacts_use">ricerca contatti</string>
+    <string name="settings_permission_calendar_use">prossimi eventi</string>
+    <string name="settings_permission_granted">Consentito</string>
+    <string name="settings_permission_not_granted">Non consentito</string>
     <string name="settings_category_system_backup">Sistema e Backup</string>
-    <string name="settings_category_appearance_desc">Tema, icone, orologio, dimensione testo, schermo</string>
-    <string name="settings_category_home_desc">Preferiti, widget, chip rapidi, media, notifiche, pausa consapevole</string>
-    <string name="settings_category_navigation_search_desc">Ricerca, gesti, app nascoste, barra alfabeto</string>
-    <string name="settings_category_system_backup_desc">Esporta, importa, aggiorna app, launcher predefinito, lingua</string>
+    <string name="settings_category_appearance_desc">Tema, icone, dimensione testo, sfondo, cartelle</string>
+    <string name="settings_category_home_desc">Orologio, meteo, widget, preferiti, barre di sistema</string>
+    <string name="settings_category_system_backup_desc">Backup, lingua, launcher predefinito, permessi</string>
     <string name="settings_subsection_style">Stile</string>
     <string name="settings_clock_title">Orologio</string>
     <string name="settings_inline_notif_title">Notifiche inline</string>
@@ -743,9 +763,6 @@
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">Modalità StandBy</string>
-    <string name="settings_standby_summary">%1$s · Modalità notte: %2$s</string>
-    <string name="settings_standby_summary_timeline">Orologio e Timeline</string>
-    <string name="settings_standby_summary_clock_only">Solo orologio</string>
     <string name="standby_set_screensaver">Imposta come screen saver Android</string>
     <string name="standby_set_screensaver_desc">Apri le impostazioni di sistema, scegli OpenLauncher StandBy e attivalo durante la ricarica.</string>
     <string name="standby_low_light_hint">Se al buio compare un altro orologio, disattiva “Modalità Luce scarsa” nelle stesse impostazioni.</string>

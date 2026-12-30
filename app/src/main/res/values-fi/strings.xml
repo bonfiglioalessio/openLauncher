@@ -141,7 +141,6 @@
     <string name="change_icon_outline">Ääriviiva</string>
     <string name="change_icon_search_hint">Hae kuvakkeita</string>
     <string name="hidden_app_label">Piilotettu</string>
-    <string name="settings_section_drawer">Sovellusluettelo ja aakkoset</string>
     <string name="settings_hidden_apps">Piilotetut sovellukset</string>
     <string name="settings_hidden_apps_none">Ei yhtään. Piilota sovellus painamalla sitä pitkään</string>
     <plurals name="settings_hidden_apps_count">
@@ -216,9 +215,8 @@
     <string name="settings_wallpaper_night_dim_end">Päättyy</string>
     <string name="settings_wallpaper">Taustakuva</string>
     <string name="settings_wallpaper_desc">Valitse taustakuva järjestelmän valitsimella tai Kuvat-sovelluksella</string>
-    <string name="settings_subsection_system_settings">Järjestelmän asetukset</string>
     <string name="settings_lock_screen">Lukitusnäyttö</string>
-    <string name="settings_system_notifications">Ilmoitukset</string>
+    <string name="settings_system_notifications">Järjestelmän ilmoitusasetukset</string>
     <string name="settings_opens_system_settings">Avaa järjestelmän asetukset</string>
     <string name="settings_section_system">Järjestelmä</string>
     <string name="settings_refresh_apps">Päivitä sovellusluettelo</string>
@@ -425,7 +423,7 @@
     <string name="edit_chips_display_mode">Näyttötapa</string>
     <string name="quick_chips_display_text_only">Vain teksti</string>
 
-    <string name="settings_section_home_widgets">Widgetit ja pikapalkki</string>
+    <string name="settings_section_home_widgets">NOW ja widgetit</string>
     <string name="settings_show_home_widgets">Näytä NYT- ja tehtäväwidgetit</string>
     <string name="settings_show_home_widgets_desc">Tulevan kalenteritapahtuman tai tehtävän ilmoitus sekä tiivis tehtäväluettelo suosikkien yläpuolella</string>
     <string name="settings_show_quick_chips">Näytä pikapainikepalkki</string>
@@ -564,13 +562,35 @@
     <string name="shortcut_pin_from_app">Sovelluksesta %1$s</string>
 
     <!-- Settings categories and subsections -->
-    <string name="settings_category_home">Aloitusnäyttö ja ilmoitukset</string>
-    <string name="settings_category_navigation_search">Navigointi ja haku</string>
+    <string name="settings_category_home">Aloitusnäyttö</string>
+    <string name="settings_category_gestures">Eleet ja pikatoiminnot</string>
+    <string name="settings_category_app_list">Sovellusluettelo</string>
+    <string name="settings_category_notifications">Ilmoitukset ja keskittyminen</string>
+    <string name="settings_category_gestures_desc">Pyyhkäisyt, kaksoisnapautus, pikapainike, pikasirut, alapalkki</string>
+    <string name="settings_category_app_list_desc">Piilotetut sovellukset, näyttötapa, aakkospalkki</string>
+    <string name="settings_category_search_desc">Verkko, avustaja, yhteystiedot, tiedostot</string>
+    <string name="settings_category_notifications_desc">Merkit, rivi-ilmoitukset, tietoinen tauko</string>
+    <string name="settings_category_standby_desc">Latauksen näytönsäästäjä kellolla ja aikajanalla</string>
+    <string name="settings_subsection_folders">Kansiot</string>
+    <string name="settings_subsection_header">Kello ja sää</string>
+    <string name="settings_subsection_system_bars">Järjestelmäpalkit</string>
+    <string name="settings_subsection_quick_actions">Pikatoiminnot</string>
+    <string name="settings_subsection_alphabet">Aakkospalkki</string>
+    <string name="settings_subsection_permissions">Käyttöoikeudet</string>
+    <string name="settings_permission_notifications">Ilmoitusten käyttöoikeus</string>
+    <string name="settings_permission_accessibility">Esteettömyyspalvelu</string>
+    <string name="settings_permission_contacts">Yhteystiedot</string>
+    <string name="settings_permission_calendar">Kalenteri</string>
+    <string name="settings_permission_notifications_use">merkit, rivi-ilmoitukset, media</string>
+    <string name="settings_permission_accessibility_use">lukitus kaksoisnapautuksella</string>
+    <string name="settings_permission_contacts_use">yhteystietohaku</string>
+    <string name="settings_permission_calendar_use">tulevat tapahtumat</string>
+    <string name="settings_permission_granted">Sallittu</string>
+    <string name="settings_permission_not_granted">Ei sallittu</string>
     <string name="settings_category_system_backup">Järjestelmä ja varmuuskopio</string>
-    <string name="settings_category_appearance_desc">Teema, kuvakepaketti, kello, tekstikoko ja näyttö</string>
-    <string name="settings_category_home_desc">Suosikit, widgetit, pikapainikkeet, media, ilmoitukset ja tietoinen viive</string>
-    <string name="settings_category_navigation_search_desc">Haku, eleet, piilotetut sovellukset ja aakkospalkki</string>
-    <string name="settings_category_system_backup_desc">Vienti, tuonti, sovellusluettelon päivitys, oletuskäynnistysohjelma ja kieli</string>
+    <string name="settings_category_appearance_desc">Teema, kuvakkeet, tekstin koko, taustakuva, kansiot</string>
+    <string name="settings_category_home_desc">Kello, sää, widgetit, suosikit, järjestelmäpalkit</string>
+    <string name="settings_category_system_backup_desc">Varmuuskopio, kieli, oletuskäynnistin, käyttöoikeudet</string>
     <string name="settings_subsection_style">Tyyli</string>
     <string name="settings_clock_title">Kello</string>
     <string name="settings_inline_notif_title">Ilmoitukset sovelluksissa</string>
@@ -733,9 +753,6 @@
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">StandBy-tila</string>
-    <string name="settings_standby_summary">%1$s · Yötila: %2$s</string>
-    <string name="settings_standby_summary_timeline">Kello ja aikajana</string>
-    <string name="settings_standby_summary_clock_only">Vain kello</string>
     <string name="standby_set_screensaver">Aseta Androidin näytönsäästäjäksi</string>
     <string name="standby_set_screensaver_desc">Avaa järjestelmäasetukset, valitse OpenLauncher StandBy ja ota se käyttöön latauksen aikana.</string>
     <string name="standby_low_light_hint">Jos pimeässä näkyy toinen kello, poista ”Vähäisen valon tila” käytöstä samoissa asetuksissa.</string>

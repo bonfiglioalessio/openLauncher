@@ -141,7 +141,6 @@
     <string name="change_icon_outline">Contour</string>
     <string name="change_icon_search_hint">Rechercher une icône</string>
     <string name="hidden_app_label">Masquée</string>
-    <string name="settings_section_drawer">Liste des applications et index</string>
     <string name="settings_hidden_apps">Applications masquées</string>
     <string name="settings_hidden_apps_none">Aucune. Appui long sur une application pour la masquer</string>
     <plurals name="settings_hidden_apps_count">
@@ -216,9 +215,8 @@
     <string name="settings_wallpaper_night_dim_end">Fin</string>
     <string name="settings_wallpaper">Fond d\'écran</string>
     <string name="settings_wallpaper_desc">Choisissez un fond d\'écran avec le sélecteur du système ou Photos</string>
-    <string name="settings_subsection_system_settings">Paramètres du système</string>
     <string name="settings_lock_screen">Écran de verrouillage</string>
-    <string name="settings_system_notifications">Notifications</string>
+    <string name="settings_system_notifications">Paramètres de notification du système</string>
     <string name="settings_opens_system_settings">Ouvre les paramètres du système</string>
     <string name="settings_section_system">Système</string>
     <string name="settings_refresh_apps">Actualiser la liste des applications</string>
@@ -425,7 +423,7 @@
     <string name="edit_chips_display_mode">Affichage</string>
     <string name="quick_chips_display_text_only">Texte seul</string>
 
-    <string name="settings_section_home_widgets">Widgets et barre d\'actions</string>
+    <string name="settings_section_home_widgets">NOW et widgets</string>
     <string name="settings_show_home_widgets">Afficher les widgets MAINTENANT et Tâches</string>
     <string name="settings_show_home_widgets_desc">Bandeau du prochain événement ou de la prochaine tâche et liste compacte au-dessus des favoris</string>
     <string name="settings_show_quick_chips">Afficher la barre d\'actions</string>
@@ -564,13 +562,35 @@
     <string name="shortcut_pin_from_app">Depuis %1$s</string>
 
     <!-- Settings categories and subsections -->
-    <string name="settings_category_home">Accueil et notifications</string>
-    <string name="settings_category_navigation_search">Navigation et recherche</string>
+    <string name="settings_category_home">Accueil</string>
+    <string name="settings_category_gestures">Gestes et actions rapides</string>
+    <string name="settings_category_app_list">Liste des applis</string>
+    <string name="settings_category_notifications">Notifications et concentration</string>
+    <string name="settings_category_gestures_desc">Balayages, double appui, bouton rapide, puces rapides, barre du bas</string>
+    <string name="settings_category_app_list_desc">Applis masquées, affichage, barre alphabétique</string>
+    <string name="settings_category_search_desc">Web, assistant, contacts, fichiers</string>
+    <string name="settings_category_notifications_desc">Pastilles, notifications intégrées, pause consciente</string>
+    <string name="settings_category_standby_desc">Économiseur d’écran en charge avec horloge et chronologie</string>
+    <string name="settings_subsection_folders">Dossiers</string>
+    <string name="settings_subsection_header">Horloge et météo</string>
+    <string name="settings_subsection_system_bars">Barres système</string>
+    <string name="settings_subsection_quick_actions">Actions rapides</string>
+    <string name="settings_subsection_alphabet">Barre alphabétique</string>
+    <string name="settings_subsection_permissions">Autorisations</string>
+    <string name="settings_permission_notifications">Accès aux notifications</string>
+    <string name="settings_permission_accessibility">Service d’accessibilité</string>
+    <string name="settings_permission_contacts">Contacts</string>
+    <string name="settings_permission_calendar">Agenda</string>
+    <string name="settings_permission_notifications_use">pastilles, notifications intégrées, médias</string>
+    <string name="settings_permission_accessibility_use">double appui pour verrouiller</string>
+    <string name="settings_permission_contacts_use">recherche de contacts</string>
+    <string name="settings_permission_calendar_use">événements à venir</string>
+    <string name="settings_permission_granted">Autorisé</string>
+    <string name="settings_permission_not_granted">Non autorisé</string>
     <string name="settings_category_system_backup">Système et sauvegarde</string>
-    <string name="settings_category_appearance_desc">Thème, pack d\'icônes, horloge, taille du texte, affichage</string>
-    <string name="settings_category_home_desc">Favoris, widgets, barre d\'actions, multimédia, notifications, pause consciente</string>
-    <string name="settings_category_navigation_search_desc">Recherche, gestes, applications masquées, index alphabétique</string>
-    <string name="settings_category_system_backup_desc">Export, import, actualisation, lanceur par défaut, langue</string>
+    <string name="settings_category_appearance_desc">Thème, icônes, taille du texte, fond d’écran, dossiers</string>
+    <string name="settings_category_home_desc">Horloge, météo, widgets, favoris, barres système</string>
+    <string name="settings_category_system_backup_desc">Sauvegarde, langue, lanceur par défaut, autorisations</string>
     <string name="settings_subsection_style">Style</string>
     <string name="settings_clock_title">Horloge</string>
     <string name="settings_inline_notif_title">Notifications dépliables</string>
@@ -733,9 +753,6 @@
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">Mode StandBy</string>
-    <string name="settings_standby_summary">%1$s · Mode nuit : %2$s</string>
-    <string name="settings_standby_summary_timeline">Horloge et Chronologie</string>
-    <string name="settings_standby_summary_clock_only">Horloge seule</string>
     <string name="standby_set_screensaver">Définir comme économiseur d\'écran Android</string>
     <string name="standby_set_screensaver_desc">Ouvrez les paramètres système, choisissez OpenLauncher StandBy et activez-le pendant la charge.</string>
     <string name="standby_low_light_hint">Si une autre horloge s\'affiche dans le noir, désactivez « Mode faible luminosité » dans les mêmes paramètres.</string>

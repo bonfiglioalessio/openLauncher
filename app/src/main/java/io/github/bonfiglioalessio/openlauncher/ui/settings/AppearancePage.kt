@@ -39,8 +39,6 @@ import io.github.bonfiglioalessio.openlauncher.data.model.formatTimeOfDayMinutes
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.MAX_LIST_SIDE_PADDING_DP
 import io.github.bonfiglioalessio.openlauncher.ui.home.MIN_LIST_SIDE_PADDING_DP
-import io.github.bonfiglioalessio.openlauncher.util.openLockScreenSettings
-import io.github.bonfiglioalessio.openlauncher.util.openNotificationSettings
 import io.github.bonfiglioalessio.openlauncher.util.openWallpaperPicker
 import kotlin.math.roundToInt
 
@@ -50,8 +48,6 @@ internal fun AppearancePage(ui: SettingsUi) {
     ThemeRow(ui)
     DynamicColorRow(ui)
     IconPackRow(ui)
-    ClockRow(ui)
-    StandbyRow(ui)
 
     SectionDivider()
     SectionHeader(SettingsSection.TEXT)
@@ -66,13 +62,11 @@ internal fun AppearancePage(ui: SettingsUi) {
     WallpaperNightDimRows(ui)
     Spacer(modifier = Modifier.height(6.dp))
     LeftPaddingRow(ui)
-    HideStatusBarRow(ui)
-    HideNavBarRow(ui)
 
     SectionDivider()
-    SectionHeader(SettingsSection.SYSTEM_SETTINGS)
-    LockScreenRow()
-    SystemNotificationsRow()
+    SectionHeader(SettingsSection.FOLDERS)
+    FolderIconStyleRow(ui)
+    FolderOpenStyleRow(ui)
 }
 
 @Composable
@@ -101,38 +95,6 @@ private fun IconPackRow(ui: SettingsUi) {
         setting = Setting.ICON_PACK,
         subtitle = iconPackLabel(ui),
         onClick = { ui.open(SettingsSheet.IconPack) },
-    )
-}
-
-@Composable
-private fun ClockRow(ui: SettingsUi) {
-    SettingsAction(
-        setting = Setting.CLOCK,
-        subtitle = if (ui.homePrefs.showClock) {
-            "${stringResource(ui.clockStyle.labelRes)} · ${clockFontLabel(ui)} · ${
-                stringResource(ui.clockFormat.labelRes)
-            }"
-        } else {
-            stringResource(R.string.clock_hidden)
-        },
-        onClick = { ui.nav.open(SettingsPage.CLOCK) },
-    )
-}
-
-@Composable
-private fun StandbyRow(ui: SettingsUi) {
-    val layoutLabel = stringResource(
-        if (ui.homePrefs.standbyShowTimeline) {
-            R.string.settings_standby_summary_timeline
-        } else {
-            R.string.settings_standby_summary_clock_only
-        },
-    )
-    val nightLabel = stringResource(ui.homePrefs.resolvedStandbyNightMode.labelRes)
-    SettingsAction(
-        setting = Setting.STANDBY,
-        subtitle = stringResource(R.string.settings_standby_summary, layoutLabel, nightLabel),
-        onClick = { ui.nav.open(SettingsPage.STANDBY) },
     )
 }
 
@@ -427,37 +389,19 @@ private fun LeftPaddingPreviewLine(labelWidthDp: Int) {
 }
 
 @Composable
-private fun HideStatusBarRow(ui: SettingsUi) {
-    SettingsToggle(
-        setting = Setting.HIDE_STATUS_BAR,
-        checked = ui.homePrefs.hideStatusBar,
-        onCheckedChange = { enabled -> ui.save { setHideStatusBar(enabled) } },
-    )
-}
-
-@Composable
-private fun HideNavBarRow(ui: SettingsUi) {
-    SettingsToggle(
-        setting = Setting.HIDE_NAV_BAR,
-        checked = ui.homePrefs.hideNavBar,
-        onCheckedChange = { enabled -> ui.save { setHideNavBar(enabled) } },
-    )
-}
-
-@Composable
-private fun LockScreenRow() {
-    val context = LocalContext.current
+private fun FolderIconStyleRow(ui: SettingsUi) {
     SettingsAction(
-        setting = Setting.LOCK_SCREEN,
-        onClick = { context.openLockScreenSettings() },
+        setting = Setting.FOLDER_ICON_STYLE,
+        subtitle = folderIconStyleLabel(ui.homePrefs.resolvedFolderIconStyle),
+        onClick = { ui.open(SettingsSheet.FolderIconStyle) },
     )
 }
 
 @Composable
-private fun SystemNotificationsRow() {
-    val context = LocalContext.current
+private fun FolderOpenStyleRow(ui: SettingsUi) {
     SettingsAction(
-        setting = Setting.SYSTEM_NOTIFICATIONS,
-        onClick = { context.openNotificationSettings() },
+        setting = Setting.FOLDER_OPEN_STYLE,
+        subtitle = folderOpenStyleLabel(ui.homePrefs.resolvedFolderOpenStyle),
+        onClick = { ui.open(SettingsSheet.FolderOpenStyle) },
     )
 }

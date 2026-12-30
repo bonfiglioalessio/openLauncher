@@ -80,7 +80,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── SettingsUi.kt                # State holder handed to rows and sheets: prefs, permissions, open sheet, pickers, actions
 │   │   ├── SettingsSheet.kt             # Sealed list of the sheets/dialogs; SettingsSheetsHost.kt shows the open one
 │   │   ├── SettingsHub.kt               # Hub page (SettingsCategory rows) + footer
-│   │   ├── {Appearance,Clock,Standby,Home,NavigationAndSearch,SystemAndBackup}Page.kt  # One file per page: an ordered list of row composables
+│   │   ├── {Appearance,Home,Clock,Gestures,AppList,Search,Notifications,Standby,SystemAndBackup}Page.kt  # One file per page: an ordered list of row composables
 │   │   └── SettingsComponents.kt        # Row components keyed by Setting (SettingsToggle/Action/SliderRow, SettingBlock, SectionHeader)
 │   ├── standby/StandbyHost.kt           # Data/actions behind StandbyScreen, shared by the DreamService and the preview (black until prefs and to-dos load)
 │   ├── standby/StandbyScreen.kt         # OLED StandBy UI (clock, date/battery, weather, Timeline + open to-dos, media controls, bottom system info line, pixel-shift, Night mode) + Settings preview card

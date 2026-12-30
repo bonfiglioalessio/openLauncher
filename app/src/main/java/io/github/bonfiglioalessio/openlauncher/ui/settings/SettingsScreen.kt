@@ -128,7 +128,10 @@ fun SettingsScreen(
                                     SettingsPage.HUB -> SettingsHubPage(ui)
                                     SettingsPage.APPEARANCE -> AppearancePage(ui)
                                     SettingsPage.HOME -> HomePage(ui)
-                                    SettingsPage.NAVIGATION_AND_SEARCH -> NavigationAndSearchPage(ui)
+                                    SettingsPage.GESTURES -> GesturesPage(ui)
+                                    SettingsPage.APP_LIST -> AppListPage(ui)
+                                    SettingsPage.SEARCH -> SearchPage(ui)
+                                    SettingsPage.NOTIFICATIONS -> NotificationsPage(ui)
                                     SettingsPage.SYSTEM_AND_BACKUP -> SystemAndBackupPage(ui)
                                     SettingsPage.CLOCK,
                                     SettingsPage.STANDBY,

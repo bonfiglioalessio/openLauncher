@@ -64,17 +64,15 @@ class SettingsCatalogTest {
     }
 
     @Test
-    fun `pages hang from the hub and sub-pages from their category`() {
+    fun `every hub entry is one page deep and Clock hangs from Home`() {
         assertNull(SettingsPage.HUB.parent)
         assertEquals(0, SettingsPage.HUB.depth)
         SettingsCategory.entries.forEach { category ->
             assertEquals(SettingsPage.HUB, category.page.parent)
             assertEquals(1, category.page.depth)
         }
-        assertEquals(SettingsPage.APPEARANCE, SettingsPage.CLOCK.parent)
-        assertEquals(SettingsPage.APPEARANCE, SettingsPage.STANDBY.parent)
+        assertEquals(SettingsPage.HOME, SettingsPage.CLOCK.parent)
         assertEquals(2, SettingsPage.CLOCK.depth)
-        assertEquals(2, SettingsPage.STANDBY.depth)
     }
 
     @Test
@@ -117,6 +115,7 @@ class SettingsCatalogTest {
             Setting.DYNAMIC_COLOR,
             Setting.DOUBLE_TAP_LOCK,
             Setting.ENABLE_ACCESSIBILITY,
+            Setting.PERMISSION_ACCESSIBILITY,
             Setting.ALLOW_ROTATION,
             Setting.TWO_COLUMN,
             Setting.HOME_SIDE_PADDING,

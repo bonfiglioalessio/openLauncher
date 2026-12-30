@@ -141,7 +141,6 @@
     <string name="change_icon_outline">Περίγραμμα</string>
     <string name="change_icon_search_hint">Αναζήτηση εικονιδίων</string>
     <string name="hidden_app_label">Κρυφό</string>
-    <string name="settings_section_drawer">Λίστα εφαρμογών &amp; Αλφάβητο</string>
     <string name="settings_hidden_apps">Κρυφές εφαρμογές</string>
     <string name="settings_hidden_apps_none">Καμία. Πατήστε παρατεταμένα μια εφαρμογή για να την κρύψετε</string>
     <plurals name="settings_hidden_apps_count">
@@ -216,9 +215,8 @@
     <string name="settings_wallpaper_night_dim_end">Λήξη</string>
     <string name="settings_wallpaper">Ταπετσαρία</string>
     <string name="settings_wallpaper_desc">Επιλέξτε ταπετσαρία με τον επιλογέα συστήματος ή τις Φωτογραφίες</string>
-    <string name="settings_subsection_system_settings">Ρυθμίσεις συστήματος</string>
     <string name="settings_lock_screen">Οθόνη κλειδώματος</string>
-    <string name="settings_system_notifications">Ειδοποιήσεις</string>
+    <string name="settings_system_notifications">Ρυθμίσεις ειδοποιήσεων συστήματος</string>
     <string name="settings_opens_system_settings">Ανοίγει τις ρυθμίσεις συστήματος</string>
     <string name="settings_section_system">Σύστημα</string>
     <string name="settings_refresh_apps">Ανανέωση λίστας εφαρμογών</string>
@@ -413,7 +411,7 @@
     <string name="edit_chips_display_mode">Εμφάνιση</string>
     <string name="quick_chips_display_text_only">Μόνο κείμενο</string>
 
-    <string name="settings_section_home_widgets">Γραφικά στοιχεία &amp; Γρήγορη γραμμή</string>
+    <string name="settings_section_home_widgets">NOW και widget</string>
     <string name="settings_show_home_widgets">Εμφάνιση γραφικών στοιχείων ΤΩΡΑ &amp; Εκκρεμοτήτων</string>
     <string name="settings_show_home_widgets_desc">Επερχόμενο banner ημερολογίου ή εκκρεμοτήτων και συμπαγής λίστα εργασιών πάνω από τα αγαπημένα</string>
     <string name="settings_show_quick_chips">Εμφάνιση γραμμής γρήγορων ετικετών</string>
@@ -552,13 +550,35 @@
     <string name="shortcut_pin_from_app">Από %1$s</string>
 
     <!-- Settings categories and subsections -->
-    <string name="settings_category_home">Αρχική &amp; Ειδοποιήσεις</string>
-    <string name="settings_category_navigation_search">Πλοήγηση &amp; Αναζήτηση</string>
+    <string name="settings_category_home">Αρχική</string>
+    <string name="settings_category_gestures">Χειρονομίες και γρήγορες ενέργειες</string>
+    <string name="settings_category_app_list">Λίστα εφαρμογών</string>
+    <string name="settings_category_notifications">Ειδοποιήσεις και Συγκέντρωση</string>
+    <string name="settings_category_gestures_desc">Σαρώσεις, διπλό πάτημα, γρήγορο κουμπί, γρήγορα chip, κάτω γραμμή</string>
+    <string name="settings_category_app_list_desc">Κρυφές εφαρμογές, προβολή, γραμμή αλφαβήτου</string>
+    <string name="settings_category_search_desc">Ιστός, βοηθός, επαφές, αρχεία</string>
+    <string name="settings_category_notifications_desc">Σήματα, ενσωματωμένες ειδοποιήσεις, συνειδητή παύση</string>
+    <string name="settings_category_standby_desc">Προφύλαξη οθόνης φόρτισης με ρολόι και χρονολόγιο</string>
+    <string name="settings_subsection_folders">Φάκελοι</string>
+    <string name="settings_subsection_header">Ρολόι και καιρός</string>
+    <string name="settings_subsection_system_bars">Γραμμές συστήματος</string>
+    <string name="settings_subsection_quick_actions">Γρήγορες ενέργειες</string>
+    <string name="settings_subsection_alphabet">Γραμμή αλφαβήτου</string>
+    <string name="settings_subsection_permissions">Άδειες</string>
+    <string name="settings_permission_notifications">Πρόσβαση στις ειδοποιήσεις</string>
+    <string name="settings_permission_accessibility">Υπηρεσία προσβασιμότητας</string>
+    <string name="settings_permission_contacts">Επαφές</string>
+    <string name="settings_permission_calendar">Ημερολόγιο</string>
+    <string name="settings_permission_notifications_use">σήματα, ενσωματωμένες ειδοποιήσεις, πολυμέσα</string>
+    <string name="settings_permission_accessibility_use">διπλό πάτημα για κλείδωμα</string>
+    <string name="settings_permission_contacts_use">αναζήτηση επαφών</string>
+    <string name="settings_permission_calendar_use">προσεχή συμβάντα</string>
+    <string name="settings_permission_granted">Επιτρέπεται</string>
+    <string name="settings_permission_not_granted">Δεν επιτρέπεται</string>
     <string name="settings_category_system_backup">Σύστημα &amp; Αντίγραφα ασφαλείας</string>
-    <string name="settings_category_appearance_desc">Θέμα, πακέτο εικονιδίων, ρολόι, μέγεθος κειμένου, οθόνη</string>
-    <string name="settings_category_home_desc">Αγαπημένα, γραφικά στοιχεία, γρήγορες ετικέτες, πολυμέσα, ειδοποιήσεις, συνειδητή παύση</string>
-    <string name="settings_category_navigation_search_desc">Αναζήτηση, χειρονομίες, κρυφές εφαρμογές, στήλη αλφαβήτου</string>
-    <string name="settings_category_system_backup_desc">Εξαγωγή, εισαγωγή, ανανέωση εφαρμογών, προεπιλεγμένος εκκινητής, γλώσσα</string>
+    <string name="settings_category_appearance_desc">Θέμα, εικονίδια, μέγεθος κειμένου, ταπετσαρία, φάκελοι</string>
+    <string name="settings_category_home_desc">Ρολόι, καιρός, widget, αγαπημένα, γραμμές συστήματος</string>
+    <string name="settings_category_system_backup_desc">Αντίγραφο ασφαλείας, γλώσσα, προεπιλεγμένος launcher, άδειες</string>
     <string name="settings_subsection_style">Στυλ</string>
     <string name="settings_clock_title">Ρολόι</string>
     <string name="settings_inline_notif_title">Ενσωματωμένες ειδοποιήσεις</string>
@@ -736,9 +756,6 @@
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">Λειτουργία StandBy</string>
-    <string name="settings_standby_summary">%1$s · Νυχτερινή λειτουργία: %2$s</string>
-    <string name="settings_standby_summary_timeline">Ρολόι και Χρονολόγιο</string>
-    <string name="settings_standby_summary_clock_only">Μόνο ρολόι</string>
     <string name="standby_set_screensaver">Ορισμός ως προφύλαξη οθόνης Android</string>
     <string name="standby_set_screensaver_desc">Ανοίξτε τις ρυθμίσεις συστήματος, επιλέξτε OpenLauncher StandBy και ενεργοποιήστε το κατά τη φόρτιση.</string>
     <string name="standby_low_light_hint">Αν στο σκοτάδι εμφανίζεται άλλο ρολόι, απενεργοποιήστε τη «Λειτουργία χαμηλού φωτισμού» στις ίδιες ρυθμίσεις.</string>

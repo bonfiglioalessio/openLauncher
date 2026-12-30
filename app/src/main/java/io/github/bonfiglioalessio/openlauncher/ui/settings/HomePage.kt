@@ -1,122 +1,119 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.calendar.countShownCalendars
-import io.github.bonfiglioalessio.openlauncher.data.model.MAX_MINDFUL_DELAY_SECONDS
-import io.github.bonfiglioalessio.openlauncher.data.model.MIN_MINDFUL_DELAY_SECONDS
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.data.weather.formatWeatherTemperature
 import io.github.bonfiglioalessio.openlauncher.data.weather.isWeatherSnapshotFresh
-import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
+import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
+import io.github.bonfiglioalessio.openlauncher.ui.home.resolveTwoColumnLayout
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
 import kotlin.math.roundToInt
 
 @Composable
 internal fun HomePage(ui: SettingsUi) {
-    SectionHeader(SettingsSection.FAVORITES)
-    ShowFavoritesOnHomeRow(ui)
-    ManageFavoritesRow(ui)
-    FavoritesDisplayModeRow(ui)
-    FavoritesSpacingRow(ui)
-    DrawerFoldersRow(ui)
-    FolderIconStyleRow(ui)
-    FolderOpenStyleRow(ui)
+    SectionHeader(SettingsSection.HEADER)
+    ClockRow(ui)
+    WeatherRows(ui)
 
     SectionDivider()
     SectionHeader(SettingsSection.HOME_WIDGETS)
     ShowHomeWidgetsRow(ui)
     CalendarsRow(ui)
     CalendarAppRow(ui)
-    WeatherRows(ui)
     WidgetCarouselRow(ui)
-    QuickChipsRow(ui)
+
+    SectionDivider()
+    SectionHeader(SettingsSection.FAVORITES)
+    ShowFavoritesOnHomeRow(ui)
+    ManageFavoritesRow(ui)
+    FavoritesDisplayModeRow(ui)
+    FavoritesSpacingRow(ui)
+
+    SectionDivider()
     MediaWidgetRow(ui)
 
     SectionDivider()
-    SectionHeader(SettingsSection.NOTIFICATIONS)
-    NotificationAccessRow(ui)
-    NotificationBadgesRow(ui)
-    NotificationBadgeStyleRow(ui)
-    InlineNotificationsRow(ui)
+    SectionHeader(SettingsSection.SYSTEM_BARS)
+    HideStatusBarRow(ui)
+    HideNavBarRow(ui)
 
-    SectionDivider()
-    SectionHeader(SettingsSection.FOCUS)
-    MindfulDelayRows(ui)
+    // Rotation can be locked on phones too, where it is the only row and goes without a header.
+    val wide = isAvailable(Setting.TWO_COLUMN)
+    if (wide || isAvailable(Setting.ALLOW_ROTATION)) SectionDivider()
+    if (wide) SectionHeader(SettingsSection.WIDE)
+    AllowRotationRow(ui)
+    TwoColumnRow(ui)
+    HomeSidePaddingRow(ui)
 }
 
 @Composable
-private fun ShowFavoritesOnHomeRow(ui: SettingsUi) {
+private fun ClockRow(ui: SettingsUi) {
+    SettingsAction(
+        setting = Setting.CLOCK,
+        subtitle = if (ui.homePrefs.showClock) {
+            "${stringResource(ui.clockStyle.labelRes)} · ${clockFontLabel(ui)} · ${
+                stringResource(ui.clockFormat.labelRes)
+            }"
+        } else {
+            stringResource(R.string.clock_hidden)
+        },
+        onClick = { ui.nav.open(SettingsPage.CLOCK) },
+    )
+}
+
+@Composable
+private fun WeatherRows(ui: SettingsUi) {
+    val prefs = ui.homePrefs
+    val snapshot = ui.weatherSnapshot
+    val locale = rememberAppLocale()
     SettingsToggle(
-        setting = Setting.SHOW_FAVORITES_ON_HOME,
-        checked = ui.homePrefs.showFavoritesOnHome,
-        onCheckedChange = { enabled -> ui.save { setShowFavoritesOnHome(enabled) } },
+        setting = Setting.WEATHER,
+        subtitle = when {
+            !prefs.showWeather -> settingDescription(Setting.WEATHER)
+            snapshot != null && isWeatherSnapshotFresh(snapshot, System.currentTimeMillis()) -> {
+                val temperature = formatWeatherTemperature(
+                    tempKelvin = snapshot.tempKelvin,
+                    unit = prefs.resolvedWeatherTempUnit,
+                    locale = locale,
+                    includeUnitSymbol = true,
+                )
+                buildList {
+                    add(temperature)
+                    if (snapshot.conditionLabel.isNotBlank()) add(snapshot.conditionLabel)
+                    if (snapshot.location.isNotBlank()) add(snapshot.location)
+                }.joinToString(" · ")
+            }
+            else -> stringResource(R.string.settings_show_weather_waiting)
+        },
+        checked = prefs.showWeather,
+        onCheckedChange = { enabled -> ui.save { setShowWeather(enabled) } },
     )
-}
-
-@Composable
-private fun ManageFavoritesRow(ui: SettingsUi) {
-    val homeItemsCount = ui.favorites.size + ui.folders.count { it.isOnHome } + ui.homeShortcuts.size
-    SettingsAction(
-        setting = Setting.MANAGE_FAVORITES,
-        subtitle = pluralStringResource(R.plurals.settings_favorites_count, homeItemsCount, homeItemsCount),
-        onClick = { ui.open(SettingsSheet.EditFavorites) },
-    )
-}
-
-@Composable
-private fun FavoritesDisplayModeRow(ui: SettingsUi) {
-    SettingsAction(
-        setting = Setting.FAVORITES_DISPLAY_MODE,
-        subtitle = favoritesDisplayModeLabel(ui.homePrefs.resolvedFavoritesDisplayMode),
-        onClick = { ui.open(SettingsSheet.FavoritesDisplayMode) },
-    )
-}
-
-@Composable
-private fun FavoritesSpacingRow(ui: SettingsUi) {
-    SettingsAction(
-        setting = Setting.FAVORITES_SPACING,
-        subtitle = favoritesSpacingLabel(ui.homePrefs.resolvedFavoritesSpacing),
-        onClick = { ui.open(SettingsSheet.FavoritesSpacing) },
-    )
-}
-
-@Composable
-private fun DrawerFoldersRow(ui: SettingsUi) {
-    SettingsAction(
-        setting = Setting.DRAWER_FOLDERS,
-        subtitle = drawerFoldersModeLabel(ui.homePrefs.resolvedDrawerFoldersMode),
-        onClick = { ui.open(SettingsSheet.DrawerFoldersMode) },
-    )
-}
-
-@Composable
-private fun FolderIconStyleRow(ui: SettingsUi) {
-    SettingsAction(
-        setting = Setting.FOLDER_ICON_STYLE,
-        subtitle = folderIconStyleLabel(ui.homePrefs.resolvedFolderIconStyle),
-        onClick = { ui.open(SettingsSheet.FolderIconStyle) },
-    )
-}
-
-@Composable
-private fun FolderOpenStyleRow(ui: SettingsUi) {
-    SettingsAction(
-        setting = Setting.FOLDER_OPEN_STYLE,
-        subtitle = folderOpenStyleLabel(ui.homePrefs.resolvedFolderOpenStyle),
-        onClick = { ui.open(SettingsSheet.FolderOpenStyle) },
-    )
+    if (prefs.showWeather) {
+        SettingsAction(
+            setting = Setting.WEATHER_UNIT,
+            subtitle = weatherTempUnitLabel(prefs.resolvedWeatherTempUnit),
+            onClick = { ui.open(SettingsSheet.WeatherTempUnit) },
+        )
+        SettingsAction(
+            setting = Setting.WEATHER_APP,
+            subtitle = prefs.weatherAppKey?.let(ui::appLabel)
+                ?: stringResource(R.string.settings_system_default),
+            onClick = { ui.open(SettingsSheet.WeatherApp) },
+        )
+    }
 }
 
 @Composable
@@ -165,48 +162,6 @@ private fun CalendarAppRow(ui: SettingsUi) {
 }
 
 @Composable
-private fun WeatherRows(ui: SettingsUi) {
-    val prefs = ui.homePrefs
-    val snapshot = ui.weatherSnapshot
-    val locale = rememberAppLocale()
-    SettingsToggle(
-        setting = Setting.WEATHER,
-        subtitle = when {
-            !prefs.showWeather -> settingDescription(Setting.WEATHER)
-            snapshot != null && isWeatherSnapshotFresh(snapshot, System.currentTimeMillis()) -> {
-                val temperature = formatWeatherTemperature(
-                    tempKelvin = snapshot.tempKelvin,
-                    unit = prefs.resolvedWeatherTempUnit,
-                    locale = locale,
-                    includeUnitSymbol = true,
-                )
-                buildList {
-                    add(temperature)
-                    if (snapshot.conditionLabel.isNotBlank()) add(snapshot.conditionLabel)
-                    if (snapshot.location.isNotBlank()) add(snapshot.location)
-                }.joinToString(" · ")
-            }
-            else -> stringResource(R.string.settings_show_weather_waiting)
-        },
-        checked = prefs.showWeather,
-        onCheckedChange = { enabled -> ui.save { setShowWeather(enabled) } },
-    )
-    if (prefs.showWeather) {
-        SettingsAction(
-            setting = Setting.WEATHER_UNIT,
-            subtitle = weatherTempUnitLabel(prefs.resolvedWeatherTempUnit),
-            onClick = { ui.open(SettingsSheet.WeatherTempUnit) },
-        )
-        SettingsAction(
-            setting = Setting.WEATHER_APP,
-            subtitle = prefs.weatherAppKey?.let(ui::appLabel)
-                ?: stringResource(R.string.settings_system_default),
-            onClick = { ui.open(SettingsSheet.WeatherApp) },
-        )
-    }
-}
-
-@Composable
 private fun WidgetCarouselRow(ui: SettingsUi) {
     val prefs = ui.homePrefs
     val heightLabel = stringResource(
@@ -229,20 +184,39 @@ private fun WidgetCarouselRow(ui: SettingsUi) {
 }
 
 @Composable
-private fun QuickChipsRow(ui: SettingsUi) {
-    val prefs = ui.homePrefs
+private fun ShowFavoritesOnHomeRow(ui: SettingsUi) {
+    SettingsToggle(
+        setting = Setting.SHOW_FAVORITES_ON_HOME,
+        checked = ui.homePrefs.showFavoritesOnHome,
+        onCheckedChange = { enabled -> ui.save { setShowFavoritesOnHome(enabled) } },
+    )
+}
+
+@Composable
+private fun ManageFavoritesRow(ui: SettingsUi) {
+    val homeItemsCount = ui.favorites.size + ui.folders.count { it.isOnHome } + ui.homeShortcuts.size
     SettingsAction(
-        setting = Setting.QUICK_CHIPS,
-        subtitle = if (!prefs.showQuickChips) {
-            stringResource(R.string.settings_off)
-        } else {
-            pluralStringResource(
-                R.plurals.settings_quick_chips_on_summary,
-                prefs.quickChips.size,
-                prefs.quickChips.size,
-            )
-        },
-        onClick = { ui.open(SettingsSheet.EditQuickChips) },
+        setting = Setting.MANAGE_FAVORITES,
+        subtitle = pluralStringResource(R.plurals.settings_favorites_count, homeItemsCount, homeItemsCount),
+        onClick = { ui.open(SettingsSheet.EditFavorites) },
+    )
+}
+
+@Composable
+private fun FavoritesDisplayModeRow(ui: SettingsUi) {
+    SettingsAction(
+        setting = Setting.FAVORITES_DISPLAY_MODE,
+        subtitle = favoritesDisplayModeLabel(ui.homePrefs.resolvedFavoritesDisplayMode),
+        onClick = { ui.open(SettingsSheet.FavoritesDisplayMode) },
+    )
+}
+
+@Composable
+private fun FavoritesSpacingRow(ui: SettingsUi) {
+    SettingsAction(
+        setting = Setting.FAVORITES_SPACING,
+        subtitle = favoritesSpacingLabel(ui.homePrefs.resolvedFavoritesSpacing),
+        onClick = { ui.open(SettingsSheet.FavoritesSpacing) },
     )
 }
 
@@ -255,97 +229,70 @@ private fun MediaWidgetRow(ui: SettingsUi) {
     )
 }
 
-/** Shown only while a feature that reads notifications is on without notification access. */
 @Composable
-private fun NotificationAccessRow(ui: SettingsUi) {
-    if (ui.notifAccessMissing) {
-        val context = LocalContext.current
-        SettingsAction(
-            setting = Setting.NOTIFICATION_ACCESS,
-            onClick = { MediaNotificationListener.openSettings(context) },
+private fun HideStatusBarRow(ui: SettingsUi) {
+    SettingsToggle(
+        setting = Setting.HIDE_STATUS_BAR,
+        checked = ui.homePrefs.hideStatusBar,
+        onCheckedChange = { enabled -> ui.save { setHideStatusBar(enabled) } },
+    )
+}
+
+@Composable
+private fun HideNavBarRow(ui: SettingsUi) {
+    SettingsToggle(
+        setting = Setting.HIDE_NAV_BAR,
+        checked = ui.homePrefs.hideNavBar,
+        onCheckedChange = { enabled -> ui.save { setHideNavBar(enabled) } },
+    )
+}
+
+@Composable
+private fun AllowRotationRow(ui: SettingsUi) {
+    if (isAvailable(Setting.ALLOW_ROTATION)) {
+        SettingsToggle(
+            setting = Setting.ALLOW_ROTATION,
+            checked = resolveAllowHomeRotation(
+                ui.homePrefs.allowHomeRotation,
+                LocalConfiguration.current.smallestScreenWidthDp,
+            ),
+            onCheckedChange = { enabled -> ui.save { setAllowHomeRotation(enabled) } },
         )
     }
 }
 
 @Composable
-private fun NotificationBadgesRow(ui: SettingsUi) {
-    SettingsToggle(
-        setting = Setting.NOTIFICATION_BADGES,
-        checked = ui.homePrefs.showNotificationPreviews,
-        onCheckedChange = { enabled -> ui.save { setShowNotificationPreviews(enabled) } },
-    )
-}
-
-/** Shown while badges are drawn somewhere: on apps, inline, or on the Hub quick chip. */
-@Composable
-private fun NotificationBadgeStyleRow(ui: SettingsUi) {
-    val prefs = ui.homePrefs
-    val hasAnyBadgeSurface = prefs.showNotificationPreviews ||
-        prefs.anyInlineNotifications ||
-        (prefs.showQuickChips && prefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) })
-    if (hasAnyBadgeSurface) {
-        SettingsAction(
-            setting = Setting.NOTIFICATION_BADGE_STYLE,
-            subtitle = notificationBadgeStyleLabel(prefs.resolvedNotificationBadgeStyle),
-            onClick = { ui.open(SettingsSheet.NotificationBadgeStyle) },
+private fun TwoColumnRow(ui: SettingsUi) {
+    if (isAvailable(Setting.TWO_COLUMN)) {
+        SettingsToggle(
+            setting = Setting.TWO_COLUMN,
+            checked = resolveTwoColumnLayout(
+                ui.homePrefs.twoColumnLayout,
+                LocalConfiguration.current.smallestScreenWidthDp,
+            ),
+            onCheckedChange = { enabled -> ui.save { setTwoColumnLayout(enabled) } },
         )
     }
 }
 
 @Composable
-private fun InlineNotificationsRow(ui: SettingsUi) {
-    val prefs = ui.homePrefs
-    SettingsAction(
-        setting = Setting.INLINE_NOTIFICATIONS,
-        subtitle = formatInlineNotificationsSummary(
-            favorites = prefs.inlineNotificationsFavorites,
-            folders = prefs.inlineNotificationsFolders,
-            appList = prefs.inlineNotificationsAppList,
-            favoritesLabel = stringResource(R.string.settings_inline_notif_favorites),
-            foldersLabel = stringResource(R.string.settings_inline_notif_folders),
-            appListLabel = stringResource(R.string.settings_inline_notif_app_list),
-            offLabel = stringResource(R.string.settings_off),
-        ),
-        onClick = { ui.open(SettingsSheet.InlineNotifications) },
-    )
-}
-
-@Composable
-private fun MindfulDelayRows(ui: SettingsUi) {
-    val prefs = ui.homePrefs
-    SettingsToggle(
-        setting = Setting.MINDFUL_DELAY,
-        checked = prefs.mindfulDelayEnabled,
-        onCheckedChange = { enabled -> ui.save { setMindfulDelayEnabled(enabled) } },
-    )
-    if (prefs.mindfulDelayEnabled) {
-        var slider by remember(prefs.mindfulDelaySeconds) {
-            mutableFloatStateOf(prefs.mindfulDelaySeconds.toFloat())
-        }
+private fun HomeSidePaddingRow(ui: SettingsUi) {
+    if (isAvailable(Setting.HOME_SIDE_PADDING)) {
+        val saved = ui.homePrefs.homeSidePaddingOffsetDp
+        var slider by remember(saved) { mutableFloatStateOf(saved.toFloat()) }
+        val offsetDp = slider.roundToInt()
         SettingsSliderRow(
-            setting = Setting.MINDFUL_DELAY_DURATION,
-            valueLabel = stringResource(R.string.settings_mindful_delay_duration_value, slider.roundToInt()),
+            setting = Setting.HOME_SIDE_PADDING,
+            valueLabel = if (offsetDp > 0) "+$offsetDp dp" else "$offsetDp dp",
             value = slider,
             onValueChange = { slider = it },
             onValueChangeFinished = {
-                val seconds = slider.roundToInt()
-                ui.save { setMindfulDelaySeconds(seconds) }
+                val dp = slider.roundToInt()
+                ui.save { setHomeSidePaddingOffset(dp) }
             },
-            valueRange = MIN_MINDFUL_DELAY_SECONDS.toFloat()..MAX_MINDFUL_DELAY_SECONDS.toFloat(),
-            steps = MAX_MINDFUL_DELAY_SECONDS - MIN_MINDFUL_DELAY_SECONDS - 1,
-        )
-        val appList = ui.appList
-        val appsCount = remember(appList, prefs.mindfulDelayAppKeys) {
-            appList.count { !it.isPrivateSpace && it.appKey in prefs.mindfulDelayAppKeys }
-        }
-        SettingsAction(
-            setting = Setting.MINDFUL_DELAY_APPS,
-            subtitle = if (appsCount == 0) {
-                stringResource(R.string.settings_mindful_delay_apps_none)
-            } else {
-                pluralStringResource(R.plurals.settings_mindful_delay_apps_count, appsCount, appsCount)
-            },
-            onClick = { ui.open(SettingsSheet.MindfulDelayApps) },
+            valueRange = PrefsRepository.HOME_SIDE_PADDING_OFFSET_MIN_DP.toFloat()..
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_MAX_DP.toFloat(),
+            steps = 29,
         )
     }
 }

@@ -142,7 +142,6 @@
     <string name="change_icon_outline">Outline</string>
     <string name="change_icon_search_hint">Buscar iconos</string>
     <string name="hidden_app_label">Oculta</string>
-    <string name="settings_section_drawer">Lista de apps y alfabeto</string>
     <string name="settings_hidden_apps">Apps ocultas</string>
     <string name="settings_hidden_apps_none">Ninguna. Mantén pulsada una app para ocultarla</string>
     <plurals name="settings_hidden_apps_count">
@@ -219,9 +218,8 @@
     <string name="settings_wallpaper_night_dim_end">Fin</string>
     <string name="settings_wallpaper">Fondo de pantalla</string>
     <string name="settings_wallpaper_desc">Elige un fondo con el selector del sistema o Fotos</string>
-    <string name="settings_subsection_system_settings">Ajustes del sistema</string>
     <string name="settings_lock_screen">Pantalla de bloqueo</string>
-    <string name="settings_system_notifications">Notificaciones</string>
+    <string name="settings_system_notifications">Ajustes de notificaciones del sistema</string>
     <string name="settings_opens_system_settings">Abre los ajustes del sistema</string>
     <string name="settings_section_system">Sistema</string>
     <string name="settings_refresh_apps">Actualizar lista de apps</string>
@@ -433,7 +431,7 @@
     <string name="edit_chips_display_mode">Visualización</string>
     <string name="quick_chips_display_text_only">Solo texto</string>
 
-    <string name="settings_section_home_widgets">Widgets y barra rápida</string>
+    <string name="settings_section_home_widgets">NOW y widgets</string>
     <string name="settings_show_home_widgets">Mostrar widgets AHORA y Tareas</string>
     <string name="settings_show_home_widgets_desc">Banner de la próxima cita o tarea y lista compacta de tareas sobre los favoritos</string>
     <string name="settings_show_quick_chips">Mostrar barra de accesos rápidos</string>
@@ -577,13 +575,35 @@
     <string name="shortcut_pin_from_app">De %1$s</string>
 
     <!-- Categorías y subsecciones de Ajustes -->
-    <string name="settings_category_home">Inicio y notificaciones</string>
-    <string name="settings_category_navigation_search">Navegación y búsqueda</string>
+    <string name="settings_category_home">Inicio</string>
+    <string name="settings_category_gestures">Gestos y acciones rápidas</string>
+    <string name="settings_category_app_list">Lista de apps</string>
+    <string name="settings_category_notifications">Notificaciones y Concentración</string>
+    <string name="settings_category_gestures_desc">Deslizamientos, doble toque, botón rápido, chips rápidos, barra inferior</string>
+    <string name="settings_category_app_list_desc">Apps ocultas, visualización, barra alfabética</string>
+    <string name="settings_category_search_desc">Web, asistente, contactos, archivos</string>
+    <string name="settings_category_notifications_desc">Insignias, notificaciones en línea, pausa consciente</string>
+    <string name="settings_category_standby_desc">Salvapantallas de carga con reloj y cronología</string>
+    <string name="settings_subsection_folders">Carpetas</string>
+    <string name="settings_subsection_header">Reloj y tiempo</string>
+    <string name="settings_subsection_system_bars">Barras del sistema</string>
+    <string name="settings_subsection_quick_actions">Acciones rápidas</string>
+    <string name="settings_subsection_alphabet">Barra alfabética</string>
+    <string name="settings_subsection_permissions">Permisos</string>
+    <string name="settings_permission_notifications">Acceso a las notificaciones</string>
+    <string name="settings_permission_accessibility">Servicio de accesibilidad</string>
+    <string name="settings_permission_contacts">Contactos</string>
+    <string name="settings_permission_calendar">Calendario</string>
+    <string name="settings_permission_notifications_use">insignias, notificaciones en línea, multimedia</string>
+    <string name="settings_permission_accessibility_use">doble toque para bloquear</string>
+    <string name="settings_permission_contacts_use">búsqueda de contactos</string>
+    <string name="settings_permission_calendar_use">próximos eventos</string>
+    <string name="settings_permission_granted">Permitido</string>
+    <string name="settings_permission_not_granted">No permitido</string>
     <string name="settings_category_system_backup">Sistema y copia</string>
-    <string name="settings_category_appearance_desc">Tema, iconos, reloj, tamaño de texto, pantalla</string>
-    <string name="settings_category_home_desc">Favoritos, widgets, chips rápidos, multimedia, notificaciones, pausa consciente</string>
-    <string name="settings_category_navigation_search_desc">Búsqueda, gestos, apps ocultas, barra alfabética</string>
-    <string name="settings_category_system_backup_desc">Exportar, importar, actualizar apps, launcher predeterminado, idioma</string>
+    <string name="settings_category_appearance_desc">Tema, iconos, tamaño del texto, fondo, carpetas</string>
+    <string name="settings_category_home_desc">Reloj, tiempo, widgets, favoritos, barras del sistema</string>
+    <string name="settings_category_system_backup_desc">Copia de seguridad, idioma, launcher predeterminado, permisos</string>
     <string name="settings_subsection_style">Estilo</string>
     <string name="settings_clock_title">Reloj</string>
     <string name="settings_inline_notif_title">Notificaciones en línea</string>
@@ -743,9 +763,6 @@
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">Modo StandBy</string>
-    <string name="settings_standby_summary">%1$s · Modo noche: %2$s</string>
-    <string name="settings_standby_summary_timeline">Reloj y Cronología</string>
-    <string name="settings_standby_summary_clock_only">Solo reloj</string>
     <string name="standby_set_screensaver">Configurar como salvapantallas de Android</string>
     <string name="standby_set_screensaver_desc">Abre los ajustes del sistema, elige OpenLauncher StandBy y actívalo mientras carga.</string>
     <string name="standby_low_light_hint">Si a oscuras aparece otro reloj, desactiva “Modo de poca luz” en los mismos ajustes.</string>

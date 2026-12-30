@@ -141,7 +141,6 @@
     <string name="change_icon_outline">Outline</string>
     <string name="change_icon_search_hint">Search icons</string>
     <string name="hidden_app_label">Hidden</string>
-    <string name="settings_section_drawer">App list &amp; Alphabet</string>
     <string name="settings_hidden_apps">Hidden apps</string>
     <string name="settings_hidden_apps_none">None. Long-press an app to hide it</string>
     <plurals name="settings_hidden_apps_count">
@@ -216,9 +215,8 @@
     <string name="settings_wallpaper_night_dim_end">Ends</string>
     <string name="settings_wallpaper">Wallpaper</string>
     <string name="settings_wallpaper_desc">Choose a wallpaper with your system picker or Photos</string>
-    <string name="settings_subsection_system_settings">System settings</string>
     <string name="settings_lock_screen">Lock screen</string>
-    <string name="settings_system_notifications">Notifications</string>
+    <string name="settings_system_notifications">System notification settings</string>
     <string name="settings_opens_system_settings">Opens system settings</string>
     <string name="settings_section_system">System</string>
     <string name="settings_refresh_apps">Refresh app list</string>
@@ -429,7 +427,7 @@
     <string name="edit_chips_display_mode">Display</string>
     <string name="quick_chips_display_text_only">Text only</string>
 
-    <string name="settings_section_home_widgets">Widgets &amp; Quick Bar</string>
+    <string name="settings_section_home_widgets">NOW &amp; widgets</string>
     <string name="settings_show_home_widgets">Show NOW &amp; To-Do widgets</string>
     <string name="settings_show_home_widgets_desc">Upcoming calendar or to-do banner and compact task list above favorites</string>
     <string name="settings_show_quick_chips">Show quick chips bar</string>
@@ -568,13 +566,35 @@
     <string name="shortcut_pin_from_app">From %1$s</string>
 
     <!-- Settings categories and subsections -->
-    <string name="settings_category_home">Home &amp; Notifications</string>
-    <string name="settings_category_navigation_search">Navigation &amp; Search</string>
+    <string name="settings_category_home">Home</string>
+    <string name="settings_category_gestures">Gestures &amp; quick actions</string>
+    <string name="settings_category_app_list">App list</string>
+    <string name="settings_category_notifications">Notifications &amp; Focus</string>
+    <string name="settings_category_gestures_desc">Swipes, double tap, quick button, quick chips, bottom bar</string>
+    <string name="settings_category_app_list_desc">Hidden apps, display mode, alphabet bar</string>
+    <string name="settings_category_search_desc">Web, assistant, contacts, files</string>
+    <string name="settings_category_notifications_desc">Badges, inline notifications, mindful delay</string>
+    <string name="settings_category_standby_desc">Charging screen saver with clock and timeline</string>
+    <string name="settings_subsection_folders">Folders</string>
+    <string name="settings_subsection_header">Clock &amp; weather</string>
+    <string name="settings_subsection_system_bars">System bars</string>
+    <string name="settings_subsection_quick_actions">Quick actions</string>
+    <string name="settings_subsection_alphabet">Alphabet bar</string>
+    <string name="settings_subsection_permissions">Permissions</string>
+    <string name="settings_permission_notifications">Notification access</string>
+    <string name="settings_permission_accessibility">Accessibility service</string>
+    <string name="settings_permission_contacts">Contacts</string>
+    <string name="settings_permission_calendar">Calendar</string>
+    <string name="settings_permission_notifications_use">badges, inline notifications, media</string>
+    <string name="settings_permission_accessibility_use">double tap to lock</string>
+    <string name="settings_permission_contacts_use">contact search</string>
+    <string name="settings_permission_calendar_use">upcoming events</string>
+    <string name="settings_permission_granted">Allowed</string>
+    <string name="settings_permission_not_granted">Not allowed</string>
     <string name="settings_category_system_backup">System &amp; Backup</string>
-    <string name="settings_category_appearance_desc">Theme, icon pack, clock, text size, display</string>
-    <string name="settings_category_home_desc">Favorites, widgets, quick chips, media, notifications, mindful delay</string>
-    <string name="settings_category_navigation_search_desc">Search, gestures, hidden apps, alphabet rail</string>
-    <string name="settings_category_system_backup_desc">Export, import, refresh apps, default launcher, language</string>
+    <string name="settings_category_appearance_desc">Theme, icons, text size, wallpaper, folders</string>
+    <string name="settings_category_home_desc">Clock, weather, widgets, favorites, system bars</string>
+    <string name="settings_category_system_backup_desc">Backup, language, default launcher, permissions</string>
     <string name="settings_subsection_style">Style</string>
     <string name="settings_clock_title">Clock</string>
     <string name="settings_inline_notif_title">Inline notifications</string>
@@ -733,9 +753,6 @@
 
     <string name="standby_dream_label">OpenLauncher StandBy</string>
     <string name="settings_standby_title">StandBy mode</string>
-    <string name="settings_standby_summary">%1$s · Night mode: %2$s</string>
-    <string name="settings_standby_summary_timeline">Clock and Timeline</string>
-    <string name="settings_standby_summary_clock_only">Clock only</string>
     <string name="standby_set_screensaver">Set as Android screen saver</string>
     <string name="standby_set_screensaver_desc">Open system settings, choose OpenLauncher StandBy, and enable it while charging.</string>
     <string name="standby_low_light_hint">If another clock appears in the dark, turn off “Low light mode” in the same settings.</string>
