@@ -47,6 +47,8 @@ class CalendarRepository @Inject constructor(
     @Volatile
     private var windowEndMillis: Long = 0L
 
+    private val activeOwners = HashSet<Any>()
+    private val defaultOwner = Any()
     private var observerRegistered = false
     private val contentObserver = object : ContentObserver(Handler(Looper.getMainLooper())) {
         override fun onChange(selfChange: Boolean) {
@@ -58,28 +60,38 @@ class CalendarRepository @Inject constructor(
         ContextCompat.checkSelfPermission(context, Manifest.permission.READ_CALENDAR) ==
             PackageManager.PERMISSION_GRANTED
 
-    fun startObserving() {
+    fun acquireObserver(owner: Any) {
         val granted = checkPermission()
         _hasPermission.value = granted
-        if (granted && !observerRegistered) {
-            runCatching {
-                context.contentResolver.registerContentObserver(
-                    CalendarContract.CONTENT_URI,
-                    true,
-                    contentObserver,
-                )
-                observerRegistered = true
+        synchronized(activeOwners) {
+            activeOwners.add(owner)
+            if (granted && !observerRegistered) {
+                runCatching {
+                    context.contentResolver.registerContentObserver(
+                        CalendarContract.CONTENT_URI,
+                        true,
+                        contentObserver,
+                    )
+                    observerRegistered = true
+                }
             }
         }
         scope.launch { refreshInternal() }
     }
 
-    fun stopObserving() {
-        if (observerRegistered) {
-            runCatching { context.contentResolver.unregisterContentObserver(contentObserver) }
-            observerRegistered = false
+    fun releaseObserver(owner: Any) {
+        synchronized(activeOwners) {
+            activeOwners.remove(owner)
+            if (activeOwners.isEmpty() && observerRegistered) {
+                runCatching { context.contentResolver.unregisterContentObserver(contentObserver) }
+                observerRegistered = false
+            }
         }
     }
+
+    fun startObserving() = acquireObserver(defaultOwner)
+
+    fun stopObserving() = releaseObserver(defaultOwner)
 
     suspend fun refresh() = withContext(Dispatchers.IO) {
         refreshInternal()

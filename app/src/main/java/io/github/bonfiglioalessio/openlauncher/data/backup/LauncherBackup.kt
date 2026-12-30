@@ -99,11 +99,14 @@ data class BackupSettingValues(
     val numbers: Map<String, Int> = emptyMap(),
     val choices: Map<String, String> = emptyMap(),
     val hiddenApps: List<PortableAppKey> = emptyList(),
+    val mindfulDelayApps: List<PortableAppKey> = emptyList(),
     val customLabels: Map<PortableAppKey, String> = emptyMap(),
     /** `AppIconOverride.id`s picked for apps. */
     val customIcons: Map<PortableAppKey, String> = emptyMap(),
     /** Storage keys (`action:<id>` or `app:<portable key>`); null keeps the default chips. */
     val quickChips: List<String>? = null,
+    val swipeUp: String? = null,
+    val swipeDown: String? = null,
     val swipeRight: String? = null,
     val swipeLeft: String? = null,
     val quickButtonTap: String? = null,
@@ -111,6 +114,7 @@ data class BackupSettingValues(
     val quickButtonLongPress: String? = null,
     val assistantApp: PortableAppKey? = null,
     val calendarApp: PortableAppKey? = null,
+    val weatherApp: PortableAppKey? = null,
     val mutedHubPackages: List<String> = emptyList(),
 )
 
@@ -134,9 +138,12 @@ private const val FIELD_HOME = "home"
 private const val FIELD_TODOS = "todos"
 
 private const val SETTING_HIDDEN_APPS = "hidden_apps"
+private const val SETTING_MINDFUL_DELAY_APPS = "mindful_delay_apps"
 private const val SETTING_CUSTOM_LABELS = "custom_app_labels"
 private const val SETTING_CUSTOM_ICONS = "custom_app_icons"
 private const val SETTING_QUICK_CHIPS = "quick_chips"
+private const val SETTING_SWIPE_UP = "swipe_up_action"
+private const val SETTING_SWIPE_DOWN = "swipe_down_action"
 private const val SETTING_SWIPE_RIGHT = "swipe_right_action"
 private const val SETTING_SWIPE_LEFT = "swipe_left_action"
 private const val SETTING_QUICK_BUTTON_TAP = "quick_button_tap_action"
@@ -144,6 +151,7 @@ private const val SETTING_QUICK_BUTTON_SWIPE_UP = "quick_button_swipe_up_action"
 private const val SETTING_QUICK_BUTTON_LONG_PRESS = "quick_button_long_press_action"
 private const val SETTING_ASSISTANT_APP = "assistant_app"
 private const val SETTING_CALENDAR_APP = "calendar_app"
+private const val SETTING_WEATHER_APP = "weather_app"
 private const val SETTING_MUTED_HUB = "muted_hub_packages"
 
 fun encodeLauncherBackup(backup: LauncherBackup): String {
@@ -161,6 +169,9 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     if (s.hiddenApps.isNotEmpty()) {
         settings.put(SETTING_HIDDEN_APPS, JSONArray(s.hiddenApps.map { it.encode() }.sorted()))
     }
+    if (s.mindfulDelayApps.isNotEmpty()) {
+        settings.put(SETTING_MINDFUL_DELAY_APPS, JSONArray(s.mindfulDelayApps.map { it.encode() }.sorted()))
+    }
     if (s.customLabels.isNotEmpty()) {
         val labels = JSONObject()
         s.customLabels.entries
@@ -176,6 +187,8 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
         settings.put(SETTING_CUSTOM_ICONS, icons)
     }
     s.quickChips?.let { settings.put(SETTING_QUICK_CHIPS, JSONArray(it)) }
+    s.swipeUp?.let { settings.put(SETTING_SWIPE_UP, it) }
+    s.swipeDown?.let { settings.put(SETTING_SWIPE_DOWN, it) }
     s.swipeRight?.let { settings.put(SETTING_SWIPE_RIGHT, it) }
     s.swipeLeft?.let { settings.put(SETTING_SWIPE_LEFT, it) }
     s.quickButtonTap?.let { settings.put(SETTING_QUICK_BUTTON_TAP, it) }
@@ -183,6 +196,7 @@ fun encodeLauncherBackup(backup: LauncherBackup): String {
     s.quickButtonLongPress?.let { settings.put(SETTING_QUICK_BUTTON_LONG_PRESS, it) }
     s.assistantApp?.let { settings.put(SETTING_ASSISTANT_APP, it.encode()) }
     s.calendarApp?.let { settings.put(SETTING_CALENDAR_APP, it.encode()) }
+    s.weatherApp?.let { settings.put(SETTING_WEATHER_APP, it.encode()) }
     if (s.mutedHubPackages.isNotEmpty()) {
         settings.put(SETTING_MUTED_HUB, JSONArray(s.mutedHubPackages.sorted()))
     }
@@ -282,6 +296,12 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         ?.distinct()
         .orEmpty()
 
+    val mindfulDelayApps = json.optJSONArray(SETTING_MINDFUL_DELAY_APPS)
+        ?.strings()
+        ?.mapNotNull(PortableAppKey::decode)
+        ?.distinct()
+        .orEmpty()
+
     val labels = HashMap<PortableAppKey, String>()
     json.optJSONObject(SETTING_CUSTOM_LABELS)?.let { obj ->
         for (rawKey in obj.keys()) {
@@ -310,9 +330,12 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         numbers = numbers,
         choices = choices,
         hiddenApps = hidden,
+        mindfulDelayApps = mindfulDelayApps,
         customLabels = labels,
         customIcons = icons,
         quickChips = chips,
+        swipeUp = json.optStringOrNull(SETTING_SWIPE_UP)?.takeIf(::isValidSwipeValue),
+        swipeDown = json.optStringOrNull(SETTING_SWIPE_DOWN)?.takeIf(::isValidSwipeValue),
         swipeRight = json.optStringOrNull(SETTING_SWIPE_RIGHT)?.takeIf(::isValidSwipeValue),
         swipeLeft = json.optStringOrNull(SETTING_SWIPE_LEFT)?.takeIf(::isValidSwipeValue),
         quickButtonTap = json.optStringOrNull(SETTING_QUICK_BUTTON_TAP)?.takeIf(::isValidQuickButtonValue),
@@ -320,6 +343,7 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
         quickButtonLongPress = json.optStringOrNull(SETTING_QUICK_BUTTON_LONG_PRESS)?.takeIf(::isValidQuickButtonValue),
         assistantApp = json.optStringOrNull(SETTING_ASSISTANT_APP)?.let(PortableAppKey::decode),
         calendarApp = json.optStringOrNull(SETTING_CALENDAR_APP)?.let(PortableAppKey::decode),
+        weatherApp = json.optStringOrNull(SETTING_WEATHER_APP)?.let(PortableAppKey::decode),
         mutedHubPackages = json.optJSONArray(SETTING_MUTED_HUB)
             ?.strings()
             ?.filter(::isPlausiblePackageName)
@@ -330,9 +354,6 @@ private fun decodeSettings(json: JSONObject): BackupSettingValues {
 
 internal const val CHIP_ACTION_PREFIX = "action:"
 internal const val CHIP_APP_PREFIX = "app:"
-internal const val SWIPE_NONE = "none"
-internal const val SWIPE_ALL_APPS = "all_apps"
-internal const val SWIPE_APP_PREFIX = "app:"
 
 private fun isValidChipKey(value: String): Boolean = when {
     value.startsWith(CHIP_ACTION_PREFIX) -> value.length > CHIP_ACTION_PREFIX.length
@@ -340,11 +361,8 @@ private fun isValidChipKey(value: String): Boolean = when {
     else -> false
 }
 
-private fun isValidSwipeValue(value: String): Boolean = when {
-    value == SWIPE_NONE || value == SWIPE_ALL_APPS -> true
-    value.startsWith(SWIPE_APP_PREFIX) -> PortableAppKey.decode(value.removePrefix(SWIPE_APP_PREFIX)) != null
-    else -> false
-}
+private fun isValidSwipeValue(value: String): Boolean =
+    value != QuickButtonAction.ID_EDIT_QUICK_BUTTON && isValidQuickButtonValue(value)
 
 private fun isValidQuickButtonValue(value: String): Boolean = when {
     QuickButtonAction.isBuiltInId(value) -> true

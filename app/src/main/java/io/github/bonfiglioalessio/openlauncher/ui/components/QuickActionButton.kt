@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,10 +45,16 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 
-internal val ButtonFill = Color(0xBB1C1C1E)
-private val ButtonFillUnread = Color(0xE0222228)
-private val ButtonOnWhiteInk = Color(0xFF141416)
+internal val ButtonFill: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.button
+private val ButtonFillUnread: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.unread
+private val ButtonActive: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.active
+private val ButtonOnActive: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.onActive
 
 internal fun computeQuickButtonSwipeOffsetPx(deltaY: Float, maxLiftPx: Float): Float {
     if (deltaY >= 0f || maxLiftPx <= 0f) return 0f
@@ -75,6 +82,7 @@ internal fun quickButtonIconRes(action: QuickButtonAction): Int = when (action) 
     QuickButtonAction.AllApps -> R.drawable.ic_apps
     QuickButtonAction.Timeline -> R.drawable.ic_calendar
     QuickButtonAction.Hub -> R.drawable.ic_notifications
+    QuickButtonAction.Widgets -> R.drawable.ic_widgets
     QuickButtonAction.Torch -> R.drawable.ic_flashlight
     QuickButtonAction.AddTodo -> R.drawable.ic_add
     QuickButtonAction.Settings -> R.drawable.ic_settings
@@ -97,6 +105,7 @@ internal fun quickButtonActionLabel(
     QuickButtonAction.AllApps -> stringResource(R.string.swipe_action_all_apps)
     QuickButtonAction.Timeline -> stringResource(R.string.chip_timeline)
     QuickButtonAction.Hub -> stringResource(R.string.chip_hub)
+    QuickButtonAction.Widgets -> stringResource(R.string.chip_widgets)
     QuickButtonAction.Torch -> stringResource(R.string.chip_torch)
     QuickButtonAction.AddTodo -> stringResource(R.string.chip_add_todo)
     QuickButtonAction.Settings -> stringResource(R.string.chip_settings)
@@ -300,7 +309,7 @@ fun QuickActionButton(
                 .clip(CircleShape)
                 .background(
                     when {
-                        torchActive -> Color.White
+                        torchActive -> ButtonActive
                         displayedHubUnread -> ButtonFillUnread
                         else -> ButtonFill
                     },
@@ -308,7 +317,7 @@ fun QuickActionButton(
                 .border(
                     width = 1.dp,
                     color = when {
-                        torchActive -> Color.White
+                        torchActive -> ButtonActive
                         displayedHubUnread -> Color.White.copy(alpha = 0.55f)
                         else -> HomeTextColor.copy(alpha = 0.22f)
                     },
@@ -325,7 +334,7 @@ fun QuickActionButton(
                         else quickButtonIconRes(displayedAction),
                     ),
                     contentDescription = null,
-                    tint = if (torchActive) ButtonOnWhiteInk else HomeTextColor,
+                    tint = if (torchActive) ButtonOnActive else HomeTextColor,
                     modifier = Modifier.size(22.dp),
                 )
             }

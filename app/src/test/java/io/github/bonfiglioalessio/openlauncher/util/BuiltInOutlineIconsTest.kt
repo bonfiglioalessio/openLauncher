@@ -39,6 +39,14 @@ class BuiltInOutlineIconsTest {
     }
 
     @Test
+    fun `resolveOutlineGlyph uses sparkle for Gemini and synthesized fallback for other AI apps`() {
+        assertEquals(OutlineGlyph.AI_SPARKLE, resolveOutlineGlyph("com.google.android.apps.bard", "Gemini"))
+        assertNull(resolveOutlineGlyph("com.openai.chatgpt", "ChatGPT"))
+        assertNull(resolveOutlineGlyph("com.anthropic.claude", "Claude"))
+        assertNull(resolveOutlineGlyph("ai.perplexity.app.android", "Perplexity"))
+    }
+
+    @Test
     fun `extractAlphaOutline hollows solid interiors and preserves thin strokes`() {
         // 9x9 filled square [2..6, 2..6] -> center pixel (4, 4) becomes 0 while border stays 255
         val w = 9

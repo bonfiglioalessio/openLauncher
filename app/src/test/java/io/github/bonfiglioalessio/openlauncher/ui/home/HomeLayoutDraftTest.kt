@@ -187,4 +187,43 @@ class HomeLayoutDraftTest {
         )
         assertSame(draft, draft.reorderedByHomeKeys(listOf("app:com.a|0", "app:com.b|0", "folder:2")))
     }
+
+    @Test
+    fun `applySelectedApps updates top-level apps, preserves folders and shortcuts, and rejects Private Space`() {
+        val favA = FavoriteApp(position = 0, packageName = "com.a", displayName = "Alpha", userHandleString = "0")
+        val favB = FavoriteApp(position = 1, packageName = "com.b", displayName = "Beta", userHandleString = "0")
+        val folder = HomeFolder(id = 2L, name = "Folder", position = 2)
+        val shortcut = HomeShortcut(
+            position = 3,
+            packageName = "com.tools",
+            shortcutId = "s1",
+            label = "Timer",
+            userHandleString = "0",
+        )
+        val draft = HomeEditDraft.fromStored(
+            favorites = listOf(favA, favB),
+            folders = listOf(folder),
+            folderAppsByFolderId = emptyMap(),
+            shortcuts = listOf(shortcut),
+        )
+
+        val appB = app("Beta", "com.b")
+        val appC = app("Gamma", "com.c")
+        val privateByFlag = app("Secret", "com.secret", isPrivate = true)
+        val privateByKey = app("Vault", "com.vault", serial = 11L)
+
+        val updated = draft.applySelectedApps(
+            selectedApps = listOf(appC, appB, privateByFlag, privateByKey),
+            privateKeys = setOf(privateByKey.appKey),
+        )
+
+        assertEquals(
+            listOf("app:com.b|0", "folder:2", "shortcut:com.tools|0|s1", "app:com.c|0"),
+            updated.entries.map { it.stableKey },
+        )
+        assertSame(
+            updated,
+            updated.applySelectedApps(listOf(appB, appC)),
+        )
+    }
 }

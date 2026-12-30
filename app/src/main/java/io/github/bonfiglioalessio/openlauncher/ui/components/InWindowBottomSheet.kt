@@ -45,13 +45,18 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
@@ -166,6 +171,26 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
 
     val colors = LocalSheetColors.current
     val closeLabel = stringResource(R.string.sheet_close_cd)
+    val density = LocalDensity.current
+    val containerSize = LocalWindowInfo.current.containerSize
+    val config = LocalConfiguration.current
+    val windowWidthDp = if (containerSize.width > 0) {
+        with(density) { containerSize.width.toDp() }
+    } else {
+        config.screenWidthDp.dp
+    }
+    val windowHeightDp = if (containerSize.height > 0) {
+        with(density) { containerSize.height.toDp() }
+    } else {
+        config.screenHeightDp.dp
+    }
+    val isFloating = windowWidthDp >= LARGE_SCREEN_SW_DP.dp && windowHeightDp >= 520.dp
+    val sheetShape = if (isFloating) {
+        RoundedCornerShape(28.dp)
+    } else {
+        RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    }
+    val dismissExtraPx = if (isFloating) with(density) { 64.dp.toPx() } else 0f
 
     Box(
         modifier = Modifier
@@ -182,14 +207,30 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
     Column(
         modifier = Modifier
             .align(Alignment.BottomCenter)
+            .then(
+                if (isFloating) {
+                    Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                } else {
+                    Modifier
+                },
+            )
             .widthIn(max = 640.dp)
             .fillMaxWidth()
             .onSizeChanged { sheetHeight[0] = it.height }
             .graphicsLayer {
-                translationY = size.height * (1f - progress.value) + dragOffset.floatValue
+                translationY = (size.height + dismissExtraPx) * (1f - progress.value) + dragOffset.floatValue
             }
-            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp))
+            .clip(sheetShape)
             .background(colors.container)
+            .then(
+                if (isFloating) {
+                    Modifier.border(1.dp, colors.ink.copy(alpha = 0.10f), sheetShape)
+                } else {
+                    Modifier
+                },
+            )
             .nestedScroll(nestedScroll)
             .draggable(
                 state = dragState,
@@ -201,7 +242,10 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
     ) {
         Box(
             modifier = Modifier
-                .padding(top = 12.dp, bottom = 6.dp)
+                .padding(
+                    top = if (isFloating) 14.dp else 12.dp,
+                    bottom = if (isFloating) 8.dp else 6.dp,
+                )
                 .width(36.dp)
                 .height(4.dp)
                 .clip(RoundedCornerShape(2.dp))
@@ -225,8 +269,8 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(bottom = 12.dp),
+                    .then(if (isFloating) Modifier else Modifier.navigationBarsPadding())
+                    .padding(bottom = if (isFloating) 16.dp else 12.dp),
             ) {
                 content(shown)
             }
@@ -244,6 +288,7 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
 fun <T : Any> BoxScope.InWindowPopup(
     item: T?,
     onDismiss: () -> Unit,
+    maxWidth: Dp = 420.dp,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     val visible = item != null
@@ -292,7 +337,7 @@ fun <T : Any> BoxScope.InWindowPopup(
             .statusBarsPadding()
             .navigationBarsPadding()
             .padding(horizontal = 24.dp, vertical = 32.dp)
-            .widthIn(max = 420.dp)
+            .widthIn(max = maxWidth)
             .fillMaxWidth()
             .graphicsLayer {
                 val p = progress.value

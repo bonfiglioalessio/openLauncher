@@ -9,6 +9,7 @@ import android.content.pm.LauncherApps
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -44,9 +45,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.overscroll
 import androidx.compose.foundation.rememberOverscrollEffect
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
@@ -69,6 +72,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
@@ -87,6 +91,7 @@ import androidx.compose.ui.zIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeFolderName
+import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.withCustomLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.ButtonFill
@@ -127,14 +132,23 @@ import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
+import io.github.bonfiglioalessio.openlauncher.data.model.effectiveWallpaperDimPercent
+import io.github.bonfiglioalessio.openlauncher.data.model.localMinutesOfDay
+import io.github.bonfiglioalessio.openlauncher.data.model.shouldTriggerMindfulDelay
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationActionInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
+import io.github.bonfiglioalessio.openlauncher.ui.components.PendingMindfulLaunch
+import io.github.bonfiglioalessio.openlauncher.ui.components.PendingNotificationReply
 import io.github.bonfiglioalessio.openlauncher.service.ScreenLockAccessibilityService
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockBatteryHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
@@ -148,6 +162,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationA
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconGeneration
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandedMediaPlayerWidget
+import io.github.bonfiglioalessio.openlauncher.ui.components.LocalNotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.mediaDismissKey
 import io.github.bonfiglioalessio.openlauncher.ui.components.nextDismissedMediaKey
@@ -169,8 +184,6 @@ import io.github.bonfiglioalessio.openlauncher.util.BUILTIN_OUTLINE_ICON_PACK
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
-import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
-import io.github.bonfiglioalessio.openlauncher.util.HorizontalSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
 import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
@@ -189,7 +202,7 @@ import io.github.bonfiglioalessio.openlauncher.util.openGeminiVoice
 import io.github.bonfiglioalessio.openlauncher.util.openVoiceAssistantPackage
 import io.github.bonfiglioalessio.openlauncher.util.openQuickWebSearch
 import io.github.bonfiglioalessio.openlauncher.util.openUrl
-import io.github.bonfiglioalessio.openlauncher.util.resolveHomeSwipeAction
+import io.github.bonfiglioalessio.openlauncher.util.openWeatherApp
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.startSystemIntentSender
 import io.github.bonfiglioalessio.openlauncher.util.toggleTorch
@@ -202,10 +215,14 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalInvertOutlineIcons
+import io.github.bonfiglioalessio.openlauncher.ui.settings.Setting
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsSheet
 
 @Composable
-fun HomeScreen(
-    onNavigateToSettings: () -> Unit,
+internal fun HomeScreen(
+    onNavigateToSettings: (Setting?) -> Unit,
+    openWidgetsPage: Boolean = false,
+    onWidgetsPageOpened: () -> Unit = {},
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -230,6 +247,7 @@ fun HomeScreen(
     val prefsLoaded by viewModel.prefsLoaded.collectAsStateWithLifecycle()
     val homePrefs by viewModel.homePrefs.collectAsStateWithLifecycle()
     val mediaState by viewModel.mediaState.collectAsStateWithLifecycle()
+    val weatherSnapshot by viewModel.weatherSnapshot.collectAsStateWithLifecycle()
     val notificationPreviews by viewModel.notificationPreviews.collectAsStateWithLifecycle()
     val allApps by viewModel.allApps.collectAsStateWithLifecycle()
     val todoTasks by viewModel.todoTasks.collectAsStateWithLifecycle()
@@ -238,11 +256,25 @@ fun HomeScreen(
     val inlineNotifications by viewModel.inlineNotifications.collectAsStateWithLifecycle()
     val resolvedQuickChips by viewModel.resolvedQuickChips.collectAsStateWithLifecycle()
     val resolvedHomeWidgets by viewModel.resolvedHomeWidgets.collectAsStateWithLifecycle()
+    val resolvedOverlayWidgets by viewModel.resolvedOverlayWidgets.collectAsStateWithLifecycle()
     val resolvedFolderWidgets by viewModel.resolvedFolderWidgets.collectAsStateWithLifecycle()
     val widgetController = LocalWidgetActionController.current
 
     val haptic = LocalHapticFeedback.current
     val modals = rememberHomeModalState()
+    val wideLayout = rememberWideLayoutInfo(
+        twoColumnLayout = if (modals.sortFavoritesMode) false else homePrefs.twoColumnLayout,
+        allowHomeRotation = homePrefs.allowHomeRotation,
+        sidePaddingOffsetDp = homePrefs.homeSidePaddingOffsetDp,
+    )
+    val animatedWideSidePad by animateDpAsState(
+        targetValue = wideLayout.wideSidePaddingDp.dp,
+        label = "wideSidePad",
+    )
+    val animatedWideContentWidth by animateDpAsState(
+        targetValue = wideLayout.contentWidthDp.dp,
+        label = "wideContentWidth",
+    )
     val sortFavorites = remember { mutableStateListOf<HomeEntry>() }
     var sortOriginalKeys by remember { mutableStateOf(emptyList<String>()) }
     val pendingSortFolders = remember { mutableStateListOf<PendingSortFolder>() }
@@ -250,6 +282,7 @@ fun HomeScreen(
     val pendingSortDrawerFolders = remember { mutableListOf<PendingSortDrawerFolder>() }
     var nextSortFolderId by remember { mutableLongStateOf(-1L) }
     var showNewFolderSheet by remember { mutableStateOf(false) }
+    var showPickAppsSheet by remember { mutableStateOf(false) }
     val sortAllAppsByKey = remember(allApps) {
         allApps.filterNot { it.isPrivateSpace }.associateBy { it.appKey }
     }
@@ -267,6 +300,7 @@ fun HomeScreen(
             sortOriginalKeys = homeEntries.map { it.stableKey }
             nextSortFolderId = -1L
             showNewFolderSheet = false
+            showPickAppsSheet = false
         }
     }
     fun saveSortOrder() {
@@ -304,7 +338,31 @@ fun HomeScreen(
                 },
             )
         }
-        val draft = withNewFolders.reorderedByHomeKeys(orderedKeys)
+        val existingKeys = withNewFolders.entries.mapTo(HashSet()) { it.stableKey }
+        val addedApps = sortFavorites
+            .filterIsInstance<HomeEntry.App>()
+            .filter { entry ->
+                !entry.appInfo.isPrivateSpace &&
+                    entry.appInfo.appKey !in sortPrivateKeys &&
+                    entry.stableKey !in existingKeys
+            }
+            .map { entry ->
+                HomeEditEntry.App(
+                    FavoriteApp(
+                        position = 0,
+                        packageName = entry.appInfo.packageName,
+                        activityClassName = entry.appInfo.activityClassName,
+                        displayName = entry.appInfo.appLabel,
+                        userHandleString = entry.appInfo.userSerialNumber.toString(),
+                    ),
+                )
+            }
+        val withAddedApps = if (addedApps.isEmpty()) {
+            withNewFolders
+        } else {
+            withNewFolders.copy(entries = withNewFolders.entries + addedApps)
+        }
+        val draft = withAddedApps.reorderedByHomeKeys(orderedKeys)
         pendingSortRenames.values.forEach { (app, label) ->
             viewModel.setCustomAppLabel(app, label)
         }
@@ -396,6 +454,31 @@ fun HomeScreen(
         )
         showNewFolderSheet = false
     }
+    fun applyPickedSortApps(selectedApps: List<AppInfo>) {
+        val clean = selectedApps.filterNot { it.isPrivateSpace || it.appKey in sortPrivateKeys }
+        val selectedKeys = clean.mapTo(HashSet()) { it.appKey }
+        val kept = sortFavorites.filter { entry ->
+            when (entry) {
+                is HomeEntry.App -> entry.appInfo.appKey in selectedKeys
+                is HomeEntry.Folder,
+                is HomeEntry.Shortcut,
+                -> true
+            }
+        }
+        val keptAppKeys = kept.mapNotNullTo(HashSet()) { entry ->
+            (entry as? HomeEntry.App)?.appInfo?.appKey
+        }
+        val added = clean.mapNotNull { app ->
+            if (!keptAppKeys.add(app.appKey)) return@mapNotNull null
+            HomeEntry.App(
+                position = 0,
+                appInfo = app,
+            )
+        }
+        sortFavorites.clear()
+        sortFavorites.addAll(kept + added)
+        showPickAppsSheet = false
+    }
     fun removeSortEntry(entry: HomeEntry) {
         val index = sortFavorites.indexOfFirst { it.stableKey == entry.stableKey }
         if (index < 0) return
@@ -456,9 +539,19 @@ fun HomeScreen(
         carouselHeight = carouselHeight,
         hasUpcomingCard = hasUpcomingCard,
         hasTodoCard = hasTodoCard,
+        compactHeight = wideLayout.compactHeight,
     )
-    val favoritesStartIndex = (if (homePrefs.showClock) 1 else 0) +
-        (if (hasCarouselWidgets || hasGlanceContent || homePrefs.showClock) 1 else 0)
+    val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
+    val quickChipsPlacement = homePrefs.resolvedQuickChipsPlacement
+    val showChipsAtTop = showChipsBar && quickChipsPlacement == QuickChipsPlacement.TOP
+    val showChipsAboveFavorites = showChipsBar && quickChipsPlacement == QuickChipsPlacement.ABOVE_FAVORITES
+    val showChipsAtBottom = showChipsBar && quickChipsPlacement == QuickChipsPlacement.BOTTOM
+    val favoritesStartIndex = computeFavoritesStartIndex(
+        showClock = homePrefs.showClock,
+        hasCarouselWidgets = hasCarouselWidgets,
+        hasGlanceContent = hasGlanceContent,
+        hasChipsAboveFavorites = showChipsAboveFavorites,
+    )
     val homeListState = rememberLazyListState()
     val favoritesSortDragState = rememberDragDropListState(
         listState = homeListState,
@@ -528,11 +621,7 @@ fun HomeScreen(
     }
 
     val needsHubSync = (homePrefs.showQuickChips && homePrefs.quickChips.any { it == QuickChip.Action(QuickChipAction.HUB) }) ||
-        (homePrefs.showQuickButton && (
-            homePrefs.resolvedQuickButtonTap.requiresNotificationAccess ||
-                homePrefs.resolvedQuickButtonSwipeUp.requiresNotificationAccess ||
-                homePrefs.resolvedQuickButtonLongPress.requiresNotificationAccess
-            )) ||
+        homePrefs.gestureActions.any { it.requiresNotificationAccess } ||
         uiMode is HomeUiMode.NotificationHub
     LaunchedEffect(needsHubSync) {
         NotificationPreviewStore.setHubEnabled(needsHubSync)
@@ -606,7 +695,8 @@ fun HomeScreen(
     val showSystemStatusBar = uiMode is HomeUiMode.Search ||
         uiMode is HomeUiMode.RecentInstalls ||
         uiMode is HomeUiMode.Timeline ||
-        uiMode is HomeUiMode.NotificationHub
+        uiMode is HomeUiMode.NotificationHub ||
+        uiMode is HomeUiMode.Widgets
     val darkSystemBarIcons = LocalHomeDarkText.current && !showSystemStatusBar
     DisposableEffect(showSystemStatusBar, homePrefs.hideStatusBar, homePrefs.hideNavBar, darkSystemBarIcons) {
         val window = (context as? Activity)?.window
@@ -631,6 +721,14 @@ fun HomeScreen(
             }
         }
         onDispose { }
+    }
+
+    // Settings leaves its Widgets page row to Home, which owns that page.
+    LaunchedEffect(openWidgetsPage) {
+        if (openWidgetsPage) {
+            viewModel.openWidgets()
+            onWidgetsPageOpened()
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -684,12 +782,13 @@ fun HomeScreen(
         homePrefs.quickButtonTapAction,
         homePrefs.assistantSearchEngine,
         homePrefs.assistantAppKey,
+        wideLayout.iconScale,
     ) {
         if (!prefsLoaded || !iconPackSynced || syncedIconPackPref != homePrefs.iconPackPackage) {
             return@LaunchedEffect
         }
         if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
-        val sizePx = with(density) { 32.dp.roundToPx() }
+        val sizePx = with(density) { (32f * wideLayout.iconScale).dp.roundToPx() }
         val densityDpi = resources.displayMetrics.densityDpi
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val packageManager = context.packageManager
@@ -753,8 +852,7 @@ fun HomeScreen(
     }
 
     val transitionHost = LocalIconTransitionHost.current
-    val launchApp: (AppInfo, Boolean) -> Unit = { app, fromSearch ->
-        val preferHome = !fromSearch && uiMode is HomeUiMode.Home && modals.openFolderId == null
+    val executeLaunchApp: (AppInfo, Boolean, Boolean) -> Unit = { app, fromSearch, preferHome ->
         val transition = transitionHost?.buildTransitionFor(app, preferHome = preferHome)
         val ok = AppLauncher.launch(
             context = context,
@@ -768,6 +866,65 @@ fun HomeScreen(
             viewModel.returnHome()
         } else {
             context.showToast(resources.getString(R.string.app_not_found))
+        }
+    }
+    val launchApp: (AppInfo, Boolean) -> Unit = { app, fromSearch ->
+        val preferHome = !fromSearch && uiMode is HomeUiMode.Home && modals.openFolderId == null
+        if (shouldTriggerMindfulDelay(homePrefs.mindfulDelayEnabled, homePrefs.mindfulDelayAppKeys, app)) {
+            keyboardController?.hide()
+            modals.pendingMindfulLaunch = PendingMindfulLaunch.App(
+                app = app,
+                fromSearch = fromSearch,
+                preferHomeTransition = preferHome,
+            )
+        } else {
+            executeLaunchApp(app, fromSearch, preferHome)
+        }
+    }
+    val executeLaunchHomeShortcut: (HomeEntry.Shortcut) -> Unit = { entry ->
+        if (!viewModel.launchHomeShortcut(entry)) {
+            context.showToast(
+                entry.disabledMessage ?: resources.getString(R.string.shortcut_unavailable),
+            )
+        }
+    }
+    val launchHomeShortcut: (HomeEntry.Shortcut) -> Unit = { entry ->
+        if (entry.isEnabled &&
+            shouldTriggerMindfulDelay(homePrefs.mindfulDelayEnabled, homePrefs.mindfulDelayAppKeys, entry.app)
+        ) {
+            keyboardController?.hide()
+            modals.pendingMindfulLaunch = PendingMindfulLaunch.HomeShortcut(
+                app = entry.app,
+                entry = entry,
+            )
+        } else {
+            executeLaunchHomeShortcut(entry)
+        }
+    }
+    val executeLaunchSearchShortcut: (SearchShortcut) -> Unit = { shortcut ->
+        if (!viewModel.launchSearchShortcut(shortcut)) {
+            context.showToast(resources.getString(R.string.shortcut_unavailable))
+        }
+    }
+    val launchSearchShortcut: (SearchShortcut) -> Unit = { shortcut ->
+        if (shouldTriggerMindfulDelay(homePrefs.mindfulDelayEnabled, homePrefs.mindfulDelayAppKeys, shortcut.app)) {
+            keyboardController?.hide()
+            modals.pendingMindfulLaunch = PendingMindfulLaunch.SearchShortcutTarget(
+                app = shortcut.app,
+                shortcut = shortcut,
+            )
+        } else {
+            executeLaunchSearchShortcut(shortcut)
+        }
+    }
+    val executePendingMindfulLaunch: (PendingMindfulLaunch) -> Unit = { pending ->
+        when (pending) {
+            is PendingMindfulLaunch.App ->
+                executeLaunchApp(pending.app, pending.fromSearch, pending.preferHomeTransition)
+            is PendingMindfulLaunch.HomeShortcut ->
+                executeLaunchHomeShortcut(pending.entry)
+            is PendingMindfulLaunch.SearchShortcutTarget ->
+                executeLaunchSearchShortcut(pending.shortcut)
         }
     }
 
@@ -831,6 +988,22 @@ fun HomeScreen(
             )
         }
     }
+    val openWeatherAppOrToast: () -> Unit = {
+        val target = homePrefs.weatherAppKey?.let(viewModel::resolveAppByKey)
+        if (target != null && target.userSerialNumber != 0L) {
+            launchApp(target, false)
+        } else if (!context.openWeatherApp(preferredPackageName = target?.packageName)) {
+            context.showToast(resources.getString(R.string.toast_no_weather_app))
+        }
+    }
+    val openWeatherAppWithPref: () -> Unit = {
+        val target = homePrefs.weatherAppKey?.let(viewModel::resolveAppByKey)
+        if (target != null && target.userSerialNumber != 0L) {
+            launchApp(target, false)
+        } else if (!context.openWeatherApp(preferredPackageName = target?.packageName)) {
+            modals.showWeatherDetails = true
+        }
+    }
 
     val openNotificationApp: (HubNotificationItem) -> Unit = { item ->
         if (NotificationPreviewStore.openNotification(context, item.key)) {
@@ -853,11 +1026,25 @@ fun HomeScreen(
         }
     }
     val currentOpenNotificationApp by rememberUpdatedState(openNotificationApp)
+    val invokeNotificationAction: (HubNotificationItem, NotificationActionInfo) -> Unit = { item, action ->
+        if (NotificationPreviewStore.invokeAction(context, item.key, action.index)) {
+            haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        } else {
+            context.showToast(resources.getString(R.string.toast_notif_action_unavailable))
+        }
+    }
+    val startNotificationReply: (HubNotificationItem, NotificationActionInfo) -> Unit = { item, action ->
+        modals.replyTarget = PendingNotificationReply(item, action)
+    }
+    val currentInvokeNotificationAction by rememberUpdatedState(invokeNotificationAction)
+    val currentStartNotificationReply by rememberUpdatedState(startNotificationReply)
     val inlineNotificationActions = remember(viewModel) {
         InlineNotificationActions(
             onOpen = { item -> currentOpenNotificationApp(item) },
             onDismiss = { item -> viewModel.dismissHubNotification(item.key) },
             onClearApp = { appKey -> viewModel.dismissAppNotifications(appKey) },
+            onAction = { item, action -> currentInvokeNotificationAction(item, action) },
+            onReply = { item, action -> currentStartNotificationReply(item, action) },
         )
     }
 
@@ -881,19 +1068,38 @@ fun HomeScreen(
     )
 
     val currentUiMode by rememberUpdatedState(uiMode)
-    val currentOnHorizontalSwipe by rememberUpdatedState<(HorizontalSwipeDirection) -> Unit> { direction ->
-        val raw = when (direction) {
-            HorizontalSwipeDirection.RIGHT -> homePrefs.swipeRightAction
-            HorizontalSwipeDirection.LEFT -> homePrefs.swipeLeftAction
-        }
-        val action = resolveHomeSwipeAction(
-            direction = direction,
-            configured = HomeSwipeAction.fromStorageValue(raw),
-            leftHandMode = homePrefs.leftHandMode,
-        )
+    val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
+    val runGestureAction: (QuickButtonAction) -> Unit = { action ->
         when (action) {
-            HomeSwipeAction.AllApps -> viewModel.openAlphabetList()
-            is HomeSwipeAction.LaunchApp -> {
+            QuickButtonAction.None -> Unit
+            QuickButtonAction.Search -> viewModel.openSearch()
+            QuickButtonAction.WebSearch -> context.openQuickWebSearch(webSearchEngine)
+            QuickButtonAction.Assistant -> openAssistantText()
+            QuickButtonAction.LockScreen -> {
+                if (!ScreenLockAccessibilityService.lockScreen()) {
+                    modals.open(SettingsSheet.AccessibilityDisclosure)
+                }
+            }
+            QuickButtonAction.ExpandNotifications -> context.expandNotificationDrawer()
+            QuickButtonAction.EditQuickButton -> modals.open(SettingsSheet.EditQuickButton)
+            QuickButtonAction.AllApps -> viewModel.openAlphabetList()
+            QuickButtonAction.Timeline -> viewModel.openTimeline()
+            QuickButtonAction.Hub -> viewModel.openNotificationHub()
+            QuickButtonAction.Widgets -> viewModel.openWidgets()
+            QuickButtonAction.Torch -> {
+                val next = context.toggleTorch(!isTorchOn)
+                if (next != null) {
+                    isTorchOn = next
+                } else {
+                    context.showToast(resources.getString(R.string.toast_no_torch))
+                }
+            }
+            QuickButtonAction.AddTodo -> modals.openNewTodo()
+            QuickButtonAction.Settings -> {
+                viewModel.returnHome()
+                onNavigateToSettings(null)
+            }
+            is QuickButtonAction.LaunchApp -> {
                 val target = viewModel.resolveAppByKey(action.appKey)
                 if (target != null) {
                     launchApp(target, false)
@@ -901,10 +1107,10 @@ fun HomeScreen(
                     context.showToast(resources.getString(R.string.app_not_found))
                 }
             }
-            HomeSwipeAction.None,
-            HomeSwipeAction.Default -> Unit
         }
     }
+    val currentHomePrefs by rememberUpdatedState(homePrefs)
+    val currentRunGestureAction by rememberUpdatedState(runGestureAction)
     val swipeThresholdPx = with(density) { 40.dp.toPx() }
     val staticPullThresholdPx = with(density) { 48.dp.toPx() }
     val scrollablePullThresholdPx = with(density) { 80.dp.toPx() }
@@ -952,7 +1158,10 @@ fun HomeScreen(
                             availableY = available.y,
                             canScrollForward = homeListState.canScrollForward,
                             canScrollBackward = homeListState.canScrollBackward,
-                        )
+                        ) &&
+                        currentHomePrefs.resolvedSwipe(
+                            if (available.y < 0f) HomeSwipeDirection.UP else HomeSwipeDirection.DOWN,
+                        ) != QuickButtonAction.None
                     ) {
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     }
@@ -968,11 +1177,13 @@ fun HomeScreen(
                         canScrollForward = homeListState.canScrollForward,
                         canScrollBackward = homeListState.canScrollBackward,
                     )
-                    if (direction != null) {
-                        when (direction) {
-                            SwipeDirection.UP -> viewModel.openSearch()
-                            SwipeDirection.DOWN -> context.expandNotificationDrawer()
-                        }
+                    val action = when (direction) {
+                        SwipeDirection.UP -> currentHomePrefs.resolvedSwipe(HomeSwipeDirection.UP)
+                        SwipeDirection.DOWN -> currentHomePrefs.resolvedSwipe(HomeSwipeDirection.DOWN)
+                        null -> QuickButtonAction.None
+                    }
+                    if (action != QuickButtonAction.None) {
+                        currentRunGestureAction(action)
                         homeOverscroll?.applyToFling(Velocity(0f, available.y)) { Velocity.Zero }
                         return Velocity(0f, available.y)
                     }
@@ -988,9 +1199,20 @@ fun HomeScreen(
         }
     }
 
-    val dimAlpha = (homePrefs.wallpaperDimPercent.coerceIn(0, 70)) / 100f
+    val effectiveDimPercent = effectiveWallpaperDimPercent(
+        baseDimPercent = homePrefs.wallpaperDimPercent,
+        nightDimEnabled = homePrefs.wallpaperNightDimEnabled,
+        nightDimPercent = homePrefs.wallpaperNightDimPercent,
+        startMinutes = homePrefs.wallpaperNightDimStartMinutes,
+        endMinutes = homePrefs.wallpaperNightDimEndMinutes,
+        nowMinutes = localMinutesOfDay(nowMillis),
+    )
+    val dimAlphaState = animateFloatAsState(
+        targetValue = effectiveDimPercent / 100f,
+        animationSpec = tween(durationMillis = 400),
+        label = "wallpaper_dim",
+    )
     val bottomBarMode = BottomBarMode.fromId(homePrefs.bottomBarMode)
-    val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
     val assistantSearchEngine = remember(homePrefs.assistantSearchEngine) {
         AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine)
     }
@@ -1002,16 +1224,19 @@ fun HomeScreen(
         LocalUse24hClock provides use24hClock,
         LocalIconPackKey provides activeIconPackKey,
         LocalIconGeneration provides iconGeneration,
+        LocalNotificationBadgeStyle provides homePrefs.resolvedNotificationBadgeStyle,
         LocalOverlayText provides if (homeDarkText) LightWallpaperOverlayText else WallpaperOverlayText,
         LocalInvertOutlineIcons provides homeDarkText,
     ) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .then(
-                    if (dimAlpha > 0f) Modifier.background(Color.Black.copy(alpha = dimAlpha))
-                    else Modifier
-                ),
+                .drawBehind {
+                    val alpha = dimAlphaState.value
+                    if (alpha > 0f) {
+                        drawRect(Color.Black.copy(alpha = alpha))
+                    }
+                },
         ) {
         // 1. Immersive Wallpaper-First Home Layer
         AreaTextScale(homePrefs.homeTextScale) {
@@ -1067,29 +1292,22 @@ fun HomeScreen(
                             if (maxOf(absX, absY) >= swipeThresholdPx) {
                                 triggered = true
                                 change.consume()
-                                if (absY >= absX) {
-                                    if (totalDy > 0f) context.expandNotificationDrawer()
-                                    else viewModel.openSearch()
-                                } else {
-                                    val direction = if (totalDx > 0f) {
-                                        HorizontalSwipeDirection.RIGHT
-                                    } else {
-                                        HorizontalSwipeDirection.LEFT
-                                    }
-                                    currentOnHorizontalSwipe(direction)
+                                val direction = when {
+                                    absY >= absX && totalDy > 0f -> HomeSwipeDirection.DOWN
+                                    absY >= absX -> HomeSwipeDirection.UP
+                                    totalDx > 0f -> HomeSwipeDirection.RIGHT
+                                    else -> HomeSwipeDirection.LEFT
                                 }
+                                currentRunGestureAction(currentHomePrefs.resolvedSwipe(direction))
                             }
                         },
                     )
                 }
                 .pointerInput(
                     homePrefs.doubleTapToLock,
-                    homePrefs.showFavoritesOnHome,
                     modals.sortFavoritesMode,
-                    homeEntries.isNotEmpty(),
                 ) {
                     if (modals.sortFavoritesMode) return@pointerInput
-                    val canEditFromLongPress = homePrefs.showFavoritesOnHome && homeEntries.isNotEmpty()
                     detectTapGestures(
                         onDoubleTap = if (homePrefs.doubleTapToLock) {
                             { tapOffset ->
@@ -1098,25 +1316,21 @@ fun HomeScreen(
                                         !carouselBoundsHolder.rect.contains(tapOffset))
                                 ) {
                                     if (!ScreenLockAccessibilityService.lockScreen()) {
-                                        modals.showAccessibilityDisclosure = true
+                                        modals.open(SettingsSheet.AccessibilityDisclosure)
                                     }
                                 }
                             }
                         } else {
                             null
                         },
-                        onLongPress = if (canEditFromLongPress) {
-                            { tapOffset ->
-                                if (currentUiMode is HomeUiMode.Home &&
-                                    (carouselBoundsHolder.rect == Rect.Zero ||
-                                        !carouselBoundsHolder.rect.contains(tapOffset))
-                                ) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                    modals.sortFavoritesMode = true
-                                }
+                        onLongPress = { tapOffset ->
+                            if (currentUiMode is HomeUiMode.Home &&
+                                (carouselBoundsHolder.rect == Rect.Zero ||
+                                    !carouselBoundsHolder.rect.contains(tapOffset))
+                            ) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                modals.showHomeMenu = true
                             }
-                        } else {
-                            null
                         },
                     )
                 },
@@ -1138,12 +1352,54 @@ fun HomeScreen(
             val showMedia = homePrefs.showMediaWidget &&
                 mediaState != null &&
                 currentMediaKey != dismissedMediaKey
-            val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
             val showQuickButton = homePrefs.showQuickButton
-            val hasBottomDock = showQuickButton || showMedia || showChipsBar || showBottomBar
+            val hasBottomDock = showQuickButton || showMedia || showChipsAtBottom || showBottomBar
             var bottomDockHeightPx by remember { mutableIntStateOf(0) }
             LaunchedEffect(hasBottomDock) {
                 if (!hasBottomDock) bottomDockHeightPx = 0
+            }
+            var topChipsHeightPx by remember { mutableIntStateOf(0) }
+            LaunchedEffect(showChipsAtTop) {
+                if (!showChipsAtTop) topChipsHeightPx = 0
+            }
+            val topChipsHeightDp = with(density) { topChipsHeightPx.toDp() }
+            val renderQuickChipsRow: @Composable (PaddingValues) -> Unit = { padding ->
+                QuickChipsRow(
+                    chips = resolvedQuickChips,
+                    hubNotificationCount = hubNotifications.size,
+                    isTorchOn = isTorchOn,
+                    notificationPreviews = notificationPreviews,
+                    showNotificationBadges = homePrefs.showNotificationPreviews,
+                    badgeStyle = homePrefs.resolvedNotificationBadgeStyle,
+                    shape = homePrefs.resolvedQuickChipsShape,
+                    alignment = homePrefs.resolvedQuickChipsAlignment,
+                    displayMode = homePrefs.resolvedQuickChipsDisplayMode,
+                    contentPadding = padding,
+                    onActionClick = { action ->
+                        when (action) {
+                            QuickChipAction.ALL_APPS -> viewModel.openAlphabetList()
+                            QuickChipAction.TIMELINE -> viewModel.openTimeline()
+                            QuickChipAction.HUB -> viewModel.openNotificationHub()
+                            QuickChipAction.WIDGETS -> viewModel.openWidgets()
+                            QuickChipAction.ADD_TODO -> modals.openNewTodo()
+                            QuickChipAction.TORCH -> {
+                                val next = context.toggleTorch(!isTorchOn)
+                                if (next != null) {
+                                    isTorchOn = next
+                                } else {
+                                    context.showToast(resources.getString(R.string.toast_no_torch))
+                                }
+                            }
+                            QuickChipAction.SEARCH -> viewModel.openSearch()
+                            QuickChipAction.SETTINGS -> {
+                                viewModel.returnHome()
+                                onNavigateToSettings(null)
+                            }
+                        }
+                    },
+                    onAppClick = { app -> launchApp(app, false) },
+                    onCustomizeChips = { modals.open(SettingsSheet.EditQuickChips) },
+                )
             }
             var lastMediaState by remember { mutableStateOf<MediaPlaybackState?>(null) }
             if (mediaState != null) {
@@ -1156,28 +1412,46 @@ fun HomeScreen(
                 bottomDockHeightDp + 16.dp,
             ) + if (modals.sortFavoritesMode) 140.dp else 0.dp
 
-            val (startPad, endPad) = listInsets(
+            val (defaultStartPad, defaultEndPad) = listInsets(
                 leftHandMode = railVisibility.activeSide == RailSide.LEFT,
                 railVisible = homePrefs.showAlphabetOnHome,
             )
+            val (appsStartPad, appsEndPad) = listInsets(
+                leftHandMode = railVisibility.activeSide == RailSide.LEFT,
+                railVisible = homePrefs.showAlphabetOnHome,
+                sidePaddingDp = homePrefs.listSidePaddingDp,
+            )
+            val listStartPad = maxOf(defaultStartPad, animatedWideSidePad)
+            val listEndPad = maxOf(defaultEndPad, animatedWideSidePad)
+            val contentStartPad = maxOf(appsStartPad, animatedWideSidePad)
+            val contentEndPad = maxOf(appsEndPad, animatedWideSidePad)
+            val dockHorizontalPad = (24.dp - animatedWideSidePad).coerceAtLeast(0.dp)
+            val quickButtonHorizontalPad = (64.dp - animatedWideSidePad).coerceAtLeast(0.dp)
             val containerSize = LocalWindowInfo.current.containerSize
             val containerHeightDp = with(density) { containerSize.height.toDp() }
-            val fillRowWidth = shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+            val fillRowWidth = wideLayout.twoColumnActive ||
+                shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+            val homeIconSize = (32f * wideLayout.iconScale).dp
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
             } else {
                 WindowInsets.statusBars.union(WindowInsets.displayCutout)
             }
             val safeTopDp = safeTopInsets.asPaddingValues().calculateTopPadding()
-            val contentTopPaddingDp = (containerHeightDp * topSpacerFraction - safeTopDp).coerceAtLeast(16.dp)
+            val topChipsOffsetDp = maxOf(safeTopDp + 8.dp, 16.dp)
+            val minTopContentPaddingDp = if (showChipsAtTop && !modals.sortFavoritesMode) {
+                (topChipsOffsetDp - safeTopDp) + topChipsHeightDp + 16.dp
+            } else {
+                16.dp
+            }
+            val contentTopPaddingDp = (containerHeightDp * topSpacerFraction - safeTopDp)
+                .coerceAtLeast(minTopContentPaddingDp)
 
             CompositionLocalProvider(LocalIsHomeSurface provides true) {
                 LazyColumn(
                     state = homeListState,
                     overscrollEffect = null,
                 contentPadding = PaddingValues(
-                    start = startPad,
-                    end = endPad,
                     top = contentTopPaddingDp,
                     bottom = bottomListPadding,
                 ),
@@ -1225,19 +1499,35 @@ fun HomeScreen(
                             onDateClick = {
                                 viewModel.openTimeline()
                             },
+                            onClockLongClick = { onNavigateToSettings(Setting.CLOCK_STYLE) },
                             clockFontPreset = homePrefs.clockFontPreset,
                             clockFontWeight = homePrefs.clockFontWeight,
                             clockFontCustomName = homePrefs.clockFontCustomName,
                             appFontPreset = homePrefs.appFontPreset,
                             clockStyle = homePrefs.clockStyle,
                             clockFormat = homePrefs.clockFormat,
+                            weather = if (homePrefs.showWeather) weatherSnapshot else null,
+                            weatherTempUnit = homePrefs.resolvedWeatherTempUnit,
+                            onWeatherClick = openWeatherAppWithPref,
+                            onWeatherLongClick = { modals.showWeatherDetails = true },
+                            enabledSystemMetrics = homePrefs.headerSystemMetrics,
+                            activeSystemMetric = homePrefs.resolvedActiveSystemMetric,
+                            onSelectSystemMetric = viewModel::setHeaderActiveSystemMetric,
+                            onSystemInfoLongClick = { snapshot ->
+                                modals.systemInfoSheetSnapshot = snapshot
+                            },
+                            modifier = Modifier.padding(start = listStartPad, end = listEndPad),
                         )
                     }
                 }
 
                 if (hasCarouselWidgets) {
                     item(key = "home_widget_carousel") {
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = listStartPad, end = listEndPad),
+                        ) {
                             if (homePrefs.showClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
@@ -1269,7 +1559,7 @@ fun HomeScreen(
                                 carouselHeight = carouselHeight,
                                 monochromeTheme = homePrefs.widgetMonochromeTheme,
                                 cornerRadiusDp = homePrefs.widgetCornerRadiusDp,
-                                onOpenWidgetManager = { modals.showEditWidgets = true },
+                                onOpenWidgetManager = { modals.open(SettingsSheet.EditWidgets) },
                                 onBoundsChanged = { carouselBoundsHolder.rect = it },
                                 dotsContentDescription = stringResource(R.string.edit_widgets_carousel_dots_cd),
                             )
@@ -1278,7 +1568,11 @@ fun HomeScreen(
                     }
                 } else if (hasGlanceContent) {
                     item(key = "home_glance_section") {
-                        Column(modifier = Modifier.fillMaxWidth()) {
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(start = listStartPad, end = listEndPad),
+                        ) {
                             if (homePrefs.showClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
@@ -1309,10 +1603,25 @@ fun HomeScreen(
                     }
                 }
 
+                if (showChipsAboveFavorites) {
+                    item(key = "home_quick_chips") {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            renderQuickChipsRow(PaddingValues(start = listStartPad, end = listEndPad))
+                            Spacer(modifier = Modifier.height(12.dp))
+                        }
+                    }
+                }
+
                 if (homePrefs.showFavoritesOnHome) {
-                    if (homeEntries.isEmpty()) {
+                    val favoritesVerticalPadding = homePrefs.resolvedFavoritesSpacing.verticalPaddingDp.dp
+                    val displayedEntries = if (modals.sortFavoritesMode) sortFavorites else homeEntries
+                    if (displayedEntries.isEmpty()) {
                         item(key = "home_empty_favorites") {
-                            Column(modifier = Modifier.fillMaxWidth()) {
+                            Column(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = contentStartPad, end = contentEndPad),
+                            ) {
                                 Text(
                                     text = stringResource(R.string.home_empty_favorites),
                                     style = MaterialTheme.typography.bodyMedium.copy(shadow = LocalOverlayText.current.shadow),
@@ -1320,7 +1629,13 @@ fun HomeScreen(
                                     modifier = Modifier.padding(top = 8.dp),
                                 )
                                 Text(
-                                    text = stringResource(R.string.home_empty_drawer_hint),
+                                    text = stringResource(
+                                        if (modals.sortFavoritesMode) {
+                                            R.string.sort_favorites_empty_hint
+                                        } else {
+                                            R.string.home_empty_drawer_hint
+                                        },
+                                    ),
                                     style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
                                     color = LocalOverlayText.current.textDim,
                                     modifier = Modifier.padding(top = 4.dp),
@@ -1328,14 +1643,9 @@ fun HomeScreen(
                             }
                         }
                     } else {
-                        itemsIndexed(
-                            items = if (modals.sortFavoritesMode) sortFavorites else homeEntries,
-                            key = { _, entry -> entry.stableKey },
-                        ) { index, entry ->
-                            val sorting = modals.sortFavoritesMode
-                            val sortListIndex = if (sorting) favoritesStartIndex + index else null
-                            val noOp: () -> Unit = {}
-                            val rowContent: @Composable () -> Unit = {
+                        val sorting = modals.sortFavoritesMode
+                        val noOp: () -> Unit = {}
+                        val renderEntry: @Composable (HomeEntry) -> Unit = { entry ->
                             when (entry) {
                                 is HomeEntry.App -> {
                                     val resolved = entry.appInfo
@@ -1362,6 +1672,7 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = if (sorting) noOp else { { launchApp(resolved, false) } },
                                         onLongClick = if (sorting) {
                                             noOp
@@ -1380,6 +1691,7 @@ fun HomeScreen(
                                             }
                                         },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                        verticalPadding = favoritesVerticalPadding,
                                     )
                                 }
 
@@ -1395,54 +1707,88 @@ fun HomeScreen(
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
+                                        iconSize = homeIconSize,
                                         onClick = if (sorting) noOp else { { modals.openFolderId = entry.id } },
                                         onLongClick = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
                                         onSwipeAction = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                        verticalPadding = favoritesVerticalPadding,
                                         folderIconStyle = homePrefs.resolvedFolderIconStyle,
                                     )
                                 }
 
                                 is HomeEntry.Shortcut -> {
-                                    val unavailableText = stringResource(R.string.shortcut_unavailable)
                                     HomeShortcutRow(
                                         entry = entry,
                                         showIcon = homePrefs.showFavoriteIcons,
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
-                                        onClick = if (sorting) {
-                                            noOp
-                                        } else {
-                                            {
-                                                if (!viewModel.launchHomeShortcut(entry)) {
-                                                    context.showToast(
-                                                        entry.disabledMessage ?: unavailableText
-                                                    )
-                                                }
-                                            }
-                                        },
+                                        iconSize = homeIconSize,
+                                        onClick = if (sorting) noOp else { { launchHomeShortcut(entry) } },
                                         onLongClick = if (sorting) noOp else { { modals.modalShortcut = entry } },
                                         onSwipeAction = if (sorting) noOp else { { modals.modalShortcut = entry } },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
+                                        verticalPadding = favoritesVerticalPadding,
                                     )
                                 }
                             }
-                            }
-                            if (sorting && sortListIndex != null) {
-                                SortableFavoriteRow(
-                                    dragDropState = favoritesSortDragState,
-                                    listIndex = sortListIndex,
-                                    onRemove = { removeSortEntry(entry) },
-                                    onRename = if (entry is HomeEntry.App) {
-                                        { modals.renameApp = (entry as HomeEntry.App).appInfo }
-                                    } else {
-                                        null
-                                    },
+                        }
+                        if (sorting) {
+                            itemsIndexed(
+                                items = sortFavorites,
+                                key = { _, entry -> entry.stableKey },
+                            ) { index, entry ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = contentStartPad, end = contentEndPad),
                                 ) {
-                                    rowContent()
+                                    SortableFavoriteRow(
+                                        dragDropState = favoritesSortDragState,
+                                        listIndex = favoritesStartIndex + index,
+                                        onRemove = { removeSortEntry(entry) },
+                                        onRename = if (entry is HomeEntry.App) {
+                                            { modals.renameApp = (entry as HomeEntry.App).appInfo }
+                                        } else {
+                                            null
+                                        },
+                                    ) {
+                                        renderEntry(entry)
+                                    }
                                 }
-                            } else {
-                                rowContent()
+                            }
+                        } else if (wideLayout.twoColumnActive) {
+                            val pairedEntries = homeEntries.chunked(2)
+                            items(
+                                items = pairedEntries,
+                                key = { "home_pair:" + it.first().stableKey },
+                            ) { pair ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = contentStartPad, end = contentEndPad),
+                                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                                ) {
+                                    Box(modifier = Modifier.weight(1f)) { renderEntry(pair[0]) }
+                                    if (pair.size > 1) {
+                                        Box(modifier = Modifier.weight(1f)) { renderEntry(pair[1]) }
+                                    } else {
+                                        Spacer(modifier = Modifier.weight(1f))
+                                    }
+                                }
+                            }
+                        } else {
+                            items(
+                                items = homeEntries,
+                                key = { it.stableKey },
+                            ) { entry ->
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(start = contentStartPad, end = contentEndPad),
+                                ) {
+                                    renderEntry(entry)
+                                }
                             }
                         }
                     }
@@ -1454,11 +1800,36 @@ fun HomeScreen(
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = animatedWideContentWidth)
+                        .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 18.dp)
-                        .fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                        .padding(
+                            horizontal = dockHorizontalPad,
+                            vertical = if (wideLayout.compactHeight) 10.dp else 18.dp,
+                        ),
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (wideLayout.compactHeight) 8.dp else 10.dp,
+                    ),
                 ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        SortModePill(
+                            text = stringResource(R.string.edit_favorites_add_apps),
+                            iconRes = R.drawable.ic_add,
+                            compact = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = { showPickAppsSheet = true },
+                        )
+                        SortModePill(
+                            text = stringResource(R.string.new_folder),
+                            iconRes = R.drawable.ic_folder,
+                            compact = true,
+                            modifier = Modifier.weight(1f),
+                            onClick = { showNewFolderSheet = true },
+                        )
+                    }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1469,13 +1840,6 @@ fun HomeScreen(
                             compact = true,
                             modifier = Modifier.weight(1f),
                             onClick = { sortSortFavorites() },
-                        )
-                        SortModePill(
-                            text = stringResource(R.string.new_folder),
-                            iconRes = R.drawable.ic_folder,
-                            compact = true,
-                            modifier = Modifier.weight(1f),
-                            onClick = { showNewFolderSheet = true },
                         )
                         SortModePill(
                             text = stringResource(R.string.action_cancel),
@@ -1489,6 +1853,28 @@ fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         onClick = { saveSortOrder() },
                     )
+                }
+            }
+
+            if (modals.sortFavoritesMode && showPickAppsSheet) {
+                NiagaraBottomSheet(
+                    onDismiss = { showPickAppsSheet = false },
+                    sheetGesturesEnabled = false,
+                ) {
+                    CompositionLocalProvider(LocalIconPackKey provides activeIconPackKey) {
+                        val initialSelectedKeys = remember(showPickAppsSheet) {
+                            sortFavorites.mapNotNullTo(HashSet()) { entry ->
+                                (entry as? HomeEntry.App)?.appInfo?.appKey
+                            }
+                        }
+                        PickFavoriteAppsSheet(
+                            allApps = allApps,
+                            initialSelectedKeys = initialSelectedKeys,
+                            onSave = { selected -> applyPickedSortApps(selected) },
+                            onDismiss = { showPickAppsSheet = false },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
             }
 
@@ -1515,15 +1901,30 @@ fun HomeScreen(
                 }
             }
 
+            if (showChipsAtTop && !modals.sortFavoritesMode) {
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .padding(top = topChipsOffsetDp)
+                        .onSizeChanged { topChipsHeightPx = if (showChipsAtTop) it.height else 0 },
+                ) {
+                    renderQuickChipsRow(PaddingValues(start = listStartPad, end = listEndPad))
+                }
+            }
+
             if (hasBottomDock && !modals.sortFavoritesMode) {
                 Column(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
+                        .widthIn(max = animatedWideContentWidth)
                         .fillMaxWidth()
                         .onSizeChanged { bottomDockHeightPx = if (hasBottomDock) it.height else 0 }
                         .navigationBarsPadding()
-                        .padding(vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .padding(vertical = if (wideLayout.compactHeight) 10.dp else 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(
+                        if (wideLayout.compactHeight) 8.dp else 12.dp,
+                    ),
                 ) {
                     if (showQuickButton) {
                         val tapAction = homePrefs.resolvedQuickButtonTap
@@ -1544,45 +1945,6 @@ fun HomeScreen(
                                 allApps.firstOrNull { it.appKey == target.appKey }
                             }
                         }
-                        val executeQuickButtonAction: (QuickButtonAction) -> Unit = { action ->
-                            when (action) {
-                                QuickButtonAction.None -> Unit
-                                QuickButtonAction.Search -> viewModel.openSearch()
-                                QuickButtonAction.WebSearch -> context.openQuickWebSearch(webSearchEngine)
-                                QuickButtonAction.Assistant -> openAssistantText()
-                                QuickButtonAction.LockScreen -> {
-                                    if (!ScreenLockAccessibilityService.lockScreen()) {
-                                        modals.showAccessibilityDisclosure = true
-                                    }
-                                }
-                                QuickButtonAction.ExpandNotifications -> context.expandNotificationDrawer()
-                                QuickButtonAction.EditQuickButton -> modals.showEditQuickButton = true
-                                QuickButtonAction.AllApps -> viewModel.openAlphabetList()
-                                QuickButtonAction.Timeline -> viewModel.openTimeline()
-                                QuickButtonAction.Hub -> viewModel.openNotificationHub()
-                                QuickButtonAction.Torch -> {
-                                    val next = context.toggleTorch(!isTorchOn)
-                                    if (next != null) {
-                                        isTorchOn = next
-                                    } else {
-                                        context.showToast(resources.getString(R.string.toast_no_torch))
-                                    }
-                                }
-                                QuickButtonAction.AddTodo -> modals.openNewTodo()
-                                QuickButtonAction.Settings -> {
-                                    viewModel.returnHome()
-                                    onNavigateToSettings()
-                                }
-                                is QuickButtonAction.LaunchApp -> {
-                                    val target = viewModel.resolveAppByKey(action.appKey)
-                                    if (target != null) {
-                                        launchApp(target, false)
-                                    } else {
-                                        context.showToast(resources.getString(R.string.app_not_found))
-                                    }
-                                }
-                            }
-                        }
                         QuickActionButton(
                             tapAction = tapAction,
                             swipeUpAction = swipeUpAction,
@@ -1592,54 +1954,24 @@ fun HomeScreen(
                             resolvedLongPressApp = resolvedLongPressApp,
                             hubNotificationCount = hubNotifications.size,
                             isTorchOn = isTorchOn,
-                            onTap = { executeQuickButtonAction(tapAction) },
-                            onSwipeUp = { executeQuickButtonAction(swipeUpAction) },
-                            onLongClick = { executeQuickButtonAction(longPressAction) },
+                            onTap = { runGestureAction(tapAction) },
+                            onSwipeUp = { runGestureAction(swipeUpAction) },
+                            onLongClick = { runGestureAction(longPressAction) },
                             modifier = Modifier
                                 .align(if (homePrefs.leftHandMode) Alignment.Start else Alignment.End)
-                                .padding(horizontal = 64.dp),
+                                .padding(horizontal = quickButtonHorizontalPad),
                         )
                     }
 
-                    if (showChipsBar) {
-                        QuickChipsRow(
-                            chips = resolvedQuickChips,
-                            hubNotificationCount = hubNotifications.size,
-                            isTorchOn = isTorchOn,
-                            notificationPreviews = notificationPreviews,
-                            showNotificationBadges = homePrefs.showNotificationPreviews,
-                            contentPadding = PaddingValues(horizontal = 24.dp),
-                            onActionClick = { action ->
-                                when (action) {
-                                    QuickChipAction.ALL_APPS -> viewModel.openAlphabetList()
-                                    QuickChipAction.TIMELINE -> viewModel.openTimeline()
-                                    QuickChipAction.HUB -> viewModel.openNotificationHub()
-                                    QuickChipAction.ADD_TODO -> modals.openNewTodo()
-                                    QuickChipAction.TORCH -> {
-                                        val next = context.toggleTorch(!isTorchOn)
-                                        if (next != null) {
-                                            isTorchOn = next
-                                        } else {
-                                            context.showToast(resources.getString(R.string.toast_no_torch))
-                                        }
-                                    }
-                                    QuickChipAction.SEARCH -> viewModel.openSearch()
-                                    QuickChipAction.SETTINGS -> {
-                                        viewModel.returnHome()
-                                        onNavigateToSettings()
-                                    }
-                                }
-                            },
-                            onAppClick = { app -> launchApp(app, false) },
-                            onCustomizeChips = { modals.showEditQuickChips = true },
-                        )
+                    if (showChipsAtBottom) {
+                        renderQuickChipsRow(PaddingValues(horizontal = dockHorizontalPad))
                     }
 
                     AnimatedVisibility(
                         visible = showMedia,
                         enter = fadeIn(tween(180)) + slideInVertically(tween(200)) { it / 3 },
                         exit = fadeOut(tween(150)) + slideOutVertically(tween(180)) { it / 3 },
-                        modifier = Modifier.padding(horizontal = 24.dp),
+                        modifier = Modifier.padding(horizontal = dockHorizontalPad),
                     ) {
                         val activeMedia = mediaState ?: lastMediaState
                         if (activeMedia != null) {
@@ -1684,12 +2016,12 @@ fun HomeScreen(
                             webSearchEnabled = homePrefs.searchWeb,
                             assistantAppLabel = resolvedAssistantLabel,
                             onSearchLongClick = if (homePrefs.searchWeb) {
-                                { modals.showEditWebSearchEngine = true }
+                                { modals.open(SettingsSheet.SearchEngine) }
                             } else {
                                 null
                             },
-                            onVoiceLongClick = { modals.showEditAssistantApp = true },
-                            modifier = Modifier.padding(horizontal = 24.dp),
+                            onVoiceLongClick = { modals.open(SettingsSheet.AssistantApp) },
+                            modifier = Modifier.padding(horizontal = dockHorizontalPad),
                         )
                         BottomBarMode.GEMINI -> {
                             val isGeminiAssistant =
@@ -1702,8 +2034,8 @@ fun HomeScreen(
                                 assistantApp = resolvedAssistantApp,
                                 assistantLabel = resolvedAssistantLabel,
                                 showVoiceAndLiveActions = isGeminiAssistant,
-                                onLongClick = { modals.showEditAssistantApp = true },
-                                modifier = Modifier.padding(horizontal = 24.dp),
+                                onLongClick = { modals.open(SettingsSheet.AssistantApp) },
+                                modifier = Modifier.padding(horizontal = dockHorizontalPad),
                             )
                         }
                         BottomBarMode.NONE -> Unit
@@ -1734,21 +2066,29 @@ fun HomeScreen(
                     isActive = isAlphabetActive,
                     appIndex = appIndex,
                     leftHandMode = railVisibility.activeSide == RailSide.LEFT,
+                    sidePaddingDp = homePrefs.listSidePaddingDp,
                     notificationPreviews = notificationPreviews,
                     showNotificationBadges = homePrefs.showNotificationPreviews,
                     inlineNotifications = inlineNotifications,
                     inlineNotificationsEnabled = homePrefs.inlineNotificationsAppList,
                     inlineNotificationActions = inlineNotificationActions,
                     nowMillis = nowMillis,
+                    wideSidePaddingDp = wideLayout.wideSidePaddingDp,
+                    iconSize = (32f * wideLayout.iconScale).dp,
+                    twoColumn = wideLayout.twoColumnActive,
                     onAppClick = { launchApp(it, false) },
                     onAppLongClick = { modals.modalApp = it },
                     onFolderClick = { modals.openFolderId = it },
                     onFolderLongClick = { modals.editingFolderId = it },
+                    onShortcutClick = launchHomeShortcut,
+                    onShortcutLongClick = { modals.modalShortcut = it },
                     onOpenRecentInstalls = { viewModel.openRecentInstalls() },
                     folderIconStyle = homePrefs.resolvedFolderIconStyle,
+                    showIcons = homePrefs.showDrawerIcons,
+                    showLabels = homePrefs.showDrawerLabels,
                     onOpenSettings = {
                         viewModel.returnHome()
-                        onNavigateToSettings()
+                        onNavigateToSettings(null)
                     },
                     onReturnHome = { viewModel.returnHome() },
                     onOpenSearch = { viewModel.openSearch() },
@@ -1768,7 +2108,8 @@ fun HomeScreen(
             uiMode !is HomeUiMode.Search &&
             uiMode !is HomeUiMode.RecentInstalls &&
             uiMode !is HomeUiMode.Timeline &&
-            uiMode !is HomeUiMode.NotificationHub
+            uiMode !is HomeUiMode.NotificationHub &&
+            uiMode !is HomeUiMode.Widgets
         ) {
             val isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing
             val isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse
@@ -1808,6 +2149,7 @@ fun HomeScreen(
                     isOnHome = isHomeUiMode,
                     restingPositionPercent = homePrefs.alphabetRailPositionPercent,
                     currentEntry = currentRailEntry,
+                    engagementScale = wideLayout.railScale,
                     onAccessibilitySelect = { viewModel.jumpToRailEntry(it) },
                     edgeSizeDp = homePrefs.alphabetEdgeSizeDp,
                     modifier = Modifier
@@ -1845,6 +2187,7 @@ fun HomeScreen(
                     scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
                     ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.LEFT,
                     partnerRailVisible = shareScrubVisuals && (railVisibility.leftVisible || railVisibility.rightVisible),
+                    engagementScale = wideLayout.railScale,
                     modifier = Modifier.align(Alignment.CenterStart),
                 )
                 NiagaraWaveRail(
@@ -1878,6 +2221,7 @@ fun HomeScreen(
                     scrubVisualState = if (shareScrubVisuals) dualScrubVisualState else null,
                     ownsRestingAnimation = !shareScrubVisuals || railVisibility.activeSide == RailSide.RIGHT,
                     partnerRailVisible = shareScrubVisuals && (railVisibility.leftVisible || railVisibility.rightVisible),
+                    engagementScale = wideLayout.railScale,
                     modifier = Modifier.align(Alignment.CenterEnd),
                 )
             }
@@ -1899,8 +2243,11 @@ fun HomeScreen(
                 AreaTextScale(homePrefs.drawerTextScale) {
                     RecentInstallsOverlay(
                         recentApps = appIndex.recentInstalls,
+                        showIcons = homePrefs.showDrawerIcons,
+                        showLabels = homePrefs.showDrawerLabels,
                         onAppClick = { launchApp(it, false) },
                         onAppLongClick = { modals.modalApp = it },
+                        onClearAll = { viewModel.clearRecentInstalls() },
                         onBack = { viewModel.closeRecentInstalls() },
                     )
                 }
@@ -1930,7 +2277,11 @@ fun HomeScreen(
                         webSearchEngine = webSearchEngine,
                         assistantSearchEnabled = homePrefs.searchAssistant,
                         assistantSearchEngine = assistantSearchEngine,
+                        showIcons = homePrefs.showSearchIcons,
+                        showLabels = homePrefs.showSearchLabels,
                         onLaunchApp = { launchApp(it, true) },
+                        onLaunchSearchShortcut = launchSearchShortcut,
+                        onOpenSheet = modals::open,
                         onAppLongClick = { modals.modalApp = it },
                     )
                 }
@@ -1957,6 +2308,7 @@ fun HomeScreen(
                     nowMillis = nowMillis,
                     onAddTask = { dayMillis -> modals.openNewTodo(dayMillis, EditorEntryKind.EVENT) },
                     onEditTask = { task -> modals.openEditTodo(task) },
+                    onOpenSheet = modals::open,
                 )
             }
         }
@@ -1980,6 +2332,7 @@ fun HomeScreen(
                     allApps = allApps,
                     onOpenNotificationApp = openNotificationApp,
                     onDismissNotification = { key -> viewModel.dismissHubNotification(key) },
+                    onDismissNotifications = { keys -> viewModel.dismissHubNotifications(keys) },
                     onClearAll = { viewModel.dismissAllHubNotifications() },
                     onMutePackage = { pkg, appLabel ->
                         viewModel.setHubPackageMuted(pkg, muted = true)
@@ -1987,6 +2340,31 @@ fun HomeScreen(
                     },
                     onUnmutePackage = { pkg -> viewModel.setHubPackageMuted(pkg, muted = false) },
                     onClose = { viewModel.returnHome() },
+                    onInvokeAction = invokeNotificationAction,
+                    onStartReply = startNotificationReply,
+                )
+            }
+        }
+
+        // 5d. Widgets Overlay
+        AnimatedVisibility(
+            visible = uiMode is HomeUiMode.Widgets,
+            enter = fadeIn(tween(200, easing = FastOutSlowInEasing)) +
+                scaleIn(tween(220, easing = FastOutSlowInEasing), initialScale = 0.96f),
+            exit = fadeOut(tween(160, easing = FastOutSlowInEasing)) +
+                scaleOut(tween(180, easing = FastOutSlowInEasing), targetScale = 0.96f),
+        ) {
+            // Dark-scrim overlay: keep the white wallpaper text even on light wallpapers.
+            CompositionLocalProvider(
+                LocalOverlayText provides WallpaperOverlayText,
+                LocalInvertOutlineIcons provides false,
+            ) {
+                HomeWidgetsLayer(
+                    viewModel = viewModel,
+                    widgets = resolvedOverlayWidgets,
+                    homePrefs = homePrefs,
+                    allApps = allApps,
+                    activeIconPackKey = activeIconPackKey,
                 )
             }
         }
@@ -2011,12 +2389,29 @@ fun HomeScreen(
             inlineNotifications = inlineNotifications,
             inlineNotificationActions = inlineNotificationActions,
             nowMillis = nowMillis,
+            weatherSnapshot = weatherSnapshot,
+            onOpenWeatherApp = openWeatherAppOrToast,
+            onOpenSettings = { setting ->
+                viewModel.returnHome()
+                onNavigateToSettings(setting)
+            },
             onLaunchApp = launchApp,
+            onLaunchHomeShortcut = launchHomeShortcut,
+            onExecutePendingMindfulLaunch = executePendingMindfulLaunch,
             onAppLabelRenamed = { app, label -> applyRenamedAppLabel(app, label) },
         )
         }
     }
 }
+
+internal fun computeFavoritesStartIndex(
+    showClock: Boolean,
+    hasCarouselWidgets: Boolean,
+    hasGlanceContent: Boolean,
+    hasChipsAboveFavorites: Boolean,
+): Int = (if (showClock) 1 else 0) +
+    (if (hasCarouselWidgets || hasGlanceContent || showClock) 1 else 0) +
+    (if (hasChipsAboveFavorites) 1 else 0)
 
 internal fun computeHomeTopSpacerFraction(
     showClock: Boolean,
@@ -2025,6 +2420,7 @@ internal fun computeHomeTopSpacerFraction(
     carouselHeight: WidgetCarouselHeight,
     hasUpcomingCard: Boolean,
     hasTodoCard: Boolean,
+    compactHeight: Boolean = false,
 ): Float {
     val baseFraction = when {
         hasCarouselWidgets -> when (carouselHeight) {
@@ -2036,24 +2432,29 @@ internal fun computeHomeTopSpacerFraction(
         hasUpcomingCard || hasTodoCard -> 0.19f
         else -> 0.24f
     }
-    if (!showClock) {
-        return when {
+    val fraction = if (!showClock) {
+        when {
             hasCarouselWidgets -> 0.06f
             hasUpcomingCard || hasTodoCard -> 0.10f
             else -> 0.14f
         }
-    }
-    val clamped = clockPositionPercent.coerceIn(MIN_CLOCK_POSITION_PERCENT, MAX_CLOCK_POSITION_PERCENT)
-    val minFraction = 0.04f
-    val maxFraction = (baseFraction + 0.16f).coerceAtMost(0.40f)
-    return if (clamped <= DEFAULT_CLOCK_POSITION_PERCENT) {
-        val t = clamped / DEFAULT_CLOCK_POSITION_PERCENT.toFloat()
-        minFraction + (baseFraction - minFraction) * t
     } else {
-        val t = (clamped - DEFAULT_CLOCK_POSITION_PERCENT) /
-            (MAX_CLOCK_POSITION_PERCENT - DEFAULT_CLOCK_POSITION_PERCENT).toFloat()
-        baseFraction + (maxFraction - baseFraction) * t
+        val clamped = clockPositionPercent.coerceIn(
+            MIN_CLOCK_POSITION_PERCENT,
+            MAX_CLOCK_POSITION_PERCENT,
+        )
+        val minFraction = 0.04f
+        val maxFraction = (baseFraction + 0.16f).coerceAtMost(0.40f)
+        if (clamped <= DEFAULT_CLOCK_POSITION_PERCENT) {
+            val t = clamped / DEFAULT_CLOCK_POSITION_PERCENT.toFloat()
+            minFraction + (baseFraction - minFraction) * t
+        } else {
+            val t = (clamped - DEFAULT_CLOCK_POSITION_PERCENT) /
+                (MAX_CLOCK_POSITION_PERCENT - DEFAULT_CLOCK_POSITION_PERCENT).toFloat()
+            baseFraction + (maxFraction - baseFraction) * t
+        }
     }
+    return if (compactHeight) (fraction * 0.75f).coerceAtLeast(0.04f) else fraction
 }
 
 @Composable

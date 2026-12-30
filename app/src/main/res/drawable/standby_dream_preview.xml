@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tile shown for OpenLauncher StandBy in Android's Screen saver settings: the outline clock on OLED black. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp"
+    android:height="200dp"
+    android:viewportWidth="320"
+    android:viewportHeight="320">
+    <path
+        android:fillColor="#000000"
+        android:pathData="M0,0h320v320h-320z" />
+    <group android:translateY="14">
+        <path
+            android:pathData="M48.5,79.5L54,74L76,74L81.5,79.5L76,85L54,85ZM82.5,80.5L77,86L77,110.5L82.5,116L88,110.5L88,86ZM48.5,117L54,111.5L76,111.5L81.5,117L76,122.5L54,122.5ZM47.5,118L42,123.5L42,148L47.5,153.5L53,148L53,123.5ZM48.5,154.5L54,149L76,149L81.5,154.5L76,160L54,160ZM107.5,79.5L113,74L135,74L140.5,79.5L135,85L113,85ZM141.5,80.5L136,86L136,110.5L141.5,116L147,110.5L147,86ZM107.5,117L113,111.5L135,111.5L140.5,117L135,122.5L113,122.5ZM106.5,118L101,123.5L101,148L106.5,153.5L112,148L112,123.5ZM107.5,154.5L113,149L135,149L140.5,154.5L135,160L113,160ZM178.5,80.5L173,86L173,110.5L178.5,116L184,110.5L184,86ZM179.5,117L185,111.5L207,111.5L212.5,117L207,122.5L185,122.5ZM213.5,80.5L208,86L208,110.5L213.5,116L219,110.5L219,86ZM213.5,118L208,123.5L208,148L213.5,153.5L219,148L219,123.5ZM238.5,79.5L244,74L266,74L271.5,79.5L266,85L244,85ZM272.5,80.5L267,86L267,110.5L272.5,116L278,110.5L278,86ZM272.5,118L267,123.5L267,148L272.5,153.5L278,148L278,123.5ZM238.5,154.5L244,149L266,149L271.5,154.5L266,160L244,160ZM237.5,118L232,123.5L232,148L237.5,153.5L243,148L243,123.5ZM237.5,80.5L232,86L232,110.5L237.5,116L243,110.5L243,86ZM155,101.52a5,5 0 1,0 10,0a5,5 0 1,0 -10,0ZM155,132.48a5,5 0 1,0 10,0a5,5 0 1,0 -10,0Z"
+            android:strokeWidth="2.6"
+            android:strokeColor="#F2F2F2"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#9A9A9E"
+            android:pathData="M46.5,182h75a4.5,4.5 0 0,1 0,9h-75a4.5,4.5 0 0,1 0,-9Z" />
+        <path
+            android:fillColor="#66666B"
+            android:pathData="M142.5,182h31a4.5,4.5 0 0,1 0,9h-31a4.5,4.5 0 0,1 0,-9ZM103,280h114a3,3 0 0,1 0,6h-114a3,3 0 0,1 0,-6Z" />
+    </group>
+</vector>

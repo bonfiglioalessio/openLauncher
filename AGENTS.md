@@ -18,27 +18,33 @@ Canonical reference for AI coding agents working in this repository. Keep [`CLAU
 
 ```text
 app/src/main/java/io/github/bonfiglioalessio/openlauncher/
-├── MainActivity.kt                      # Single Activity, edge-to-edge host, NavHost ("home", "settings"), homePressed bus
+├── MainActivity.kt                      # Single Activity, edge-to-edge host, NavHost ("home", "settings?focus=<id>"), homePressed bus
 ├── OpenLauncherApp.kt                   # Hilt Application + onTrimMemory hook -> AppIconCache.trimMemory
 ├── PinShortcutActivity.kt               # ACTION_CONFIRM_PIN_SHORTCUT: confirm sheet for shortcuts apps pin to Home
-├── di/AppModule.kt                      # Hilt bindings for Room DB (v11), DAOs, DataStore PrefsRepository
+├── StandbyPreviewActivity.kt            # Rotatable full-screen StandBy preview launched from Settings
+├── StandbySettingsActivity.kt           # Trampoline from Android Screen Saver gear icon to Settings → StandBy
+├── di/AppModule.kt                      # Hilt bindings for Room DB (v12), DAOs, DataStore PrefsRepository
 ├── data/
 │   ├── backup/                          # Settings → Backup: versioned JSON (LauncherBackup codec, BackupSetting allow-list,
 │   │                                    #   BackupMapping profile remap personal/work + RestorePlan, LauncherBackupRepository via SAF)
 │   ├── contacts/ContactsRepository.kt   # Opt-in READ_CONTACTS names for Search (in memory, read when Search opens)
+│   ├── files/FileSearchRepository.kt    # Opt-in SAF folder-based file search (in memory, read when Search opens)
 │   ├── db/
-│   │   ├── OpenLauncherDatabase.kt      # Room DB v11 + MIGRATION_5_6 … MIGRATION_10_11
+│   │   ├── OpenLauncherDatabase.kt      # Room DB v12 + MIGRATION_5_6 … MIGRATION_11_12
 │   │   ├── HomeShortcutDao.kt           # home_shortcuts rows (profile-scoped deletes)
 │   │   ├── FavoriteDao.kt               # Transactional replaceAll/delete/observe (profile-isolated)
 │   │   └── SearchHistoryDao.kt          # recordLaunch upsert + observeAll sorted by searchCount/lastSearchedAt
 │   ├── media/MediaPlaybackMonitor.kt    # Active MediaSession tracker (PlaybackState + resilient metadata + 160px artwork)
-│   ├── notification/NotificationPreviewStore.kt # Ephemeral in-memory notification summaries (zero disk storage)
+│   ├── notification/NotificationPreviewStore.kt # Ephemeral in-memory notification summaries, action metadata, and live hooks (zero disk storage)
+│   ├── standby/StandbyModels.kt         # StandBy Night mode, OLED burn-in drift, Today/Tomorrow Timeline builder
+│   ├── weather/                         # Opt-in offline weather (WeatherModels parser/formatter + WeatherBroadcastReceiver for ACTION_GENERIC_WEATHER)
 │   ├── model/
 │   │   ├── AppInfo.kt                   # @Immutable metadata-only model + normalizeAppLabel / initials / fuzzy scorer
 │   │   ├── AppIndex.kt                  # Pre-computed A-Z/'#' sections, railEntries, flatRows, recentInstalls
 │   │   ├── FavoriteApp.kt               # Room entity ("favorite_apps", no FK)
 │   │   ├── HomeShortcut.kt              # Room entity ("home_shortcuts", PK package+shortcutId+user) + LiveShortcut
 │   │   ├── SearchContact.kt             # In-memory contact for Search results + matchSearchContacts scorer
+│   │   ├── SearchFile.kt                # In-memory SAF file for Search results + matchSearchFiles scorer
 │   │   ├── SearchShortcut.kt            # In-memory shortcut for Search results + matchSearchShortcuts scorer
 │   │   └── SearchHistoryEntry.kt        # Room entity ("search_history")
 │   └── repository/
@@ -46,6 +52,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │       ├── HomeShortcutRepository.kt    # Live shortcut state, startShortcut, pin requests, pinned-set sync, searchableShortcuts
 │       └── PrefsRepository.kt           # Slim DataStore prefs (HomePrefs: hideStatusBar, hideNavBar, leftHandMode, showMediaWidget, iconPackPackage, clockFontPreset, clockFormat, showNotificationPreviews, textSizeScale, separateTextSizes + home/drawer text sp)
 ├── service/MediaNotificationListener.kt # Ephemeral in-memory NotificationListenerService (media + Home previews, zero disk storage)
+├── service/StandbyDreamService.kt       # Android DreamService hosting StandbyHost with Hilt EntryPoint + Compose lifecycle
 ├── ui/
 │   ├── home/
 │   │   ├── HomeViewModel.kt             # HomeUiMode state machine (Home, AlphabetScrubbing, AlphabetBrowse, RecentInstalls, Search)
@@ -55,16 +62,32 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── RecentInstallsOverlay.kt     # Recently installed user apps list
 │   │   └── EditFavoritesSheet.kt        # Drag-and-drop favorites reorder modal
 │   ├── components/
+│   │   ├── OverlayHeader.kt             # Shared header of full-screen overlays (back + actions, then title · count) and their side padding
 │   │   ├── NiagaraWaveRail.kt           # GPU wave rail (Y+X thumb tracking, circular pop-out bubble, Pixel haptics, Back-safe exclusion)
 │   │   ├── AppRow.kt                    # Lazy AppIcon + remembered TextStyles/ripple (+ optional trailing slot)
-│   │   ├── InlineNotifications.kt       # ExpandableAppRow: chevron toggle + newest 3 notifications under a row (favorites, folder sheet, A–Z)
+│   │   ├── InlineNotifications.kt       # ExpandableAppRow: chevron toggle + newest 3 notifications with action/reply chips under a row (favorites, folder sheet, A–Z)
+│   │   ├── NotificationReplySheet.kt    # Ephemeral direct reply (RemoteInput) + quick-reply chips modal for inline notifications and Hub
 │   │   ├── InWindowBottomSheet.kt       # Sheet inside the Home window (folder popup): no per-open ModalBottomSheet window/Binder call
 │   │   ├── AppActionModal.kt            # Niagara 3-action long-press modal (Preferiti, Info app, Disinstalla)
 │   │   ├── ClockBatteryHeader.kt        # BroadcastReceiver-driven clock/date/battery (no polling loop)
 │   │   ├── MediaPlayerWidget.kt         # Transparent Spotify/media widget
 │   │   └── DragDropList.kt              # Lightweight drag-reorder list for EditFavoritesSheet
-│   ├── settings/SettingsScreen.kt       # Minimal settings (favorites sheet, system bars, left-hand, media + notif previews, icon packs, clock fonts, text scale + separate Home/drawer sizes, default home)
-│   └── theme/{Color,Theme,Type}.kt      # Monochrome dark-friendly palette & font scaling (AreaTextScale: per-area typography for Home / drawer)
+│   ├── settings/
+│   │   ├── SettingsCatalog.kt           # Every Settings row (Setting: id, title, page/section, prefKeys, availability) + SettingsPage / SettingsSection
+│   │   ├── SettingsScreen.kt            # Scaffold: top bar, page transitions, Back, system bars, scroll to the row it was opened on, search query
+│   │   ├── SettingsNavState.kt          # Saveable stack of pages + the single route "settings?focus=<id>" (settingsRoute, openSettingsOn)
+│   │   ├── SettingsFocus.kt             # Row anchors (rememberSettingAnchor), scroll-to-row and highlight for a deep link or a search result
+│   │   ├── SettingsUi.kt                # State holder handed to rows and sheets: prefs, permissions, open sheet, pickers, actions
+│   │   ├── SettingsSheet.kt             # Sealed list of the sheets/dialogs; SettingsSheetsHost.kt shows the open one
+│   │   ├── HomeSettingsSheets.kt        # The same sheets opened over Home, with an "All settings" link to their row
+│   │   ├── SettingsSearch.kt            # Search index and ranking (pure); SettingsSearchUi.kt draws the field and results
+│   │   ├── SettingsHub.kt               # Hub page (SettingsCategory rows) + footer
+│   │   ├── {Appearance,Home,Clock,Gestures,AppList,Search,Notifications,Standby,SystemAndBackup}Page.kt  # One file per page: an ordered list of row composables
+│   │   └── SettingsComponents.kt        # Row components keyed by Setting (SettingsToggle/Action/SliderRow, SettingBlock, SectionHeader)
+│   ├── standby/StandbyHost.kt           # Data/actions behind StandbyScreen, shared by the DreamService and the preview (black until prefs and to-dos load)
+│   ├── standby/StandbyScreen.kt         # OLED StandBy UI (clock, date/battery, weather, Timeline + open to-dos, media controls, bottom system info line, pixel-shift, Night mode) + Settings preview card
+│   ├── theme/{Color,Theme,Type}.kt      # Monochrome dark-friendly palette & font scaling (AreaTextScale: per-area typography for Home / drawer)
+│   └── theme/DynamicColor.kt            # Opt-in Material You (API 31+): sheet colors from the M3 scheme, HomeControlColors tint for chips/Quick button/bottom bar/Home and overlay cards
 └── util/
     ├── AppIconCache.kt                  # 3 MB byte-bounded LRU ImageBitmap cache + icon pack overlay + single-IPC prewarmAll + profile eviction
     ├── Calculator.kt                    # Search calculator: recursive-descent + - * / ^ parser and locale formatting
@@ -89,7 +112,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 ```
 
 - **Verification commands**:
-  - Unit tests (248 tests across 50 suites): `:app:testDebugUnitTest`
+  - Unit tests (618 tests across 92 suites): `:app:testDebugUnitTest`
   - Android Lint: `:app:lintDebug`
   - R8 release APK (~1.7 MB): `:app:assembleRelease` (`app/build/outputs/apk/release/app-release.apk`)
   - Debug APK: `:app:assembleDebug` (`app/build/outputs/apk/debug/app-debug.apk`)
@@ -122,15 +145,20 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
    - Classify profiles with `resolveProfileKind` (`AppRepository.kt`): Work and Private Space get dedicated drawer sections (letters → Work → Private → footer), never mixed into A–Z.
    - Private Space apps (`AppInfo.isPrivateSpace`) are **never persisted**: no favorites, `search_history`, recent installs or gesture bindings. While locked they are not loaded at all and their icons are evicted; honor `PRIVATE_SPACE_ENTRYPOINT_HIDDEN` (API 36+) by hiding the section entirely. Requires `ACCESS_HIDDEN_PROFILES` and enumerating profiles via `LauncherApps.getProfiles()`.
    - Hidden apps: `PrefsRepository.hiddenAppKeys` holds `AppInfo.appKey`s (`package|userSerial`, profile-scoped). `buildAppIndex(..., hiddenAppKeys)` drops them from A–Z, Work and recent installs; `HomeViewModel.searchSuggestions` drops them and `filteredApps` shows them only on an exact full-name match (`normalizedLabel == normalizedQuery`). Favorites still resolve them. Never add Private Space keys (`HomeViewModel.setAppHidden` guards it).
-9. **Database (Room v11)**: `home_folders` has a `placement` column (`home`/`drawer`/`both`, see `FolderPlacement`) so folders can live on Home, in the drawer, or both, a nullable `customIcon` column (an `AppIconOverride` id: outline glyph or icon pack drawable) that replaces the app preview, and nullable widget columns (`widgetId`, `widgetPackageName`, `widgetUserSerial`, `widgetHeight`) so each folder can host an Android widget (`HomeWidgetHostManager` keeps them out of orphan cleanup and deletes their host ID when cleared/deleted/ungrouped). `folder_icon_style` (`FolderIconStyle`: `card`/`bare`) controls folder icon backdrop, and `folder_open_style` (`FolderOpenStyle`: `bottom_sheet`/`popup`) controls whether folders open in `InWindowBottomSheet` or centered `InWindowPopup`. `buildAppIndex` lists drawer folders either sorted into the A–Z sections or in their own Folders section (`DrawerFoldersMode`). `favorite_apps` has no foreign keys; `search_history` tracks `searchCount` and `lastSearchedAt`. Favorites, `home_folders` and `home_shortcuts` share one Home position space (`HomeFolderRepository.nextHomePosition`). Any schema change requires an explicit `Migration` + Robolectric migration test (pattern: `Migration10To11Test`), and the older migration tests' chains must reach the new version.
+9. **Database (Room v12)**: `home_folders` has a `placement` column (`home`/`drawer`/`both`, see `FolderPlacement`) so folders can live on Home, in the drawer, or both, a nullable `customIcon` column (an `AppIconOverride` id: outline glyph or icon pack drawable) that replaces the app preview, and nullable widget columns (`widgetId`, `widgetPackageName`, `widgetUserSerial`, `widgetHeight`) so each folder can host an Android widget (`HomeWidgetHostManager` keeps them out of orphan cleanup and deletes their host ID when cleared/deleted/ungrouped). `home_shortcuts` holds `placement` (`ShortcutPlacement`: `home`/`drawer`/`both`/`folder_only`), `customLabel`, and `customIcon`; `folder_shortcuts` stores shortcut memberships inside folders (multiple shortcuts per package supported). `folder_icon_style` (`FolderIconStyle`: `card`/`bare`) controls folder icon backdrop, and `folder_open_style` (`FolderOpenStyle`: `bottom_sheet`/`popup`) controls whether folders open in `InWindowBottomSheet` or centered `InWindowPopup`. `buildAppIndex` lists drawer folders either sorted into the A–Z sections or in their own Folders section (`DrawerFoldersMode`), and merges drawer shortcuts into A–Z / Work sections. `favorite_apps` has no foreign keys; `search_history` tracks `searchCount` and `lastSearchedAt`. Favorites, `home_folders` and `home_shortcuts` share one Home position space (`HomeFolderRepository.nextHomePosition`). Any schema change requires an explicit `Migration` + Robolectric migration test (pattern: `Migration11To12Test`), and the older migration tests' chains must reach the new version.
 10. **Home Shortcuts**: `home_shortcuts` is the source of truth; `HomeShortcutRepository` re-pins/unpins with `LauncherApps.pinShortcuts` whenever the rows change, so never pin or unpin elsewhere. Shortcut icons live in `ShortcutIconCache`, never in models. Private Space shortcuts are never stored, and everything needs `hasShortcutHostPermission()` (default launcher). Search reads shortcuts (`HomeShortcutRepository.searchableShortcuts`, one query per profile) only while `HomeUiMode.Search` is open and on `changes` ticks, never per keystroke; hidden apps and Private Space are excluded.
 11. **Security & Permissions**:
     - `MediaNotificationListener` and `NotificationPreviewStore` must store **zero** notifications on disk (no Room/DataStore/file persistence, no `Bitmap`/`PendingIntent` retention) — ephemeral single-line summaries in RAM only. Titles and texts are read (`Notification.extras`) only while `NotificationPreviewStore.needsDetails` is true (Hub chip/overlay or an inline-notifications surface on); the count-only badges never read them.
     - Backups (`data/backup/`) go through the system file picker only (no storage permission, no network). Never export search history, notifications, widget ids or Private Space apps; a new persisted setting must be added to `BackupSetting.all` (or the app-key settings in `BackupMapping`) or deliberately left out.
     - Contacts in Search are opt-in (`HomePrefs.searchContacts` + `READ_CONTACTS`): `ContactsRepository` reads names only while `HomeUiMode.Search` is open, once per opening (never per keystroke), and they stay in memory only: never Room/DataStore, search history or backups.
+    - File search is opt-in via SAF (`HomePrefs.searchFileFolders`, zero storage permissions): `FileSearchRepository` scans user-picked folders via `DocumentsContract` only while `HomeUiMode.Search` is open, once per opening (never per keystroke), keeping filenames in memory only (never Room/DataStore, search history or backups). `SEARCH_FILE_FOLDERS` stays device-local and is excluded from backups because persistable URI grants are device-local.
+    - Widgets overlay (`HomeUiMode.Widgets`, `WidgetsOverlay.kt`, `OVERLAY_WIDGETS_RAW`) hosts up to 12 Android widgets outside the Home screen via `WidgetTarget.Overlay`, accessible from Home swipes, Quick button, and Quick chips (`QuickButtonAction.Widgets`, `QuickChipAction.WIDGETS`). `HomeViewModel.reconcileHomeWidgets()` must include kept overlay widget IDs in `allKeptIds` passed to `deleteOrphanedHostIds`. `OVERLAY_WIDGETS_RAW` stays device-local and is excluded from backups.
+    - Full-screen overlays (Notification Hub, Timeline, Widgets, Recently installed, and any new one) must use `OverlayHeader` with `OverlayHorizontalPadding` (`ui/components/OverlayHeader.kt`), putting their buttons in its `actions` slot, and `Modifier.overlayTopFade(state)` on the scrolling content so it fades under the header; never hand-roll a header row.
+    - Weather in Home header is opt-in (`HomePrefs.showWeather`, off by default, zero `INTERNET`/location permissions): `WeatherBroadcastReceiver` ignores `ACTION_GENERIC_WEATHER` broadcasts while off, caches only the latest snapshot in local DataStore (never exported in backups), and clears it when turned off.
     - Never bypass Android permission checks or grant `enabled_notification_listeners` via `adb shell cmd notification allow_listener` or similar; users grant Notification Access in system Settings.
 12. **Device Deployment**: Always check `adb devices -l`, pass `-s <serial>` explicitly, verify `ro.product.model`, and never run `adb uninstall` automatically on signature mismatch.
 13. **No Proprietary Assets**: Never read, inspect, or copy code/assets from third-party APK dumps.
+14. **Settings catalog**: every Settings row is a `Setting` entry in `ui/settings/SettingsCatalog.kt` (title, page, section, the `PrefsRepository` keys it writes, where it is available) and is drawn with the row components that take that entry, so add the entry before the row. Open Settings on a row with `settingsRoute(Setting.X)` (`settings?focus=<id>`), never with a new route. A sheet or dialog is a `SettingsSheet` case shown by `SettingsSheetsHost`, opened with `ui.open(...)`: no `show…` booleans. Every option has a row in Settings; a long-press on Home is a shortcut that opens the very same sheet with `modals.open(SettingsSheet.X)` (`HomeSettingsSheets`), never a copy, and `SettingsSheet.setting` names the row its "All settings" link leads to. Settings search reads the catalog, so a new row is found by its texts; add `keywordsRes` (comma-separated, in every language) only for words those texts do not contain. `SettingsCatalogTest` fails when a `BackupSetting.all` key has neither a row nor an entry in `Setting.backupKeysWithoutRow`.
 
 ---
 
@@ -144,8 +172,9 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 - **Pre-release testing (`-rc.N` / `-beta.N`)**: Any `v`-tag containing `-` (e.g. `just bump 1.6.0-rc.1`, commit, and tag `v1.6.0-rc.1`) publishes a GitHub **Pre-release** with signed APK/AAB artifacts while skipping F-Droid and falling back to `## [Unreleased]` notes. Leave `## [Unreleased]` intact for the `-rc`, then bump `versionCode` again for the final stable tag (`v1.6.0`) so testers upgrade in-place and F-Droid builds only the stable release.
 
 Steps to cut a release:
-1. Promote `## [Unreleased]` in `CHANGELOG.md` to `## [<versionName>] - YYYY-MM-DD` (leaving an empty `## [Unreleased]` header above), and add `fastlane/metadata/android/{en-US,it-IT}/changelogs/<code>.txt`.
-2. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` (or `just bump <versionName>`).
-3. Run `:app:testDebugUnitTest :app:bundleRelease` (or `:app:assembleRelease`) under JDK 25; release signing uses `key.properties` when present, or the local debug keystore otherwise.
-4. Commit as `Bump version to <versionName> (versionCode <code>)`.
-5. Push `main`, then create and push a lightweight `v`-prefixed tag: `git tag v<versionName> && git push origin v<versionName>`.
+1. Promote `## [Unreleased]` in `CHANGELOG.md` to `## [<versionName>] - YYYY-MM-DD` (leaving an empty `## [Unreleased]` header above), and add `fastlane/metadata/android/{en-US,it-IT}/changelogs/<code>.txt` (max 500 chars each).
+2. For stable feature releases, update `fastlane/metadata/android/{en-US,it-IT}/{short_description,full_description}.txt` (max 80 / 4000 chars), refresh `fastlane/metadata/android/en-US/images/phoneScreenshots/` if needed, and update `README.md` features **before tagging**: official F-Droid reads Fastlane metadata and screenshots from the exact tagged commit, so edits committed after the tag do not appear until the next release.
+3. Bump `versionCode` (+1) and `versionName` in `app/build.gradle.kts` (or `just bump <versionName>`).
+4. Run `:app:testDebugUnitTest :app:bundleRelease` (or `:app:assembleRelease`) under JDK 25; release signing uses `key.properties` when present, or the local debug keystore otherwise.
+5. Commit as `Bump version to <versionName> (versionCode <code>)`.
+6. Push `main`, then create and push a lightweight `v`-prefixed tag: `git tag v<versionName> && git push origin v<versionName>`. Official F-Droid auto-updates from stable `vX.Y.Z` tags once GitHub Actions publishes the signed `OpenLauncher-v<versionName>.apk`.

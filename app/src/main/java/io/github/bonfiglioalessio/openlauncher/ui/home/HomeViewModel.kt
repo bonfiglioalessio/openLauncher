@@ -19,32 +19,42 @@ import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaCustomAction
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherSnapshot
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.LiveShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.homeShortcutKey
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.contacts.ContactsRepository
+import io.github.bonfiglioalessio.openlauncher.data.files.FileSearchRepository
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchContact
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchFile
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchContacts
+import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchFiles
 import io.github.bonfiglioalessio.openlauncher.data.model.matchSearchShortcuts
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.buildAppIndex
+import io.github.bonfiglioalessio.openlauncher.data.model.recentInstallsCutoffMs
 import io.github.bonfiglioalessio.openlauncher.data.model.buildFolderEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.buildHomeEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.model.reconcileStoredWidgets
+import io.github.bonfiglioalessio.openlauncher.data.model.resolveShortcutEntries
 import io.github.bonfiglioalessio.openlauncher.data.model.scoreAppSearchMatch
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
@@ -67,6 +77,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -98,6 +109,7 @@ sealed interface HomeUiMode {
     data object Search : HomeUiMode
     data object Timeline : HomeUiMode
     data object NotificationHub : HomeUiMode
+    data object Widgets : HomeUiMode
 }
 
 @Immutable
@@ -124,6 +136,13 @@ data class ResolvedHomeWidget(
     val isReconfigurable: Boolean,
 )
 
+@Immutable
+data class ResolvedOverlayWidget(
+    val stored: StoredOverlayWidget,
+    val info: AppWidgetProviderInfo,
+    val isReconfigurable: Boolean,
+)
+
 @HiltViewModel
 class HomeViewModel internal constructor(
     private val appRepository: AppRepository,
@@ -140,6 +159,8 @@ class HomeViewModel internal constructor(
     private val folderDao: FolderDao? = null,
     private val shortcutRepository: HomeShortcutRepository? = null,
     private val contactsRepository: ContactsRepository? = null,
+    private val fileSearchRepository: FileSearchRepository? = null,
+    private val nowMs: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
     @Inject
@@ -156,6 +177,7 @@ class HomeViewModel internal constructor(
         folderDao: FolderDao,
         shortcutRepository: HomeShortcutRepository,
         contactsRepository: ContactsRepository,
+        fileSearchRepository: FileSearchRepository,
     ) : this(
         appRepository = appRepository,
         favoriteDao = favoriteDao,
@@ -171,6 +193,7 @@ class HomeViewModel internal constructor(
         folderDao = folderDao,
         shortcutRepository = shortcutRepository,
         contactsRepository = contactsRepository,
+        fileSearchRepository = fileSearchRepository,
     )
 
     private val _uiMode = MutableStateFlow<HomeUiMode>(HomeUiMode.Home)
@@ -262,13 +285,56 @@ class HomeViewModel internal constructor(
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
 
-    /** Every folder resolved against the installed apps, for both Home and the drawer. */
+    /** All pinned shortcuts stored in `home_shortcuts` (Home, folder, and app list). */
+    val homeShortcuts: StateFlow<List<HomeShortcut>> = (shortcutRepository?.shortcuts ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val homeShortcutKeys: StateFlow<Set<String>> = homeShortcuts
+        .map { rows -> rows.mapTo(HashSet()) { it.shortcutKey } }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
+
+    val folderShortcuts: StateFlow<List<FolderShortcut>> = (folderRepository?.observeAllFolderShortcuts() ?: flowOf(emptyList()))
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    val folderIdsByShortcutKey: StateFlow<Map<String, Set<Long>>> = folderShortcuts
+        .map { rows ->
+            val map = HashMap<String, MutableSet<Long>>()
+            for (row in rows) {
+                map.getOrPut(row.shortcutKey) { HashSet() }.add(row.folderId)
+            }
+            map
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    /** Live label/state of the stored shortcuts; null until read, or when the system cannot be asked. */
+    private val liveShortcuts: StateFlow<Map<String, LiveShortcut>?> = combine(
+        homeShortcuts,
+        shortcutRepository?.changes ?: flowOf(0),
+    ) { rows, _ -> shortcutRepository?.liveShortcuts(rows) }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    val allResolvedShortcuts: StateFlow<List<HomeEntry.Shortcut>> = combine(
+        homeShortcuts,
+        labeledApps,
+        liveShortcuts,
+    ) { rows, apps, live ->
+        if (rows.isEmpty() || apps.isEmpty()) emptyList()
+        else resolveShortcutEntries(rows, apps, live)
+    }
+        .flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Every folder resolved against the installed apps and pinned shortcuts, for both Home and the drawer. */
     val resolvedFolders: StateFlow<List<HomeEntry.Folder>> = combine(
         folders,
         allFolderApps,
         labeledApps,
-    ) { folderList, fApps, apps ->
-        if (folderList.isEmpty()) emptyList() else buildFolderEntries(folderList, fApps, apps)
+        folderShortcuts,
+        combine(homeShortcuts, liveShortcuts) { rows, live -> rows to live },
+    ) { folderList, fApps, apps, fShortcuts, (shortcutRows, live) ->
+        if (folderList.isEmpty()) emptyList()
+        else buildFolderEntries(folderList, fApps, apps, fShortcuts, shortcutRows, live)
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -282,50 +348,52 @@ class HomeViewModel internal constructor(
         prefsRepository.homePrefs.map { it.resolvedDrawerFoldersMode }.distinctUntilChanged(),
     ) { drawerIds, mode -> drawerIds to mode }
 
+    private val recentInstallsNowMs = MutableStateFlow(nowMs())
+
+    private val recentInstallsMinTimeMs: Flow<Long> = combine(
+        prefsRepository.homePrefs.map { it.recentInstallsClearedAtMs }.distinctUntilChanged(),
+        recentInstallsNowMs,
+    ) { clearedAtMs, currentNowMs ->
+        recentInstallsCutoffMs(nowMs = currentNowMs, clearedAtMs = clearedAtMs)
+    }.distinctUntilChanged()
+
     val appIndex: StateFlow<AppIndex> = combine(
-        labeledApps,
-        appRepository.privateSpaceState,
-        hiddenAppKeys,
+        combine(labeledApps, appRepository.privateSpaceState, hiddenAppKeys) { apps, ps, hidden ->
+            Triple(apps, ps, hidden)
+        },
         resolvedFolders,
         drawerFoldersConfig,
-    ) { apps, privateSpace, hidden, folderEntries, (drawerIds, mode) ->
+        allResolvedShortcuts,
+        recentInstallsMinTimeMs,
+    ) { (apps, privateSpace, hidden), folderEntries, (drawerIds, mode), resolvedShortcuts, minInstallTimeMs ->
         val drawerFolders = if (drawerIds.isEmpty()) emptyList() else folderEntries.filter { it.id in drawerIds }
+        val drawerShortcuts = if (resolvedShortcuts.isEmpty()) emptyList() else {
+            resolvedShortcuts.filter { it.shortcut.isInDrawer }
+        }
         buildAppIndex(
             apps = apps,
             privateSpace = privateSpace,
             hiddenAppKeys = hidden,
             folders = drawerFolders,
             drawerFoldersMode = mode,
+            drawerShortcuts = drawerShortcuts,
+            recentInstallsMinTimeMs = minInstallTimeMs,
         )
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, AppIndex())
-
-    /** App shortcuts placed on Home, in stored order. */
-    val homeShortcuts: StateFlow<List<HomeShortcut>> = (shortcutRepository?.shortcuts ?: flowOf(emptyList()))
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
-
-    val homeShortcutKeys: StateFlow<Set<String>> = homeShortcuts
-        .map { rows -> rows.mapTo(HashSet()) { it.shortcutKey } }
-        .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
-
-    /** Live label/state of the Home shortcuts; null until read, or when the system cannot be asked. */
-    private val liveShortcuts: StateFlow<Map<String, LiveShortcut>?> = combine(
-        homeShortcuts,
-        shortcutRepository?.changes ?: flowOf(0),
-    ) { rows, _ -> shortcutRepository?.liveShortcuts(rows) }
-        .flowOn(ioDispatcher)
-        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     val homeEntries: StateFlow<List<HomeEntry>> = combine(
         favorites,
         folders,
         allFolderApps,
         labeledApps,
-        combine(homeShortcuts, liveShortcuts) { rows, live -> rows to live },
-    ) { favs, folderList, fApps, apps, (shortcutRows, live) ->
+        combine(homeShortcuts, liveShortcuts, folderShortcuts) { rows, live, fShortcuts ->
+            Triple(rows, live, fShortcuts)
+        },
+    ) { favs, folderList, fApps, apps, (shortcutRows, live, fShortcuts) ->
         if (apps.isEmpty() && folderList.isEmpty()) emptyList()
-        else buildHomeEntries(favs, folderList, fApps, apps, shortcutRows, live)
+        else buildHomeEntries(favs, folderList, fApps, apps, shortcutRows, live, fShortcuts)
     }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
@@ -366,6 +434,30 @@ class HomeViewModel internal constructor(
         .flowOn(ioDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
+    val resolvedOverlayWidgets: StateFlow<List<ResolvedOverlayWidget>> = combine(
+        homePrefs.map { it.overlayWidgets }.distinctUntilChanged(),
+        appRepository.appList,
+        _widgetRefreshTick,
+    ) { widgets, _, _ ->
+        val host = widgetHostManager ?: return@combine emptyList()
+        if (widgets.isEmpty()) return@combine emptyList()
+        val paused = appRepository.pausedProfileSerials()
+        val priv = appRepository.privateProfileSerials()
+        widgets.mapNotNull { stored ->
+            if (stored.userSerialNumber in paused || stored.userSerialNumber in priv) {
+                return@mapNotNull null
+            }
+            val info = host.getAppWidgetInfo(stored.appWidgetId) ?: return@mapNotNull null
+            ResolvedOverlayWidget(
+                stored = stored,
+                info = info,
+                isReconfigurable = host.isReconfigurable(info),
+            )
+        }
+    }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
     val resolvedFolderWidgets: StateFlow<Map<Long, ResolvedHomeWidget>> = combine(
         folders.map { list -> list.mapNotNull { f -> f.storedWidget?.let { f.id to it } } }.distinctUntilChanged(),
         appRepository.appList,
@@ -393,6 +485,9 @@ class HomeViewModel internal constructor(
     val allApps: StateFlow<List<AppInfo>> = labeledApps
 
     val mediaState: StateFlow<MediaPlaybackState?> = mediaPlaybackMonitor.playbackState
+
+    val weatherSnapshot: StateFlow<WeatherSnapshot?> = prefsRepository.weatherSnapshot
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val notificationPreviews: StateFlow<Map<String, AppNotificationPreview>> =
         NotificationPreviewStore.previews
@@ -543,11 +638,30 @@ class HomeViewModel internal constructor(
         .flowOn(ioDispatcher)
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
-    /** App shortcuts matching the query, shown under the app results. */
+    /** App shortcuts matching the query, shown under the app results (using custom labels when set). */
     val filteredShortcuts: StateFlow<List<SearchShortcut>> = combine(
         _searchQuery,
         searchableShortcuts,
-    ) { query, shortcuts -> matchSearchShortcuts(query, shortcuts) }
+        homeShortcuts,
+    ) { query, shortcuts, storedRows ->
+        val customLabels = if (storedRows.isEmpty()) {
+            emptyMap()
+        } else {
+            storedRows.mapNotNull { row ->
+                row.customLabel?.trim()?.takeIf { it.isNotEmpty() }?.let { row.shortcutKey to it }
+            }.toMap()
+        }
+        val labeled = if (customLabels.isEmpty()) {
+            shortcuts
+        } else {
+            shortcuts.map { sc ->
+                val key = homeShortcutKey(sc.packageName, sc.app.userSerialNumber.toString(), sc.shortcutId)
+                val custom = customLabels[key] ?: return@map sc
+                sc.copy(label = custom)
+            }
+        }
+        matchSearchShortcuts(query, labeled)
+    }
         .flowOn(defaultDispatcher)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -579,6 +693,35 @@ class HomeViewModel internal constructor(
     /** Opens a contact found in Search; false when no app can show it. */
     fun openSearchContact(contact: SearchContact): Boolean =
         contactsRepository?.open(contact) ?: false
+
+    /**
+     * Files Search can match: scanned once each time Search opens with SAF folders configured,
+     * dropped when it closes. Never stored on disk.
+     */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private val searchableFiles: StateFlow<List<SearchFile>> = combine(
+        _uiMode.map { it is HomeUiMode.Search }.distinctUntilChanged(),
+        prefsRepository.homePrefs.map { it.searchFileFolders }.distinctUntilChanged(),
+    ) { searchOpen, folders -> if (searchOpen) folders else emptySet() }
+        .distinctUntilChanged()
+        .flatMapLatest { folders ->
+            val repo = fileSearchRepository
+            if (folders.isEmpty() || repo == null) flowOf(emptyList()) else flow { emit(repo.searchableFiles(folders)) }
+        }
+        .flowOn(ioDispatcher)
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Files matching the query, shown under the app, contact, and shortcut results. */
+    val filteredFiles: StateFlow<List<SearchFile>> = combine(
+        _searchQuery,
+        searchableFiles,
+    ) { query, files -> matchSearchFiles(query, files) }
+        .flowOn(defaultDispatcher)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Opens a file found in Search; false when no app can show it. */
+    fun openSearchFile(file: SearchFile): Boolean =
+        fileSearchRepository?.open(file) ?: false
 
     init {
         viewModelScope.launch(ioDispatcher) {
@@ -703,7 +846,18 @@ class HomeViewModel internal constructor(
 
     fun openRecentInstalls() {
         pendingOpenPrivateSpaceOnUnlock = false
+        recentInstallsNowMs.value = nowMs()
         _uiMode.value = HomeUiMode.RecentInstalls
+    }
+
+    fun clearRecentInstalls() {
+        val currentNow = nowMs()
+        val newestShown = appIndex.value.recentInstalls.maxOfOrNull { it.firstInstallTime } ?: 0L
+        val clearedAt = maxOf(currentNow, newestShown)
+        recentInstallsNowMs.value = currentNow
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setRecentInstallsClearedAtMs(clearedAt)
+        }
     }
 
     fun openAlphabetList() {
@@ -732,6 +886,11 @@ class HomeViewModel internal constructor(
     fun openNotificationHub() {
         pendingOpenPrivateSpaceOnUnlock = false
         _uiMode.value = HomeUiMode.NotificationHub
+    }
+
+    fun openWidgets() {
+        pendingOpenPrivateSpaceOnUnlock = false
+        _uiMode.value = HomeUiMode.Widgets
     }
 
     fun updateSearchQuery(query: String) {
@@ -792,9 +951,70 @@ class HomeViewModel internal constructor(
     }
 
     fun removeHomeShortcut(shortcut: HomeShortcut) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setShortcutPlacement(shortcut, onHome = false, inDrawer = shortcut.isInDrawer)
+        }
+    }
+
+    fun setShortcutOnHome(shortcut: HomeShortcut, onHome: Boolean) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setShortcutPlacement(shortcut, onHome = onHome, inDrawer = shortcut.isInDrawer)
+        }
+    }
+
+    fun setShortcutInDrawer(shortcut: HomeShortcut, inDrawer: Boolean) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setShortcutPlacement(shortcut, onHome = shortcut.isOnHome, inDrawer = inDrawer)
+        }
+    }
+
+    fun deleteShortcutCompletely(shortcut: HomeShortcut) {
         val repo = shortcutRepository ?: return
         viewModelScope.launch(ioDispatcher) {
             repo.remove(shortcut)
+        }
+    }
+
+    fun renameShortcut(shortcut: HomeShortcut, label: String) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.renameShortcut(shortcut, label)
+        }
+    }
+
+    fun setShortcutCustomIcon(shortcut: HomeShortcut, customIcon: String?) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setShortcutCustomIcon(shortcut, customIcon)
+        }
+    }
+
+    fun toggleShortcutInFolder(shortcut: HomeShortcut, folderId: Long) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.toggleShortcutInFolder(shortcut, folderId)
+        }
+    }
+
+    fun createFolderWithShortcut(
+        name: String,
+        shortcut: HomeShortcut,
+        fallbackName: String,
+        placement: FolderPlacement = FolderPlacement.HOME,
+    ) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.createFolderWithShortcut(name, shortcut, fallbackName, placement)
+        }
+    }
+
+    fun setFolderShortcuts(folderId: Long, shortcuts: List<FolderShortcut>) {
+        val repo = folderRepository ?: return
+        viewModelScope.launch(ioDispatcher) {
+            repo.setFolderShortcuts(folderId, shortcuts)
         }
     }
 
@@ -953,6 +1173,14 @@ class HomeViewModel internal constructor(
         }
     }
 
+    fun setAppMindfulDelay(app: AppInfo, enabled: Boolean) {
+        // Private Space apps are never persisted to disk.
+        if (app.isPrivateSpace) return
+        viewModelScope.launch(ioDispatcher) {
+            prefsRepository.setAppMindfulDelay(app.appKey, enabled)
+        }
+    }
+
     fun reorderFavorites(reordered: List<FavoriteApp>) {
         viewModelScope.launch(ioDispatcher) {
             favoriteDao.replaceAll(reordered.mapIndexed { index, fav -> fav.copy(position = index) })
@@ -1082,20 +1310,12 @@ class HomeViewModel internal constructor(
         }
     }
 
-    fun setCalendarHidden(calendarId: Long, hidden: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setCalendarHidden(calendarId, hidden)
-        }
-    }
-
-    fun setHiddenCalendarIds(ids: Set<Long>) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setHiddenCalendarIds(ids)
-        }
-    }
-
     fun dismissHubNotification(key: String) {
         NotificationPreviewStore.dismissNotification(key)
+    }
+
+    fun dismissHubNotifications(keys: List<String>) {
+        NotificationPreviewStore.dismissAll(keys)
     }
 
     fun dismissAllHubNotifications() {
@@ -1115,90 +1335,26 @@ class HomeViewModel internal constructor(
         }
     }
 
-    fun saveQuickChips(chips: List<QuickChip>) {
-        // Private Space apps must never be persisted to quick chips.
-        val privateKeys = appRepository.appList.value
-            .asSequence()
-            .filter { it.isPrivateSpace }
-            .map { it.appKey }
-            .toSet()
-        val sanitized = chips.filterNot { it is QuickChip.App && it.appKey in privateKeys }
+    fun setHeaderActiveSystemMetric(metric: SystemInfoMetric) {
         viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickChips(sanitized)
+            prefsRepository.setHeaderActiveSystemMetric(metric)
         }
     }
-
-    fun setShowQuickButton(show: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setShowQuickButton(show)
-        }
-    }
-
-    fun setQuickButtonTapAction(action: QuickButtonAction) {
-        if (isPrivateSpaceQuickButtonAction(action)) return
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickButtonTapAction(action)
-        }
-    }
-
-    fun setQuickButtonSwipeUpAction(action: QuickButtonAction) {
-        if (isPrivateSpaceQuickButtonAction(action)) return
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickButtonSwipeUpAction(action)
-        }
-    }
-
-    fun setQuickButtonLongPressAction(action: QuickButtonAction) {
-        if (isPrivateSpaceQuickButtonAction(action)) return
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setQuickButtonLongPressAction(action)
-        }
-    }
-
-    fun setWebSearchEngine(engineId: String) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWebSearchEngine(engineId)
-        }
-    }
-
-    fun setAssistantSearchEngine(engineId: String) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setAssistantSearchEngine(engineId)
-        }
-    }
-
-    fun setAssistantProvider(engineId: String) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setAssistantSearchEngine(engineId)
-            prefsRepository.setAssistantAppKey(null)
-        }
-    }
-
-    fun setAssistantAppKey(appKey: String?) {
-        if (appKey != null && appRepository.appList.value.any { it.isPrivateSpace && it.appKey == appKey }) {
-            return
-        }
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setAssistantAppKey(appKey)
-        }
-    }
-
-    private fun isPrivateSpaceQuickButtonAction(action: QuickButtonAction): Boolean =
-        action is QuickButtonAction.LaunchApp &&
-            appRepository.appList.value.any { it.isPrivateSpace && it.appKey == action.appKey }
 
     fun reconcileHomeWidgets() {
         val host = widgetHostManager ?: return
         if (host.pendingOp != null || host.hasPersistingOps()) return
         viewModelScope.launch(ioDispatcher) {
             if (host.pendingOp != null || host.hasPersistingOps()) return@launch
-            val current = prefsRepository.homePrefs.first().homeWidgets
+            val prefs = prefsRepository.homePrefs.first()
+            val current = prefs.homeWidgets
+            val currentOverlay = prefs.overlayWidgets
             val allFolders = folderDao?.getAllFoldersOnce().orEmpty()
             if (host.pendingOp != null || host.hasPersistingOps()) return@launch
             val folderWidgetPairs = allFolders.mapNotNull { folder ->
                 folder.storedWidget?.let { folder.id to it }
             }
-            if (current.isEmpty() && folderWidgetPairs.isEmpty()) {
+            if (current.isEmpty() && currentOverlay.isEmpty() && folderWidgetPairs.isEmpty()) {
                 if (!hasReconciledEmptyWidgetsOnce) {
                     host.deleteOrphanedHostIds(emptySet())
                     hasReconciledEmptyWidgetsOnce = true
@@ -1219,6 +1375,19 @@ class HomeViewModel internal constructor(
             }
             result.prunedIds.forEach { host.deleteAppWidgetId(it) }
 
+            val overlayResult = reconcileStoredWidgets(
+                stored = currentOverlay.map { it.toStoredHomeWidget() },
+                pausedProfileSerials = paused,
+                privateProfileSerials = priv,
+                isBound = { id -> host.getAppWidgetInfo(id) != null },
+            )
+            val keptOverlayIds = overlayResult.keptStored.mapTo(HashSet()) { it.appWidgetId }
+            val keptOverlay = currentOverlay.filter { it.appWidgetId in keptOverlayIds }
+            if (keptOverlay != currentOverlay) {
+                prefsRepository.setOverlayWidgets(keptOverlay)
+            }
+            overlayResult.prunedIds.forEach { host.deleteAppWidgetId(it) }
+
             val folderResult = reconcileStoredWidgets(
                 stored = folderWidgetPairs.map { it.second },
                 pausedProfileSerials = paused,
@@ -1236,42 +1405,31 @@ class HomeViewModel internal constructor(
                 folderResult.prunedIds.forEach { host.deleteAppWidgetId(it) }
             }
 
-            val allKeptIds = HashSet<Int>(result.keptStored.size + folderResult.keptStored.size)
+            val allKeptIds = HashSet<Int>(result.keptStored.size + keptOverlay.size + folderResult.keptStored.size)
             result.keptStored.forEach { allKeptIds.add(it.appWidgetId) }
+            keptOverlay.forEach { allKeptIds.add(it.appWidgetId) }
             folderResult.keptStored.forEach { allKeptIds.add(it.appWidgetId) }
             host.deleteOrphanedHostIds(allKeptIds)
             _widgetRefreshTick.value += 1
         }
     }
 
-    fun reorderHomeWidgets(reordered: List<StoredHomeWidget>) {
+    fun reorderOverlayWidgets(reordered: List<StoredOverlayWidget>) {
         viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setHomeWidgets(reordered)
+            prefsRepository.setOverlayWidgets(reordered)
         }
     }
 
-    fun removeHomeWidget(appWidgetId: Int) {
+    fun removeOverlayWidget(appWidgetId: Int) {
         widgetHostManager?.deleteAppWidgetId(appWidgetId)
         viewModelScope.launch(ioDispatcher) {
-            prefsRepository.removeHomeWidget(appWidgetId)
+            prefsRepository.removeOverlayWidget(appWidgetId)
         }
     }
 
-    fun setWidgetCarouselHeight(heightId: String) {
+    fun setOverlayWidgetHeight(appWidgetId: Int, height: WidgetOverlayHeight) {
         viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWidgetCarouselHeight(heightId)
-        }
-    }
-
-    fun setWidgetMonochromeTheme(enabled: Boolean) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWidgetMonochromeTheme(enabled)
-        }
-    }
-
-    fun setWidgetCornerRadiusDp(radiusDp: Int) {
-        viewModelScope.launch(ioDispatcher) {
-            prefsRepository.setWidgetCornerRadiusDp(radiusDp)
+            prefsRepository.setOverlayWidgetHeight(appWidgetId, height)
         }
     }
 

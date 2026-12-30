@@ -161,6 +161,27 @@ val MIGRATION_10_11 = object : Migration(10, 11) {
     }
 }
 
+val MIGRATION_11_12 = object : Migration(11, 12) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE home_shortcuts ADD COLUMN placement TEXT NOT NULL DEFAULT 'home'")
+        db.execSQL("ALTER TABLE home_shortcuts ADD COLUMN customLabel TEXT")
+        db.execSQL("ALTER TABLE home_shortcuts ADD COLUMN customIcon TEXT")
+        db.execSQL(
+            """
+            CREATE TABLE IF NOT EXISTS folder_shortcuts (
+                folderId INTEGER NOT NULL,
+                position INTEGER NOT NULL,
+                packageName TEXT NOT NULL,
+                shortcutId TEXT NOT NULL,
+                userHandleString TEXT NOT NULL DEFAULT '0',
+                PRIMARY KEY(folderId, packageName, shortcutId, userHandleString)
+            )
+            """.trimIndent()
+        )
+        db.execSQL("CREATE INDEX IF NOT EXISTS index_folder_shortcuts_folderId ON folder_shortcuts(folderId)")
+    }
+}
+
 @Module
 @InstallIn(SingletonComponent::class)
 object AppModule {
@@ -173,7 +194,15 @@ object AppModule {
             OpenLauncherDatabase::class.java,
             "openlauncher.db"
         )
-            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11)
+            .addMigrations(
+                MIGRATION_5_6,
+                MIGRATION_6_7,
+                MIGRATION_7_8,
+                MIGRATION_8_9,
+                MIGRATION_9_10,
+                MIGRATION_10_11,
+                MIGRATION_11_12,
+            )
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
     }

@@ -13,4 +13,7 @@ Funzionalità principali:
 • Profilo di lavoro e Spazio privato: sezioni dedicate Lavoro e Privato in fondo al drawer con badge monocromatici coerenti e sblocco con un tocco per lo Spazio privato (Android 15+).
 • Tipografia e icon pack personalizzabili: tema bianco Outline integrato più supporto pacchetti esterni ADW/Nova/Apex, scelta del font globale (incluso Monospace e .ttf/.otf personalizzati), dimensione testo regolabile, gesture, pulsante rapido opzionale e backup/ripristino JSON locale tramite selettore di sistema.
 
+Informativa sull'API AccessibilityService:
+OpenLauncher utilizza in modo opzionale l'API AccessibilityService di Android esclusivamente per bloccare e spegnere lo schermo (GLOBAL_ACTION_LOCK_SCREEN) quando fai doppio tocco sullo sfondo vuoto della schermata Home o usi l'azione opzionale "Blocca schermo" del pulsante rapido. Il servizio è disattivato per impostazione predefinita, non legge alcun contenuto dello schermo né input dell'utente, e non raccoglie, salva o condivide dati personali o sensibili (OpenLauncher non dispone del permesso INTERNET).
+
 Open-source con licenza GPL-3.0.

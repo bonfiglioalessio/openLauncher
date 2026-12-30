@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -38,20 +39,39 @@ private val DarkColorScheme = darkColorScheme(
 
 private val LocalBaseTypography = staticCompositionLocalOf { OpenLauncherTypography }
 
+/**
+ * [dynamicColor] swaps the monochrome palette for the wallpaper-based one on Android 12+;
+ * older versions ignore it.
+ */
 @Composable
 fun OpenLauncherTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = false,
     fontScale: Float = 1f,
     appFontFamily: FontFamily? = null,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+    val colorScheme: ColorScheme
+    val sheetColors: SheetColors
+    val homeControlColors: HomeControlColors
+    if (dynamicColor && supportsDynamicColor()) {
+        // Home controls keep white content, so they are tinted from the dark palette in both themes.
+        val darkDynamicScheme = rememberDynamicColorScheme(darkTheme = true)
+        colorScheme = if (darkTheme) darkDynamicScheme else rememberDynamicColorScheme(darkTheme = false)
+        sheetColors = remember(colorScheme, darkTheme) { sheetColorsFrom(colorScheme, darkTheme) }
+        homeControlColors = remember(darkDynamicScheme) { tintedHomeControlColors(darkDynamicScheme) }
+    } else {
+        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
+        sheetColors = if (darkTheme) DarkSheetColors else LightSheetColors
+        homeControlColors = MonochromeHomeControlColors
+    }
 
     val baseTypography = remember(appFontFamily) { typographyForFont(appFontFamily) }
     val typography = remember(baseTypography, fontScale) { scaledTypography(fontScale, baseTypography) }
 
     CompositionLocalProvider(
-        LocalSheetColors provides if (darkTheme) DarkSheetColors else LightSheetColors,
+        LocalSheetColors provides sheetColors,
+        LocalHomeControlColors provides homeControlColors,
         LocalBaseTypography provides baseTypography,
     ) {
         MaterialTheme(

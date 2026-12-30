@@ -1,6 +1,8 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import java.net.URLDecoder
 import org.junit.Assert.assertEquals
@@ -39,7 +41,10 @@ class IssueReportTest {
         assertTrue("Media widget" in defaults)
         assertFalse("Web search off" in defaults)
         assertFalse("Left-hand mode" in defaults)
+        assertFalse(defaults.any { it.startsWith("File search") })
+        assertFalse(defaults.any { it.startsWith("Widgets overlay") })
         assertFalse(defaults.any { it.startsWith("App font") })
+        assertFalse(defaults.any { it.startsWith("Mindful delay") })
 
         val custom = issueReportedSettings(
             HomePrefs(
@@ -54,11 +59,28 @@ class IssueReportTest {
                 appFontPreset = AppFontPreset.WORK_SANS.id,
                 showClock = false,
                 searchWeb = false,
+                searchFileFolders = setOf("content://tree/docs", "content://tree/work"),
+                overlayWidgets = listOf(
+                    StoredOverlayWidget(1, "com.example.a", 0L),
+                    StoredOverlayWidget(2, "com.example.b", 0L),
+                ),
+                mindfulDelayEnabled = true,
+                mindfulDelaySeconds = 5,
+                mindfulDelayAppKeys = setOf("com.social.a|0", "com.video.b|0"),
             )
         )
         assertEquals("Icon pack: Outline (built-in)", custom.first())
         assertFalse("Media widget" in custom)
         assertTrue("Web search off" in custom)
+        assertTrue("File search (2 folders)" in custom)
+        assertTrue("Widgets overlay (2)" in custom)
+        assertTrue("Mindful delay (5s, 2 apps)" in custom)
+        assertTrue("Notification badges" in defaults)
+        assertTrue(
+            "Notification badges (dot)" in issueReportedSettings(
+                HomePrefs(notificationBadgeStyle = NotificationBadgeStyle.DOT.id),
+            ),
+        )
         assertTrue("Alphabet scroll on both sides" in custom)
         assertTrue("Left-hand mode" in custom)
         assertTrue("Ask Gemini bar" in custom)

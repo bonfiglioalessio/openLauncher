@@ -9,15 +9,20 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,6 +36,8 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -55,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationActionInfo
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 
 /** Newest notifications an expanded row shows; the rest stay in the Hub. */
@@ -66,6 +74,8 @@ class InlineNotificationActions(
     val onOpen: (HubNotificationItem) -> Unit,
     val onDismiss: (HubNotificationItem) -> Unit,
     val onClearApp: (appKey: String) -> Unit,
+    val onAction: (HubNotificationItem, NotificationActionInfo) -> Unit = { _, _ -> },
+    val onReply: (HubNotificationItem, NotificationActionInfo) -> Unit = { _, _ -> },
 )
 
 /**
@@ -102,6 +112,7 @@ fun ExpandableAppRow(
     fillWidth: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
+    verticalPadding: Dp = DEFAULT_ROW_VERTICAL_PADDING,
 ) {
     val expandable = inlineEnabled && notifications.isNotEmpty()
     val isOpen = expanded && expandable
@@ -130,6 +141,7 @@ fun ExpandableAppRow(
             onLongClick = onLongClick,
             onSwipeAction = onSwipeAction,
             swipeDirection = swipeDirection,
+            verticalPadding = verticalPadding,
             trailing = if (expandable) {
                 {
                     InlineNotificationToggle(
@@ -257,68 +269,108 @@ private fun InlineNotificationList(
             .semantics { collectionInfo = CollectionInfo(rowCount = shown.size, columnCount = 1) },
     ) {
         shown.forEachIndexed { index, item ->
+            if (index > 0) {
+                HorizontalDivider(
+                    color = overlayText.text.copy(alpha = 0.08f),
+                    thickness = 0.5.dp,
+                    modifier = Modifier.padding(start = 4.dp, end = 8.dp, top = 8.dp, bottom = 10.dp),
+                )
+            }
             val heading = item.title.ifEmpty { item.text }
             val body = if (item.title.isEmpty()) "" else item.text
             val relTime = formatRelativeNotificationTime(item.postTime, nowMillis)
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(
-                        interactionSource = null,
-                        indication = rippleIndication,
-                        onClickLabel = openLabel,
-                        onClick = { actions.onOpen(item) },
-                    )
-                    .semantics(mergeDescendants = true) {
-                        collectionItemInfo = CollectionItemInfo(
-                            rowIndex = index,
-                            rowSpan = 1,
-                            columnIndex = 0,
-                            columnSpan = 1,
-                        )
-                        customActions = listOf(
-                            CustomAccessibilityAction(dismissLabel) {
-                                actions.onDismiss(item)
-                                true
-                            },
-                        )
-                    }
-                    .padding(start = 4.dp, top = 6.dp, bottom = 6.dp),
+                modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.Top,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = heading,
-                            style = titleStyle,
-                            color = overlayText.text,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = relTime,
-                            style = metaStyle,
-                            color = overlayText.textDim,
-                            maxLines = 1,
-                        )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(10.dp))
+                            .clickable(
+                                interactionSource = null,
+                                indication = rippleIndication,
+                                onClickLabel = openLabel,
+                                onClick = { actions.onOpen(item) },
+                            )
+                            .semantics(mergeDescendants = true) {
+                                collectionItemInfo = CollectionItemInfo(
+                                    rowIndex = index,
+                                    rowSpan = 1,
+                                    columnIndex = 0,
+                                    columnSpan = 1,
+                                )
+                                customActions = buildList {
+                                    add(
+                                        CustomAccessibilityAction(dismissLabel) {
+                                            actions.onDismiss(item)
+                                            true
+                                        },
+                                    )
+                                    item.actions.forEach { action ->
+                                        add(
+                                            CustomAccessibilityAction(action.title) {
+                                                if (action.isReply) {
+                                                    actions.onReply(item, action)
+                                                } else {
+                                                    actions.onAction(item, action)
+                                                }
+                                                true
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                            .padding(start = 4.dp, top = 2.dp, bottom = 2.dp),
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = heading,
+                                style = titleStyle,
+                                color = overlayText.text,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = relTime,
+                                style = metaStyle,
+                                color = overlayText.textDim,
+                                maxLines = 1,
+                            )
+                        }
+                        if (body.isNotEmpty()) {
+                            Text(
+                                text = body,
+                                style = bodyStyle,
+                                color = overlayText.textDim,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
-                    if (body.isNotEmpty()) {
-                        Text(
-                            text = body,
-                            style = bodyStyle,
-                            color = overlayText.textDim,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
+                    if (item.actions.isNotEmpty()) {
+                        NotificationActionChipsRow(
+                            actions = item.actions,
+                            contentColor = overlayText.text,
+                            onActionClick = { action ->
+                                if (action.isReply) {
+                                    actions.onReply(item, action)
+                                } else {
+                                    actions.onAction(item, action)
+                                }
+                            },
+                            textShadow = overlayText.shadow,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
                 Box(
                     modifier = Modifier
-                        .size(40.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(36.dp)
+                        .clip(RoundedCornerShape(10.dp))
                         .clickable(
                             interactionSource = null,
                             indication = rippleIndication,
@@ -337,6 +389,8 @@ private fun InlineNotificationList(
                 }
             }
         }
+
+        Spacer(modifier = Modifier.height(4.dp))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -378,6 +432,62 @@ private fun InlineNotificationList(
                     style = metaStyle,
                     color = overlayText.text,
                     fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun NotificationActionChipsRow(
+    actions: List<NotificationActionInfo>,
+    contentColor: Color,
+    onActionClick: (NotificationActionInfo) -> Unit,
+    modifier: Modifier = Modifier,
+    textShadow: Shadow? = null,
+) {
+    if (actions.isEmpty()) return
+    val shape = RoundedCornerShape(8.dp)
+    val typography = MaterialTheme.typography
+    val actionStyle = remember(typography, textShadow) {
+        typography.labelSmall.copy(fontWeight = FontWeight.SemiBold, shadow = textShadow)
+    }
+    val rippleIndication = remember(contentColor) { ripple(color = contentColor.copy(alpha = 0.2f)) }
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        actions.forEach { action ->
+            Row(
+                modifier = Modifier
+                    .clip(shape)
+                    .clickable(
+                        interactionSource = null,
+                        indication = rippleIndication,
+                        role = Role.Button,
+                        onClick = { onActionClick(action) },
+                    )
+                    .padding(horizontal = 4.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (action.isReply) {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_reply),
+                        contentDescription = null,
+                        tint = contentColor.copy(alpha = 0.88f),
+                        modifier = Modifier.size(13.dp),
+                    )
+                    Spacer(modifier = Modifier.width(4.dp))
+                }
+                Text(
+                    text = action.title,
+                    style = actionStyle,
+                    color = contentColor.copy(alpha = if (action.isReply) 0.94f else 0.76f),
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

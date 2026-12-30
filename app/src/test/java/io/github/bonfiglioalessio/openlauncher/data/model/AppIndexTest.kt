@@ -375,4 +375,39 @@ class AppIndexTest {
         assertEquals(AlphabetListRow.Folder(folderGames, 'G'), sortedIndex.flatRows[1])
         assertTrue(RailEntry.Folders !in sortedIndex.railEntries)
     }
+
+    @Test
+    fun `recentInstallsCutoffMs respects 30-day window, newer clear time, and clamps negatives`() {
+        val now = 100L * 24L * 60L * 60L * 1000L
+        assertEquals(now - RECENT_INSTALLS_WINDOW_MS, recentInstallsCutoffMs(nowMs = now))
+        assertEquals(
+            now - 1_000L,
+            recentInstallsCutoffMs(nowMs = now, clearedAtMs = now - 1_000L),
+        )
+        assertEquals(
+            now - RECENT_INSTALLS_WINDOW_MS,
+            recentInstallsCutoffMs(nowMs = now, clearedAtMs = now - RECENT_INSTALLS_WINDOW_MS - 1_000L),
+        )
+        assertEquals(0L, recentInstallsCutoffMs(nowMs = 1_000L, clearedAtMs = -500L))
+    }
+
+    @Test
+    fun `buildAppIndex drops apps at or before recentInstallsMinTimeMs without system fallback`() {
+        val oldUser = app("OldUser", "com.old.user", installTime = 100L, isSystem = false)
+        val boundaryUser = app("Boundary", "com.boundary", installTime = 500L, isSystem = false)
+        val newUser = app("NewUser", "com.new.user", installTime = 501L, isSystem = false)
+        val newSys = app("NewSys", "com.new.sys", installTime = 900L, isSystem = true)
+
+        val withMatch = buildAppIndex(
+            apps = listOf(oldUser, boundaryUser, newUser, newSys).sorted(),
+            recentInstallsMinTimeMs = 500L,
+        )
+        assertEquals(listOf(newUser), withMatch.recentInstalls)
+
+        val empty = buildAppIndex(
+            apps = listOf(oldUser, boundaryUser, newSys).sorted(),
+            recentInstallsMinTimeMs = 500L,
+        )
+        assertTrue(empty.recentInstalls.isEmpty())
+    }
 }

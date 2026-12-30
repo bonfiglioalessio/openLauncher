@@ -43,11 +43,14 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
+import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutIcon
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
 
 @Composable
 fun AddToFolderSheet(
@@ -60,6 +63,72 @@ fun AddToFolderSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     initialPlacement: FolderPlacement = FolderPlacement.HOME,
+    foldersWithShortcuts: Set<Long> = emptySet(),
+) {
+    AddItemToFolderSheet(
+        headerIcon = { AppIcon(app = app, size = 32.dp) },
+        itemLabel = app.appLabel,
+        folders = folders,
+        memberFolderIds = memberFolderIds,
+        folderItemCounts = folderAppCounts,
+        onToggleFolder = onToggleFolder,
+        onCreateFolderWithItem = onCreateFolderWithApp,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        initialPlacement = initialPlacement,
+        foldersWithShortcuts = foldersWithShortcuts,
+    )
+}
+
+@Composable
+fun AddShortcutToFolderSheet(
+    shortcut: HomeEntry.Shortcut,
+    folders: List<HomeFolder>,
+    memberFolderIds: Set<Long>,
+    folderItemCounts: Map<Long, Int>,
+    onToggleFolder: (folderId: Long) -> Unit,
+    onCreateFolderWithShortcut: (name: String, placement: FolderPlacement) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialPlacement: FolderPlacement = FolderPlacement.HOME,
+    foldersWithShortcuts: Set<Long> = emptySet(),
+) {
+    AddItemToFolderSheet(
+        headerIcon = {
+            ShortcutIcon(
+                app = shortcut.app,
+                shortcutId = shortcut.shortcut.shortcutId,
+                size = 32.dp,
+                showAppBadge = true,
+                customIcon = shortcut.shortcut.customIcon,
+            )
+        },
+        itemLabel = shortcut.label,
+        folders = folders,
+        memberFolderIds = memberFolderIds,
+        folderItemCounts = folderItemCounts,
+        onToggleFolder = onToggleFolder,
+        onCreateFolderWithItem = onCreateFolderWithShortcut,
+        onDismiss = onDismiss,
+        modifier = modifier,
+        initialPlacement = initialPlacement,
+        foldersWithShortcuts = foldersWithShortcuts,
+    )
+}
+
+@Composable
+private fun AddItemToFolderSheet(
+    headerIcon: @Composable () -> Unit,
+    itemLabel: String,
+    folders: List<HomeFolder>,
+    memberFolderIds: Set<Long>,
+    folderItemCounts: Map<Long, Int>,
+    onToggleFolder: (folderId: Long) -> Unit,
+    onCreateFolderWithItem: (name: String, placement: FolderPlacement) -> Unit,
+    onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+    initialPlacement: FolderPlacement = FolderPlacement.HOME,
+    foldersWithShortcuts: Set<Long> = emptySet(),
 ) {
     var newFolderName by remember { mutableStateOf("") }
     var newFolderPlacement by remember(initialPlacement) { mutableStateOf(initialPlacement) }
@@ -74,7 +143,7 @@ fun AddToFolderSheet(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            AppIcon(app = app, size = 32.dp)
+            headerIcon()
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
@@ -84,7 +153,7 @@ fun AddToFolderSheet(
                     color = SheetInk,
                 )
                 Text(
-                    text = app.appLabel,
+                    text = itemLabel,
                     style = MaterialTheme.typography.bodySmall,
                     color = SheetInk.copy(alpha = 0.62f),
                     maxLines = 1,
@@ -115,7 +184,7 @@ fun AddToFolderSheet(
                     key = { it.id },
                 ) { folder ->
                     val isMember = folder.id in memberFolderIds
-                    val count = folderAppCounts[folder.id] ?: 0
+                    val count = folderItemCounts[folder.id] ?: 0
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -142,7 +211,12 @@ fun AddToFolderSheet(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            val countText = pluralStringResource(R.plurals.folder_apps_count, count, count)
+                            val countRes = if (folder.id in foldersWithShortcuts) {
+                                R.plurals.folder_items_count
+                            } else {
+                                R.plurals.folder_apps_count
+                            }
+                            val countText = pluralStringResource(countRes, count, count)
                             val subtitleText = when (folder.resolvedPlacement) {
                                 FolderPlacement.HOME -> countText
                                 FolderPlacement.DRAWER -> "$countText · ${stringResource(R.string.folder_placement_drawer)}"
@@ -185,10 +259,10 @@ fun AddToFolderSheet(
                     modifier = Modifier
                         .weight(1f)
                         .clip(optionShape)
-                        .background(if (selected) SheetInk else SheetInk.copy(alpha = 0.08f))
+                        .background(if (selected) SheetAccent else SheetInk.copy(alpha = 0.08f))
                         .border(
                             width = 1.dp,
-                            color = if (selected) SheetInk else SheetInk.copy(alpha = 0.14f),
+                            color = if (selected) SheetAccent else SheetInk.copy(alpha = 0.14f),
                             shape = optionShape,
                         )
                         .clickable { newFolderPlacement = option }
@@ -199,7 +273,7 @@ fun AddToFolderSheet(
                         text = stringResource(addFolderPlacementLabelRes(option)),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) SheetOnInk else SheetInk.copy(alpha = 0.78f),
+                        color = if (selected) SheetOnAccent else SheetInk.copy(alpha = 0.78f),
                     )
                 }
             }
@@ -239,9 +313,9 @@ fun AddToFolderSheet(
             Row(
                 modifier = Modifier
                     .clip(RoundedCornerShape(14.dp))
-                    .background(SheetInk)
+                    .background(SheetAccent)
                     .clickable {
-                        onCreateFolderWithApp(newFolderName, newFolderPlacement)
+                        onCreateFolderWithItem(newFolderName, newFolderPlacement)
                         onDismiss()
                     }
                     .padding(horizontal = 14.dp, vertical = 10.dp),
@@ -250,7 +324,7 @@ fun AddToFolderSheet(
                 Icon(
                     painter = painterResource(R.drawable.ic_add),
                     contentDescription = null,
-                    tint = SheetOnInk,
+                    tint = SheetOnAccent,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(4.dp))
@@ -258,7 +332,7 @@ fun AddToFolderSheet(
                     text = stringResource(R.string.folder_default_name),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = SheetOnInk,
+                    color = SheetOnAccent,
                 )
             }
         }

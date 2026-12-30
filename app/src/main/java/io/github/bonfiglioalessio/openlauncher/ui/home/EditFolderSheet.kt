@@ -58,6 +58,8 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_FOLDER_NAME_LENGTH
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
@@ -73,11 +75,13 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderIconPickerBody
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderPreviewIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
 
 @Composable
 fun EditFolderSheet(
@@ -104,11 +108,17 @@ fun EditFolderSheet(
     onRemoveFolderWidget: (() -> Unit)? = null,
     onReconfigureFolderWidget: ((Int) -> Unit)? = null,
     onFolderWidgetHeightChange: ((WidgetCarouselHeight) -> Unit)? = null,
+    initialShortcuts: List<HomeEntry.Shortcut> = emptyList(),
+    availableShortcuts: List<HomeEntry.Shortcut> = emptyList(),
+    onSaveShortcuts: ((List<FolderShortcut>) -> Unit)? = null,
 ) {
     var folderName by remember { mutableStateOf(initialName.take(MAX_FOLDER_NAME_LENGTH)) }
     var placement by remember { mutableStateOf(initialPlacement) }
     var customIcon by remember { mutableStateOf(initialCustomIcon) }
     val folderAppsList = remember { initialApps.toMutableStateList() }
+    val selectedShortcutKeys = remember {
+        initialShortcuts.map { it.shortcut.shortcutKey }.toMutableStateList()
+    }
     var showingPicker by remember { mutableStateOf(false) }
     var showingIconPicker by remember { mutableStateOf(false) }
     var showingWidgetPicker by remember { mutableStateOf(false) }
@@ -191,6 +201,21 @@ fun EditFolderSheet(
                                 val normalized = folderAppsList.mapIndexed { idx, app ->
                                     app.copy(position = idx)
                                 }
+                                if (onSaveShortcuts != null) {
+                                    val shortcutMap = (initialShortcuts + availableShortcuts)
+                                        .associateBy { it.shortcut.shortcutKey }
+                                    val savedShortcuts = selectedShortcutKeys.mapIndexedNotNull { idx, key ->
+                                        val sc = shortcutMap[key]?.shortcut ?: return@mapIndexedNotNull null
+                                        FolderShortcut(
+                                            folderId = 0L,
+                                            position = idx,
+                                            packageName = sc.packageName,
+                                            shortcutId = sc.shortcutId,
+                                            userHandleString = sc.userSerial,
+                                        )
+                                    }
+                                    onSaveShortcuts(savedShortcuts)
+                                }
                                 onSave(folderName, normalized, placement, customIcon)
                             },
                         ) {
@@ -250,10 +275,10 @@ fun EditFolderSheet(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(optionShape)
-                                .background(if (selected) SheetInk else SheetInk.copy(alpha = 0.08f))
+                                .background(if (selected) SheetAccent else SheetInk.copy(alpha = 0.08f))
                                 .border(
                                     width = 1.dp,
-                                    color = if (selected) SheetInk else SheetInk.copy(alpha = 0.14f),
+                                    color = if (selected) SheetAccent else SheetInk.copy(alpha = 0.14f),
                                     shape = optionShape,
                                 )
                                 .clickable { placement = option }
@@ -264,7 +289,7 @@ fun EditFolderSheet(
                                 text = stringResource(folderPlacementLabelRes(option)),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                color = if (selected) SheetOnInk else SheetInk.copy(alpha = 0.78f),
+                                color = if (selected) SheetOnAccent else SheetInk.copy(alpha = 0.78f),
                             )
                         }
                     }
@@ -628,7 +653,7 @@ fun EditFolderSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(14.dp))
-                        .background(SheetInk)
+                        .background(SheetAccent)
                         .clickable { showingPicker = true }
                         .padding(vertical = 11.dp, horizontal = 16.dp),
                     horizontalArrangement = Arrangement.Center,
@@ -637,7 +662,7 @@ fun EditFolderSheet(
                     Icon(
                         painter = painterResource(R.drawable.ic_add),
                         contentDescription = null,
-                        tint = SheetOnInk,
+                        tint = SheetOnAccent,
                         modifier = Modifier.size(18.dp),
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -645,8 +670,69 @@ fun EditFolderSheet(
                         text = stringResource(R.string.folder_add_apps),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
-                        color = SheetOnInk,
+                        color = SheetOnAccent,
                     )
+                }
+
+                if (!isNewFolder && onSaveShortcuts != null && (availableShortcuts.isNotEmpty() || initialShortcuts.isNotEmpty())) {
+                    val allShortcutOptions = remember(availableShortcuts, initialShortcuts) {
+                        (initialShortcuts + availableShortcuts).distinctBy { it.shortcut.shortcutKey }
+                    }
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.folder_edit_shortcuts_section),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = SheetInk.copy(alpha = 0.62f),
+                    )
+                    Spacer(modifier = Modifier.height(6.dp))
+                    allShortcutOptions.forEach { entry ->
+                        val key = entry.shortcut.shortcutKey
+                        val selected = key in selectedShortcutKeys
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    if (selected) selectedShortcutKeys.remove(key)
+                                    else selectedShortcutKeys.add(key)
+                                }
+                                .padding(horizontal = 6.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ShortcutIcon(
+                                app = entry.app,
+                                shortcutId = entry.shortcut.shortcutId,
+                                size = 28.dp,
+                                showAppBadge = true,
+                                customIcon = entry.shortcut.customIcon,
+                            )
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = entry.label,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = SheetInk,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                Text(
+                                    text = entry.app.appLabel,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = SheetInk.copy(alpha = 0.55f),
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (selected) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null,
+                                    tint = SheetInk,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
+                        }
+                    }
                 }
 
                 if (!isNewFolder && (onUngroup != null || onDelete != null)) {

@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.data.model
 import androidx.compose.runtime.Immutable
 
 const val MAX_HOME_WIDGETS = 8
+const val MAX_OVERLAY_WIDGETS = 12
 const val WIDGET_CORNER_RADIUS_AUTO = -1
 const val DEFAULT_WIDGET_CORNER_RADIUS_DP = 24
 const val MIN_WIDGET_CORNER_RADIUS_DP = 0
@@ -20,6 +21,81 @@ enum class WidgetCarouselHeight(val id: String, val heightDp: Int) {
         fun fromId(id: String?): WidgetCarouselHeight =
             entries.firstOrNull { it.id == id } ?: MEDIUM
     }
+}
+
+enum class WidgetOverlayHeight(val id: String, val heightDp: Int) {
+    COMPACT("compact", 128),
+    MEDIUM("medium", 184),
+    LARGE("large", 260),
+    EXTRA_LARGE("extra_large", 360);
+
+    companion object {
+        fun fromId(id: String?): WidgetOverlayHeight =
+            entries.firstOrNull { it.id == id } ?: MEDIUM
+
+        fun defaultForMinHeightDp(minHeightDp: Int): WidgetOverlayHeight = when {
+            minHeightDp >= 300 -> EXTRA_LARGE
+            minHeightDp >= 210 -> LARGE
+            minHeightDp in 1..140 -> COMPACT
+            else -> MEDIUM
+        }
+    }
+}
+
+@Immutable
+data class StoredOverlayWidget(
+    val appWidgetId: Int,
+    val packageName: String,
+    val userSerialNumber: Long,
+    val height: WidgetOverlayHeight = WidgetOverlayHeight.MEDIUM,
+) {
+    fun toStoredHomeWidget(): StoredHomeWidget =
+        StoredHomeWidget(
+            appWidgetId = appWidgetId,
+            packageName = packageName,
+            userSerialNumber = userSerialNumber,
+        )
+}
+
+fun parseStoredOverlayWidgets(raw: String?): List<StoredOverlayWidget> {
+    if (raw.isNullOrBlank()) return emptyList()
+    val seenIds = HashSet<Int>()
+    val result = ArrayList<StoredOverlayWidget>()
+    for (token in raw.split('\n', ',')) {
+        val trimmed = token.trim()
+        if (trimmed.isEmpty()) continue
+        val parts = trimmed.split('|')
+        if (parts.size != 3 && parts.size != 4) continue
+        val widgetId = parts[0].trim().toIntOrNull() ?: continue
+        val pkg = parts[1].trim()
+        val userSerial = parts[2].trim().toLongOrNull() ?: continue
+        if (widgetId <= 0 || pkg.isEmpty() || userSerial < 0L) continue
+        if (!seenIds.add(widgetId)) continue
+        val height = if (parts.size == 4) {
+            WidgetOverlayHeight.fromId(parts[3].trim())
+        } else {
+            WidgetOverlayHeight.MEDIUM
+        }
+        result.add(
+            StoredOverlayWidget(
+                appWidgetId = widgetId,
+                packageName = pkg,
+                userSerialNumber = userSerial,
+                height = height,
+            )
+        )
+        if (result.size >= MAX_OVERLAY_WIDGETS) break
+    }
+    return result
+}
+
+fun serializeStoredOverlayWidgets(widgets: List<StoredOverlayWidget>): String {
+    val seenIds = HashSet<Int>()
+    return widgets.asSequence()
+        .filter { it.appWidgetId > 0 && it.packageName.isNotBlank() && it.userSerialNumber >= 0L }
+        .filter { seenIds.add(it.appWidgetId) }
+        .take(MAX_OVERLAY_WIDGETS)
+        .joinToString("\n") { "${it.appWidgetId}|${it.packageName}|${it.userSerialNumber}|${it.height.id}" }
 }
 
 @Immutable

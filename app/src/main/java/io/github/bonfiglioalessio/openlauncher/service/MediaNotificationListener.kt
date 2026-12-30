@@ -1,10 +1,13 @@
 package io.github.bonfiglioalessio.openlauncher.service
 
 import android.app.Notification
+import android.app.RemoteInput
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
+import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.PowerManager
@@ -13,6 +16,7 @@ import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
+import io.github.bonfiglioalessio.openlauncher.data.notification.RawNotificationAction
 import io.github.bonfiglioalessio.openlauncher.data.notification.RawNotificationInfo
 import io.github.bonfiglioalessio.openlauncher.data.notification.buildHubNotifications
 import io.github.bonfiglioalessio.openlauncher.R
@@ -70,6 +74,12 @@ class MediaNotificationListener : NotificationListenerService() {
         NotificationPreviewStore.registerOpenHook { context, key ->
             openNotification(context, key)
         }
+        NotificationPreviewStore.registerActionHook { context, key, actionIndex ->
+            invokeNotificationAction(context, key, actionIndex)
+        }
+        NotificationPreviewStore.registerReplyHook { context, key, actionIndex, replyText, fromChoice ->
+            sendNotificationReply(context, key, actionIndex, replyText, fromChoice)
+        }
         if (NotificationPreviewStore.shouldSyncLive) {
             scheduleSync(immediate = true)
         }
@@ -95,6 +105,8 @@ class MediaNotificationListener : NotificationListenerService() {
         NotificationPreviewStore.registerRefreshHook(null)
         NotificationPreviewStore.registerDismissHook(null)
         NotificationPreviewStore.registerOpenHook(null)
+        NotificationPreviewStore.registerActionHook(null)
+        NotificationPreviewStore.registerReplyHook(null)
         NotificationPreviewStore.clear()
     }
 
@@ -105,6 +117,8 @@ class MediaNotificationListener : NotificationListenerService() {
         NotificationPreviewStore.registerRefreshHook(null)
         NotificationPreviewStore.registerDismissHook(null)
         NotificationPreviewStore.registerOpenHook(null)
+        NotificationPreviewStore.registerActionHook(null)
+        NotificationPreviewStore.registerReplyHook(null)
         syncThread.quitSafely()
         super.onDestroy()
     }
@@ -117,6 +131,34 @@ class MediaNotificationListener : NotificationListenerService() {
             runCatching { cancelNotification(key) }
         }
         return true
+    }
+
+    private fun invokeNotificationAction(context: Context, key: String, actionIndex: Int): Boolean {
+        val notifications = runCatching { activeNotifications }.getOrNull()?.toList().orEmpty()
+        val action = notifications.firstOrNull { it.key == key }
+            ?.notification
+            ?.actions
+            ?.getOrNull(actionIndex)
+            ?: return false
+        return context.sendPendingIntent(action.actionIntent)
+    }
+
+    private fun sendNotificationReply(
+        context: Context,
+        key: String,
+        actionIndex: Int,
+        replyText: String,
+        fromChoice: Boolean,
+    ): Boolean {
+        val notifications = runCatching { activeNotifications }.getOrNull()?.toList().orEmpty()
+        val action = notifications.firstOrNull { it.key == key }
+            ?.notification
+            ?.actions
+            ?.getOrNull(actionIndex)
+            ?: return false
+        val remoteInput = findReplyRemoteInput(action.remoteInputs) ?: return false
+        val fillInIntent = buildReplyFillInIntent(remoteInput, replyText, fromChoice)
+        return context.sendPendingIntent(action.actionIntent, fillInIntent)
     }
 
     private fun resolveAppLabel(pkg: String): String {
@@ -159,6 +201,7 @@ class MediaNotificationListener : NotificationListenerService() {
                 postTime = sbn.postTime,
                 key = sbn.key.orEmpty(),
                 appLabel = if (detailsEnabled) resolveAppLabel(sbn.packageName) else "",
+                actions = if (detailsEnabled) extractRawNotificationActions(notif) else emptyList(),
             )
         }
         if (badgesEnabled) {
@@ -225,4 +268,45 @@ internal fun shouldCancelAfterOpen(notification: Notification): Boolean {
     if ((flags and Notification.FLAG_ONGOING_EVENT) != 0) return false
     if ((flags and Notification.FLAG_FOREGROUND_SERVICE) != 0) return false
     return true
+}
+
+internal fun findReplyRemoteInput(remoteInputs: Array<RemoteInput>?): RemoteInput? {
+    if (remoteInputs.isNullOrEmpty()) return null
+    val valid = remoteInputs.filter { !it.resultKey.isNullOrBlank() }
+    return valid.firstOrNull { it.allowFreeFormInput }
+        ?: valid.firstOrNull { !it.choices.isNullOrEmpty() }
+}
+
+internal fun extractRawNotificationActions(notification: Notification): List<RawNotificationAction> {
+    val actions = notification.actions ?: return emptyList()
+    return actions.mapIndexed { index, action ->
+        val replyInput = findReplyRemoteInput(action.remoteInputs)
+        RawNotificationAction(
+            index = index,
+            title = action.title?.toString(),
+            hasIntent = action.actionIntent != null,
+            supportsFreeFormReply = replyInput?.allowFreeFormInput == true,
+            replyLabel = replyInput?.label?.toString(),
+            choices = replyInput?.choices?.mapNotNull { it?.toString() }.orEmpty(),
+        )
+    }
+}
+
+internal fun buildReplyFillInIntent(
+    remoteInput: RemoteInput,
+    replyText: String,
+    fromChoice: Boolean,
+): Intent {
+    val fillIn = Intent().addFlags(Intent.FLAG_RECEIVER_FOREGROUND)
+    val results = Bundle().apply {
+        putCharSequence(remoteInput.resultKey, replyText)
+    }
+    RemoteInput.addResultsToIntent(arrayOf(remoteInput), fillIn, results)
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        RemoteInput.setResultsSource(
+            fillIn,
+            if (fromChoice) RemoteInput.SOURCE_CHOICE else RemoteInput.SOURCE_FREE_FORM_INPUT,
+        )
+    }
+    return fillIn
 }

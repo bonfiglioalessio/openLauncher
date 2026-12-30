@@ -17,14 +17,22 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+
+/** What to draw under the content of every sheet opened below the provider; null for nothing. */
+internal val LocalSheetFooter = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
 
 /**
  * Shared Niagara-style bottom sheet rising cleanly from the bottom edge.
@@ -39,12 +47,42 @@ fun NiagaraBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = LocalSheetColors.current
+    val density = LocalDensity.current
+    val containerSize = LocalWindowInfo.current.containerSize
+    val config = LocalConfiguration.current
+    val windowWidthDp = if (containerSize.width > 0) {
+        with(density) { containerSize.width.toDp() }
+    } else {
+        config.screenWidthDp.dp
+    }
+    val windowHeightDp = if (containerSize.height > 0) {
+        with(density) { containerSize.height.toDp() }
+    } else {
+        config.screenHeightDp.dp
+    }
+    val isFloating = windowWidthDp >= LARGE_SCREEN_SW_DP.dp && windowHeightDp >= 520.dp
+    val sheetShape = if (isFloating) {
+        RoundedCornerShape(28.dp)
+    } else {
+        RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         sheetGesturesEnabled = sheetGesturesEnabled,
-        modifier = Modifier.statusBarsPadding(),
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        modifier = Modifier
+            .statusBarsPadding()
+            .then(
+                if (isFloating) {
+                    Modifier
+                        .navigationBarsPadding()
+                        .padding(horizontal = 24.dp, vertical = 16.dp)
+                } else {
+                    Modifier
+                },
+            ),
+        sheetMaxWidth = 560.dp,
+        shape = sheetShape,
         containerColor = colors.container,
         contentColor = colors.ink,
         scrimColor = Color.Black.copy(alpha = 0.50f),
@@ -52,7 +90,10 @@ fun NiagaraBottomSheet(
         dragHandle = {
             Box(
                 modifier = Modifier
-                    .padding(top = 12.dp, bottom = 6.dp)
+                    .padding(
+                        top = if (isFloating) 14.dp else 12.dp,
+                        bottom = if (isFloating) 8.dp else 6.dp,
+                    )
                     .width(36.dp)
                     .height(4.dp)
                     .clip(RoundedCornerShape(2.dp))
@@ -77,10 +118,18 @@ fun NiagaraBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .navigationBarsPadding()
-                    .padding(bottom = 12.dp),
-                content = content,
-            )
+                    .then(if (isFloating) Modifier else Modifier.navigationBarsPadding())
+                    .padding(bottom = if (isFloating) 16.dp else 12.dp),
+            ) {
+                val footer = LocalSheetFooter.current
+                if (footer == null) {
+                    content()
+                } else {
+                    // Tall content gives up the room the footer needs, so both stay on screen.
+                    Column(modifier = Modifier.weight(1f, fill = false), content = content)
+                    footer()
+                }
+            }
         }
     }
 }

@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.LauncherApps
 import android.graphics.Color
 import android.os.Bundle
@@ -20,11 +21,17 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeFolderRepository
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomeShortcutRepository
@@ -35,10 +42,18 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.PendingWidgetOp
 import io.github.bonfiglioalessio.openlauncher.data.widget.REQUEST_CONFIGURE_WIDGET
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetTarget
+import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddOverlayWidget
 import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
+import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
+import io.github.bonfiglioalessio.openlauncher.ui.home.rotationLockIsEnforced
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SETTINGS_FOCUS_ARG
+import io.github.bonfiglioalessio.openlauncher.ui.settings.SETTINGS_ROUTE
+import io.github.bonfiglioalessio.openlauncher.ui.settings.Setting
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
+import io.github.bonfiglioalessio.openlauncher.ui.settings.openSettingsOn
+import io.github.bonfiglioalessio.openlauncher.ui.settings.settingsRoute
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
@@ -46,12 +61,14 @@ import io.github.bonfiglioalessio.openlauncher.util.HomeIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.ShortcutConfigItem
 import io.github.bonfiglioalessio.openlauncher.util.customAppFontVersion
+import io.github.bonfiglioalessio.openlauncher.util.rememberEffectiveWallpaperDimPercent
 import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -67,6 +84,7 @@ import kotlinx.coroutines.flow.map
 interface WidgetActionController {
     fun addWidget(item: WidgetProviderItem)
     fun addFolderWidget(folderId: Long, item: WidgetProviderItem)
+    fun addOverlayWidget(item: WidgetProviderItem)
     fun reconfigureWidget(appWidgetId: Int)
 }
 
@@ -90,13 +108,23 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_SETTINGS = "open_settings"
+        const val EXTRA_OPEN_STANDBY_SETTINGS = "open_standby_settings"
+
+        /** Set on the Home destination by Settings to have it show the Widgets page. */
+        private const val OPEN_WIDGETS_PAGE_KEY = "open_widgets_page"
 
         private val _homePressed = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
         val homePressed = _homePressed.asSharedFlow()
+
+        // State, not an event: the request can arrive before the NavHost collects it.
+        private val pendingStandbySettings = MutableStateFlow(false)
     }
 
     @Volatile
     private var currentWidgetCount: Int = 0
+
+    @Volatile
+    private var currentOverlayWidgetCount: Int = 0
 
     private lateinit var iconTransitionHost: HomeIconTransitionHost
 
@@ -169,8 +197,22 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             val rootUiPrefs by prefsRepository.rootUiPrefs.collectAsState(initial = RootUiPrefs())
+            val configuration = LocalConfiguration.current
+            val allowRotation = resolveAllowHomeRotation(
+                rootUiPrefs.allowHomeRotation,
+                configuration.smallestScreenWidthDp,
+            )
+            val lockPortrait = rotationLockIsEnforced(configuration.smallestScreenWidthDp) && !allowRotation
+            LaunchedEffect(lockPortrait, configuration.smallestScreenWidthDp) {
+                requestedOrientation = if (lockPortrait) {
+                    ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                } else {
+                    ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+                }
+            }
             SideEffect {
                 currentWidgetCount = rootUiPrefs.homeWidgetCount
+                currentOverlayWidgetCount = rootUiPrefs.overlayWidgetCount
             }
             val fontScale = rootUiPrefs.fontScale
             val appFontPreset = rootUiPrefs.appFontPreset
@@ -184,7 +226,13 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.DARK -> true
                 ThemeMode.LIGHT -> false
             }
-            val wallpaperDimPercent = rootUiPrefs.wallpaperDimPercent
+            val wallpaperDimPercent = rememberEffectiveWallpaperDimPercent(
+                baseDimPercent = rootUiPrefs.wallpaperDimPercent,
+                nightDimEnabled = rootUiPrefs.wallpaperNightDimEnabled,
+                nightDimPercent = rootUiPrefs.wallpaperNightDimPercent,
+                startMinutes = rootUiPrefs.wallpaperNightDimStartMinutes,
+                endMinutes = rootUiPrefs.wallpaperNightDimEndMinutes,
+            )
             val homeDarkText = shouldUseDarkHomeText(
                 wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
                 wallpaperDimPercent = wallpaperDimPercent,
@@ -199,6 +247,13 @@ class MainActivity : ComponentActivity() {
                         startAddWidgetFlow(item, WidgetTarget.Folder(folderId))
                     }
 
+                    override fun addOverlayWidget(item: WidgetProviderItem) {
+                        startAddWidgetFlow(
+                            item,
+                            WidgetTarget.Overlay(WidgetOverlayHeight.defaultForMinHeightDp(item.minHeightDp)),
+                        )
+                    }
+
                     override fun reconfigureWidget(appWidgetId: Int) {
                         startReconfigureWidgetFlow(appWidgetId)
                     }
@@ -210,6 +265,7 @@ class MainActivity : ComponentActivity() {
             val appLocale = remember { AppLocale.uiLocale(this) }
             OpenLauncherTheme(
                 darkTheme = darkTheme,
+                dynamicColor = rootUiPrefs.dynamicColor,
                 fontScale = fontScale,
                 appFontFamily = appFontFamily,
             ) {
@@ -223,9 +279,19 @@ class MainActivity : ComponentActivity() {
                     val navController = rememberNavController()
 
                     LaunchedEffect(Unit) {
-                        if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
+                        if (intent.getBooleanExtra(EXTRA_OPEN_STANDBY_SETTINGS, false)) {
+                            intent.removeExtra(EXTRA_OPEN_STANDBY_SETTINGS)
+                            navController.openSettingsOn(Setting.STANDBY_SCREENSAVER)
+                        } else if (intent.getBooleanExtra(EXTRA_OPEN_SETTINGS, false)) {
                             intent.removeExtra(EXTRA_OPEN_SETTINGS)
-                            navController.navigate("settings")
+                            navController.navigate(settingsRoute())
+                        }
+                        launch {
+                            pendingStandbySettings.collect { pending ->
+                                if (!pending) return@collect
+                                pendingStandbySettings.value = false
+                                navController.openSettingsOn(Setting.STANDBY_SCREENSAVER)
+                            }
                         }
                         homePressed.collect {
                             if (navController.currentDestination?.route != "home") {
@@ -238,15 +304,39 @@ class MainActivity : ComponentActivity() {
                         navController = navController,
                         startDestination = "home",
                     ) {
-                        composable("home") {
+                        composable("home") { entry ->
                             BackHandler { }
+                            val openWidgetsPage by entry.savedStateHandle
+                                .getStateFlow(OPEN_WIDGETS_PAGE_KEY, false)
+                                .collectAsStateWithLifecycle()
                             HomeScreen(
-                                onNavigateToSettings = { navController.navigate("settings") },
+                                onNavigateToSettings = { setting ->
+                                    navController.navigate(settingsRoute(setting))
+                                },
+                                openWidgetsPage = openWidgetsPage,
+                                onWidgetsPageOpened = {
+                                    entry.savedStateHandle[OPEN_WIDGETS_PAGE_KEY] = false
+                                },
                             )
                         }
-                        composable("settings") {
+                        composable(
+                            route = SETTINGS_ROUTE,
+                            arguments = listOf(
+                                navArgument(SETTINGS_FOCUS_ARG) {
+                                    type = NavType.StringType
+                                    nullable = true
+                                    defaultValue = null
+                                },
+                            ),
+                        ) { entry ->
                             SettingsScreen(
+                                focusId = entry.arguments?.getString(SETTINGS_FOCUS_ARG),
                                 onBack = { navController.popBackStack() },
+                                onOpenWidgetsPage = {
+                                    navController.getBackStackEntry("home")
+                                        .savedStateHandle[OPEN_WIDGETS_PAGE_KEY] = true
+                                    navController.popBackStack("home", inclusive = false)
+                                },
                             )
                         }
                     }
@@ -303,6 +393,10 @@ class MainActivity : ComponentActivity() {
         val allowed = when (target) {
             WidgetTarget.HomeCarousel -> canStartAddWidget(widgetHostManager.pendingOp != null, currentWidgetCount)
             is WidgetTarget.Folder -> widgetHostManager.pendingOp == null
+            is WidgetTarget.Overlay -> canStartAddOverlayWidget(
+                widgetHostManager.pendingOp != null,
+                currentOverlayWidgetCount,
+            )
         }
         if (!allowed) return
         val id = widgetHostManager.allocateAppWidgetId()
@@ -397,6 +491,16 @@ class MainActivity : ComponentActivity() {
                     WidgetTarget.HomeCarousel -> {
                         prefsRepository.addHomeWidget(widget)
                     }
+                    is WidgetTarget.Overlay -> {
+                        prefsRepository.addOverlayWidget(
+                            StoredOverlayWidget(
+                                appWidgetId = appWidgetId,
+                                packageName = pkg,
+                                userSerialNumber = userSerial,
+                                height = target.defaultHeight,
+                            )
+                        )
+                    }
                     is WidgetTarget.Folder -> {
                         val res = homeFolderRepository.setFolderWidget(target.folderId, widget)
                         if (!res.applied) {
@@ -416,6 +520,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (intent.getBooleanExtra(EXTRA_OPEN_STANDBY_SETTINGS, false)) {
+            intent.removeExtra(EXTRA_OPEN_STANDBY_SETTINGS)
+            pendingStandbySettings.value = true
+            return
+        }
         if (::iconTransitionHost.isInitialized) {
             iconTransitionHost.onHomeIntent(intent)
         }

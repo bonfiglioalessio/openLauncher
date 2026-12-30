@@ -60,7 +60,6 @@ import java.util.Calendar
 import java.util.Date
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
 
 enum class EditorEntryKind {
     TODO,

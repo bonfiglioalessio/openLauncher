@@ -7,11 +7,14 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -23,6 +26,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,6 +48,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -51,24 +56,37 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.dragHandle
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberDragDropListState
+import io.github.bonfiglioalessio.openlauncher.ui.components.resolveQuickChipCornerShape
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 
 @Composable
 fun EditQuickChipsSheet(
     currentChips: List<QuickChip>,
     allApps: List<AppInfo>,
+    showQuickChips: Boolean,
+    onToggleShowQuickChips: (Boolean) -> Unit,
+    placement: QuickChipsPlacement,
+    shape: QuickChipsShape,
+    alignment: QuickChipsAlignment,
+    displayMode: QuickChipsDisplayMode,
+    onSaveStyle: (QuickChipsPlacement, QuickChipsShape, QuickChipsAlignment, QuickChipsDisplayMode) -> Unit,
     onSave: (List<QuickChip>) -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    showQuickChips: Boolean? = null,
-    onToggleShowQuickChips: ((Boolean) -> Unit)? = null,
 ) {
-    val chipsEnabled = showQuickChips != false
     val editList = remember(currentChips) { currentChips.toMutableStateList() }
+    var selectedPlacement by remember(placement) { mutableStateOf(placement) }
+    var selectedShape by remember(shape) { mutableStateOf(shape) }
+    var selectedAlignment by remember(alignment) { mutableStateOf(alignment) }
+    var selectedDisplayMode by remember(displayMode) { mutableStateOf(displayMode) }
     val activeKeys = editList.map { it.storageKey }.toSet()
     val appsByKey = remember(allApps) { allApps.associateBy { it.appKey } }
     var appFilter by remember { mutableStateOf("") }
@@ -98,7 +116,11 @@ fun EditQuickChipsSheet(
         },
     )
 
-    Column(modifier = modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
+    Column(
+        modifier = modifier
+            .imePadding()
+            .padding(horizontal = 20.dp, vertical = 6.dp),
+    ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -111,11 +133,21 @@ fun EditQuickChipsSheet(
                 color = SheetInk,
             )
             Row {
-                if (chipsEnabled) {
+                if (showQuickChips) {
                     TextButton(onClick = onDismiss) {
                         Text(stringResource(R.string.action_cancel), color = SheetInk.copy(alpha = 0.72f))
                     }
-                    TextButton(onClick = { onSave(editList.toList()) }) {
+                    TextButton(
+                        onClick = {
+                            onSaveStyle(
+                                selectedPlacement,
+                                selectedShape,
+                                selectedAlignment,
+                                selectedDisplayMode,
+                            )
+                            onSave(editList.toList())
+                        },
+                    ) {
                         Text(
                             text = stringResource(R.string.action_save),
                             color = SheetInk,
@@ -139,39 +171,44 @@ fun EditQuickChipsSheet(
             modifier = Modifier.padding(vertical = 8.dp),
         )
 
-        if (showQuickChips != null && onToggleShowQuickChips != null) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onToggleShowQuickChips(!showQuickChips) }
-                    .padding(vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                    Text(
-                        text = stringResource(R.string.settings_show_quick_chips),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = SheetInk,
-                    )
-                    Text(
-                        text = stringResource(R.string.settings_show_quick_chips_desc),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = SheetInk.copy(alpha = 0.62f),
-                    )
-                }
-                Switch(
-                    checked = showQuickChips,
-                    onCheckedChange = onToggleShowQuickChips,
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f, fill = false)
+                .verticalScroll(rememberScrollState()),
+        ) {
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { onToggleShowQuickChips(!showQuickChips) }
+                .padding(vertical = 6.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
+                Text(
+                    text = stringResource(R.string.settings_show_quick_chips),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = SheetInk,
+                )
+                Text(
+                    text = stringResource(R.string.settings_show_quick_chips_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SheetInk.copy(alpha = 0.62f),
                 )
             }
-            HorizontalDivider(
-                color = SheetInk.copy(alpha = 0.10f),
-                modifier = Modifier.padding(vertical = 8.dp),
+            Switch(
+                checked = showQuickChips,
+                onCheckedChange = onToggleShowQuickChips,
             )
         }
+        HorizontalDivider(
+            color = SheetInk.copy(alpha = 0.10f),
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
 
-        if (!chipsEnabled) {
+        if (!showQuickChips) {
             Text(
                 text = stringResource(R.string.edit_chips_disabled_hint),
                 style = MaterialTheme.typography.bodyMedium,
@@ -180,6 +217,201 @@ fun EditQuickChipsSheet(
             )
             return@Column
         }
+
+        Text(
+            text = stringResource(R.string.edit_chips_placement),
+            style = MaterialTheme.typography.labelLarge,
+            color = SheetInk.copy(alpha = 0.65f),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QuickChipsPlacement.entries.forEach { option ->
+                val selected = option == selectedPlacement
+                val optionShape = RoundedCornerShape(12.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(optionShape)
+                        .background(
+                            if (selected) SheetInk.copy(alpha = 0.22f)
+                            else SheetInk.copy(alpha = 0.07f),
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (selected) SheetInk.copy(alpha = 0.55f) else SheetInk.copy(alpha = 0.14f),
+                            shape = optionShape,
+                        )
+                        .clickable { selectedPlacement = option }
+                        .padding(horizontal = 6.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(placementLabelRes(option)),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = SheetInk,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(R.string.edit_chips_shape),
+            style = MaterialTheme.typography.labelLarge,
+            color = SheetInk.copy(alpha = 0.65f),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QuickChipsShape.entries.forEach { option ->
+                val selected = option == selectedShape
+                val optionShape = resolveQuickChipCornerShape(option)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(optionShape)
+                        .background(
+                            if (selected) SheetInk.copy(alpha = 0.22f)
+                            else SheetInk.copy(alpha = 0.07f),
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (selected) SheetInk.copy(alpha = 0.55f) else SheetInk.copy(alpha = 0.14f),
+                            shape = optionShape,
+                        )
+                        .clickable { selectedShape = option }
+                        .padding(horizontal = 6.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(shapeLabelRes(option)),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = SheetInk,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(R.string.edit_chips_alignment),
+            style = MaterialTheme.typography.labelLarge,
+            color = SheetInk.copy(alpha = 0.65f),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QuickChipsAlignment.entries.forEach { option ->
+                val selected = option == selectedAlignment
+                val optionShape = RoundedCornerShape(12.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(optionShape)
+                        .background(
+                            if (selected) SheetInk.copy(alpha = 0.22f)
+                            else SheetInk.copy(alpha = 0.07f),
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (selected) SheetInk.copy(alpha = 0.55f) else SheetInk.copy(alpha = 0.14f),
+                            shape = optionShape,
+                        )
+                        .clickable { selectedAlignment = option }
+                        .padding(horizontal = 6.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(alignmentLabelRes(option)),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = SheetInk,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = stringResource(R.string.edit_chips_display_mode),
+            style = MaterialTheme.typography.labelLarge,
+            color = SheetInk.copy(alpha = 0.65f),
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Max),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            QuickChipsDisplayMode.entries.forEach { option ->
+                val selected = option == selectedDisplayMode
+                val optionShape = RoundedCornerShape(12.dp)
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(optionShape)
+                        .background(
+                            if (selected) SheetInk.copy(alpha = 0.22f)
+                            else SheetInk.copy(alpha = 0.07f),
+                        )
+                        .border(
+                            width = 1.dp,
+                            color = if (selected) SheetInk.copy(alpha = 0.55f) else SheetInk.copy(alpha = 0.14f),
+                            shape = optionShape,
+                        )
+                        .clickable { selectedDisplayMode = option }
+                        .padding(horizontal = 6.dp, vertical = 9.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = stringResource(displayModeLabelRes(option)),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        color = SheetInk,
+                        maxLines = 2,
+                        textAlign = TextAlign.Center,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(
+            color = SheetInk.copy(alpha = 0.10f),
+            modifier = Modifier.padding(vertical = 8.dp),
+        )
 
         Text(
             text = stringResource(R.string.edit_chips_active),
@@ -392,13 +624,38 @@ fun EditQuickChipsSheet(
                 }
             }
         }
+        }
     }
+}
+
+private fun placementLabelRes(placement: QuickChipsPlacement): Int = when (placement) {
+    QuickChipsPlacement.TOP -> R.string.quick_chips_placement_top
+    QuickChipsPlacement.ABOVE_FAVORITES -> R.string.quick_chips_placement_above_favorites
+    QuickChipsPlacement.BOTTOM -> R.string.quick_chips_placement_bottom
+}
+
+private fun shapeLabelRes(shape: QuickChipsShape): Int = when (shape) {
+    QuickChipsShape.SQUARE -> R.string.quick_chips_shape_square
+    QuickChipsShape.ROUNDED -> R.string.quick_chips_shape_rounded
+    QuickChipsShape.PILL -> R.string.quick_chips_shape_pill
+}
+
+private fun alignmentLabelRes(alignment: QuickChipsAlignment): Int = when (alignment) {
+    QuickChipsAlignment.START -> R.string.quick_chips_alignment_start
+    QuickChipsAlignment.CENTER -> R.string.quick_chips_alignment_center
+}
+
+private fun displayModeLabelRes(mode: QuickChipsDisplayMode): Int = when (mode) {
+    QuickChipsDisplayMode.DEFAULT -> R.string.favorites_display_default
+    QuickChipsDisplayMode.ICONS_ONLY -> R.string.favorites_display_icons_only
+    QuickChipsDisplayMode.TEXT_ONLY -> R.string.quick_chips_display_text_only
 }
 
 private fun actionIconRes(action: QuickChipAction): Int = when (action) {
     QuickChipAction.ALL_APPS -> R.drawable.ic_apps
     QuickChipAction.TIMELINE -> R.drawable.ic_calendar
     QuickChipAction.HUB -> R.drawable.ic_notifications
+    QuickChipAction.WIDGETS -> R.drawable.ic_widgets
     QuickChipAction.ADD_TODO -> R.drawable.ic_checklist
     QuickChipAction.TORCH -> R.drawable.ic_flashlight
     QuickChipAction.SEARCH -> R.drawable.ic_search
@@ -409,6 +666,7 @@ private fun actionLabelRes(action: QuickChipAction): Int = when (action) {
     QuickChipAction.ALL_APPS -> R.string.chip_all_apps
     QuickChipAction.TIMELINE -> R.string.chip_timeline
     QuickChipAction.HUB -> R.string.chip_hub
+    QuickChipAction.WIDGETS -> R.string.chip_widgets
     QuickChipAction.ADD_TODO -> R.string.chip_add_todo
     QuickChipAction.TORCH -> R.string.chip_torch
     QuickChipAction.SEARCH -> R.string.chip_search

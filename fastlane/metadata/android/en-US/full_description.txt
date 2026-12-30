@@ -13,4 +13,7 @@ Key features:
 • Work Profile & Private Space: dedicated Work and Private sections at the bottom of the drawer with matching monochrome profile badges and tap-to-unlock Private Space (Android 15+).
 • Customizable Typography & Icon Packs: built-in white Outline icon pack plus external ADW/Nova/Apex icon pack support, app-wide font picker (including Monospace and custom .ttf/.otf), adjustable text scale, gestures, optional Quick button, and local JSON backup/restore via the system file picker.
 
+AccessibilityService API Disclosure:
+OpenLauncher optionally uses Android's AccessibilityService API exclusively to lock and turn off the screen (GLOBAL_ACTION_LOCK_SCREEN) when you double-tap empty space on the Home screen or use the optional "Lock screen" Quick button action. The service is disabled by default, never reads screen content or user input, and does not collect, store, or share any personal or sensitive data (OpenLauncher does not request the INTERNET permission).
+
 Open-source under GPL-3.0.

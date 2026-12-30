@@ -6,6 +6,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.DatePickerDialog
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
@@ -18,8 +19,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetAccent
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
-import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnInk
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetOnAccent
 
 /**
  * Date and time pickers shared by the quick-add row and the To-Do editor.
@@ -43,11 +45,11 @@ fun ScheduleDatePickerDialog(
         navigationContentColor = SheetInk,
         yearContentColor = SheetInk,
         currentYearContentColor = SheetInk,
-        selectedYearContentColor = SheetOnInk,
-        selectedYearContainerColor = SheetInk,
+        selectedYearContentColor = SheetOnAccent,
+        selectedYearContainerColor = SheetAccent,
         dayContentColor = SheetInk,
-        selectedDayContentColor = SheetOnInk,
-        selectedDayContainerColor = SheetInk,
+        selectedDayContentColor = SheetOnAccent,
+        selectedDayContainerColor = SheetAccent,
         todayContentColor = SheetInk,
         todayDateBorderColor = SheetInk.copy(alpha = 0.55f),
     )
@@ -80,6 +82,7 @@ fun ScheduleTimePickerDialog(
     initialHour: Int,
     initialMinute: Int,
     use24h: Boolean,
+    title: String? = null,
     containerColor: Color = LocalSheetColors.current.surface,
     onDismiss: () -> Unit,
     onTimeSelected: (hour: Int, minute: Int) -> Unit,
@@ -91,10 +94,10 @@ fun ScheduleTimePickerDialog(
     )
     val colors = TimePickerDefaults.colors(
         clockDialColor = SheetInk.copy(alpha = 0.08f),
-        selectorColor = SheetInk,
+        selectorColor = SheetAccent,
         containerColor = containerColor,
         periodSelectorBorderColor = SheetInk.copy(alpha = 0.14f),
-        clockDialSelectedContentColor = SheetOnInk,
+        clockDialSelectedContentColor = SheetOnAccent,
         clockDialUnselectedContentColor = SheetInk,
         periodSelectorSelectedContainerColor = SheetInk.copy(alpha = 0.18f),
         periodSelectorUnselectedContainerColor = SheetInk.copy(alpha = 0.08f),
@@ -109,6 +112,15 @@ fun ScheduleTimePickerDialog(
         onDismissRequest = onDismiss,
         containerColor = containerColor,
         titleContentColor = SheetInk,
+        title = title?.let {
+            {
+                Text(
+                    text = it,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = SheetInk,
+                )
+            }
+        },
         text = {
             TimePicker(state = state, colors = colors, modifier = Modifier.fillMaxWidth())
         },

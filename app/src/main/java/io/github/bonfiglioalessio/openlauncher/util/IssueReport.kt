@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import java.net.URLEncoder
 import java.util.Locale
@@ -44,6 +45,7 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
             else -> pack
         }
     )
+    if (prefs.dynamicColor) add("Dynamic color")
     if (prefs.showMediaWidget) add("Media widget")
     if (prefs.showAlphabetOnHome) add("Alphabet on Home")
     if (prefs.alphabetOnBothSides) add("Alphabet scroll on both sides")
@@ -56,7 +58,16 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
     if (prefs.showQuickChips) add("Quick chips")
     if (prefs.showQuickButton) add("Quick button")
     if (prefs.showHomeWidgets && prefs.homeWidgets.isNotEmpty()) add("Home widgets (${prefs.homeWidgets.size})")
-    if (prefs.showNotificationPreviews) add("Notification badges")
+    if (prefs.overlayWidgets.isNotEmpty()) add("Widgets overlay (${prefs.overlayWidgets.size})")
+    if (prefs.showNotificationPreviews) {
+        add(
+            if (prefs.resolvedNotificationBadgeStyle == NotificationBadgeStyle.DOT) {
+                "Notification badges (dot)"
+            } else {
+                "Notification badges"
+            },
+        )
+    }
     val inline = buildList {
         if (prefs.inlineNotificationsFavorites) add("favorites")
         if (prefs.inlineNotificationsFolders) add("folders")
@@ -69,6 +80,10 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
     if (prefs.folderOpenStyle == FolderOpenStyle.POPUP.id) add("Folder popup window")
     if (!prefs.searchWeb) add("Web search off")
     if (prefs.searchContacts) add("Contact search")
+    if (prefs.searchFileFolders.isNotEmpty()) add("File search (${prefs.searchFileFolders.size} folders)")
+    if (prefs.mindfulDelayEnabled) {
+        add("Mindful delay (${prefs.mindfulDelaySeconds}s, ${prefs.mindfulDelayAppKeys.size} apps)")
+    }
     val font = AppFontPreset.entries.firstOrNull { it.id == prefs.appFontPreset }
     if (font != null && font != AppFontPreset.DEFAULT) add("App font: ${font.fixedLabel ?: font.id}")
     if (!prefs.hideStatusBar) add("Status bar shown")

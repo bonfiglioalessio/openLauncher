@@ -13,9 +13,8 @@ import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
-import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
+import io.github.bonfiglioalessio.openlauncher.data.model.RECENT_INSTALLS_WINDOW_MS
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchHistoryEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.repository.AppRepository
@@ -556,30 +555,6 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `saveQuickChips strips private space apps before persisting`() = runTest {
-        val privateBank = app("Bank", "com.bank", serial = 11L, isPrivate = true)
-        val spotify = app("Spotify", "com.spotify", serial = 0L)
-        appListFlow.value = listOf(privateBank, spotify)
-
-        viewModel.saveQuickChips(
-            listOf(
-                QuickChip.Action(QuickChipAction.ALL_APPS),
-                QuickChip.App(privateBank.appKey),
-                QuickChip.App(spotify.appKey),
-            )
-        )
-
-        coVerify {
-            prefsRepository.setQuickChips(
-                listOf(
-                    QuickChip.Action(QuickChipAction.ALL_APPS),
-                    QuickChip.App(spotify.appKey),
-                )
-            )
-        }
-    }
-
-    @Test
     fun `addTodoTask stores the explicit schedule and inserts into todoTaskDao`() = runTest {
         val scheduledAt = 1_800_000_000_000L
         viewModel.addTodoTask("Submit audit report", scheduledAt, allDay = false)
@@ -592,7 +567,7 @@ class HomeViewModelTest {
     }
 
     @Test
-    fun `calendarEvents reactively excludes hiddenCalendarIds and setters delegate to prefsRepository`() = runTest {
+    fun `calendarEvents reactively excludes hiddenCalendarIds`() = runTest {
         val e1 = CalendarEvent(1L, 10L, "Standup", 100L, 200L, false, calendarId = 1L)
         val e2 = CalendarEvent(2L, 20L, "Holidays", 100L, 200L, true, calendarId = 2L)
         calendarEventsFlow.value = listOf(e1, e2)
@@ -604,12 +579,6 @@ class HomeViewModelTest {
 
         homePrefsFlow.value = homePrefsFlow.value.copy(hiddenCalendarIds = setOf(1L, 2L))
         assertTrue(viewModel.calendarEvents.value.isEmpty())
-
-        viewModel.setCalendarHidden(2L, hidden = true)
-        coVerify { prefsRepository.setCalendarHidden(2L, true) }
-
-        viewModel.setHiddenCalendarIds(setOf(1L))
-        coVerify { prefsRepository.setHiddenCalendarIds(setOf(1L)) }
     }
 
     @Test
@@ -713,5 +682,76 @@ class HomeViewModelTest {
         privateSpaceStateFlow.value = PrivateSpaceState(isPresent = true, isLocked = false, isEntryHiddenWhenLocked = true)
         mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
         assertEquals(HomeUiMode.Search, viewModel.uiMode.value)
+    }
+
+    @Test
+    fun `recentInstalls filters to 30 days, clears via persisted cutoff, and shows newer installs`() = runTest {
+        var now = 60L * 24L * 60L * 60L * 1000L
+        val oldApp = app("OldApp", "com.oldapp").copy(
+            firstInstallTime = now - RECENT_INSTALLS_WINDOW_MS - 1_000L,
+        )
+        val recentApp = app("RecentApp", "com.recentapp").copy(
+            firstInstallTime = now - 5_000L,
+        )
+        val futureDatedApp = app("FutureApp", "com.futureapp").copy(
+            firstInstallTime = now + 2_000L,
+        )
+        appListFlow.value = listOf(oldApp, recentApp, futureDatedApp).sorted()
+        coEvery { prefsRepository.setRecentInstallsClearedAtMs(any()) } answers {
+            homePrefsFlow.value = homePrefsFlow.value.copy(recentInstallsClearedAtMs = firstArg())
+        }
+
+        val mediaPlaybackMonitor = mockk<MediaPlaybackMonitor>(relaxed = true) {
+            every { playbackState } returns MutableStateFlow<MediaPlaybackState?>(null)
+        }
+        val localVm = HomeViewModel(
+            appRepository = appRepository,
+            favoriteDao = favoriteDao,
+            searchHistoryDao = searchHistoryDao,
+            todoTaskDao = todoTaskDao,
+            calendarRepository = calendarRepository,
+            prefsRepository = prefsRepository,
+            mediaPlaybackMonitor = mediaPlaybackMonitor,
+            ioDispatcher = mainDispatcherRule.testDispatcher,
+            defaultDispatcher = mainDispatcherRule.testDispatcher,
+            nowMs = { now },
+        )
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(
+            listOf(futureDatedApp, recentApp),
+            localVm.appIndex.value.recentInstalls,
+        )
+
+        localVm.clearRecentInstalls()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        coVerify { prefsRepository.setRecentInstallsClearedAtMs(futureDatedApp.firstInstallTime) }
+        assertTrue(localVm.appIndex.value.recentInstalls.isEmpty())
+
+        val brandNewApp = app("BrandNew", "com.brandnew").copy(
+            firstInstallTime = futureDatedApp.firstInstallTime + 1_000L,
+        )
+        now = brandNewApp.firstInstallTime + 500L
+        appListFlow.value = listOf(oldApp, recentApp, futureDatedApp, brandNewApp).sorted()
+        localVm.openRecentInstalls()
+        mainDispatcherRule.testDispatcher.scheduler.advanceUntilIdle()
+
+        assertEquals(listOf(brandNewApp), localVm.appIndex.value.recentInstalls)
+    }
+
+    @Test
+    fun `setAppMindfulDelay persists personal and work apps and ignores Private Space apps`() = runTest {
+        val personal = app("Social", "com.social", serial = 0L)
+        val work = app("Chat", "com.chat", serial = 10L)
+        val privateApp = app("Vault", "com.vault", serial = 15L).copy(isPrivateSpace = true)
+
+        viewModel.setAppMindfulDelay(personal, enabled = true)
+        viewModel.setAppMindfulDelay(work, enabled = false)
+        viewModel.setAppMindfulDelay(privateApp, enabled = true)
+
+        coVerify(exactly = 1) { prefsRepository.setAppMindfulDelay(personal.appKey, true) }
+        coVerify(exactly = 1) { prefsRepository.setAppMindfulDelay(work.appKey, false) }
+        coVerify(exactly = 0) { prefsRepository.setAppMindfulDelay(privateApp.appKey, any()) }
     }
 }

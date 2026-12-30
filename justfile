@@ -104,3 +104,11 @@ bump version:
     sed -i '' "s/versionCode = ${current_code}/versionCode = ${new_code}/" "$f"
     sed -i '' 's/versionName = "[^"]*"/versionName = "{{ version }}"/' "$f"
     echo "Bumped: versionName={{ version }}, versionCode=${new_code}"
+    if [[ "{{ version }}" != *-* ]]; then
+        echo ""
+        echo "Pre-tag checklist (F-Droid reads Fastlane metadata from the exact tagged commit):"
+        echo "  - Promote ## [Unreleased] in CHANGELOG.md"
+        echo "  - Add fastlane/metadata/android/{en-US,it-IT}/changelogs/${new_code}.txt (<= 500 chars)"
+        echo "  - Update fastlane/metadata/android/{en-US,it-IT}/{short_description,full_description}.txt & phoneScreenshots/ if needed"
+        echo "  - Update README.md features if needed"
+    fi

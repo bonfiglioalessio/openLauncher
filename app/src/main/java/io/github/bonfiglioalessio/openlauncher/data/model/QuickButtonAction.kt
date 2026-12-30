@@ -14,6 +14,7 @@ sealed interface QuickButtonAction {
     data object AllApps : QuickButtonAction
     data object Timeline : QuickButtonAction
     data object Hub : QuickButtonAction
+    data object Widgets : QuickButtonAction
     data object Torch : QuickButtonAction
     data object AddTodo : QuickButtonAction
     data object Settings : QuickButtonAction
@@ -36,6 +37,7 @@ sealed interface QuickButtonAction {
         AllApps -> ID_ALL_APPS
         Timeline -> ID_TIMELINE
         Hub -> ID_HUB
+        Widgets -> ID_WIDGETS
         Torch -> ID_TORCH
         AddTodo -> ID_ADD_TODO
         Settings -> ID_SETTINGS
@@ -53,6 +55,7 @@ sealed interface QuickButtonAction {
         const val ID_ALL_APPS = "all_apps"
         const val ID_TIMELINE = "timeline"
         const val ID_HUB = "hub"
+        const val ID_WIDGETS = "widgets"
         const val ID_TORCH = "torch"
         const val ID_ADD_TODO = "add_todo"
         const val ID_SETTINGS = "settings"
@@ -70,6 +73,7 @@ sealed interface QuickButtonAction {
                 AllApps,
                 Timeline,
                 Hub,
+                Widgets,
                 Torch,
                 AddTodo,
                 Settings,
@@ -86,6 +90,7 @@ sealed interface QuickButtonAction {
             ID_ALL_APPS,
             ID_TIMELINE,
             ID_HUB,
+            ID_WIDGETS,
             ID_TORCH,
             ID_ADD_TODO,
             ID_SETTINGS,
@@ -107,6 +112,7 @@ sealed interface QuickButtonAction {
                 ID_ALL_APPS -> return AllApps
                 ID_TIMELINE -> return Timeline
                 ID_HUB -> return Hub
+                ID_WIDGETS -> return Widgets
                 ID_TORCH -> return Torch
                 ID_ADD_TODO -> return AddTodo
                 ID_SETTINGS -> return Settings

@@ -53,6 +53,7 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
@@ -73,6 +74,7 @@ fun FolderPreviewIcon(
     modifier: Modifier = Modifier,
     customIcon: String? = null,
     iconStyle: FolderIconStyle = FolderIconStyle.CARD,
+    shortcuts: List<HomeEntry.Shortcut> = emptyList(),
 ) {
     val shape = RoundedCornerShape(cornerRadius)
     val bare = iconStyle == FolderIconStyle.BARE
@@ -114,8 +116,19 @@ fun FolderPreviewIcon(
             )
             return@Box
         }
-        val previewApps = apps.take(4)
-        if (previewApps.isEmpty()) {
+        val previewItems: List<Any> = remember(apps, shortcuts) {
+            buildList(4) {
+                for (app in apps) {
+                    if (size >= 4) break
+                    add(app)
+                }
+                for (sc in shortcuts) {
+                    if (size >= 4) break
+                    add(sc)
+                }
+            }
+        }
+        if (previewItems.isEmpty()) {
             Icon(
                 painter = painterResource(R.drawable.ic_folder),
                 contentDescription = null,
@@ -128,8 +141,8 @@ fun FolderPreviewIcon(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 for (rowIdx in 0 until 2) {
-                    val first = previewApps.getOrNull(rowIdx * 2)
-                    val second = previewApps.getOrNull(rowIdx * 2 + 1)
+                    val first = previewItems.getOrNull(rowIdx * 2)
+                    val second = previewItems.getOrNull(rowIdx * 2 + 1)
                     if (first != null || second != null) {
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -149,13 +162,19 @@ fun FolderPreviewIcon(
 
 @Composable
 private fun MiniFolderSlot(
-    app: AppInfo?,
+    item: Any?,
     iconSize: Dp,
 ) {
-    if (app != null) {
-        AppIcon(app = app, size = iconSize)
-    } else {
-        Spacer(modifier = Modifier.size(iconSize))
+    when (item) {
+        is AppInfo -> AppIcon(app = item, size = iconSize)
+        is HomeEntry.Shortcut -> ShortcutIcon(
+            app = item.app,
+            shortcutId = item.shortcut.shortcutId,
+            size = iconSize,
+            showAppBadge = false,
+            customIcon = item.shortcut.customIcon,
+        )
+        else -> Spacer(modifier = Modifier.size(iconSize))
     }
 }
 
@@ -164,6 +183,7 @@ private fun MiniFolderSlot(
 fun FolderRow(
     folder: HomeEntry.Folder,
     notificationCount: Int = 0,
+    iconSize: Dp = 32.dp,
     showIcon: Boolean = true,
     showLabel: Boolean = true,
     fillWidth: Boolean = true,
@@ -171,6 +191,7 @@ fun FolderRow(
     onLongClick: () -> Unit,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
+    verticalPadding: Dp = DEFAULT_ROW_VERTICAL_PADDING,
     modifier: Modifier = Modifier,
     folderIconStyle: FolderIconStyle = FolderIconStyle.CARD,
 ) {
@@ -190,6 +211,7 @@ fun FolderRow(
         )
     }
     val badgeLabel = formatNotificationBadge(notificationCount)
+    val notificationBadgeStyle = LocalNotificationBadgeStyle.current
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val effectiveShowLabel = showLabel || !showIcon
     val iconOnly = showIcon && !effectiveShowLabel
@@ -197,6 +219,7 @@ fun FolderRow(
         fillWidth = fillWidth,
         showIcon = showIcon,
         iconOnly = iconOnly,
+        verticalPadding = verticalPadding,
     )
     val transitionHost = LocalIconTransitionHost.current
     val isHomeSurface = LocalIsHomeSurface.current
@@ -260,7 +283,7 @@ fun FolderRow(
                 onSwipeAction = onSwipeAction,
                 swipeDirection = swipeDirection,
             )
-            .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
+            .padding(top = verticalPadding, bottom = verticalPadding, end = touchStyle.endPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {
@@ -270,19 +293,24 @@ fun FolderRow(
             ) {
                 FolderPreviewIcon(
                     apps = folder.apps,
-                    boxSize = 32.dp,
-                    iconSize = 12.dp,
-                    cornerRadius = 8.dp,
+                    boxSize = iconSize,
+                    iconSize = iconSize * 0.375f,
+                    cornerRadius = iconSize * 0.25f,
                     customIcon = folder.customIcon,
                     iconStyle = folderIconStyle,
+                    shortcuts = folder.shortcuts,
                 )
                 if (badgeLabel != null) {
                     NotificationCountBadge(
                         badgeLabel = badgeLabel,
                         badgeStyle = badgeStyle,
+                        style = notificationBadgeStyle,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = 5.dp, y = (-4).dp),
+                            .offset(
+                                x = if (notificationBadgeStyle == NotificationBadgeStyle.DOT) 2.dp else 5.dp,
+                                y = if (notificationBadgeStyle == NotificationBadgeStyle.DOT) (-2).dp else (-4).dp,
+                            ),
                     )
                 }
             }
@@ -309,6 +337,7 @@ fun FolderRow(
                     NotificationCountBadge(
                         badgeLabel = badgeLabel,
                         badgeStyle = badgeStyle,
+                        style = notificationBadgeStyle,
                     )
                 }
             }

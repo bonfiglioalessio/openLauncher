@@ -7,18 +7,25 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.decodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeAppKeyValues
 import io.github.bonfiglioalessio.openlauncher.data.model.encodeCustomAppLabels
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
+import io.github.bonfiglioalessio.openlauncher.data.standby.StandbyNightMode
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
 import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -65,6 +72,39 @@ class LauncherBackupTest {
         (decodeLauncherBackup(encodeLauncherBackup(backup)) as BackupDecodeResult.Success).backup
 
     @Test
+    fun `notificationBadgeStyle backs up, restores dot, and drops unknown choice`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.NOTIFICATION_BADGE_STYLE to "dot",
+        )
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals("dot", backup.settings.choices[PrefsRepository.NOTIFICATION_BADGE_STYLE.name])
+
+        val plan = planRestore(backup, target(emptyList()))
+        assertEquals("dot", plan.prefValues[PrefsRepository.NOTIFICATION_BADGE_STYLE])
+
+        val invalid = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    choices = mapOf(PrefsRepository.NOTIFICATION_BADGE_STYLE.name to "unknown"),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertNull(invalid.settings.choices[PrefsRepository.NOTIFICATION_BADGE_STYLE.name])
+    }
+
+    @Test
     fun `export then import keeps settings, Home order and app references across profiles`() {
         val prefs = mutablePreferencesOf(
             PrefsRepository.LEFT_HAND_MODE to true,
@@ -77,8 +117,12 @@ class LauncherBackupTest {
             PrefsRepository.SHOW_CLOCK to false,
             PrefsRepository.CLOCK_POSITION_PERCENT to 25,
             PrefsRepository.THEME_MODE to "light",
+            PrefsRepository.DYNAMIC_COLOR to true,
             PrefsRepository.APP_FONT_PRESET to AppFontPreset.SYSTEM.id,
             PrefsRepository.WALLPAPER_DIM_PERCENT to 20,
+            PrefsRepository.ALLOW_HOME_ROTATION to true,
+            PrefsRepository.TWO_COLUMN_LAYOUT to true,
+            PrefsRepository.HOME_SIDE_PADDING_OFFSET_DP to 24,
             PrefsRepository.WIDGET_CORNER_RADIUS_DP to 16,
             PrefsRepository.HIDDEN_APP_KEYS to setOf("com.games.app|0", "com.secret.app|99"),
             PrefsRepository.CUSTOM_APP_LABELS to encodeCustomAppLabels(
@@ -134,9 +178,13 @@ class LauncherBackupTest {
         assertEquals(false, plan.prefValues[PrefsRepository.SHOW_CLOCK])
         assertEquals(25, plan.prefValues[PrefsRepository.CLOCK_POSITION_PERCENT])
         assertEquals("light", plan.prefValues[PrefsRepository.THEME_MODE])
+        assertEquals(true, plan.prefValues[PrefsRepository.DYNAMIC_COLOR])
         assertEquals(AppFontPreset.SYSTEM.id, plan.prefValues[PrefsRepository.APP_FONT_PRESET])
         assertEquals(20, plan.prefValues[PrefsRepository.WALLPAPER_DIM_PERCENT])
         assertEquals(16, plan.prefValues[PrefsRepository.WIDGET_CORNER_RADIUS_DP])
+        assertEquals(true, plan.prefValues[PrefsRepository.ALLOW_HOME_ROTATION])
+        assertEquals(true, plan.prefValues[PrefsRepository.TWO_COLUMN_LAYOUT])
+        assertEquals(24, plan.prefValues[PrefsRepository.HOME_SIDE_PADDING_OFFSET_DP])
         assertEquals(setOf("com.games.app|0"), plan.prefValues[PrefsRepository.HIDDEN_APP_KEYS])
         @Suppress("UNCHECKED_CAST")
         val labels = decodeCustomAppLabels(plan.prefValues[PrefsRepository.CUSTOM_APP_LABELS] as Set<String>)
@@ -354,6 +402,178 @@ class LauncherBackupTest {
     }
 
     @Test
+    fun `drawerDisplayMode and searchDisplayMode round-trip through backup codec and ignore unknown ids`() {
+        val original = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.DRAWER_DISPLAY_MODE.name to FavoritesDisplayMode.NAMES_ONLY.id,
+                    PrefsRepository.SEARCH_DISPLAY_MODE.name to FavoritesDisplayMode.ICONS_ONLY.id,
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val decoded = roundTrip(original)
+        assertEquals(
+            FavoritesDisplayMode.NAMES_ONLY.id,
+            decoded.settings.choices[PrefsRepository.DRAWER_DISPLAY_MODE.name],
+        )
+        assertEquals(
+            FavoritesDisplayMode.ICONS_ONLY.id,
+            decoded.settings.choices[PrefsRepository.SEARCH_DISPLAY_MODE.name],
+        )
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(
+            FavoritesDisplayMode.NAMES_ONLY.id,
+            plan.prefValues[PrefsRepository.DRAWER_DISPLAY_MODE],
+        )
+        assertEquals(
+            FavoritesDisplayMode.ICONS_ONLY.id,
+            plan.prefValues[PrefsRepository.SEARCH_DISPLAY_MODE],
+        )
+
+        val unknown = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.DRAWER_DISPLAY_MODE.name to "bogus_mode",
+                    PrefsRepository.SEARCH_DISPLAY_MODE.name to "unknown_mode",
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val unknownPlan = planRestore(roundTrip(unknown), target(emptyList()))
+        assertFalse(PrefsRepository.DRAWER_DISPLAY_MODE in unknownPlan.prefValues)
+        assertFalse(PrefsRepository.SEARCH_DISPLAY_MODE in unknownPlan.prefValues)
+    }
+
+    @Test
+    fun `favoritesSpacing round-trips through backup codec and ignores unknown ids`() {
+        listOf(FavoritesSpacing.COMPACT, FavoritesSpacing.RELAXED).forEach { spacing ->
+            val original = LauncherBackup(
+                appVersion = null,
+                language = null,
+                settings = BackupSettingValues(
+                    choices = mapOf(
+                        PrefsRepository.FAVORITES_SPACING.name to spacing.id,
+                    ),
+                ),
+                home = emptyList(),
+                todos = null,
+            )
+            val decoded = roundTrip(original)
+            assertEquals(
+                spacing.id,
+                decoded.settings.choices[PrefsRepository.FAVORITES_SPACING.name],
+            )
+            val plan = planRestore(decoded, target(emptyList()))
+            assertEquals(
+                spacing.id,
+                plan.prefValues[PrefsRepository.FAVORITES_SPACING],
+            )
+        }
+
+        val unknownBackup = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.FAVORITES_SPACING.name to "ultra_dense",
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val unknownDecoded = roundTrip(unknownBackup)
+        val unknownPlan = planRestore(unknownDecoded, target(emptyList()))
+        assertNull(unknownPlan.prefValues[PrefsRepository.FAVORITES_SPACING])
+    }
+
+    @Test
+    fun `quickChips style preferences round-trip through backup codec and ignore unknown ids`() {
+        val original = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.QUICK_CHIPS_PLACEMENT.name to QuickChipsPlacement.TOP.id,
+                    PrefsRepository.QUICK_CHIPS_SHAPE.name to QuickChipsShape.PILL.id,
+                    PrefsRepository.QUICK_CHIPS_ALIGNMENT.name to QuickChipsAlignment.CENTER.id,
+                    PrefsRepository.QUICK_CHIPS_DISPLAY_MODE.name to QuickChipsDisplayMode.ICONS_ONLY.id,
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val decoded = roundTrip(original)
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(
+            QuickChipsPlacement.TOP.id,
+            plan.prefValues[PrefsRepository.QUICK_CHIPS_PLACEMENT],
+        )
+        assertEquals(
+            QuickChipsShape.PILL.id,
+            plan.prefValues[PrefsRepository.QUICK_CHIPS_SHAPE],
+        )
+        assertEquals(
+            QuickChipsAlignment.CENTER.id,
+            plan.prefValues[PrefsRepository.QUICK_CHIPS_ALIGNMENT],
+        )
+        assertEquals(
+            QuickChipsDisplayMode.ICONS_ONLY.id,
+            plan.prefValues[PrefsRepository.QUICK_CHIPS_DISPLAY_MODE],
+        )
+
+        val unknown = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.QUICK_CHIPS_PLACEMENT.name to "floating",
+                    PrefsRepository.QUICK_CHIPS_SHAPE.name to "hexagon",
+                    PrefsRepository.QUICK_CHIPS_ALIGNMENT.name to "justify",
+                    PrefsRepository.QUICK_CHIPS_DISPLAY_MODE.name to "emoji_only",
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val unknownPlan = planRestore(roundTrip(unknown), target(emptyList()))
+        assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_PLACEMENT])
+        assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_SHAPE])
+        assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_ALIGNMENT])
+        assertNull(unknownPlan.prefValues[PrefsRepository.QUICK_CHIPS_DISPLAY_MODE])
+    }
+
+    @Test
+    fun `weather preferences round-trip across profiles while cached snapshot is excluded`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.SHOW_WEATHER to true,
+            PrefsRepository.WEATHER_TEMP_UNIT to WeatherTempUnit.CELSIUS.id,
+            PrefsRepository.WEATHER_APP_KEY to "org.breezyweather|10",
+            PrefsRepository.WEATHER_SNAPSHOT_RAW to """{"tempKelvin":291.15,"conditionCode":800,"receivedAtMillis":12345}""",
+        )
+        val exported = exportSettings(prefs, oldPhone)
+        assertFalse(PrefsRepository.WEATHER_SNAPSHOT_RAW.name in exported.choices)
+        assertFalse(PrefsRepository.WEATHER_SNAPSHOT_RAW.name in exported.flags)
+        assertEquals(true, exported.flags[PrefsRepository.SHOW_WEATHER.name])
+        assertEquals(WeatherTempUnit.CELSIUS.id, exported.choices[PrefsRepository.WEATHER_TEMP_UNIT.name])
+
+        val decoded = roundTrip(
+            LauncherBackup(appVersion = "1.8.0", language = "en", settings = exported, home = emptyList(), todos = null),
+        )
+        val plan = planRestore(decoded, target(listOf(app("org.breezyweather", serial = 13L))))
+        assertEquals(true, plan.prefValues[PrefsRepository.SHOW_WEATHER])
+        assertEquals(WeatherTempUnit.CELSIUS.id, plan.prefValues[PrefsRepository.WEATHER_TEMP_UNIT])
+        assertEquals("org.breezyweather|13", plan.prefValues[PrefsRepository.WEATHER_APP_KEY])
+        assertNull(plan.prefValues[PrefsRepository.WEATHER_SNAPSHOT_RAW])
+    }
+
+    @Test
     fun `searchWeb round-trips through backup codec and restore plan`() {
         val original = LauncherBackup(
             appVersion = null,
@@ -459,6 +679,66 @@ class LauncherBackupTest {
             null,
             garbage.home.filterIsInstance<BackupHomeEntry.Folder>().first { it.name == "Garbage" }.customIcon,
         )
+    }
+
+    @Test
+    fun `Home swipes round-trip in all directions, remap Work apps and drop Private Space`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.SWIPE_UP_ACTION to "none",
+            PrefsRepository.SWIPE_DOWN_ACTION to "app:com.mail.app|10",
+            PrefsRepository.SWIPE_LEFT_ACTION to "timeline",
+            PrefsRepository.SWIPE_RIGHT_ACTION to "app:com.secret.app|99",
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals("none", decoded.settings.swipeUp)
+        assertEquals("app:com.mail.app|work", decoded.settings.swipeDown)
+        assertEquals("timeline", decoded.settings.swipeLeft)
+        assertNull(decoded.settings.swipeRight)
+
+        val plan = planRestore(decoded, target(listOf(app("com.mail.app", serial = 13L))))
+        assertEquals("none", plan.prefValues[PrefsRepository.SWIPE_UP_ACTION])
+        assertEquals("app:com.mail.app|13", plan.prefValues[PrefsRepository.SWIPE_DOWN_ACTION])
+        assertEquals("timeline", plan.prefValues[PrefsRepository.SWIPE_LEFT_ACTION])
+        assertFalse(PrefsRepository.SWIPE_RIGHT_ACTION in plan.prefValues)
+        assertEquals(0, plan.skippedApps)
+    }
+
+    @Test
+    fun `backups without vertical swipes restore left and right and leave up and down on their defaults`() {
+        val old = """
+            {
+              "format": "openlauncher-backup",
+              "version": 1,
+              "settings": {
+                "swipe_right_action": "none",
+                "swipe_left_action": "all_apps",
+                "swipe_up_action": "edit_quick_button"
+              }
+            }
+        """.trimIndent()
+        val settings = (decodeLauncherBackup(old) as BackupDecodeResult.Success).backup.settings
+        assertNull(settings.swipeUp)
+        assertNull(settings.swipeDown)
+
+        val plan = planRestore(
+            LauncherBackup(appVersion = "1.7.0", language = null, settings = settings, home = emptyList(), todos = null),
+            target(emptyList()),
+        )
+        assertEquals("none", plan.prefValues[PrefsRepository.SWIPE_RIGHT_ACTION])
+        assertEquals("all_apps", plan.prefValues[PrefsRepository.SWIPE_LEFT_ACTION])
+        // Restoring clears these keys first, so a missing value means the default gesture.
+        for (key in listOf(PrefsRepository.SWIPE_UP_ACTION, PrefsRepository.SWIPE_DOWN_ACTION)) {
+            assertFalse(key in plan.prefValues)
+            assertTrue(key in RESTORED_PREF_KEYS)
+        }
     }
 
     @Test
@@ -656,6 +936,284 @@ class LauncherBackupTest {
         )
         assertFalse(json.contains(PrefsRepository.HIDDEN_CALENDAR_IDS.name))
         assertFalse(RESTORED_PREF_KEYS.contains(PrefsRepository.HIDDEN_CALENDAR_IDS))
+    }
+
+    @Test
+    fun `header system info preferences round-trip including none and drop unknown ids`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.HEADER_SYSTEM_METRICS to "storage,battery,unknown",
+            PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC to "storage",
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(
+            "battery,storage",
+            decoded.settings.choices[PrefsRepository.HEADER_SYSTEM_METRICS.name],
+        )
+        assertEquals(
+            "storage",
+            decoded.settings.choices[PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC.name],
+        )
+
+        val nonePrefs = mutablePreferencesOf(
+            PrefsRepository.HEADER_SYSTEM_METRICS to "none",
+            PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC to "bogus",
+        )
+        val decodedNone = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(nonePrefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(
+            "none",
+            decodedNone.settings.choices[PrefsRepository.HEADER_SYSTEM_METRICS.name],
+        )
+        assertFalse(PrefsRepository.HEADER_ACTIVE_SYSTEM_METRIC.name in decodedNone.settings.choices)
+    }
+
+    @Test
+    fun `list side padding round-trips and clamps out-of-range values`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.LIST_SIDE_PADDING_DP to 42,
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(42, decoded.settings.numbers[PrefsRepository.LIST_SIDE_PADDING_DP.name])
+
+        val clamped = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(PrefsRepository.LIST_SIDE_PADDING_DP.name to 120),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(64, clamped.settings.numbers[PrefsRepository.LIST_SIDE_PADDING_DP.name])
+    }
+
+    @Test
+    fun `recent installs clear timestamp stays device-local and is excluded from backups`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS to 1_700_000_000_000L,
+        )
+        val backup = LauncherBackup(
+            appVersion = "1.8.0",
+            language = null,
+            settings = exportSettings(prefs, oldPhone),
+            home = emptyList(),
+            todos = null,
+        )
+        val json = encodeLauncherBackup(backup)
+        assertFalse(json.contains(PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS.name))
+        assertFalse(RESTORED_PREF_KEYS.contains(PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS))
+    }
+
+    @Test
+    fun `mindful delay setting, clamped duration, and profile-remapped apps round-trip through backup`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.MINDFUL_DELAY_ENABLED to true,
+            PrefsRepository.MINDFUL_DELAY_SECONDS to 6,
+            PrefsRepository.MINDFUL_DELAY_APP_KEYS to setOf(
+                "com.social.app|0",
+                "com.work.chat|10",
+                "com.private.vault|99",
+            ),
+        )
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+
+        assertEquals(true, backup.settings.flags[PrefsRepository.MINDFUL_DELAY_ENABLED.name])
+        assertEquals(6, backup.settings.numbers[PrefsRepository.MINDFUL_DELAY_SECONDS.name])
+        assertEquals(
+            listOf(
+                PortableAppKey("com.social.app", BackupProfile.PERSONAL),
+                PortableAppKey("com.work.chat", BackupProfile.WORK),
+            ),
+            backup.settings.mindfulDelayApps.sortedBy { it.encode() },
+        )
+
+        val installed = listOf(
+            app("com.social.app", serial = 0L),
+            app("com.work.chat", serial = 13L),
+        )
+        val plan = planRestore(backup, target(installed))
+        assertEquals(true, plan.prefValues[PrefsRepository.MINDFUL_DELAY_ENABLED])
+        assertEquals(6, plan.prefValues[PrefsRepository.MINDFUL_DELAY_SECONDS])
+        assertEquals(
+            setOf("com.social.app|0", "com.work.chat|13"),
+            plan.prefValues[PrefsRepository.MINDFUL_DELAY_APP_KEYS],
+        )
+        assertEquals(0, plan.skippedApps)
+
+        val missingPlan = planRestore(
+            backup,
+            target(listOf(app("com.social.app", serial = 0L)), profiles = ProfileSerials(0L, work = null)),
+        )
+        assertEquals(setOf("com.social.app|0"), missingPlan.prefValues[PrefsRepository.MINDFUL_DELAY_APP_KEYS])
+        assertEquals(1, missingPlan.skippedApps)
+
+        val clampedLow = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(PrefsRepository.MINDFUL_DELAY_SECONDS.name to 0),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(2, clampedLow.settings.numbers[PrefsRepository.MINDFUL_DELAY_SECONDS.name])
+
+        val clampedHigh = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(PrefsRepository.MINDFUL_DELAY_SECONDS.name to 99),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(15, clampedHigh.settings.numbers[PrefsRepository.MINDFUL_DELAY_SECONDS.name])
+    }
+
+    @Test
+    fun `wallpaper night dim settings round-trip and clamp out-of-range values`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.WALLPAPER_NIGHT_DIM_ENABLED to true,
+            PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT to 55,
+            PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES to 22 * 60 + 15,
+            PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES to 6 * 60 + 45,
+        )
+        val backup = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+
+        assertEquals(true, backup.settings.flags[PrefsRepository.WALLPAPER_NIGHT_DIM_ENABLED.name])
+        assertEquals(55, backup.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name])
+        assertEquals(22 * 60 + 15, backup.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name])
+        assertEquals(6 * 60 + 45, backup.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name])
+
+        val plan = planRestore(backup, target(emptyList()))
+        assertEquals(true, plan.prefValues[PrefsRepository.WALLPAPER_NIGHT_DIM_ENABLED])
+        assertEquals(55, plan.prefValues[PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT])
+        assertEquals(22 * 60 + 15, plan.prefValues[PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES])
+        assertEquals(6 * 60 + 45, plan.prefValues[PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES])
+
+        val clampedLow = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name to 0,
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name to -5,
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name to -10,
+                    ),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(5, clampedLow.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name])
+        assertEquals(0, clampedLow.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name])
+        assertEquals(0, clampedLow.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name])
+
+        val clampedHigh = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    numbers = mapOf(
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name to 99,
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name to 2000,
+                        PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name to 1500,
+                    ),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(70, clampedHigh.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_PERCENT.name])
+        assertEquals(23 * 60 + 59, clampedHigh.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_START_MINUTES.name])
+        assertEquals(23 * 60 + 59, clampedHigh.settings.numbers[PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES.name])
+    }
+
+    @Test
+    fun `standby preferences round-trip through backup codec and drop unknown night mode`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.STANDBY_SHOW_DATE to false,
+            PrefsRepository.STANDBY_SYSTEM_METRICS to "battery,ram",
+            PrefsRepository.STANDBY_SHOW_TIMELINE to false,
+            PrefsRepository.STANDBY_SHOW_MEDIA to false,
+            PrefsRepository.STANDBY_HIDE_TIMELINE_WHEN_LOCKED to true,
+            PrefsRepository.STANDBY_NIGHT_MODE to StandbyNightMode.ALWAYS.id,
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_DATE])
+        assertEquals("battery,ram", plan.prefValues[PrefsRepository.STANDBY_SYSTEM_METRICS])
+        assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_TIMELINE])
+        assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_MEDIA])
+        assertEquals(true, plan.prefValues[PrefsRepository.STANDBY_HIDE_TIMELINE_WHEN_LOCKED])
+        assertEquals(StandbyNightMode.ALWAYS.id, plan.prefValues[PrefsRepository.STANDBY_NIGHT_MODE])
+
+        val invalid = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(
+                    choices = mapOf(PrefsRepository.STANDBY_NIGHT_MODE.name to "neon_mode"),
+                ),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertNull(invalid.settings.choices[PrefsRepository.STANDBY_NIGHT_MODE.name])
     }
 
 }

@@ -1,90 +1,47 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class SettingsCategoryTest {
 
     @Test
-    fun `categories are ordered into four distinct groups with unique resources`() {
+    fun `the hub lists eight entries with unique resources`() {
         val entries = SettingsCategory.entries
         assertEquals(
             listOf(
-                SettingsCategory.APPEARANCE,
-                SettingsCategory.HOME,
-                SettingsCategory.NAVIGATION_AND_SEARCH,
-                SettingsCategory.SYSTEM_AND_BACKUP,
+                SettingsPage.APPEARANCE,
+                SettingsPage.HOME,
+                SettingsPage.GESTURES,
+                SettingsPage.APP_LIST,
+                SettingsPage.SEARCH,
+                SettingsPage.NOTIFICATIONS,
+                SettingsPage.STANDBY,
+                SettingsPage.SYSTEM_AND_BACKUP,
             ),
-            entries,
+            entries.map { it.page },
         )
         assertEquals(entries.size, entries.map { it.titleRes }.toSet().size)
         assertEquals(entries.size, entries.map { it.subtitleRes }.toSet().size)
         assertEquals(entries.size, entries.map { it.iconRes }.toSet().size)
     }
 
+    private fun flagged(
+        notifications: Boolean = false,
+        accessibility: Boolean = false,
+        contacts: Boolean = false,
+    ) = SettingsCategory.entries.filter { it.needsAttention(notifications, accessibility, contacts) }
+
     @Test
-    fun `needsAttention is false for every category when no permissions are missing`() {
-        SettingsCategory.entries.forEach { category ->
-            assertFalse(
-                category.needsAttention(
-                    notifAccessMissing = false,
-                    accessibilityMissing = false,
-                    contactsPermissionMissing = false,
-                ),
-            )
-        }
+    fun `no entry needs attention when nothing is missing`() {
+        assertEquals(emptyList<SettingsCategory>(), flagged())
     }
 
     @Test
-    fun `needsAttention flags only Home when notification access is missing`() {
-        assertTrue(
-            SettingsCategory.HOME.needsAttention(
-                notifAccessMissing = true,
-                accessibilityMissing = false,
-                contactsPermissionMissing = false,
-            ),
-        )
-        assertFalse(
-            SettingsCategory.APPEARANCE.needsAttention(
-                notifAccessMissing = true,
-                accessibilityMissing = true,
-                contactsPermissionMissing = true,
-            ),
-        )
-        assertFalse(
-            SettingsCategory.NAVIGATION_AND_SEARCH.needsAttention(
-                notifAccessMissing = true,
-                accessibilityMissing = false,
-                contactsPermissionMissing = false,
-            ),
-        )
-        assertFalse(
-            SettingsCategory.SYSTEM_AND_BACKUP.needsAttention(
-                notifAccessMissing = true,
-                accessibilityMissing = true,
-                contactsPermissionMissing = true,
-            ),
-        )
-    }
-
-    @Test
-    fun `needsAttention flags Navigation and Search when accessibility or contacts permission is missing`() {
-        assertTrue(
-            SettingsCategory.NAVIGATION_AND_SEARCH.needsAttention(
-                notifAccessMissing = false,
-                accessibilityMissing = true,
-                contactsPermissionMissing = false,
-            ),
-        )
-        assertTrue(
-            SettingsCategory.NAVIGATION_AND_SEARCH.needsAttention(
-                notifAccessMissing = false,
-                accessibilityMissing = false,
-                contactsPermissionMissing = true,
-            ),
-        )
+    fun `a missing grant flags only the entry that uses it`() {
+        assertEquals(listOf(SettingsCategory.NOTIFICATIONS), flagged(notifications = true))
+        assertEquals(listOf(SettingsCategory.GESTURES), flagged(accessibility = true))
+        assertEquals(listOf(SettingsCategory.SEARCH), flagged(contacts = true))
     }
 
     @Test

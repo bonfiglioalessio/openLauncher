@@ -6,6 +6,7 @@ enum class QuickChipAction(val id: String) {
     ALL_APPS("all_apps"),
     TIMELINE("timeline"),
     HUB("hub"),
+    WIDGETS("widgets"),
     ADD_TODO("add_todo"),
     TORCH("torch"),
     SEARCH("search"),
@@ -70,4 +71,54 @@ fun parseQuickChips(raw: String?): List<QuickChip> {
         }
     }
     return result
+}
+
+/** Where the quick chips bar sits on Home. */
+enum class QuickChipsPlacement(val id: String) {
+    TOP("top"),
+    ABOVE_FAVORITES("above_favorites"),
+    BOTTOM("bottom");
+
+    companion object {
+        fun fromId(id: String?): QuickChipsPlacement =
+            entries.firstOrNull { it.id == id } ?: BOTTOM
+    }
+}
+
+/** Corner shape of quick chip items. */
+enum class QuickChipsShape(val id: String) {
+    SQUARE("square"),
+    ROUNDED("rounded"),
+    PILL("pill");
+
+    companion object {
+        fun fromId(id: String?): QuickChipsShape =
+            entries.firstOrNull { it.id == id } ?: ROUNDED
+    }
+}
+
+/** Horizontal alignment of quick chips when they fit on one line. */
+enum class QuickChipsAlignment(val id: String) {
+    START("start"),
+    CENTER("center");
+
+    companion object {
+        fun fromId(id: String?): QuickChipsAlignment =
+            entries.firstOrNull { it.id == id } ?: START
+    }
+}
+
+/** What each quick chip displays: icon and text, icon only, or text only. */
+enum class QuickChipsDisplayMode(val id: String) {
+    DEFAULT("default"),
+    ICONS_ONLY("icons_only"),
+    TEXT_ONLY("text_only");
+
+    val showIcon: Boolean get() = this != TEXT_ONLY
+    val showText: Boolean get() = this != ICONS_ONLY
+
+    companion object {
+        fun fromId(id: String?): QuickChipsDisplayMode =
+            entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
 }

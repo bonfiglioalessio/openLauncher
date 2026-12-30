@@ -8,19 +8,28 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipAction
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
+import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredHomeWidget
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
+import io.github.bonfiglioalessio.openlauncher.data.standby.StandbyNightMode
+import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
+import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
+import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
 import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
-import io.github.bonfiglioalessio.openlauncher.util.HomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlinx.coroutines.CoroutineScope
@@ -55,6 +64,27 @@ class PrefsRepositoryTest {
     }
 
     @Test
+    fun `notificationBadgeStyle persists dot and falls back to COUNT on unknown stored value`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_badge_style_${System.nanoTime()}.preferences_pb")
+            val dataStore = androidx.datastore.preferences.core.PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            assertEquals(NotificationBadgeStyle.COUNT, repo.homePrefs.first().resolvedNotificationBadgeStyle)
+
+            repo.setNotificationBadgeStyle(NotificationBadgeStyle.DOT)
+            assertEquals(NotificationBadgeStyle.DOT.id, repo.homePrefs.first().notificationBadgeStyle)
+            assertEquals(NotificationBadgeStyle.DOT, repo.homePrefs.first().resolvedNotificationBadgeStyle)
+
+            dataStore.edit { it[PrefsRepository.NOTIFICATION_BADGE_STYLE] = "bogus_style" }
+            assertEquals(NotificationBadgeStyle.COUNT.id, repo.homePrefs.first().notificationBadgeStyle)
+            assertEquals(NotificationBadgeStyle.COUNT, repo.homePrefs.first().resolvedNotificationBadgeStyle)
+        }
+
+    @Test
     fun `homePrefs defaults to immersive right-handed 100 percent text scale`() =
         runTest(UnconfinedTestDispatcher()) {
             val repo = createRepo(backgroundScope)
@@ -76,6 +106,8 @@ class PrefsRepositoryTest {
             assertEquals(AppFontPreset.DEFAULT.id, prefs.appFontPreset)
             assertNull(prefs.appFontCustomName)
             assertTrue(prefs.showNotificationPreviews)
+            assertEquals(NotificationBadgeStyle.COUNT.id, prefs.notificationBadgeStyle)
+            assertEquals(NotificationBadgeStyle.COUNT, prefs.resolvedNotificationBadgeStyle)
             assertEquals(0, prefs.wallpaperDimPercent)
             assertEquals(ClockStyle.OUTLINE.id, prefs.clockStyle)
             assertFalse(prefs.showGeminiBar)
@@ -85,11 +117,20 @@ class PrefsRepositoryTest {
             assertEquals(BottomBarMode.NONE.id, prefs.bottomBarMode)
             assertTrue(prefs.searchWeb)
             assertEquals(WebSearchEngine.DUCKDUCKGO.id, prefs.webSearchEngine)
+            assertNull(prefs.swipeUpAction)
+            assertNull(prefs.swipeDownAction)
             assertNull(prefs.swipeRightAction)
             assertNull(prefs.swipeLeftAction)
             assertTrue(prefs.showHomeWidgets)
             assertFalse(prefs.showQuickChips)
             assertEquals(DEFAULT_QUICK_CHIPS, prefs.quickChips)
+            assertFalse(prefs.showWeather)
+            assertEquals(WeatherTempUnit.AUTO, prefs.resolvedWeatherTempUnit)
+            assertNull(prefs.weatherAppKey)
+            assertEquals(QuickChipsPlacement.BOTTOM, prefs.resolvedQuickChipsPlacement)
+            assertEquals(QuickChipsShape.ROUNDED, prefs.resolvedQuickChipsShape)
+            assertEquals(QuickChipsAlignment.START, prefs.resolvedQuickChipsAlignment)
+            assertEquals(QuickChipsDisplayMode.DEFAULT, prefs.resolvedQuickChipsDisplayMode)
             assertFalse(prefs.showQuickButton)
             assertEquals(DEFAULT_QUICK_BUTTON_TAP, prefs.resolvedQuickButtonTap)
             assertEquals(DEFAULT_QUICK_BUTTON_SWIPE_UP, prefs.resolvedQuickButtonSwipeUp)
@@ -97,6 +138,14 @@ class PrefsRepositoryTest {
             assertTrue(prefs.showFavoriteLabels)
             assertTrue(prefs.showFavoriteIcons)
             assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.favoritesDisplayMode)
+            assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.drawerDisplayMode)
+            assertTrue(prefs.showDrawerIcons)
+            assertTrue(prefs.showDrawerLabels)
+            assertEquals(FavoritesDisplayMode.DEFAULT.id, prefs.searchDisplayMode)
+            assertTrue(prefs.showSearchIcons)
+            assertTrue(prefs.showSearchLabels)
+            assertEquals(FavoritesSpacing.DEFAULT.id, prefs.favoritesSpacing)
+            assertEquals(FavoritesSpacing.DEFAULT, prefs.resolvedFavoritesSpacing)
             assertEquals(FolderIconStyle.CARD.id, prefs.folderIconStyle)
             assertEquals(FolderIconStyle.CARD, prefs.resolvedFolderIconStyle)
             assertTrue(prefs.showClock)
@@ -186,18 +235,20 @@ class PrefsRepositoryTest {
             repo.setIconPackPackage(null)
             assertNull(repo.homePrefs.first().iconPackPackage)
 
-            repo.setSwipeRightAction(HomeSwipeAction.LaunchApp("com.android.settings|0"))
-            repo.setSwipeLeftAction(HomeSwipeAction.AllApps)
+            repo.setHomeSwipeAction(HomeSwipeDirection.RIGHT, QuickButtonAction.LaunchApp("com.android.settings|0"))
+            repo.setHomeSwipeAction(HomeSwipeDirection.LEFT, QuickButtonAction.AllApps)
+            repo.setHomeSwipeAction(HomeSwipeDirection.UP, QuickButtonAction.None)
+            repo.setHomeSwipeAction(HomeSwipeDirection.DOWN, QuickButtonAction.Search)
             val prefsAfterSwipe = repo.homePrefs.first()
             assertEquals("app:com.android.settings|0", prefsAfterSwipe.swipeRightAction)
             assertEquals("all_apps", prefsAfterSwipe.swipeLeftAction)
+            assertEquals("none", prefsAfterSwipe.swipeUpAction)
+            assertEquals("search", prefsAfterSwipe.swipeDownAction)
 
-            repo.setSwipeRightAction(HomeSwipeAction.None)
-            assertEquals("none", repo.homePrefs.first().swipeRightAction)
-
-            repo.setSwipeRightAction(HomeSwipeAction.Default)
-            repo.setSwipeLeftAction(HomeSwipeAction.Default)
+            HomeSwipeDirection.entries.forEach { repo.setHomeSwipeAction(it, null) }
             val prefsAfterReset = repo.homePrefs.first()
+            assertNull(prefsAfterReset.swipeUpAction)
+            assertNull(prefsAfterReset.swipeDownAction)
             assertNull(prefsAfterReset.swipeRightAction)
             assertNull(prefsAfterReset.swipeLeftAction)
         }
@@ -405,6 +456,119 @@ class PrefsRepositoryTest {
         }
 
     @Test
+    fun `drawerDisplayMode and searchDisplayMode switch independently from favoritesDisplayMode`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setDrawerDisplayMode(FavoritesDisplayMode.NAMES_ONLY)
+            val afterDrawer = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.NAMES_ONLY, afterDrawer.resolvedDrawerDisplayMode)
+            assertFalse(afterDrawer.showDrawerIcons)
+            assertTrue(afterDrawer.showDrawerLabels)
+            assertEquals(FavoritesDisplayMode.DEFAULT, afterDrawer.resolvedFavoritesDisplayMode)
+            assertEquals(FavoritesDisplayMode.DEFAULT, afterDrawer.resolvedSearchDisplayMode)
+
+            repo.setSearchDisplayMode(FavoritesDisplayMode.ICONS_ONLY)
+            val afterSearch = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.ICONS_ONLY, afterSearch.resolvedSearchDisplayMode)
+            assertTrue(afterSearch.showSearchIcons)
+            assertFalse(afterSearch.showSearchLabels)
+            assertEquals(FavoritesDisplayMode.NAMES_ONLY, afterSearch.resolvedDrawerDisplayMode)
+            assertEquals(FavoritesDisplayMode.DEFAULT, afterSearch.resolvedFavoritesDisplayMode)
+
+            repo.setDrawerDisplayMode(FavoritesDisplayMode.ICONS_ONLY)
+            repo.setSearchDisplayMode(FavoritesDisplayMode.NAMES_ONLY)
+            val swapped = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.ICONS_ONLY, swapped.resolvedDrawerDisplayMode)
+            assertTrue(swapped.showDrawerIcons)
+            assertFalse(swapped.showDrawerLabels)
+            assertEquals(FavoritesDisplayMode.NAMES_ONLY, swapped.resolvedSearchDisplayMode)
+            assertFalse(swapped.showSearchIcons)
+            assertTrue(swapped.showSearchLabels)
+            assertEquals(FavoritesDisplayMode.DEFAULT, swapped.resolvedFavoritesDisplayMode)
+
+            repo.setDrawerDisplayMode(FavoritesDisplayMode.DEFAULT)
+            repo.setSearchDisplayMode(FavoritesDisplayMode.DEFAULT)
+            val reset = repo.homePrefs.first()
+            assertEquals(FavoritesDisplayMode.DEFAULT, reset.resolvedDrawerDisplayMode)
+            assertEquals(FavoritesDisplayMode.DEFAULT, reset.resolvedSearchDisplayMode)
+        }
+
+    @Test
+    fun `favoritesSpacing switches across compact, relaxed, and default`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setFavoritesSpacing(FavoritesSpacing.COMPACT)
+            val compact = repo.homePrefs.first()
+            assertEquals(FavoritesSpacing.COMPACT.id, compact.favoritesSpacing)
+            assertEquals(FavoritesSpacing.COMPACT, compact.resolvedFavoritesSpacing)
+
+            repo.setFavoritesSpacing(FavoritesSpacing.RELAXED)
+            val relaxed = repo.homePrefs.first()
+            assertEquals(FavoritesSpacing.RELAXED.id, relaxed.favoritesSpacing)
+            assertEquals(FavoritesSpacing.RELAXED, relaxed.resolvedFavoritesSpacing)
+
+            repo.setFavoritesSpacing(FavoritesSpacing.DEFAULT)
+            val defaultSpacing = repo.homePrefs.first()
+            assertEquals(FavoritesSpacing.DEFAULT.id, defaultSpacing.favoritesSpacing)
+            assertEquals(FavoritesSpacing.DEFAULT, defaultSpacing.resolvedFavoritesSpacing)
+
+            assertEquals(FavoritesSpacing.DEFAULT, FavoritesSpacing.fromId(null))
+            assertEquals(FavoritesSpacing.DEFAULT, FavoritesSpacing.fromId("unknown"))
+            assertEquals(FavoritesSpacing.COMPACT, FavoritesSpacing.fromId("compact"))
+            assertEquals(FavoritesSpacing.RELAXED, FavoritesSpacing.fromId("relaxed"))
+        }
+
+    @Test
+    fun `weather preferences persist toggle, unit, and preferred app`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setShowWeather(true)
+            repo.setWeatherTempUnit(WeatherTempUnit.FAHRENHEIT)
+            repo.setWeatherAppKey("org.breezyweather|0")
+
+            val prefs = repo.homePrefs.first()
+            assertTrue(prefs.showWeather)
+            assertEquals(WeatherTempUnit.FAHRENHEIT, prefs.resolvedWeatherTempUnit)
+            assertEquals("org.breezyweather|0", prefs.weatherAppKey)
+
+            repo.setWeatherAppKey("invalid_no_pipe")
+            assertNull(repo.homePrefs.first().weatherAppKey)
+        }
+
+    @Test
+    fun `setQuickChipsStyle persists placement, shape, alignment, and displayMode`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            repo.setQuickChipsStyle(
+                placement = QuickChipsPlacement.TOP,
+                shape = QuickChipsShape.PILL,
+                alignment = QuickChipsAlignment.CENTER,
+                displayMode = QuickChipsDisplayMode.ICONS_ONLY,
+            )
+            val updated = repo.homePrefs.first()
+            assertEquals(QuickChipsPlacement.TOP, updated.resolvedQuickChipsPlacement)
+            assertEquals(QuickChipsShape.PILL, updated.resolvedQuickChipsShape)
+            assertEquals(QuickChipsAlignment.CENTER, updated.resolvedQuickChipsAlignment)
+            assertEquals(QuickChipsDisplayMode.ICONS_ONLY, updated.resolvedQuickChipsDisplayMode)
+
+            repo.setQuickChipsStyle(
+                placement = QuickChipsPlacement.ABOVE_FAVORITES,
+                shape = QuickChipsShape.SQUARE,
+                alignment = QuickChipsAlignment.START,
+                displayMode = QuickChipsDisplayMode.TEXT_ONLY,
+            )
+            val second = repo.homePrefs.first()
+            assertEquals(QuickChipsPlacement.ABOVE_FAVORITES, second.resolvedQuickChipsPlacement)
+            assertEquals(QuickChipsShape.SQUARE, second.resolvedQuickChipsShape)
+            assertEquals(QuickChipsAlignment.START, second.resolvedQuickChipsAlignment)
+            assertEquals(QuickChipsDisplayMode.TEXT_ONLY, second.resolvedQuickChipsDisplayMode)
+        }
+
+    @Test
     fun `legacy showFavoriteLabels false migrates to ICONS_ONLY when favoritesDisplayMode unset`() =
         runTest(UnconfinedTestDispatcher()) {
             val file = tempFolder.newFile("legacy_fav_${System.nanoTime()}.preferences_pb")
@@ -586,6 +750,7 @@ class PrefsRepositoryTest {
             repo.setTextSizeScale(120)
             repo.setAppFont(AppFontPreset.MONO.id)
             repo.setThemeMode(ThemeMode.LIGHT)
+            repo.setDynamicColor(true)
             repo.setWallpaperDimPercent(35)
             repo.setHomeWidgets(
                 listOf(
@@ -599,11 +764,14 @@ class PrefsRepositoryTest {
                     fontScale = 1.2f,
                     appFontPreset = AppFontPreset.MONO,
                     themeMode = ThemeMode.LIGHT,
+                    dynamicColor = true,
                     wallpaperDimPercent = 35,
                     homeWidgetCount = 2,
                 ),
                 repo.rootUiPrefs.first(),
             )
+            assertTrue(repo.homePrefs.first().dynamicColor)
+            assertTrue(repo.dynamicColor.first())
         }
 
     @Test
@@ -622,5 +790,226 @@ class PrefsRepositoryTest {
             assertEquals(64, repo.homePrefs.first().alphabetEdgeSizeDp)
             repo.setAlphabetEdgeSizeDp(40)
             assertEquals(40, repo.homePrefs.first().alphabetEdgeSizeDp)
+        }
+
+    @Test
+    fun `recentInstallsClearedAtMs defaults to zero, persists positive values, and clears on non-positive`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            assertEquals(0L, repo.homePrefs.first().recentInstallsClearedAtMs)
+
+            repo.setRecentInstallsClearedAtMs(1_700_000_000_000L)
+            assertEquals(1_700_000_000_000L, repo.homePrefs.first().recentInstallsClearedAtMs)
+
+            repo.setRecentInstallsClearedAtMs(0L)
+            assertEquals(0L, repo.homePrefs.first().recentInstallsClearedAtMs)
+            assertNull(repo.snapshot()[PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS])
+
+            repo.setRecentInstallsClearedAtMs(42L)
+            assertEquals(42L, repo.homePrefs.first().recentInstallsClearedAtMs)
+
+            repo.setRecentInstallsClearedAtMs(-100L)
+            assertEquals(0L, repo.homePrefs.first().recentInstallsClearedAtMs)
+            assertNull(repo.snapshot()[PrefsRepository.RECENT_INSTALLS_CLEARED_AT_MS])
+        }
+
+    @Test
+    fun `mindful delay prefs default, clamp duration, validate keys, and clear when empty`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            val defaults = repo.homePrefs.first()
+            assertFalse(defaults.mindfulDelayEnabled)
+            assertEquals(3, defaults.mindfulDelaySeconds)
+            assertTrue(defaults.mindfulDelayAppKeys.isEmpty())
+
+            repo.setMindfulDelayEnabled(true)
+            assertTrue(repo.homePrefs.first().mindfulDelayEnabled)
+
+            repo.setMindfulDelaySeconds(1)
+            assertEquals(2, repo.homePrefs.first().mindfulDelaySeconds)
+            repo.setMindfulDelaySeconds(45)
+            assertEquals(15, repo.homePrefs.first().mindfulDelaySeconds)
+            repo.setMindfulDelaySeconds(5)
+            assertEquals(5, repo.homePrefs.first().mindfulDelaySeconds)
+
+            repo.setAppMindfulDelay("com.social.app|0", true)
+            repo.setAppMindfulDelay("com.social.app|10", true)
+            repo.setAppMindfulDelay("", true)
+            repo.setAppMindfulDelay("malformed", true)
+            repo.setAppMindfulDelay("|0", true)
+            repo.setAppMindfulDelay("com.bad|", true)
+            assertEquals(setOf("com.social.app|0", "com.social.app|10"), repo.homePrefs.first().mindfulDelayAppKeys)
+
+            repo.setAppMindfulDelay("com.social.app|0", false)
+            assertEquals(setOf("com.social.app|10"), repo.homePrefs.first().mindfulDelayAppKeys)
+
+            repo.setAppMindfulDelay("com.social.app|10", false)
+            assertTrue(repo.homePrefs.first().mindfulDelayAppKeys.isEmpty())
+            assertNull(repo.snapshot()[PrefsRepository.MINDFUL_DELAY_APP_KEYS])
+
+            repo.setMindfulDelayAppKeys(setOf("com.video.app|0"))
+            assertEquals(setOf("com.video.app|0"), repo.homePrefs.first().mindfulDelayAppKeys)
+            repo.setMindfulDelayAppKeys(emptySet())
+            assertNull(repo.snapshot()[PrefsRepository.MINDFUL_DELAY_APP_KEYS])
+        }
+
+    @Test
+    fun `wallpaper night dim prefs emit defaults, persist, and clamp bounds`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            val defaults = repo.homePrefs.first()
+            assertFalse(defaults.wallpaperNightDimEnabled)
+            assertEquals(40, defaults.wallpaperNightDimPercent)
+            assertEquals(21 * 60, defaults.wallpaperNightDimStartMinutes)
+            assertEquals(7 * 60, defaults.wallpaperNightDimEndMinutes)
+
+            val rootDefaults = repo.rootUiPrefs.first()
+            assertFalse(rootDefaults.wallpaperNightDimEnabled)
+            assertEquals(40, rootDefaults.wallpaperNightDimPercent)
+            assertEquals(21 * 60, rootDefaults.wallpaperNightDimStartMinutes)
+            assertEquals(7 * 60, rootDefaults.wallpaperNightDimEndMinutes)
+
+            repo.setWallpaperNightDimEnabled(true)
+            repo.setWallpaperNightDimPercent(2)
+            assertEquals(5, repo.homePrefs.first().wallpaperNightDimPercent)
+            repo.setWallpaperNightDimPercent(99)
+            assertEquals(70, repo.homePrefs.first().wallpaperNightDimPercent)
+            repo.setWallpaperNightDimPercent(55)
+
+            repo.setWallpaperNightDimStartMinutes(-15)
+            assertEquals(0, repo.homePrefs.first().wallpaperNightDimStartMinutes)
+            repo.setWallpaperNightDimStartMinutes(22 * 60 + 15)
+
+            repo.setWallpaperNightDimEndMinutes(2000)
+            assertEquals(23 * 60 + 59, repo.homePrefs.first().wallpaperNightDimEndMinutes)
+            repo.setWallpaperNightDimEndMinutes(6 * 60 + 30)
+
+            val updatedHome = repo.homePrefs.first()
+            assertTrue(updatedHome.wallpaperNightDimEnabled)
+            assertEquals(55, updatedHome.wallpaperNightDimPercent)
+            assertEquals(22 * 60 + 15, updatedHome.wallpaperNightDimStartMinutes)
+            assertEquals(6 * 60 + 30, updatedHome.wallpaperNightDimEndMinutes)
+
+            val updatedRoot = repo.rootUiPrefs.first()
+            assertTrue(updatedRoot.wallpaperNightDimEnabled)
+            assertEquals(55, updatedRoot.wallpaperNightDimPercent)
+            assertEquals(22 * 60 + 15, updatedRoot.wallpaperNightDimStartMinutes)
+            assertEquals(6 * 60 + 30, updatedRoot.wallpaperNightDimEndMinutes)
+        }
+
+    @Test
+    fun `rotation and two-column layout default on for large screens and can be turned off`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+            val defaults = repo.homePrefs.first()
+            assertNull(defaults.allowHomeRotation)
+            assertNull(defaults.twoColumnLayout)
+
+            repo.setAllowHomeRotation(false)
+            repo.setTwoColumnLayout(false)
+            val changed = repo.homePrefs.first()
+            assertEquals(false, changed.allowHomeRotation)
+            assertEquals(false, changed.twoColumnLayout)
+        }
+
+    @Test
+    fun `unset wide defaults stay unset while explicit choices persist and root exposes rotation`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            val defaults = repo.homePrefs.first()
+            assertNull(defaults.allowHomeRotation)
+            assertNull(defaults.twoColumnLayout)
+            assertNull(repo.rootUiPrefs.first().allowHomeRotation)
+
+            repo.setTwoColumnLayout(false)
+            assertEquals(false, repo.homePrefs.first().twoColumnLayout)
+            repo.setAllowHomeRotation(true)
+            assertEquals(true, repo.rootUiPrefs.first().allowHomeRotation)
+        }
+
+    @Test
+    fun `home side padding offset defaults to zero and clamps to its range`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("test_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            assertEquals(0, repo.homePrefs.first().homeSidePaddingOffsetDp)
+
+            repo.setHomeSidePaddingOffset(24)
+            assertEquals(24, repo.homePrefs.first().homeSidePaddingOffsetDp)
+
+            repo.setHomeSidePaddingOffset(500)
+            assertEquals(
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_MAX_DP,
+                repo.homePrefs.first().homeSidePaddingOffsetDp,
+            )
+
+            repo.setHomeSidePaddingOffset(-500)
+            assertEquals(
+                PrefsRepository.HOME_SIDE_PADDING_OFFSET_MIN_DP,
+                repo.homePrefs.first().homeSidePaddingOffsetDp,
+            )
+        }
+
+    @Test
+    fun `standby preferences emit defaults, persist changes, and fall back on invalid night mode`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val file = tempFolder.newFile("standby_prefs_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            val repo = PrefsRepository(dataStore)
+
+            val defaults = repo.homePrefs.first()
+            assertTrue(defaults.standbyShowDate)
+            assertEquals(SystemInfoMetric.entries.toList(), defaults.standbySystemMetrics)
+            assertTrue(defaults.standbyShowTimeline)
+            assertTrue(defaults.standbyShowMedia)
+            assertEquals(StandbyNightMode.AUTO, defaults.resolvedStandbyNightMode)
+            assertFalse(defaults.standbyHideTimelineWhenLocked)
+
+            repo.setStandbyShowDate(false)
+            repo.setStandbySystemMetrics(listOf(SystemInfoMetric.UPTIME, SystemInfoMetric.BATTERY))
+            repo.setStandbyShowTimeline(false)
+            repo.setStandbyShowMedia(false)
+            repo.setStandbyNightMode(StandbyNightMode.ALWAYS)
+            repo.setStandbyHideTimelineWhenLocked(true)
+
+            val updated = repo.homePrefs.first()
+            assertFalse(updated.standbyShowDate)
+            assertEquals(
+                listOf(SystemInfoMetric.BATTERY, SystemInfoMetric.UPTIME),
+                updated.standbySystemMetrics,
+            )
+            assertEquals(SystemInfoMetric.entries.toList(), updated.headerSystemMetrics)
+            repo.setStandbySystemMetrics(emptyList())
+            assertTrue(repo.homePrefs.first().standbySystemMetrics.isEmpty())
+            assertFalse(updated.standbyShowTimeline)
+            assertFalse(updated.standbyShowMedia)
+            assertEquals(StandbyNightMode.ALWAYS, updated.resolvedStandbyNightMode)
+            assertTrue(updated.standbyHideTimelineWhenLocked)
+
+            dataStore.edit { it[PrefsRepository.STANDBY_NIGHT_MODE] = "invalid_mode" }
+            assertEquals(StandbyNightMode.AUTO.id, repo.homePrefs.first().standbyNightMode)
+            assertEquals(StandbyNightMode.AUTO, repo.homePrefs.first().resolvedStandbyNightMode)
         }
 }

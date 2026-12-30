@@ -70,6 +70,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
@@ -87,6 +88,8 @@ import kotlin.math.roundToInt
 val LocalIconPackKey = compositionLocalOf<String?> { null }
 
 val LocalIconGeneration = compositionLocalOf { 0 }
+
+val LocalNotificationBadgeStyle = compositionLocalOf { NotificationBadgeStyle.COUNT }
 
 /**
  * True on light surfaces (light-theme sheets): the built-in outline pack is drawn white with a
@@ -221,6 +224,8 @@ private fun ProfileBadge(
 
 internal val WIDE_SCREEN_ROW_WRAP_BREAKPOINT: Dp = 600.dp
 
+internal val DEFAULT_ROW_VERTICAL_PADDING: Dp = 10.dp
+
 internal fun shouldFillRowWidth(containerWidth: Dp): Boolean =
     containerWidth < WIDE_SCREEN_ROW_WRAP_BREAKPOINT
 
@@ -236,28 +241,36 @@ internal fun resolveRowTouchTargetStyle(
     fillWidth: Boolean,
     showIcon: Boolean,
     iconOnly: Boolean,
-): RowTouchTargetStyle = when {
-    iconOnly -> RowTouchTargetStyle(
-        fillWidth = false,
-        minWidth = 48.dp,
-        minHeight = Dp.Unspecified,
-        clipRounded = true,
-        endPadding = 16.dp,
-    )
-    fillWidth -> RowTouchTargetStyle(
-        fillWidth = true,
-        minWidth = Dp.Unspecified,
-        minHeight = if (!showIcon) 48.dp else Dp.Unspecified,
-        clipRounded = false,
-        endPadding = 0.dp,
-    )
-    else -> RowTouchTargetStyle(
-        fillWidth = false,
-        minWidth = 48.dp,
-        minHeight = if (!showIcon) 48.dp else Dp.Unspecified,
-        clipRounded = true,
-        endPadding = 12.dp,
-    )
+    verticalPadding: Dp = DEFAULT_ROW_VERTICAL_PADDING,
+): RowTouchTargetStyle {
+    val namesOnlyMinHeight = if (verticalPadding < DEFAULT_ROW_VERTICAL_PADDING) {
+        (28.dp + verticalPadding * 2).coerceAtLeast(36.dp)
+    } else {
+        48.dp
+    }
+    return when {
+        iconOnly -> RowTouchTargetStyle(
+            fillWidth = false,
+            minWidth = 48.dp,
+            minHeight = Dp.Unspecified,
+            clipRounded = true,
+            endPadding = 16.dp,
+        )
+        fillWidth -> RowTouchTargetStyle(
+            fillWidth = true,
+            minWidth = Dp.Unspecified,
+            minHeight = if (!showIcon) namesOnlyMinHeight else Dp.Unspecified,
+            clipRounded = false,
+            endPadding = 0.dp,
+        )
+        else -> RowTouchTargetStyle(
+            fillWidth = false,
+            minWidth = 48.dp,
+            minHeight = if (!showIcon) namesOnlyMinHeight else Dp.Unspecified,
+            clipRounded = true,
+            endPadding = 12.dp,
+        )
+    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
@@ -275,6 +288,7 @@ fun AppRow(
     fillWidth: Boolean = true,
     onSwipeAction: (() -> Unit)? = null,
     swipeDirection: Float = 1f,
+    verticalPadding: Dp = DEFAULT_ROW_VERTICAL_PADDING,
     modifier: Modifier = Modifier,
     /** Optional control at the end of the row (e.g. the inline-notifications toggle); it handles its own taps. */
     trailing: (@Composable () -> Unit)? = null,
@@ -298,6 +312,7 @@ fun AppRow(
         )
     }
     val badgeLabel = formatNotificationBadge(notificationCount)
+    val notificationBadgeStyle = LocalNotificationBadgeStyle.current
     val swipeOffsetPx = remember { mutableFloatStateOf(0f) }
     val effectiveShowLabel = showLabel || !showIcon
     val iconOnly = showIcon && !effectiveShowLabel && subtitle.isNullOrBlank()
@@ -360,6 +375,7 @@ fun AppRow(
         fillWidth = fillWidth,
         showIcon = showIcon,
         iconOnly = iconOnly,
+        verticalPadding = verticalPadding,
     )
     val rowContent: @Composable RowScope.() -> Unit = {
         if (showIcon) {
@@ -372,9 +388,13 @@ fun AppRow(
                     NotificationCountBadge(
                         badgeLabel = badgeLabel,
                         badgeStyle = badgeStyle,
+                        style = notificationBadgeStyle,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .offset(x = 5.dp, y = (-4).dp),
+                            .offset(
+                                x = if (notificationBadgeStyle == NotificationBadgeStyle.DOT) 2.dp else 5.dp,
+                                y = if (notificationBadgeStyle == NotificationBadgeStyle.DOT) (-2).dp else (-4).dp,
+                            ),
                     )
                 }
             }
@@ -401,6 +421,7 @@ fun AppRow(
                             NotificationCountBadge(
                                 badgeLabel = badgeLabel,
                                 badgeStyle = badgeStyle,
+                                style = notificationBadgeStyle,
                             )
                         }
                     }
@@ -441,7 +462,7 @@ fun AppRow(
                     onSwipeAction = onSwipeAction,
                     swipeDirection = swipeDirection,
                 )
-                .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
+                .padding(top = verticalPadding, bottom = verticalPadding, end = touchStyle.endPadding),
             verticalAlignment = Alignment.CenterVertically,
             content = rowContent,
         )
@@ -474,7 +495,7 @@ fun AppRow(
                         onSwipeAction = onSwipeAction,
                         swipeDirection = swipeDirection,
                     )
-                    .padding(top = 10.dp, bottom = 10.dp, end = touchStyle.endPadding),
+                    .padding(top = verticalPadding, bottom = verticalPadding, end = touchStyle.endPadding),
                 verticalAlignment = Alignment.CenterVertically,
                 content = rowContent,
             )
@@ -559,7 +580,24 @@ internal fun NotificationCountBadge(
     badgeLabel: String,
     badgeStyle: TextStyle,
     modifier: Modifier = Modifier,
+    style: NotificationBadgeStyle = LocalNotificationBadgeStyle.current,
 ) {
+    if (style == NotificationBadgeStyle.DOT) {
+        Box(
+            modifier = modifier
+                .size(10.dp)
+                .background(
+                    color = HomeTextColor,
+                    shape = CircleShape,
+                )
+                .border(
+                    width = 1.5.dp,
+                    color = Color(0xE60D0D10),
+                    shape = CircleShape,
+                ),
+        )
+        return
+    }
     Box(
         modifier = modifier
             .defaultMinSize(minWidth = 18.dp, minHeight = 18.dp)

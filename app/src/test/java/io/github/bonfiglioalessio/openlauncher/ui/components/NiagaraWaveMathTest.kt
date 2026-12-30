@@ -526,4 +526,59 @@ class NiagaraWaveMathTest {
         assertTrue(browseAfterRightScrub.rightVisible)
         assertEquals(RailSide.RIGHT, browseAfterRightScrub.activeSide)
     }
+
+    @Test
+    fun `engagement scale widens the edge hit zone and letters`() {
+        val base = computeRailMetrics(
+            entryCount = 5,
+            screenHeightDp = 800f,
+            systemFontScale = 1f,
+            leftHandMode = false,
+        )
+        val scaled = computeRailMetrics(
+            entryCount = 5,
+            screenHeightDp = 800f,
+            systemFontScale = 1f,
+            leftHandMode = false,
+            engagementScale = 1.3f,
+        )
+        assertEquals(1.3f * base.hitWidthDp, scaled.hitWidthDp, 0.01f)
+        assertEquals(1.3f * base.letterFontSizeDp, scaled.letterFontSizeDp, 0.01f)
+    }
+
+    @Test
+    fun `engagement scale grows row height and letters on a full tall alphabet rail`() {
+        val base = computeRailMetrics(
+            entryCount = 26,
+            screenHeightDp = 1400f,
+            systemFontScale = 1f,
+            leftHandMode = false,
+        )
+        val scaled = computeRailMetrics(
+            entryCount = 26,
+            screenHeightDp = 1400f,
+            systemFontScale = 1f,
+            leftHandMode = false,
+            engagementScale = 1.3f,
+        )
+        assertEquals(1.3f * base.railHeightDp, scaled.railHeightDp, 0.01f)
+        assertTrue(scaled.letterFontSizeDp > base.letterFontSizeDp)
+    }
+
+    @Test
+    fun `computeRailMetrics fits all entries inside short landscape heights`() {
+        for (entryCount in listOf(14, 28)) {
+            val metrics = computeRailMetrics(
+                entryCount = entryCount,
+                screenHeightDp = 411f,
+                systemFontScale = 1f,
+                leftHandMode = false,
+                engagementScale = 1.3f,
+            )
+            val slotHeightDp = metrics.railHeightDp / entryCount
+            assertTrue(metrics.railHeightDp <= 411f - 84f + 0.001f)
+            assertTrue(metrics.letterFontSizeDp <= slotHeightDp + 0.001f)
+            assertTrue(metrics.letterLineHeightDp <= slotHeightDp + 0.001f)
+        }
+    }
 }

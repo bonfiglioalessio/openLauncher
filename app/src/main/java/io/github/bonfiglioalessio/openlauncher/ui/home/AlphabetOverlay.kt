@@ -15,6 +15,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +39,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -58,6 +60,7 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -70,15 +73,19 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppIndex
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.aggregateFolderNotifications
 import io.github.bonfiglioalessio.openlauncher.data.model.computeSectionChar
 import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotificationPreview
 import io.github.bonfiglioalessio.openlauncher.data.notification.HubNotificationItem
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.ButtonFill
 import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandableAppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderRow
+import io.github.bonfiglioalessio.openlauncher.ui.components.HomeShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
+import io.github.bonfiglioalessio.openlauncher.ui.components.resolveRowTouchTargetStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
@@ -86,17 +93,31 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import kotlin.math.abs
 
+const val MIN_LIST_SIDE_PADDING_DP = 12
+const val MAX_LIST_SIDE_PADDING_DP = 64
+const val DEFAULT_LIST_SIDE_PADDING_DP = 24
+
+fun clampListSidePaddingDp(dp: Int): Int =
+    dp.coerceIn(MIN_LIST_SIDE_PADDING_DP, MAX_LIST_SIDE_PADDING_DP)
+
 /**
- * Horizontal content insets (start, end) shared by the Home list and the A–Z app list. When
- * [railVisible], the rail side reserves the wave alphabet's 44dp touch strip and the opposite
- * side keeps the standard list margin; without a shown rail both sides use the standard margin.
+ * Horizontal content insets (start, end) shared by the Home list and the A-Z app list. When
+ * [railVisible], the rail side reserves the wave alphabet's 44dp touch strip and the left side
+ * uses [sidePaddingDp]; without a shown rail the left edge uses [sidePaddingDp] while the right
+ * edge keeps the standard margin.
  */
-internal fun listInsets(leftHandMode: Boolean, railVisible: Boolean = true): Pair<Dp, Dp> =
-    when {
-        !railVisible -> OppositeEdgeInset to OppositeEdgeInset
-        leftHandMode -> RailEdgeInset to OppositeEdgeInset
-        else -> OppositeEdgeInset to RailEdgeInset
+internal fun listInsets(
+    leftHandMode: Boolean,
+    railVisible: Boolean = true,
+    sidePaddingDp: Int = DEFAULT_LIST_SIDE_PADDING_DP,
+): Pair<Dp, Dp> {
+    val sidePad = clampListSidePaddingDp(sidePaddingDp).dp
+    return when {
+        !railVisible -> sidePad to OppositeEdgeInset
+        leftHandMode -> maxOf(RailEdgeInset, sidePad) to OppositeEdgeInset
+        else -> sidePad to RailEdgeInset
     }
+}
 
 private val RailEdgeInset = 44.dp
 private val OppositeEdgeInset = 24.dp
@@ -106,9 +127,159 @@ internal data class VisibleRowInfo(
     val offset: Int,
 )
 
+internal sealed interface AlphabetDisplayRow {
+    val railEntry: RailEntry
+
+    data class Single(
+        val row: AlphabetListRow,
+        override val railEntry: RailEntry,
+    ) : AlphabetDisplayRow
+
+    data class Pair(
+        val first: AlphabetListRow,
+        val second: AlphabetListRow?,
+        override val railEntry: RailEntry,
+    ) : AlphabetDisplayRow
+}
+
+@Immutable
+internal data class AlphabetDisplayLayout(
+    val rows: List<AlphabetDisplayRow>,
+    val sectionRowIndices: Map<Char, Int>,
+    val foldersHeaderRowIndex: Int?,
+    val workHeaderRowIndex: Int?,
+    val privateHeaderRowIndex: Int?,
+    val launcherFooterRowIndex: Int,
+) {
+    fun targetIndexFor(entry: RailEntry): Int? = when (entry) {
+        is RailEntry.Letter -> sectionRowIndices[entry.char]
+        RailEntry.Folders -> foldersHeaderRowIndex
+        RailEntry.Work -> workHeaderRowIndex
+        RailEntry.Private -> privateHeaderRowIndex
+        RailEntry.Launcher -> launcherFooterRowIndex
+        RailEntry.Favorites -> null
+    }
+}
+
+private fun railEntryForRow(row: AlphabetListRow): RailEntry = when (row) {
+    is AlphabetListRow.Header -> RailEntry.Letter(row.char)
+    is AlphabetListRow.App -> RailEntry.Letter(row.app.sectionChar)
+    is AlphabetListRow.Shortcut -> RailEntry.Letter(row.sectionChar)
+    is AlphabetListRow.Folder -> row.sectionChar?.let { RailEntry.Letter(it) } ?: RailEntry.Folders
+    AlphabetListRow.FoldersHeader -> RailEntry.Folders
+    AlphabetListRow.WorkHeader,
+    is AlphabetListRow.WorkApp,
+    is AlphabetListRow.WorkShortcut -> RailEntry.Work
+    is AlphabetListRow.PrivateHeader,
+    is AlphabetListRow.PrivateApp,
+    AlphabetListRow.PrivateLockAction -> RailEntry.Private
+    AlphabetListRow.LauncherFooter -> RailEntry.Launcher
+}
+
+private fun isPairableDrawerItem(row: AlphabetListRow): Boolean = when (row) {
+    is AlphabetListRow.App,
+    is AlphabetListRow.Shortcut,
+    is AlphabetListRow.Folder,
+    is AlphabetListRow.WorkApp,
+    is AlphabetListRow.WorkShortcut,
+    is AlphabetListRow.PrivateApp -> true
+    is AlphabetListRow.Header,
+    AlphabetListRow.FoldersHeader,
+    AlphabetListRow.WorkHeader,
+    is AlphabetListRow.PrivateHeader,
+    AlphabetListRow.PrivateLockAction,
+    AlphabetListRow.LauncherFooter -> false
+}
+
+private fun alphabetRowKey(row: AlphabetListRow): String = when (row) {
+    is AlphabetListRow.Header -> "header_${row.char}"
+    is AlphabetListRow.App -> "app_${row.app.appKey}"
+    is AlphabetListRow.Shortcut -> "shortcut_${row.entry.shortcut.shortcutKey}"
+    is AlphabetListRow.Folder -> "folder_${row.folder.id}"
+    AlphabetListRow.FoldersHeader -> "folders_header"
+    AlphabetListRow.WorkHeader -> "work_header"
+    is AlphabetListRow.WorkApp -> "work_app_${row.app.appKey}"
+    is AlphabetListRow.WorkShortcut -> "work_shortcut_${row.entry.shortcut.shortcutKey}"
+    is AlphabetListRow.PrivateHeader -> "private_header"
+    is AlphabetListRow.PrivateApp -> "private_app_${row.app.appKey}"
+    AlphabetListRow.PrivateLockAction -> "private_lock_action"
+    AlphabetListRow.LauncherFooter -> "launcher_footer"
+}
+
+internal fun buildAlphabetDisplayLayout(
+    appIndex: AppIndex,
+    twoColumn: Boolean,
+): AlphabetDisplayLayout {
+    if (!twoColumn) {
+        return AlphabetDisplayLayout(
+            rows = appIndex.flatRows.map { AlphabetDisplayRow.Single(it, railEntryForRow(it)) },
+            sectionRowIndices = appIndex.sectionRowIndices,
+            foldersHeaderRowIndex = appIndex.foldersHeaderRowIndex,
+            workHeaderRowIndex = appIndex.workHeaderRowIndex,
+            privateHeaderRowIndex = appIndex.privateHeaderRowIndex,
+            launcherFooterRowIndex = appIndex.launcherFooterRowIndex,
+        )
+    }
+
+    val rows = ArrayList<AlphabetDisplayRow>(appIndex.flatRows.size)
+    val sectionRowIndices = LinkedHashMap<Char, Int>(appIndex.sectionRowIndices.size)
+    var foldersHeaderRowIndex: Int? = null
+    var workHeaderRowIndex: Int? = null
+    var privateHeaderRowIndex: Int? = null
+    var launcherFooterRowIndex = 0
+    var pendingFirst: AlphabetListRow? = null
+    var pendingEntry: RailEntry? = null
+
+    fun flushPending() {
+        val first = pendingFirst ?: return
+        val entry = pendingEntry ?: return
+        rows.add(AlphabetDisplayRow.Pair(first, second = null, railEntry = entry))
+        pendingFirst = null
+        pendingEntry = null
+    }
+
+    for (row in appIndex.flatRows) {
+        val entry = railEntryForRow(row)
+        if (isPairableDrawerItem(row)) {
+            val first = pendingFirst
+            if (first != null && pendingEntry == entry) {
+                rows.add(AlphabetDisplayRow.Pair(first, second = row, railEntry = entry))
+                pendingFirst = null
+                pendingEntry = null
+            } else {
+                flushPending()
+                pendingFirst = row
+                pendingEntry = entry
+            }
+        } else {
+            flushPending()
+            val displayIndex = rows.size
+            when (row) {
+                is AlphabetListRow.Header -> sectionRowIndices[row.char] = displayIndex
+                AlphabetListRow.FoldersHeader -> foldersHeaderRowIndex = displayIndex
+                AlphabetListRow.WorkHeader -> workHeaderRowIndex = displayIndex
+                is AlphabetListRow.PrivateHeader -> privateHeaderRowIndex = displayIndex
+                AlphabetListRow.LauncherFooter -> launcherFooterRowIndex = displayIndex
+                else -> Unit
+            }
+            rows.add(AlphabetDisplayRow.Single(row, entry))
+        }
+    }
+    flushPending()
+
+    return AlphabetDisplayLayout(
+        rows = rows,
+        sectionRowIndices = sectionRowIndices,
+        foldersHeaderRowIndex = foldersHeaderRowIndex,
+        workHeaderRowIndex = workHeaderRowIndex,
+        privateHeaderRowIndex = privateHeaderRowIndex,
+        launcherFooterRowIndex = launcherFooterRowIndex,
+    )
+}
+
 internal fun resolveDisplayedScrubEntry(
     activeEntry: RailEntry?,
-    appIndex: AppIndex,
+    layout: AlphabetDisplayLayout,
     visibleRows: List<VisibleRowInfo>,
     firstVisibleItemIndex: Int,
 ): RailEntry? {
@@ -116,32 +287,25 @@ internal fun resolveDisplayedScrubEntry(
     if (activeEntry == RailEntry.Favorites) return RailEntry.Favorites
     if (visibleRows.isEmpty()) return activeEntry
 
-    val targetRowIndex = when (activeEntry) {
-        is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
-        RailEntry.Folders -> appIndex.foldersHeaderRowIndex
-        RailEntry.Work -> appIndex.workHeaderRowIndex
-        RailEntry.Private -> appIndex.privateHeaderRowIndex
-        RailEntry.Launcher -> appIndex.launcherFooterRowIndex
-        RailEntry.Favorites -> null
-    }
+    val targetRowIndex = layout.targetIndexFor(activeEntry)
     if (targetRowIndex != null && visibleRows.any { it.index == targetRowIndex && it.offset >= 0 }) {
         return activeEntry
     }
 
-    return when (val row = appIndex.flatRows.getOrNull(firstVisibleItemIndex)) {
-        is AlphabetListRow.Header -> RailEntry.Letter(row.char)
-        is AlphabetListRow.App -> RailEntry.Letter(row.app.sectionChar)
-        is AlphabetListRow.Folder -> row.sectionChar?.let { RailEntry.Letter(it) } ?: RailEntry.Folders
-        AlphabetListRow.FoldersHeader -> RailEntry.Folders
-        AlphabetListRow.WorkHeader,
-        is AlphabetListRow.WorkApp -> RailEntry.Work
-        is AlphabetListRow.PrivateHeader,
-        is AlphabetListRow.PrivateApp,
-        AlphabetListRow.PrivateLockAction -> RailEntry.Private
-        AlphabetListRow.LauncherFooter -> RailEntry.Launcher
-        null -> activeEntry
-    }
+    return layout.rows.getOrNull(firstVisibleItemIndex)?.railEntry ?: activeEntry
 }
+
+internal fun resolveDisplayedScrubEntry(
+    activeEntry: RailEntry?,
+    appIndex: AppIndex,
+    visibleRows: List<VisibleRowInfo>,
+    firstVisibleItemIndex: Int,
+): RailEntry? = resolveDisplayedScrubEntry(
+    activeEntry = activeEntry,
+    layout = buildAlphabetDisplayLayout(appIndex, twoColumn = false),
+    visibleRows = visibleRows,
+    firstVisibleItemIndex = firstVisibleItemIndex,
+)
 
 internal fun computeRowEdgeAlpha(
     centerY: Float,
@@ -176,6 +340,8 @@ fun AlphabetOverlay(
     isActive: Boolean = true,
     onFolderClick: (Long) -> Unit = {},
     onFolderLongClick: (Long) -> Unit = {},
+    onShortcutClick: (HomeEntry.Shortcut) -> Unit = {},
+    onShortcutLongClick: (HomeEntry.Shortcut) -> Unit = {},
     onOpenSearch: () -> Unit = {},
     onSetPrivateSpaceLocked: (Boolean) -> Unit = {},
     onOpenPrivateSpaceSettings: (() -> Unit)? = null,
@@ -188,13 +354,26 @@ fun AlphabetOverlay(
     inlineNotificationActions: InlineNotificationActions? = null,
     nowMillis: Long = 0L,
     folderIconStyle: FolderIconStyle = FolderIconStyle.CARD,
+    sidePaddingDp: Int = DEFAULT_LIST_SIDE_PADDING_DP,
+    showIcons: Boolean = true,
+    showLabels: Boolean = true,
+    /** Symmetric side padding that centers the app list on wide screens (like Home). */
+    wideSidePaddingDp: Int = 0,
+    /** Icon size for drawer rows, scaled on wide screens. */
+    iconSize: Dp = 32.dp,
+    /** Lay out contiguous drawer items in two columns on wide screens. */
+    twoColumn: Boolean = false,
 ) {
     val density = LocalDensity.current
     val containerSize = LocalWindowInfo.current.containerSize
     val screenHeightDp = with(density) { containerSize.height.toDp().value }
-    val fillRowWidth = shouldFillRowWidth(with(density) { containerSize.width.toDp() })
+    val fillRowWidth = twoColumn || wideSidePaddingDp > 0 ||
+        shouldFillRowWidth(with(density) { containerSize.width.toDp() })
     val isScrubbing = mode is HomeUiMode.AlphabetScrubbing
     val activeEntry = (mode as? HomeUiMode.AlphabetScrubbing)?.entry
+    val displayLayout = remember(appIndex, twoColumn) {
+        buildAlphabetDisplayLayout(appIndex, twoColumn)
+    }
 
     BackHandler(enabled = isActive, onBack = onReturnHome)
 
@@ -211,26 +390,19 @@ fun AlphabetOverlay(
         label = "otherSectionsAlpha",
     )
 
-    val initialTargetIndex = remember(appIndex) {
+    val initialTargetIndex = remember(displayLayout) {
         when (mode) {
-            is HomeUiMode.AlphabetScrubbing -> when (val e = mode.entry) {
-                is RailEntry.Letter -> appIndex.sectionRowIndices[e.char] ?: 0
-                RailEntry.Folders -> appIndex.foldersHeaderRowIndex ?: 0
-                RailEntry.Work -> appIndex.workHeaderRowIndex ?: 0
-                RailEntry.Private -> appIndex.privateHeaderRowIndex ?: 0
-                RailEntry.Launcher -> appIndex.launcherFooterRowIndex
-                RailEntry.Favorites -> 0
-            }
+            is HomeUiMode.AlphabetScrubbing -> displayLayout.targetIndexFor(mode.entry) ?: 0
             is HomeUiMode.AlphabetBrowse -> when {
-                mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
-                mode.scrollToFoldersSection -> appIndex.foldersHeaderRowIndex ?: 0
-                mode.scrollToWorkSection -> appIndex.workHeaderRowIndex ?: 0
-                mode.scrollToPrivateSection -> appIndex.privateHeaderRowIndex ?: 0
-                mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
+                mode.scrollToLauncherFooter -> displayLayout.launcherFooterRowIndex
+                mode.scrollToFoldersSection -> displayLayout.foldersHeaderRowIndex ?: 0
+                mode.scrollToWorkSection -> displayLayout.workHeaderRowIndex ?: 0
+                mode.scrollToPrivateSection -> displayLayout.privateHeaderRowIndex ?: 0
+                mode.targetSection != null -> displayLayout.sectionRowIndices[mode.targetSection] ?: 0
                 else -> 0
             }
             else -> 0
-        }.coerceIn(0, (appIndex.flatRows.size - 1).coerceAtLeast(0))
+        }.coerceIn(0, (displayLayout.rows.size - 1).coerceAtLeast(0))
     }
 
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = initialTargetIndex)
@@ -241,16 +413,16 @@ fun AlphabetOverlay(
     val bottomFadeHeightPx = with(density) { 56.dp.toPx() }
     val bottomClearPx = with(density) { 14.dp.toPx() }
     var lastRailOrder by remember { mutableIntStateOf(-1) }
-    var lastRequestedScrollIndex by remember(appIndex) { mutableIntStateOf(-1) }
+    var lastRequestedScrollIndex by remember(displayLayout) { mutableIntStateOf(-1) }
 
-    val displayedScrubEntryState = remember(appIndex, activeEntry) {
+    val displayedScrubEntryState = remember(displayLayout, activeEntry) {
         derivedStateOf {
             val visibleRows = listState.layoutInfo.visibleItemsInfo.map {
                 VisibleRowInfo(index = it.index, offset = it.offset)
             }
             resolveDisplayedScrubEntry(
                 activeEntry = activeEntry,
-                appIndex = appIndex,
+                layout = displayLayout,
                 visibleRows = visibleRows,
                 firstVisibleItemIndex = listState.firstVisibleItemIndex,
             )
@@ -262,15 +434,8 @@ fun AlphabetOverlay(
         if (activeEntry == null || activeEntry == RailEntry.Favorites) {
             lastRequestedScrollIndex = -1
         } else {
-            val targetIndex = when (activeEntry) {
-                is RailEntry.Letter -> appIndex.sectionRowIndices[activeEntry.char]
-                RailEntry.Folders -> appIndex.foldersHeaderRowIndex
-                RailEntry.Work -> appIndex.workHeaderRowIndex
-                RailEntry.Private -> appIndex.privateHeaderRowIndex
-                RailEntry.Launcher -> appIndex.launcherFooterRowIndex
-                RailEntry.Favorites -> null
-            }
-            if (targetIndex != null && targetIndex in appIndex.flatRows.indices && targetIndex != lastRequestedScrollIndex) {
+            val targetIndex = displayLayout.targetIndexFor(activeEntry)
+            if (targetIndex != null && targetIndex in displayLayout.rows.indices && targetIndex != lastRequestedScrollIndex) {
                 lastRequestedScrollIndex = targetIndex
                 listState.requestScrollToItem(targetIndex)
             }
@@ -297,18 +462,18 @@ fun AlphabetOverlay(
         }
     }
 
-    LaunchedEffect(mode) {
+    LaunchedEffect(mode, displayLayout) {
         if (mode is HomeUiMode.AlphabetBrowse) {
             lastRailOrder = -1
             val targetIndex = when {
-                mode.scrollToLauncherFooter -> appIndex.launcherFooterRowIndex
-                mode.scrollToFoldersSection -> appIndex.foldersHeaderRowIndex
-                mode.scrollToWorkSection -> appIndex.workHeaderRowIndex
-                mode.scrollToPrivateSection -> appIndex.privateHeaderRowIndex
-                mode.targetSection != null -> appIndex.sectionRowIndices[mode.targetSection] ?: 0
+                mode.scrollToLauncherFooter -> displayLayout.launcherFooterRowIndex
+                mode.scrollToFoldersSection -> displayLayout.foldersHeaderRowIndex
+                mode.scrollToWorkSection -> displayLayout.workHeaderRowIndex
+                mode.scrollToPrivateSection -> displayLayout.privateHeaderRowIndex
+                mode.targetSection != null -> displayLayout.sectionRowIndices[mode.targetSection] ?: 0
                 else -> null
             }
-            if (targetIndex != null && targetIndex in appIndex.flatRows.indices &&
+            if (targetIndex != null && targetIndex in displayLayout.rows.indices &&
                 listState.firstVisibleItemIndex != targetIndex
             ) {
                 listState.requestScrollToItem(targetIndex)
@@ -317,8 +482,9 @@ fun AlphabetOverlay(
     }
 
     // After the system confirms an unlock, bring the freshly revealed Private section into view.
-    val privateHeaderIndex = appIndex.privateHeaderRowIndex
-    val privateHeader = privateHeaderIndex?.let { appIndex.flatRows.getOrNull(it) } as? AlphabetListRow.PrivateHeader
+    val privateHeaderIndex = displayLayout.privateHeaderRowIndex
+    val privateHeader = (privateHeaderIndex?.let { displayLayout.rows.getOrNull(it) } as? AlphabetDisplayRow.Single)
+        ?.row as? AlphabetListRow.PrivateHeader
     val isPrivateLocked = privateHeader?.takeUnless { it.requiresDefaultHome }?.isLocked
     var previousPrivateLocked by remember { mutableStateOf(isPrivateLocked) }
     LaunchedEffect(isPrivateLocked) {
@@ -331,9 +497,20 @@ fun AlphabetOverlay(
         }
     }
 
-    val topPad = (screenHeightDp * 0.24f).dp
-    val bottomPad = (screenHeightDp * 0.44f).dp
-    val (startPad, endPad) = listInsets(leftHandMode)
+    val topPad = if (screenHeightDp <= 640f) {
+        minOf(screenHeightDp * 0.24f, 96f).dp
+    } else {
+        (screenHeightDp * 0.24f).dp
+    }
+    val bottomPad = if (screenHeightDp <= 640f) {
+        minOf(screenHeightDp * 0.44f, 180f).dp
+    } else {
+        (screenHeightDp * 0.44f).dp
+    }
+    val (startPad, endPad) = listInsets(leftHandMode, sidePaddingDp = sidePaddingDp)
+    val widePad = wideSidePaddingDp.dp
+    val listStartPad = maxOf(startPad, widePad)
+    val listEndPad = maxOf(endPad, widePad)
     val swipeBackThresholdPx = with(density) { 64.dp.toPx() }
 
     Box(
@@ -376,70 +553,50 @@ fun AlphabetOverlay(
             contentPadding = PaddingValues(
                 top = topPad,
                 bottom = bottomPad,
-                start = startPad,
-                end = endPad,
+                start = listStartPad,
+                end = listEndPad,
             ),
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer { translationY = sectionNudgeY.value },
         ) {
             itemsIndexed(
-                items = appIndex.flatRows,
-                key = { _, row ->
-                    when (row) {
-                        is AlphabetListRow.Header -> "header_${row.char}"
-                        is AlphabetListRow.App -> "app_${row.app.appKey}"
-                        is AlphabetListRow.Folder -> "folder_${row.folder.id}"
-                        AlphabetListRow.FoldersHeader -> "folders_header"
-                        AlphabetListRow.WorkHeader -> "work_header"
-                        is AlphabetListRow.WorkApp -> "work_app_${row.app.appKey}"
-                        is AlphabetListRow.PrivateHeader -> "private_header"
-                        is AlphabetListRow.PrivateApp -> "private_app_${row.app.appKey}"
-                        AlphabetListRow.PrivateLockAction -> "private_lock_action"
-                        AlphabetListRow.LauncherFooter -> "launcher_footer"
+                items = displayLayout.rows,
+                key = { _, displayRow ->
+                    when (displayRow) {
+                        is AlphabetDisplayRow.Single -> alphabetRowKey(displayRow.row)
+                        is AlphabetDisplayRow.Pair -> "pair_${alphabetRowKey(displayRow.first)}"
                     }
                 },
-                contentType = { _, row ->
-                    when (row) {
-                        is AlphabetListRow.Header -> 0
-                        is AlphabetListRow.App,
-                        is AlphabetListRow.Folder,
-                        is AlphabetListRow.WorkApp,
-                        is AlphabetListRow.PrivateApp -> 1
-                        AlphabetListRow.LauncherFooter -> 2
-                        AlphabetListRow.WorkHeader,
-                        AlphabetListRow.FoldersHeader -> 3
-                        is AlphabetListRow.PrivateHeader -> 4
-                        AlphabetListRow.PrivateLockAction -> 5
+                contentType = { _, displayRow ->
+                    when (displayRow) {
+                        is AlphabetDisplayRow.Pair -> 6
+                        is AlphabetDisplayRow.Single -> when (displayRow.row) {
+                            is AlphabetListRow.Header -> 0
+                            is AlphabetListRow.App,
+                            is AlphabetListRow.Shortcut,
+                            is AlphabetListRow.Folder,
+                            is AlphabetListRow.WorkApp,
+                            is AlphabetListRow.WorkShortcut,
+                            is AlphabetListRow.PrivateApp -> 1
+                            AlphabetListRow.LauncherFooter -> 2
+                            AlphabetListRow.WorkHeader,
+                            AlphabetListRow.FoldersHeader -> 3
+                            is AlphabetListRow.PrivateHeader -> 4
+                            AlphabetListRow.PrivateLockAction -> 5
+                        }
                     }
                 },
-            ) { rowIndex, row ->
-                val isPrivateRow = row is AlphabetListRow.PrivateHeader ||
-                    row is AlphabetListRow.PrivateApp ||
-                    row is AlphabetListRow.PrivateLockAction
-                val isFolderRow = row is AlphabetListRow.Folder || row == AlphabetListRow.FoldersHeader
+            ) { rowIndex, displayRow ->
+                val isPrivateRow = displayRow.railEntry == RailEntry.Private
+                val isFolderRow = displayRow.railEntry == RailEntry.Folders
 
                 // Read inside graphicsLayer blocks only, so scrolling never recomposes rows.
                 fun rowBaseAlpha(): Float {
                     val isRowActive = when (val entry = displayedScrubEntryState.value) {
-                        is RailEntry.Letter -> when (row) {
-                            is AlphabetListRow.Header -> row.char == entry.char
-                            is AlphabetListRow.App -> row.app.sectionChar == entry.char
-                            is AlphabetListRow.Folder -> row.sectionChar == entry.char
-                            AlphabetListRow.FoldersHeader,
-                            AlphabetListRow.WorkHeader,
-                            is AlphabetListRow.WorkApp,
-                            is AlphabetListRow.PrivateHeader,
-                            is AlphabetListRow.PrivateApp,
-                            AlphabetListRow.PrivateLockAction,
-                            AlphabetListRow.LauncherFooter -> false
-                        }
-                        RailEntry.Folders -> isFolderRow
-                        RailEntry.Work -> row is AlphabetListRow.WorkHeader || row is AlphabetListRow.WorkApp
-                        RailEntry.Private -> isPrivateRow
-                        RailEntry.Launcher -> row is AlphabetListRow.LauncherFooter
-                        RailEntry.Favorites -> false
                         null -> true
+                        RailEntry.Favorites -> false
+                        else -> displayRow.railEntry == entry
                     }
                     return if (isRowActive) 1f else otherSectionsAlphaState.value
                 }
@@ -461,42 +618,15 @@ fun AlphabetOverlay(
                     )
                 }
 
-                Box(
-                    modifier = Modifier
-                        // Inline folders sit inside the A–Z list: no placement animations, so fast
-                        // scrubbing never animates them. Folders in the dedicated section keep them.
-                        .then(
-                            if (isPrivateRow || (isFolderRow && appIndex.foldersHaveOwnSection)) {
-                                Modifier.animateItem()
-                            } else {
-                                Modifier
-                            }
-                        )
-                        .graphicsLayer {
-                            val baseAlpha = rowBaseAlpha()
-                            alpha = baseAlpha * rowEdgeAlpha(baseAlpha)
-                        },
-                ) {
-                    when (row) {
-                        is AlphabetListRow.Header -> {
-                            Text(
-                                text = row.char.toString(),
-                                style = MaterialTheme.typography.titleLarge.copy(shadow = LocalOverlayText.current.shadow),
-                                color = LocalOverlayText.current.textDim,
-                                fontWeight = FontWeight.Medium,
-                                modifier = Modifier
-                                    .padding(top = 18.dp, bottom = 6.dp)
-                                    .semantics { heading() },
-                            )
-                        }
-
+                val renderItemRow: @Composable (AlphabetListRow) -> Unit = { itemRow ->
+                    when (itemRow) {
                         is AlphabetListRow.App,
                         is AlphabetListRow.WorkApp,
                         is AlphabetListRow.PrivateApp -> {
-                            val appItem = when (row) {
-                                is AlphabetListRow.WorkApp -> row.app
-                                is AlphabetListRow.PrivateApp -> row.app
-                                else -> (row as AlphabetListRow.App).app
+                            val appItem = when (itemRow) {
+                                is AlphabetListRow.WorkApp -> itemRow.app
+                                is AlphabetListRow.PrivateApp -> itemRow.app
+                                else -> (itemRow as AlphabetListRow.App).app
                             }
                             val badgeCount = if (showNotificationBadges) {
                                 notificationPreviews[appItem.appKey]?.count ?: 0
@@ -520,7 +650,10 @@ fun AlphabetOverlay(
                                     actions = inlineNotificationActions,
                                     nowMillis = nowMillis,
                                     toggleEnabled = canExpandRows,
+                                    showIcon = showIcons,
+                                    showLabel = showLabels,
                                     fillWidth = fillRowWidth,
+                                    iconSize = iconSize,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },
                                     onSwipeAction = { onAppLongClick(appItem) },
@@ -530,7 +663,10 @@ fun AlphabetOverlay(
                                 AppRow(
                                     app = appItem,
                                     notificationCount = badgeCount,
+                                    showIcon = showIcons,
+                                    showLabel = showLabels,
                                     fillWidth = fillRowWidth,
+                                    iconSize = iconSize,
                                     onClick = { onAppClick(appItem) },
                                     onLongClick = { onAppLongClick(appItem) },
                                     onSwipeAction = { onAppLongClick(appItem) },
@@ -539,8 +675,27 @@ fun AlphabetOverlay(
                             }
                         }
 
+                        is AlphabetListRow.Shortcut,
+                        is AlphabetListRow.WorkShortcut -> {
+                            val entry = when (itemRow) {
+                                is AlphabetListRow.WorkShortcut -> itemRow.entry
+                                else -> (itemRow as AlphabetListRow.Shortcut).entry
+                            }
+                            HomeShortcutRow(
+                                entry = entry,
+                                iconSize = iconSize,
+                                showIcon = showIcons,
+                                showLabel = showLabels,
+                                fillWidth = fillRowWidth,
+                                onClick = { onShortcutClick(entry) },
+                                onLongClick = { onShortcutLongClick(entry) },
+                                onSwipeAction = { onShortcutLongClick(entry) },
+                                swipeDirection = if (leftHandMode) -1f else 1f,
+                            )
+                        }
+
                         is AlphabetListRow.Folder -> {
-                            val folder = row.folder
+                            val folder = itemRow.folder
                             val folderNotifCount = aggregateFolderNotifications(
                                 folderApps = folder.apps,
                                 previews = notificationPreviews,
@@ -549,7 +704,10 @@ fun AlphabetOverlay(
                             FolderRow(
                                 folder = folder,
                                 notificationCount = folderNotifCount,
+                                showIcon = showIcons,
+                                showLabel = showLabels,
                                 fillWidth = fillRowWidth,
+                                iconSize = iconSize,
                                 onClick = { onFolderClick(folder.id) },
                                 onLongClick = { onFolderLongClick(folder.id) },
                                 onSwipeAction = { onFolderLongClick(folder.id) },
@@ -558,50 +716,111 @@ fun AlphabetOverlay(
                             )
                         }
 
-                        AlphabetListRow.FoldersHeader -> {
-                            ProfileSectionHeader(
-                                iconRes = R.drawable.ic_folder,
-                                title = stringResource(R.string.drawer_folders_section_title),
-                                fillWidth = fillRowWidth,
-                            )
+                        else -> Unit
+                    }
+                }
+
+                Box(
+                    modifier = Modifier
+                        // Inline folders sit inside the A-Z list: no placement animations, so fast
+                        // scrubbing never animates them. Folders in the dedicated section keep them.
+                        .then(
+                            if (isPrivateRow || (isFolderRow && appIndex.foldersHaveOwnSection)) {
+                                Modifier.animateItem()
+                            } else {
+                                Modifier
+                            }
+                        )
+                        .graphicsLayer {
+                            val baseAlpha = rowBaseAlpha()
+                            alpha = baseAlpha * rowEdgeAlpha(baseAlpha)
+                        },
+                ) {
+                    when (displayRow) {
+                        is AlphabetDisplayRow.Pair -> {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                            ) {
+                                Box(modifier = Modifier.weight(1f)) { renderItemRow(displayRow.first) }
+                                if (displayRow.second != null) {
+                                    Box(modifier = Modifier.weight(1f)) { renderItemRow(displayRow.second) }
+                                } else {
+                                    Spacer(modifier = Modifier.weight(1f))
+                                }
+                            }
                         }
 
-                        AlphabetListRow.WorkHeader -> {
-                            ProfileSectionHeader(
-                                iconRes = R.drawable.ic_work,
-                                title = stringResource(R.string.work_section_title),
-                                fillWidth = fillRowWidth,
-                            )
-                        }
+                        is AlphabetDisplayRow.Single -> when (val row = displayRow.row) {
+                            is AlphabetListRow.Header -> {
+                                Text(
+                                    text = row.char.toString(),
+                                    style = MaterialTheme.typography.titleLarge.copy(shadow = LocalOverlayText.current.shadow),
+                                    color = LocalOverlayText.current.textDim,
+                                    fontWeight = FontWeight.Medium,
+                                    modifier = Modifier
+                                        .padding(top = 18.dp, bottom = 6.dp)
+                                        .semantics { heading() },
+                                )
+                            }
 
-                        is AlphabetListRow.PrivateHeader -> {
-                            PrivateSpaceHeader(
-                                isLocked = row.isLocked,
-                                requiresDefaultHome = row.requiresDefaultHome,
-                                onSetLocked = onSetPrivateSpaceLocked,
-                                onOpenSettings = onOpenPrivateSpaceSettings,
-                                onOpenDefaultLauncherSettings = onOpenDefaultLauncherSettings,
-                                fillWidth = fillRowWidth,
-                            )
-                        }
+                            is AlphabetListRow.App,
+                            is AlphabetListRow.WorkApp,
+                            is AlphabetListRow.PrivateApp,
+                            is AlphabetListRow.Shortcut,
+                            is AlphabetListRow.WorkShortcut,
+                            is AlphabetListRow.Folder -> renderItemRow(row)
 
-                        AlphabetListRow.PrivateLockAction -> {
-                            FooterActionRow(
-                                iconRes = R.drawable.ic_lock,
-                                label = stringResource(R.string.private_lock_short),
-                                onClick = { onSetPrivateSpaceLocked(true) },
-                                onClickLabel = stringResource(R.string.private_lock),
-                                fillWidth = fillRowWidth,
-                            )
-                        }
-
-                        AlphabetListRow.LauncherFooter -> {
-                            Column(modifier = Modifier.padding(top = 24.dp)) {
-                                LauncherFooterSection(
-                                    onOpenRecentInstalls = onOpenRecentInstalls,
-                                    onOpenSettings = onOpenSettings,
+                            AlphabetListRow.FoldersHeader -> {
+                                ProfileSectionHeader(
+                                    iconRes = R.drawable.ic_folder,
+                                    title = stringResource(R.string.drawer_folders_section_title),
                                     fillWidth = fillRowWidth,
                                 )
+                            }
+
+                            AlphabetListRow.WorkHeader -> {
+                                ProfileSectionHeader(
+                                    iconRes = R.drawable.ic_work,
+                                    title = stringResource(R.string.work_section_title),
+                                    fillWidth = fillRowWidth,
+                                )
+                            }
+
+                            is AlphabetListRow.PrivateHeader -> {
+                                PrivateSpaceHeader(
+                                    isLocked = row.isLocked,
+                                    requiresDefaultHome = row.requiresDefaultHome,
+                                    onSetLocked = onSetPrivateSpaceLocked,
+                                    onOpenSettings = onOpenPrivateSpaceSettings,
+                                    onOpenDefaultLauncherSettings = onOpenDefaultLauncherSettings,
+                                    showIcons = showIcons,
+                                    fillWidth = fillRowWidth,
+                                )
+                            }
+
+                            AlphabetListRow.PrivateLockAction -> {
+                                FooterActionRow(
+                                    iconRes = R.drawable.ic_lock,
+                                    label = stringResource(R.string.private_lock_short),
+                                    onClick = { onSetPrivateSpaceLocked(true) },
+                                    onClickLabel = stringResource(R.string.private_lock),
+                                    showIcon = showIcons,
+                                    showLabel = showLabels,
+                                    fillWidth = fillRowWidth,
+                                )
+                            }
+
+                            AlphabetListRow.LauncherFooter -> {
+                                Column(modifier = Modifier.padding(top = 24.dp)) {
+                                    LauncherFooterSection(
+                                        onOpenRecentInstalls = onOpenRecentInstalls,
+                                        onOpenSettings = onOpenSettings,
+                                        showIcons = showIcons,
+                                        showLabels = showLabels,
+                                        fillWidth = fillRowWidth,
+                                    )
+                                }
                             }
                         }
                     }
@@ -622,7 +841,7 @@ fun AlphabetOverlay(
                 .size(52.dp)
                 .graphicsLayer { alpha = otherSectionsAlphaState.value }
                 .clip(CircleShape)
-                .background(Color(0xBB1C1C1E))
+                .background(ButtonFill)
                 .border(1.dp, HomeTextColor.copy(alpha = 0.22f), CircleShape)
                 .clickable(
                     interactionSource = searchBtnInteraction,
@@ -646,6 +865,8 @@ fun AlphabetOverlay(
 private fun LauncherFooterSection(
     onOpenRecentInstalls: () -> Unit,
     onOpenSettings: () -> Unit,
+    showIcons: Boolean = true,
+    showLabels: Boolean = true,
     fillWidth: Boolean = true,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
@@ -661,12 +882,16 @@ private fun LauncherFooterSection(
             iconRes = R.drawable.ic_history,
             label = stringResource(R.string.recent_installs),
             onClick = onOpenRecentInstalls,
+            showIcon = showIcons,
+            showLabel = showLabels,
             fillWidth = fillWidth,
         )
         FooterActionRow(
             iconRes = R.drawable.ic_settings,
             label = stringResource(R.string.settings),
             onClick = onOpenSettings,
+            showIcon = showIcons,
+            showLabel = showLabels,
             fillWidth = fillWidth,
         )
     }
@@ -683,40 +908,65 @@ private fun FooterActionRow(
     onClickLabel: String? = null,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    showIcon: Boolean = true,
+    showLabel: Boolean = true,
     fillWidth: Boolean = true,
 ) {
+    val effectiveShowLabel = showLabel || !showIcon
+    val iconOnly = showIcon && !effectiveShowLabel && subtitle.isNullOrBlank()
+    val touchStyle = resolveRowTouchTargetStyle(
+        fillWidth = fillWidth,
+        showIcon = showIcon,
+        iconOnly = iconOnly,
+        verticalPadding = 12.dp,
+    )
     Row(
         modifier = modifier
-            .then(if (fillWidth) Modifier.fillMaxWidth() else Modifier.defaultMinSize(minWidth = 48.dp))
-            .then(if (!fillWidth) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (touchStyle.fillWidth) Modifier.fillMaxWidth() else Modifier)
+            .defaultMinSize(minWidth = touchStyle.minWidth, minHeight = touchStyle.minHeight)
+            .then(if (touchStyle.clipRounded) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+            .then(if (!effectiveShowLabel) Modifier.semantics { contentDescription = label } else Modifier)
             .combinedClickable(
                 onClickLabel = onClickLabel,
                 onLongClickLabel = onLongClickLabel,
                 onClick = onClick,
                 onLongClick = onLongClick,
             )
-            .padding(top = 12.dp, bottom = 12.dp, end = if (fillWidth) 0.dp else 12.dp),
+            .padding(top = 12.dp, bottom = 12.dp, end = touchStyle.endPadding),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = painterResource(iconRes),
-            contentDescription = null,
-            tint = LocalOverlayText.current.text,
-            modifier = Modifier.size(26.dp),
-        )
-        Spacer(modifier = Modifier.width(18.dp))
-        Column(modifier = Modifier.weight(1f, fill = fillWidth)) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge.copy(shadow = LocalOverlayText.current.shadow),
-                color = LocalOverlayText.current.text,
-            )
-            if (subtitle != null) {
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
-                    color = LocalOverlayText.current.textDim,
+        if (showIcon) {
+            Box(
+                modifier = Modifier.size(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = LocalOverlayText.current.text,
+                    modifier = Modifier.size(26.dp),
                 )
+            }
+        }
+        if (effectiveShowLabel || subtitle != null) {
+            if (showIcon) {
+                Spacer(modifier = Modifier.width(18.dp))
+            }
+            Column(modifier = Modifier.weight(1f, fill = touchStyle.fillWidth)) {
+                if (effectiveShowLabel) {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.bodyLarge.copy(shadow = LocalOverlayText.current.shadow),
+                        color = LocalOverlayText.current.text,
+                    )
+                }
+                if (subtitle != null) {
+                    Text(
+                        text = subtitle,
+                        style = MaterialTheme.typography.bodySmall.copy(shadow = LocalOverlayText.current.shadow),
+                        color = LocalOverlayText.current.textDim,
+                    )
+                }
             }
         }
     }
@@ -773,6 +1023,7 @@ private fun PrivateSpaceHeader(
     onOpenSettings: (() -> Unit)?,
     onOpenDefaultLauncherSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    showIcons: Boolean = true,
     fillWidth: Boolean = true,
 ) {
     val title = stringResource(R.string.private_section_title)
@@ -785,6 +1036,8 @@ private fun PrivateSpaceHeader(
             onClick = onOpenDefaultLauncherSettings,
             onClickLabel = stringResource(R.string.settings_default_launcher),
             onLongClick = null,
+            showIcon = showIcons,
+            showLabel = true,
             fillWidth = fillWidth,
             modifier = modifier
                 .padding(top = 12.dp)
@@ -821,6 +1074,8 @@ private fun PrivateSpaceHeader(
             onClickLabel = stringResource(R.string.private_unlock),
             onLongClick = onOpenSettings,
             onLongClickLabel = settingsLabel.takeIf { onOpenSettings != null },
+            showIcon = showIcons,
+            showLabel = true,
             fillWidth = fillWidth,
             modifier = modifier
                 .padding(top = 12.dp)

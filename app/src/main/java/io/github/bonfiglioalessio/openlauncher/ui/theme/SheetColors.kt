@@ -20,8 +20,10 @@ data class SheetColors(
     val surface: Color,
     /** Primary content: text, icons, outlines and translucent overlays via `.copy(alpha)`. */
     val ink: Color,
-    /** Content placed on an [ink]-filled pill or button. */
-    val onInk: Color,
+    /** Fill of selected options and primary buttons; same as [ink] in the monochrome themes. */
+    val accent: Color,
+    /** Content placed on an [accent]-filled pill or button. */
+    val onAccent: Color,
     /** Recessed well behind previews (e.g. widget previews). */
     val well: Color,
     /** Destructive action accent. */
@@ -33,7 +35,8 @@ val DarkSheetColors = SheetColors(
     container = Color(0xF7161618),
     surface = Color(0xFF1E1E22),
     ink = Color.White,
-    onInk = Color(0xFF141416),
+    accent = Color.White,
+    onAccent = Color(0xFF141416),
     well = Color.Black.copy(alpha = 0.25f),
     danger = Color(0xFFFF7A7A),
 )
@@ -44,7 +47,8 @@ val LightSheetColors = SheetColors(
     container = Color(0xFFF3F3F5),
     surface = Color(0xFFFFFFFF),
     ink = Color(0xFF161618),
-    onInk = Color.White,
+    accent = Color(0xFF161618),
+    onAccent = Color.White,
     well = Color.Black.copy(alpha = 0.06f),
     danger = Color(0xFFC62828),
 )
@@ -55,6 +59,10 @@ val LocalSheetColors = staticCompositionLocalOf { DarkSheetColors }
 val SheetInk: Color
     @Composable @ReadOnlyComposable get() = LocalSheetColors.current.ink
 
-/** Shorthand for [SheetColors.onInk] of the current theme. */
-val SheetOnInk: Color
-    @Composable @ReadOnlyComposable get() = LocalSheetColors.current.onInk
+/** Shorthand for [SheetColors.accent] of the current theme. */
+val SheetAccent: Color
+    @Composable @ReadOnlyComposable get() = LocalSheetColors.current.accent
+
+/** Shorthand for [SheetColors.onAccent] of the current theme. */
+val SheetOnAccent: Color
+    @Composable @ReadOnlyComposable get() = LocalSheetColors.current.onAccent

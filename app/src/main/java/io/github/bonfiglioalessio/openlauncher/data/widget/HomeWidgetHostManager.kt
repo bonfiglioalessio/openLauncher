@@ -33,14 +33,17 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import android.widget.RemoteViews
+import android.widget.StackView
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_OVERLAY_WIDGETS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
+import io.github.bonfiglioalessio.openlauncher.data.model.WidgetOverlayHeight
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWidgetCornerRadiusDp
 import io.github.bonfiglioalessio.openlauncher.data.model.normalizeAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.repository.ProfileKind
@@ -88,6 +91,7 @@ data class WidgetProviderAppGroup(
 sealed interface WidgetTarget {
     data object HomeCarousel : WidgetTarget
     data class Folder(val folderId: Long) : WidgetTarget
+    data class Overlay(val defaultHeight: WidgetOverlayHeight = WidgetOverlayHeight.MEDIUM) : WidgetTarget
 }
 
 sealed interface PendingWidgetOp {
@@ -170,6 +174,9 @@ internal fun filterWidgetProviders(
 
 internal fun canStartAddWidget(hasPendingOp: Boolean, currentWidgetCount: Int): Boolean =
     !hasPendingOp && currentWidgetCount < MAX_HOME_WIDGETS
+
+internal fun canStartAddOverlayWidget(hasPendingOp: Boolean, currentOverlayWidgetCount: Int): Boolean =
+    !hasPendingOp && currentOverlayWidgetCount < MAX_OVERLAY_WIDGETS
 
 internal fun buildWidgetSizeOptions(
     widthDp: Int,
@@ -356,12 +363,17 @@ internal fun computeWidgetRoundedRect(hostView: ViewGroup, targetView: View?, ou
     }
 }
 
-private fun hasScrollableVerticalChild(view: View): Boolean {
-    if (view.canScrollVertically(1) || view.canScrollVertically(-1)) return true
-    if (view is ViewGroup) {
-        for (i in 0 until view.childCount) {
-            if (hasScrollableVerticalChild(view.getChildAt(i))) return true
-        }
+/** True when [view] or a visible descendant under ([x], [y]), in [view]'s coordinates, matches [predicate]. */
+internal fun anyViewUnder(view: View, x: Float, y: Float, predicate: (View) -> Boolean): Boolean {
+    if (predicate(view)) return true
+    if (view !is ViewGroup) return false
+    for (i in 0 until view.childCount) {
+        val child = view.getChildAt(i)
+        if (child.visibility != View.VISIBLE) continue
+        val childX = x + view.scrollX - child.left
+        val childY = y + view.scrollY - child.top
+        if (childX < 0f || childY < 0f || childX >= child.width || childY >= child.height) continue
+        if (anyViewUnder(child, childX, childY, predicate)) return true
     }
     return false
 }
@@ -373,12 +385,27 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
     private var downY = 0f
     private var downRawX = 0f
     private var downRawY = 0f
-    private var hasScrollableChild = false
     private var gestureDecided = false
+    private var movedBeyondSlop = false
+    private var childOwnsDrag = false
     private var longPressTriggered = false
 
     @Volatile
     var onLongPressWidget: (() -> Unit)? = null
+
+    /** When false, new touches fall through to the parent (which can still scroll) instead of the widget. */
+    var interactionsEnabled: Boolean = true
+        set(value) {
+            field = value
+            importantForAccessibility = if (value) {
+                IMPORTANT_FOR_ACCESSIBILITY_AUTO
+            } else {
+                IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+            }
+        }
+
+    /** When true, a widget list that is already at its edge lets the surrounding container scroll. */
+    var handOffScrollAtEdges: Boolean = false
 
     private val enforcedRect = Rect()
     private var configuredCornerRadiusDp: Int = WIDGET_CORNER_RADIUS_AUTO
@@ -437,6 +464,9 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        // Only gate DOWN, so a gesture already in progress (e.g. the long press that disables
+        // interactions) still receives its UP/CANCEL.
+        if (!interactionsEnabled && ev.actionMasked == MotionEvent.ACTION_DOWN) return false
         val handled = super.dispatchTouchEvent(ev)
         if (ev.actionMasked == MotionEvent.ACTION_DOWN && !handled) {
             // When neither this view nor a child claims DOWN, Android stops delivering
@@ -453,8 +483,9 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
                 downY = ev.y
                 downRawX = ev.rawX
                 downRawY = ev.rawY
-                hasScrollableChild = hasScrollableVerticalChild(this)
                 gestureDecided = false
+                movedBeyondSlop = false
+                childOwnsDrag = false
                 longPressTriggered = false
                 removeCallbacks(longPressRunnable)
                 if (onLongPressWidget != null) {
@@ -464,52 +495,77 @@ class OpenLauncherAppWidgetHostView(context: Context) : AppWidgetHostView(contex
             }
             MotionEvent.ACTION_MOVE -> {
                 if (longPressTriggered) return true
-                val rawDx = ev.rawX - downRawX
-                val rawDy = ev.rawY - downRawY
-                val dx = ev.x - downX
-                val dy = ev.y - downY
-                val maxMove = maxOf(abs(rawDx), abs(rawDy), abs(dx), abs(dy))
-                if (maxMove >= touchSlop) {
-                    removeCallbacks(longPressRunnable)
-                    if (!gestureDecided) {
-                        gestureDecided = true
-                        if (shouldDisallowParentIntercept(dx, dy, touchSlop, hasScrollableChild)) {
-                            parent?.requestDisallowInterceptTouchEvent(true)
-                        }
-                    }
-                }
+                trackMovement(ev)
+                if (movedBeyondSlop && !gestureDecided && claimVerticalDrag(ev)) return true
             }
             MotionEvent.ACTION_UP,
             MotionEvent.ACTION_CANCEL -> {
                 removeCallbacks(longPressRunnable)
                 val consumed = longPressTriggered
                 longPressTriggered = false
-                gestureDecided = false
+                trackMovement(ev)
                 parent?.requestDisallowInterceptTouchEvent(false)
                 if (consumed) return true
+                // A drag nobody claimed (sideways, or a flick with no MOVE) must not end as a tap.
+                if (movedBeyondSlop && !childOwnsDrag && !hasSelfDraggingChildUnderFinger()) return true
             }
         }
         return if (longPressTriggered) true else super.onInterceptTouchEvent(ev)
     }
 
+    private fun trackMovement(ev: MotionEvent) {
+        val maxMove = maxOf(
+            abs(ev.rawX - downRawX),
+            abs(ev.rawY - downRawY),
+            abs(ev.x - downX),
+            abs(ev.y - downY),
+        )
+        if (maxMove >= touchSlop) {
+            movedBeyondSlop = true
+            removeCallbacks(longPressRunnable)
+        }
+    }
+
+    /**
+     * Settles who owns a vertical drag. Returns true when this view must take it away from its
+     * children, so the press is cancelled and the surrounding container is free to scroll.
+     */
+    private fun claimVerticalDrag(ev: MotionEvent): Boolean {
+        val dx = ev.x - downX
+        val dy = ev.y - downY
+        if (abs(dy) < touchSlop || abs(dy) <= abs(dx)) return false
+        gestureDecided = true
+        val direction = if (dy < 0f) 1 else -1
+        val hasScrollableChild = anyViewUnder(this, downX, downY) { view ->
+            view.canScrollVertically(direction) ||
+                (!handOffScrollAtEdges && view.canScrollVertically(-direction))
+        }
+        if (shouldDisallowParentIntercept(dx, dy, touchSlop, hasScrollableChild)) {
+            childOwnsDrag = true
+            parent?.requestDisallowInterceptTouchEvent(true)
+            return false
+        }
+        return !hasSelfDraggingChildUnderFinger()
+    }
+
+    /** Children that handle drags themselves without reporting vertical scrollability. */
+    private fun hasSelfDraggingChildUnderFinger(): Boolean = anyViewUnder(this, downX, downY) { view ->
+        view is StackView || view.canScrollHorizontally(1) || view.canScrollHorizontally(-1)
+    }
+
     override fun onTouchEvent(ev: MotionEvent): Boolean {
         when (ev.actionMasked) {
-            MotionEvent.ACTION_MOVE -> {
-                val maxMove = maxOf(
-                    abs(ev.rawX - downRawX),
-                    abs(ev.rawY - downRawY),
-                    abs(ev.x - downX),
-                    abs(ev.y - downY),
-                )
-                if (maxMove >= touchSlop) {
-                    removeCallbacks(longPressRunnable)
-                }
-            }
+            MotionEvent.ACTION_MOVE -> trackMovement(ev)
             MotionEvent.ACTION_UP -> {
+                trackMovement(ev)
                 removeCallbacks(longPressRunnable)
                 val consumed = longPressTriggered
                 longPressTriggered = false
                 if (consumed) return true
+                if (movedBeyondSlop) {
+                    isPressed = false
+                    return true
+                }
                 performClick()
             }
             MotionEvent.ACTION_CANCEL -> {

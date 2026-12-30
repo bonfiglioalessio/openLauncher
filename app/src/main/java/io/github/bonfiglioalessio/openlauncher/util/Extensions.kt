@@ -187,6 +187,118 @@ fun Context.openDefaultLauncherSettings() {
     }
 }
 
+/** AOSP settings pages without a public constant; OEM ROMs such as MIUI may not have them. */
+private const val ACTION_LOCK_SCREEN_SETTINGS = "android.settings.LOCK_SCREEN_SETTINGS"
+private const val ACTION_NOTIFICATION_SETTINGS = "android.settings.NOTIFICATION_SETTINGS"
+
+internal fun buildWallpaperChooserIntent(title: String): Intent =
+    Intent.createChooser(Intent(Intent.ACTION_SET_WALLPAPER), title).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+/**
+ * Opens the system chooser of wallpaper apps (wallpaper picker, live wallpapers, Photos…). The
+ * chosen app sets the wallpaper itself, so this needs neither SET_WALLPAPER nor storage access.
+ */
+fun Context.openWallpaperPicker() {
+    val pick = Intent(Intent.ACTION_SET_WALLPAPER)
+    // A chooser with no targets still opens, empty, so check first.
+    val hasPicker = packageManager.queryIntentActivities(pick, PackageManager.MATCH_DEFAULT_ONLY).isNotEmpty()
+    if (hasPicker) {
+        val title = AppLocale.localizedString(this, R.string.settings_wallpaper)
+        if (tryStartActivity(buildWallpaperChooserIntent(title))) return
+    }
+    openSettingsPage(Settings.ACTION_DISPLAY_SETTINGS)
+}
+
+fun Context.openLockScreenSettings() = openSettingsPage(ACTION_LOCK_SCREEN_SETTINGS)
+
+fun Context.openNotificationSettings() = openSettingsPage(ACTION_NOTIFICATION_SETTINGS)
+
+fun Context.openDreamSettings() {
+    for (candidate in listOf(Settings.ACTION_DREAM_SETTINGS, Settings.ACTION_DISPLAY_SETTINGS, Settings.ACTION_SETTINGS)) {
+        if (tryStartActivity(Intent(candidate).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return
+    }
+    showToast(AppLocale.localizedString(this, R.string.toast_cannot_open_system_settings))
+}
+
+fun Context.openBatterySettings() {
+    val intent = Intent(Intent.ACTION_POWER_USAGE_SUMMARY).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (!tryStartActivity(intent)) {
+        openSettingsPage(Settings.ACTION_SETTINGS)
+    }
+}
+
+fun Context.openStorageSettings() {
+    val intent = Intent(Settings.ACTION_INTERNAL_STORAGE_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    if (!tryStartActivity(intent)) {
+        openSettingsPage(Settings.ACTION_SETTINGS)
+    }
+}
+
+internal val KNOWN_WEATHER_PACKAGES: List<String> = listOf(
+    "org.breezyweather",
+    "org.breezyweather.debug",
+    "wangdaye.com.geometricweather",
+    "com.google.android.apps.weather",
+    "com.sec.android.daemonapp",
+    "com.miui.weather2",
+)
+
+private const val CATEGORY_APP_WEATHER = "android.intent.category.APP_WEATHER"
+
+internal fun resolveDefaultWeatherPackage(
+    installedPackages: Collection<String>,
+    categoryPackage: String?,
+): String? {
+    for (pkg in KNOWN_WEATHER_PACKAGES) {
+        if (pkg in installedPackages) return pkg
+    }
+    return categoryPackage?.takeIf { it.isNotBlank() }
+}
+
+/** Returns true if [preferredPackageName], a known weather provider, or a weather category handler can be launched. */
+fun Context.canOpenWeatherApp(preferredPackageName: String? = null): Boolean {
+    if (!preferredPackageName.isNullOrBlank() &&
+        packageManager.getLaunchIntentForPackage(preferredPackageName) != null
+    ) {
+        return true
+    }
+    if (KNOWN_WEATHER_PACKAGES.any { packageManager.getLaunchIntentForPackage(it) != null }) {
+        return true
+    }
+    val selector = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, CATEGORY_APP_WEATHER)
+    return selector.resolveActivity(packageManager) != null
+}
+
+/**
+ * Opens the preferred weather app, an installed known weather provider (Breezy Weather first),
+ * or the system weather category handler. Returns false if no weather app is available.
+ */
+fun Context.openWeatherApp(preferredPackageName: String? = null): Boolean {
+    if (!preferredPackageName.isNullOrBlank()) {
+        val explicit = packageManager.getLaunchIntentForPackage(preferredPackageName)
+        if (explicit != null && tryStartActivity(explicit.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
+            return true
+        }
+    }
+    for (pkg in KNOWN_WEATHER_PACKAGES) {
+        val launch = packageManager.getLaunchIntentForPackage(pkg) ?: continue
+        if (tryStartActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) {
+            return true
+        }
+    }
+    val selector = Intent.makeMainSelectorActivity(Intent.ACTION_MAIN, CATEGORY_APP_WEATHER)
+        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    return tryStartActivity(selector)
+}
+
+/** Opens the settings page for [action], or the main Settings screen where the ROM lacks it. */
+private fun Context.openSettingsPage(action: String) {
+    for (candidate in listOf(action, Settings.ACTION_SETTINGS)) {
+        if (tryStartActivity(Intent(candidate).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))) return
+    }
+    showToast(AppLocale.localizedString(this, R.string.toast_cannot_open_system_settings))
+}
+
 /**
  * Launch options for starting another app's PendingIntent or IntentSender from the foreground
  * launcher. API 34+ blocks the start without this opt-in while `PendingIntent.send()` still
@@ -210,18 +322,21 @@ internal fun pendingIntentStartOptions(sdkInt: Int = Build.VERSION.SDK_INT): Bun
 }
 
 /**
- * Sends [pendingIntent] (e.g. a notification's `contentIntent` or a media session's
- * `sessionActivity`) from [this] context with [pendingIntentStartOptions], which API 34+ requires
- * for another app's PendingIntent. Returns false when there is no PendingIntent or when `send`
- * throws, so callers can fall back to launching the app directly.
+ * Sends [pendingIntent] (e.g. a notification's `contentIntent`, action intent or a media
+ * session's `sessionActivity`) from [this] context with [pendingIntentStartOptions], which
+ * API 34+ requires for another app's PendingIntent. Returns false when there is no PendingIntent
+ * or when `send` throws, so callers can fall back cleanly.
  */
-internal fun Context.sendPendingIntent(pendingIntent: PendingIntent?): Boolean {
+internal fun Context.sendPendingIntent(
+    pendingIntent: PendingIntent?,
+    fillInIntent: Intent? = null,
+): Boolean {
     if (pendingIntent == null) return false
     return try {
         pendingIntent.send(
             this,
             0,
-            null,
+            fillInIntent,
             null,
             null,
             null,

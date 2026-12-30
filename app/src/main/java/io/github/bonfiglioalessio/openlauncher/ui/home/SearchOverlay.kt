@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -76,12 +77,14 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -89,11 +92,13 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchContact
+import io.github.bonfiglioalessio.openlauncher.data.model.SearchFile
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.matchesPrivateSpaceSearch
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.SearchShortcutRow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleDatePickerDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
@@ -145,7 +150,12 @@ fun SearchOverlay(
     onShortcutLongClick: (SearchShortcut) -> Unit = {},
     filteredContacts: List<SearchContact> = emptyList(),
     onContactClick: (SearchContact) -> Unit = {},
+    filteredFiles: List<SearchFile> = emptyList(),
+    onFileClick: (SearchFile) -> Unit = {},
+    showIcons: Boolean = true,
+    showLabels: Boolean = true,
 ) {
+    val effectiveShowLabels = showLabels || !showIcons
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
     val use24h = LocalUse24hClock.current ?: remember(context) { DateFormat.is24HourFormat(context) }
@@ -312,6 +322,7 @@ fun SearchOverlay(
         )
     }
 
+    val horizontalPad = rememberOverlayHorizontalPadding(maxContentWidthDp = 480)
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -339,13 +350,13 @@ fun SearchOverlay(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp),
+                .padding(horizontal = horizontalPad),
         ) {
             Spacer(modifier = Modifier.height(12.dp))
 
             Surface(
                 shape = RoundedCornerShape(28.dp),
-                color = Color(0x991C1C1E),
+                color = LocalHomeControlColors.current.searchField,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -401,6 +412,8 @@ fun SearchOverlay(
                                             .takeIf { trimmed.isNotEmpty() }
                                         val contactTarget = filteredContacts.firstOrNull()
                                             .takeIf { trimmed.isNotEmpty() }
+                                        val fileTarget = filteredFiles.firstOrNull()
+                                            .takeIf { trimmed.isNotEmpty() }
                                         if (target != null) {
                                             keyboardController?.hide()
                                             onAppClick(target)
@@ -413,6 +426,9 @@ fun SearchOverlay(
                                         } else if (shortcutTarget != null) {
                                             keyboardController?.hide()
                                             onShortcutClick(shortcutTarget)
+                                        } else if (fileTarget != null) {
+                                            keyboardController?.hide()
+                                            onFileClick(fileTarget)
                                         } else if (trimmed.isNotEmpty() && webSearchEnabled) {
                                             keyboardController?.hide()
                                             onWebSearch(trimmed)
@@ -484,8 +500,10 @@ fun SearchOverlay(
                             }
                             AppRow(
                                 app = suggestion.app,
-                                subtitle = resolvedSubtitle,
+                                subtitle = if (effectiveShowLabels) resolvedSubtitle else null,
                                 dimmed = suggestion.app.isProfilePaused,
+                                showIcon = showIcons,
+                                showLabel = showLabels,
                                 onClick = {
                                     keyboardController?.hide()
                                     onAppClick(suggestion.app)
@@ -527,18 +545,20 @@ fun SearchOverlay(
                                     .padding(horizontal = 6.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Box(
-                                    modifier = Modifier.size(32.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_checklist),
-                                        contentDescription = null,
-                                        tint = HomeTextColor,
-                                        modifier = Modifier.size(22.dp),
-                                    )
+                                if (showIcons) {
+                                    Box(
+                                        modifier = Modifier.size(32.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_checklist),
+                                            contentDescription = null,
+                                            tint = HomeTextColor,
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                    Spacer(modifier = Modifier.width(18.dp))
                                 }
-                                Spacer(modifier = Modifier.width(18.dp))
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = stringResource(R.string.search_add_todo, todoPayload),
@@ -560,7 +580,7 @@ fun SearchOverlay(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState())
-                                    .padding(start = 56.dp, end = 6.dp, bottom = 10.dp),
+                                    .padding(start = if (showIcons) 56.dp else 6.dp, end = 6.dp, bottom = 10.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -644,13 +664,15 @@ fun SearchOverlay(
                     val hasPrivateSpace = showPrivateSpaceAction
                     val hasContacts = filteredContacts.isNotEmpty()
                     val hasShortcuts = filteredShortcuts.isNotEmpty()
-                    val hasAnyResult = hasQuickTool || hasApps || hasPrivateSpace || hasContacts || hasShortcuts
+                    val hasFiles = filteredFiles.isNotEmpty()
+                    val hasAnyResult = hasQuickTool || hasApps || hasPrivateSpace || hasContacts || hasShortcuts || hasFiles
                     if (calculatorResult != null) {
                         item(key = "calculator_result") {
                             SearchActionRow(
                                 iconRes = R.drawable.ic_calculate,
                                 title = "= $calculatorResult",
                                 subtitle = stringResource(R.string.search_calculator_tap_to_copy),
+                                showIcon = showIcons,
                                 onClick = { copyCalculatorResult(calculatorResult) },
                             )
                         }
@@ -686,6 +708,7 @@ fun SearchOverlay(
                                 iconRes = iconRes,
                                 title = title,
                                 subtitle = subtitle,
+                                showIcon = showIcons,
                                 onClick = {
                                     keyboardController?.hide()
                                     triggerQuickClockAction(quickClockAction)
@@ -693,7 +716,7 @@ fun SearchOverlay(
                             )
                         }
                     }
-                    if (hasApps && (hasContacts || hasShortcuts)) {
+                    if (hasApps && (hasContacts || hasShortcuts || hasFiles)) {
                         item(key = "search_section_apps") {
                             SearchSectionHeader(
                                 title = stringResource(R.string.search_section_apps),
@@ -705,18 +728,21 @@ fun SearchOverlay(
                         items = filteredApps,
                         key = { it.appKey },
                     ) { app ->
+                        val resolvedSubtitle = listOfNotNull(
+                            when {
+                                app.isPrivateSpace -> privateLabel
+                                app.isWorkProfile && app.isProfilePaused -> workPausedLabel
+                                app.isWorkProfile -> workLabel
+                                else -> null
+                            },
+                            hiddenLabel.takeIf { app.appKey in hiddenAppKeys },
+                        ).joinToString(" · ").ifEmpty { null }
                         AppRow(
                             app = app,
-                            subtitle = listOfNotNull(
-                                when {
-                                    app.isPrivateSpace -> privateLabel
-                                    app.isWorkProfile && app.isProfilePaused -> workPausedLabel
-                                    app.isWorkProfile -> workLabel
-                                    else -> null
-                                },
-                                hiddenLabel.takeIf { app.appKey in hiddenAppKeys },
-                            ).joinToString(" · ").ifEmpty { null },
+                            subtitle = if (effectiveShowLabels) resolvedSubtitle else null,
                             dimmed = app.isProfilePaused,
+                            showIcon = showIcons,
+                            showLabel = showLabels,
                             onClick = {
                                 keyboardController?.hide()
                                 onAppClick(app)
@@ -749,6 +775,7 @@ fun SearchOverlay(
                                             else -> R.string.private_unlocked_state
                                         },
                                     ),
+                                    showIcon = showIcons,
                                     onClick = {
                                         keyboardController?.hide()
                                         onPrivateSpaceClick()
@@ -773,6 +800,7 @@ fun SearchOverlay(
                             iconRes = R.drawable.ic_person,
                             title = contact.name,
                             subtitle = contactLabel,
+                            showIcon = showIcons,
                             onClick = {
                                 keyboardController?.hide()
                                 onContactClick(contact)
@@ -802,6 +830,8 @@ fun SearchOverlay(
                                     else -> null
                                 },
                             ).joinToString(" · "),
+                            showIcon = showIcons,
+                            showLabel = showLabels,
                             onClick = {
                                 keyboardController?.hide()
                                 onShortcutClick(shortcut)
@@ -811,9 +841,34 @@ fun SearchOverlay(
                             modifier = Modifier.padding(horizontal = 6.dp),
                         )
                     }
+                    if (hasFiles) {
+                        item(key = "search_section_files") {
+                            SearchSectionHeader(
+                                title = stringResource(R.string.search_section_files),
+                                showTopDivider = hasQuickTool || hasApps || hasPrivateSpace || hasContacts || hasShortcuts,
+                            )
+                        }
+                    }
+                    items(
+                        items = filteredFiles,
+                        key = { "file:${it.uri}" },
+                    ) { file ->
+                        SearchActionRow(
+                            iconRes = R.drawable.ic_file,
+                            title = file.name,
+                            subtitle = file.folderLabel,
+                            showIcon = showIcons,
+                            onClick = {
+                                keyboardController?.hide()
+                                onFileClick(file)
+                            },
+                        )
+                    }
                     if (webSearchEnabled) {
                         item(key = "web_search_action") {
                             val trimmedQuery = query.trim()
+                            val iconOnly = showIcons && !effectiveShowLabels
+                            val titleText = stringResource(R.string.search_web_for, trimmedQuery)
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 if (hasAnyResult) {
                                     HorizontalDivider(
@@ -823,7 +878,21 @@ fun SearchOverlay(
                                 }
                                 Row(
                                     modifier = Modifier
-                                        .fillMaxWidth()
+                                        .then(if (iconOnly) Modifier else Modifier.fillMaxWidth())
+                                        .defaultMinSize(
+                                            minWidth = if (iconOnly) 48.dp else Dp.Unspecified,
+                                            minHeight = if (!showIcons) 48.dp else Dp.Unspecified,
+                                        )
+                                        .then(if (iconOnly) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+                                        .then(
+                                            if (iconOnly) {
+                                                Modifier.semantics {
+                                                    contentDescription = "$titleText · $webSearchEngineLabel"
+                                                }
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
                                         .combinedClickable(
                                             onClick = {
                                                 keyboardController?.hide()
@@ -837,44 +906,57 @@ fun SearchOverlay(
                                                 }
                                             },
                                         )
-                                        .padding(horizontal = 6.dp, vertical = 12.dp),
+                                        .padding(
+                                            start = 6.dp,
+                                            end = if (iconOnly) 16.dp else 6.dp,
+                                            top = 12.dp,
+                                            bottom = 12.dp,
+                                        ),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Box(
-                                        modifier = Modifier.size(32.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
+                                    if (showIcons) {
+                                        Box(
+                                            modifier = Modifier.size(32.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_search),
+                                                contentDescription = null,
+                                                tint = HomeTextColor,
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                        }
+                                    }
+                                    if (showIcons && effectiveShowLabels) {
+                                        Spacer(modifier = Modifier.width(18.dp))
+                                    }
+                                    if (effectiveShowLabels) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = titleText,
+                                                style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                                                color = HomeTextColor,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = webSearchEngineLabel,
+                                                style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                                                color = HomeTextColorDim,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    if (showIcons && effectiveShowLabels) {
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_search),
+                                            painter = painterResource(R.drawable.ic_open_in_new),
                                             contentDescription = null,
-                                            tint = HomeTextColor,
-                                            modifier = Modifier.size(22.dp),
+                                            tint = HomeTextColorDim,
+                                            modifier = Modifier.size(18.dp),
                                         )
                                     }
-                                    Spacer(modifier = Modifier.width(18.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.search_web_for, trimmedQuery),
-                                            style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
-                                            color = HomeTextColor,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = webSearchEngineLabel,
-                                            style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
-                                            color = HomeTextColorDim,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_open_in_new),
-                                        contentDescription = null,
-                                        tint = HomeTextColorDim,
-                                        modifier = Modifier.size(18.dp),
-                                    )
                                 }
                             }
                         }
@@ -882,6 +964,8 @@ fun SearchOverlay(
                     if (assistantSearchEnabled) {
                         item(key = "assistant_search_action") {
                             val trimmedQuery = query.trim()
+                            val iconOnly = showIcons && !effectiveShowLabels
+                            val titleText = stringResource(R.string.search_assistant_for, trimmedQuery)
                             Column(modifier = Modifier.fillMaxWidth()) {
                                 if (hasAnyResult && !webSearchEnabled) {
                                     HorizontalDivider(
@@ -891,7 +975,21 @@ fun SearchOverlay(
                                 }
                                 Row(
                                     modifier = Modifier
-                                        .fillMaxWidth()
+                                        .then(if (iconOnly) Modifier else Modifier.fillMaxWidth())
+                                        .defaultMinSize(
+                                            minWidth = if (iconOnly) 48.dp else Dp.Unspecified,
+                                            minHeight = if (!showIcons) 48.dp else Dp.Unspecified,
+                                        )
+                                        .then(if (iconOnly) Modifier.clip(RoundedCornerShape(12.dp)) else Modifier)
+                                        .then(
+                                            if (iconOnly) {
+                                                Modifier.semantics {
+                                                    contentDescription = "$titleText · $assistantSearchEngineLabel"
+                                                }
+                                            } else {
+                                                Modifier
+                                            },
+                                        )
                                         .combinedClickable(
                                             onClick = {
                                                 keyboardController?.hide()
@@ -905,44 +1003,57 @@ fun SearchOverlay(
                                                 }
                                             },
                                         )
-                                        .padding(horizontal = 6.dp, vertical = 12.dp),
+                                        .padding(
+                                            start = 6.dp,
+                                            end = if (iconOnly) 16.dp else 6.dp,
+                                            top = 12.dp,
+                                            bottom = 12.dp,
+                                        ),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    Box(
-                                        modifier = Modifier.size(32.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
+                                    if (showIcons) {
+                                        Box(
+                                            modifier = Modifier.size(32.dp),
+                                            contentAlignment = Alignment.Center,
+                                        ) {
+                                            Icon(
+                                                painter = painterResource(R.drawable.ic_gemini_sparkle),
+                                                contentDescription = null,
+                                                tint = HomeTextColor,
+                                                modifier = Modifier.size(22.dp),
+                                            )
+                                        }
+                                    }
+                                    if (showIcons && effectiveShowLabels) {
+                                        Spacer(modifier = Modifier.width(18.dp))
+                                    }
+                                    if (effectiveShowLabels) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = titleText,
+                                                style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
+                                                color = HomeTextColor,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                            Text(
+                                                text = assistantSearchEngineLabel,
+                                                style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
+                                                color = HomeTextColorDim,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                            )
+                                        }
+                                    }
+                                    if (showIcons && effectiveShowLabels) {
+                                        Spacer(modifier = Modifier.width(8.dp))
                                         Icon(
-                                            painter = painterResource(R.drawable.ic_gemini_sparkle),
+                                            painter = painterResource(R.drawable.ic_open_in_new),
                                             contentDescription = null,
-                                            tint = HomeTextColor,
-                                            modifier = Modifier.size(22.dp),
+                                            tint = HomeTextColorDim,
+                                            modifier = Modifier.size(18.dp),
                                         )
                                     }
-                                    Spacer(modifier = Modifier.width(18.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = stringResource(R.string.search_assistant_for, trimmedQuery),
-                                            style = MaterialTheme.typography.bodyLarge.copy(shadow = WallpaperTextShadow),
-                                            color = HomeTextColor,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            text = assistantSearchEngineLabel,
-                                            style = MaterialTheme.typography.bodySmall.copy(shadow = WallpaperTextShadow),
-                                            color = HomeTextColorDim,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                    Spacer(modifier = Modifier.width(8.dp))
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_open_in_new),
-                                        contentDescription = null,
-                                        tint = HomeTextColorDim,
-                                        modifier = Modifier.size(18.dp),
-                                    )
                                 }
                             }
                         }
@@ -973,7 +1084,7 @@ fun SearchOverlay(
                 modifier = Modifier
                     .size(52.dp)
                     .clip(CircleShape)
-                    .background(Color(0xCC242426))
+                    .background(LocalHomeControlColors.current.searchButton)
                     .border(1.dp, HomeTextColor.copy(alpha = 0.24f), CircleShape)
                     .clickable {
                         focusRequester.requestFocus()
@@ -1032,6 +1143,7 @@ private fun SearchActionRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    showIcon: Boolean = true,
 ) {
     Row(
         modifier = Modifier
@@ -1040,18 +1152,20 @@ private fun SearchActionRow(
             .padding(horizontal = 6.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier.size(32.dp),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(iconRes),
-                contentDescription = null,
-                tint = HomeTextColor,
-                modifier = Modifier.size(22.dp),
-            )
+        if (showIcon) {
+            Box(
+                modifier = Modifier.size(32.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = HomeTextColor,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(18.dp))
         }
-        Spacer(modifier = Modifier.width(18.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,

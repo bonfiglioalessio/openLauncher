@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import android.Manifest
 import android.text.format.DateFormat
@@ -33,6 +34,7 @@ import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -41,6 +43,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
@@ -69,18 +72,21 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.TimelineDayItem
 import io.github.bonfiglioalessio.openlauncher.data.calendar.buildDayTimelineItems
 import io.github.bonfiglioalessio.openlauncher.data.calendar.computeMarkedDaysInMonth
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
+import io.github.bonfiglioalessio.openlauncher.ui.components.rememberOverlayHeaderHorizontalPadding
+import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
-import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.util.Locale
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
 
-private val TimelineCardBg = Color(0xCC16161A)
+private val TimelineCardBg: Color
+    @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.card
 private val TimelineCardBorder = Color.White.copy(alpha = 0.14f)
 private val TimelineSpineColor = Color.White.copy(alpha = 0.16f)
 private const val DAY_MS = 86_400_000L
@@ -176,44 +182,20 @@ fun TimelineOverlay(
         buildDayTimelineItems(todoTasks, calendarEvents, selectedDayStartMillis)
     }
 
+    val headerPad = rememberOverlayHeaderHorizontalPadding()
+    val horizontalPad = rememberOverlayHorizontalPadding()
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(Color.Black.copy(alpha = 0.68f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp),
+            .navigationBarsPadding(),
     ) {
-        Spacer(modifier = Modifier.height(12.dp))
-
-        // Top Bar
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
+        OverlayHeader(
+            title = stringResource(R.string.timeline_title),
+            onBack = onClose,
+            modifier = Modifier.padding(horizontal = headerPad),
         ) {
-            Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(10.dp))
-                    .clickable(onClick = onClose)
-                    .padding(vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_arrow_back),
-                    contentDescription = stringResource(R.string.action_back),
-                    tint = HomeTextColor,
-                    modifier = Modifier.size(22.dp),
-                )
-                Spacer(modifier = Modifier.width(12.dp))
-                Text(
-                    text = stringResource(R.string.timeline_title),
-                    style = MaterialTheme.typography.titleLarge.copy(shadow = WallpaperTextShadow),
-                    color = HomeTextColor,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-
             Row(
                 modifier = Modifier
                     .height(36.dp)
@@ -235,8 +217,6 @@ fun TimelineOverlay(
                 )
             }
 
-            Spacer(modifier = Modifier.width(8.dp))
-
             Box(
                 modifier = Modifier
                     .size(36.dp)
@@ -255,7 +235,13 @@ fun TimelineOverlay(
             }
         }
 
-        Spacer(modifier = Modifier.height(10.dp))
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .fillMaxWidth()
+                .padding(horizontal = horizontalPad),
+        ) {
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Calendar Card (Month / Week)
         Column(
@@ -539,9 +525,11 @@ fun TimelineOverlay(
             }
         }
 
+        val listState = rememberLazyListState()
         LazyColumn(
+            state = listState,
             contentPadding = PaddingValues(bottom = 24.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().overlayTopFade(listState),
         ) {
             if (dayItems.isEmpty()) {
                 if (isViewingToday) {
@@ -635,6 +623,7 @@ fun TimelineOverlay(
                     }
                 }
             }
+        }
         }
     }
 }
