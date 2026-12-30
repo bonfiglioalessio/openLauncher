@@ -1,12 +1,23 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import android.app.WallpaperColors
 import android.graphics.Bitmap
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.os.Build
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.core.graphics.ColorUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -62,6 +73,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
@@ -84,6 +96,8 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
@@ -100,6 +114,7 @@ import io.github.bonfiglioalessio.openlauncher.data.media.seekPositionForFractio
 import io.github.bonfiglioalessio.openlauncher.data.media.selectMediaCustomActions
 import io.github.bonfiglioalessio.openlauncher.data.media.shouldShowMediaSeekBar
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetHeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -123,6 +138,95 @@ private val SQUIGGLE_PHASE_SPEED =
     (2.0 * Math.PI * SQUIGGLE_TRAVEL_DP_PER_SEC / SQUIGGLE_WAVELENGTH_DP).toFloat()
 private val ExpandedInkDim = Color.White.copy(alpha = 0.72f)
 
+@Immutable
+private data class ExpandedMediaMetrics(
+    val cardCorner: Dp,
+    val padStart: Dp,
+    val padEnd: Dp,
+    val padTop: Dp,
+    val padBottom: Dp,
+    val badgeSize: Dp,
+    val badgeBottom: Dp,
+    val titleSize: TextUnit,
+    val titleLineHeight: TextUnit,
+    val artistSize: TextUnit,
+    val artistLineHeight: TextUnit,
+    val titleArtistGap: Dp,
+    val playSize: Dp,
+    val playCornerPlaying: Dp,
+    val playIconSize: Dp,
+    val controlsGap: Dp,
+    val bottomControlSize: Dp,
+    val transportIconSize: Dp,
+    val customIconSize: Dp,
+)
+
+private fun expandedMediaMetrics(height: MediaWidgetHeight): ExpandedMediaMetrics = when (height) {
+    MediaWidgetHeight.COMPACT -> ExpandedMediaMetrics(
+        cardCorner = 22.dp,
+        padStart = 14.dp,
+        padEnd = 12.dp,
+        padTop = 8.dp,
+        padBottom = 4.dp,
+        badgeSize = 18.dp,
+        badgeBottom = 3.dp,
+        titleSize = 15.sp,
+        titleLineHeight = 19.sp,
+        artistSize = 12.5.sp,
+        artistLineHeight = 16.sp,
+        titleArtistGap = 1.dp,
+        playSize = 46.dp,
+        playCornerPlaying = 13.dp,
+        playIconSize = 22.dp,
+        controlsGap = 2.dp,
+        bottomControlSize = 36.dp,
+        transportIconSize = 22.dp,
+        customIconSize = 20.dp,
+    )
+    MediaWidgetHeight.MEDIUM -> ExpandedMediaMetrics(
+        cardCorner = 26.dp,
+        padStart = 16.dp,
+        padEnd = 14.dp,
+        padTop = 10.dp,
+        padBottom = 6.dp,
+        badgeSize = 21.dp,
+        badgeBottom = 5.dp,
+        titleSize = 17.sp,
+        titleLineHeight = 22.sp,
+        artistSize = 13.5.sp,
+        artistLineHeight = 17.sp,
+        titleArtistGap = 2.dp,
+        playSize = 52.dp,
+        playCornerPlaying = 15.dp,
+        playIconSize = 24.dp,
+        controlsGap = 4.dp,
+        bottomControlSize = 42.dp,
+        transportIconSize = 26.dp,
+        customIconSize = 22.dp,
+    )
+    MediaWidgetHeight.LARGE -> ExpandedMediaMetrics(
+        cardCorner = 28.dp,
+        padStart = 18.dp,
+        padEnd = 16.dp,
+        padTop = 14.dp,
+        padBottom = 8.dp,
+        badgeSize = 22.dp,
+        badgeBottom = 8.dp,
+        titleSize = 18.sp,
+        titleLineHeight = 23.sp,
+        artistSize = 14.sp,
+        artistLineHeight = 18.sp,
+        titleArtistGap = 2.dp,
+        playSize = 60.dp,
+        playCornerPlaying = 18.dp,
+        playIconSize = 26.dp,
+        controlsGap = 8.dp,
+        bottomControlSize = 44.dp,
+        transportIconSize = 28.dp,
+        customIconSize = 24.dp,
+    )
+}
+
 /**
  * Expanded Home media card inspired by Android's lock-screen player: full-bleed dimmed album art,
  * title and artist with a large rounded play/pause button, a seek bar, and previous/next plus the
@@ -141,14 +245,16 @@ fun ExpandedMediaPlayerWidget(
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    height: MediaWidgetHeight = MediaWidgetHeight.MEDIUM,
     isVisible: Boolean = true,
 ) {
+    val metrics = expandedMediaMetrics(height)
     // Visibility comes from the caller (showHomeContent && showMedia); lifecycle gating is done
     // inside MediaSeekBar with repeatOnLifecycle(RESUMED). The lifecycle state is read here only
     // to keep the squiggle amplitude visually flat outside RESUMED.
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
     val isResumed = lifecycleState.isAtLeast(Lifecycle.State.RESUMED)
-    val cardShape = RoundedCornerShape(28.dp)
+    val cardShape = RoundedCornerShape(metrics.cardCorner)
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
     val offsetX = remember { Animatable(0f) }
@@ -235,6 +341,7 @@ fun ExpandedMediaPlayerWidget(
                 bitmap = state.artwork,
                 contentDescription = null,
                 contentScale = ContentScale.Crop,
+                filterQuality = FilterQuality.High,
                 modifier = Modifier.matchParentSize(),
             )
             Box(
@@ -242,22 +349,29 @@ fun ExpandedMediaPlayerWidget(
                     .matchParentSize()
                     .background(
                         Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.45f),
-                            0.5f to Color.Black.copy(alpha = 0.58f),
-                            1f to Color.Black.copy(alpha = 0.74f),
+                            0f to Color.Black.copy(alpha = 0.36f),
+                            0.5f to Color.Black.copy(alpha = 0.48f),
+                            1f to Color.Black.copy(alpha = 0.62f),
                         )
                     ),
             )
         }
 
-        val accent = rememberArtworkAccent(state.artwork)
+        val palette = rememberArtworkPalette(state.artwork)
         val appBadge = rememberMediaAppBadge(state.packageName)
-        val badgeTint = accent ?: Color(0xF2FFFFFF)
+        val playContainer = palette?.container ?: Color(0xFFF2F2F2)
+        val playContent = palette?.onContainer ?: Color(0xFF1A1A1E)
+        val badgeTint = playContainer
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = 18.dp, end = 16.dp, top = 12.dp, bottom = 6.dp),
+                .padding(
+                    start = metrics.padStart,
+                    end = metrics.padEnd,
+                    top = metrics.padTop,
+                    bottom = metrics.padBottom,
+                ),
         ) {
             if (appBadge != null) {
                 Image(
@@ -265,8 +379,8 @@ fun ExpandedMediaPlayerWidget(
                     contentDescription = null,
                     colorFilter = if (appBadge.isMonochrome) ColorFilter.tint(badgeTint) else null,
                     modifier = Modifier
-                        .padding(bottom = 6.dp)
-                        .size(22.dp)
+                        .padding(bottom = metrics.badgeBottom)
+                        .size(metrics.badgeSize)
                         .then(
                             if (appBadge.isMonochrome) Modifier else Modifier.clip(RoundedCornerShape(6.dp))
                         ),
@@ -277,8 +391,8 @@ fun ExpandedMediaPlayerWidget(
                     Text(
                         text = state.title,
                         style = MaterialTheme.typography.titleMedium.copy(
-                            fontSize = 18.sp,
-                            lineHeight = 23.sp,
+                            fontSize = metrics.titleSize,
+                            lineHeight = metrics.titleLineHeight,
                         ),
                         fontWeight = FontWeight.Bold,
                         color = ExpandedInk,
@@ -286,12 +400,12 @@ fun ExpandedMediaPlayerWidget(
                         overflow = TextOverflow.Ellipsis,
                     )
                     if (state.artist.isNotBlank()) {
-                        Spacer(modifier = Modifier.height(2.dp))
+                        Spacer(modifier = Modifier.height(metrics.titleArtistGap))
                         Text(
                             text = state.artist,
                             style = MaterialTheme.typography.bodyMedium.copy(
-                                fontSize = 14.sp,
-                                lineHeight = 18.sp,
+                                fontSize = metrics.artistSize,
+                                lineHeight = metrics.artistLineHeight,
                             ),
                             color = ExpandedInkDim,
                             maxLines = 1,
@@ -300,39 +414,18 @@ fun ExpandedMediaPlayerWidget(
                     }
                 }
                 Spacer(modifier = Modifier.width(12.dp))
-                val playShape = RoundedCornerShape(20.dp)
-                // Artwork accent when available, otherwise a neutral high-contrast white button
-                // with a dark glyph (never primaryContainer, so the card stays monochrome).
-                val playContainer = accent ?: Color(0xF2FFFFFF)
-                val playContent = Color(0xFF1A1A1E)
-                Box(
-                    modifier = Modifier
-                        .size(60.dp)
-                        .clip(playShape)
-                        .background(playContainer)
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(bounded = true, color = Color.Black.copy(alpha = 0.2f)),
-                            onClick = onTogglePlayPause,
-                        ),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        painter = painterResource(
-                            if (state.isPlaying) R.drawable.ic_pause_filled else R.drawable.ic_play_filled
-                        ),
-                        contentDescription = stringResource(
-                            if (state.isPlaying) R.string.media_pause else R.string.media_play
-                        ),
-                        tint = playContent,
-                        modifier = Modifier
-                            .size(26.dp)
-                            .offset(x = if (state.isPlaying) 0.dp else 1.dp),
-                    )
-                }
+                ExpandedPlayPauseButton(
+                    isPlaying = state.isPlaying,
+                    size = metrics.playSize,
+                    cornerPlaying = metrics.playCornerPlaying,
+                    iconSize = metrics.playIconSize,
+                    containerColor = playContainer,
+                    contentColor = playContent,
+                    onClick = onTogglePlayPause,
+                )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(metrics.controlsGap))
 
             val showSeekBar = shouldShowMediaSeekBar(state.durationMs, state.canSeek)
             // Like the lock-screen player: Prev, seek bar, Next, then up to two custom actions
@@ -348,6 +441,8 @@ fun ExpandedMediaPlayerWidget(
                 ExpandedTransportIcon(
                     iconRes = R.drawable.ic_skip_previous,
                     contentDescription = stringResource(R.string.media_previous),
+                    touchSize = metrics.bottomControlSize,
+                    iconSize = metrics.transportIconSize,
                     onClick = onPrevious,
                 )
                 if (showSeekBar) {
@@ -356,6 +451,7 @@ fun ExpandedMediaPlayerWidget(
                         onSeek = onSeek,
                         isVisible = isVisible,
                         isResumed = isResumed,
+                        touchHeight = metrics.bottomControlSize,
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 4.dp),
@@ -366,10 +462,17 @@ fun ExpandedMediaPlayerWidget(
                 ExpandedTransportIcon(
                     iconRes = R.drawable.ic_skip_next,
                     contentDescription = stringResource(R.string.media_next),
+                    touchSize = metrics.bottomControlSize,
+                    iconSize = metrics.transportIconSize,
                     onClick = onNext,
                 )
                 custom.forEach { action ->
-                    MediaCustomActionButton(action = action, onClick = { onCustomAction(action) })
+                    MediaCustomActionButton(
+                        action = action,
+                        touchSize = metrics.bottomControlSize,
+                        iconSize = metrics.customIconSize,
+                        onClick = { onCustomAction(action) },
+                    )
                 }
             }
         }
@@ -382,6 +485,7 @@ private fun MediaSeekBar(
     onSeek: (Long) -> Unit,
     isVisible: Boolean,
     isResumed: Boolean,
+    touchHeight: Dp = 44.dp,
     modifier: Modifier = Modifier,
 ) {
     var nowMs by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
@@ -486,8 +590,7 @@ private fun MediaSeekBar(
 
     Box(
         modifier = modifier
-            // 44 dp touch target (Material minimum) for easier seeking; the track is drawn centered.
-            .height(44.dp)
+            .height(touchHeight)
             .onSizeChanged { widthPx = it.width }
             .semantics { contentDescription = seekLabel }
             .pointerInput(Unit) {
@@ -599,14 +702,71 @@ private fun MediaSeekBar(
 }
 
 @Composable
+private fun ExpandedPlayPauseButton(
+    isPlaying: Boolean,
+    size: Dp,
+    cornerPlaying: Dp,
+    iconSize: Dp,
+    containerColor: Color,
+    contentColor: Color,
+    onClick: () -> Unit,
+) {
+    val playCorner by animateDpAsState(
+        targetValue = if (isPlaying) cornerPlaying else size / 2,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMediumLow,
+        ),
+        label = "mediaPlayCorner",
+    )
+    val playShape = RoundedCornerShape(playCorner)
+    Box(
+        modifier = Modifier
+            .size(size)
+            .clip(playShape)
+            .background(containerColor)
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(bounded = true, color = contentColor.copy(alpha = 0.2f)),
+                onClick = onClick,
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        AnimatedContent(
+            targetState = isPlaying,
+            transitionSpec = {
+                (fadeIn(tween(150)) + scaleIn(tween(180), initialScale = 0.78f)) togetherWith
+                    (fadeOut(tween(110)) + scaleOut(tween(130), targetScale = 0.78f))
+            },
+            label = "mediaPlayIcon",
+        ) { playing ->
+            Icon(
+                painter = painterResource(
+                    if (playing) R.drawable.ic_pause_filled else R.drawable.ic_play_filled
+                ),
+                contentDescription = stringResource(
+                    if (playing) R.string.media_pause else R.string.media_play
+                ),
+                tint = contentColor,
+                modifier = Modifier
+                    .size(iconSize)
+                    .offset(x = if (playing) 0.dp else 1.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun ExpandedTransportIcon(
     iconRes: Int,
     contentDescription: String,
+    touchSize: Dp = 44.dp,
+    iconSize: Dp = 28.dp,
     onClick: () -> Unit,
 ) {
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(touchSize)
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -619,7 +779,7 @@ private fun ExpandedTransportIcon(
             painter = painterResource(iconRes),
             contentDescription = contentDescription,
             tint = ExpandedInk,
-            modifier = Modifier.size(28.dp),
+            modifier = Modifier.size(iconSize),
         )
     }
 }
@@ -627,12 +787,14 @@ private fun ExpandedTransportIcon(
 @Composable
 private fun MediaCustomActionButton(
     action: MediaCustomAction,
+    touchSize: Dp = 44.dp,
+    iconSize: Dp = 24.dp,
     onClick: () -> Unit,
 ) {
     val label = action.name.ifBlank { action.action }
     Box(
         modifier = Modifier
-            .size(44.dp)
+            .size(touchSize)
             .clip(CircleShape)
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
@@ -646,7 +808,7 @@ private fun MediaCustomActionButton(
                 bitmap = action.icon,
                 contentDescription = label,
                 colorFilter = ColorFilter.tint(ExpandedInk),
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(iconSize),
             )
         } else {
             Text(
@@ -661,23 +823,38 @@ private fun MediaCustomActionButton(
     }
 }
 
-/** Soft pastel accent sampled from the album art, blended toward white so a dark icon stays legible. */
+/** Lockscreen-style opaque pastel container and dark matching-hue foreground sampled from album art. */
+@Immutable
+internal data class ArtworkPalette(
+    val container: Color,
+    val onContainer: Color,
+)
+
 @Composable
-private fun rememberArtworkAccent(artwork: ImageBitmap?): Color? =
-    remember(artwork) {
-        artwork?.let { art -> runCatching { artworkPastelAccent(art.asAndroidBitmap()) }.getOrNull() }
+private fun rememberArtworkPalette(artwork: ImageBitmap?): ArtworkPalette? {
+    val palette by produceState<ArtworkPalette?>(initialValue = null, key1 = artwork) {
+        value = if (artwork == null) {
+            null
+        } else {
+            withContext(Dispatchers.Default) {
+                runCatching { artworkPalette(artwork.asAndroidBitmap()) }.getOrNull()
+            }
+        }
     }
+    return palette
+}
 
 /**
- * Soft pastel accent sampled from [bitmap]; null for empty or fully transparent art.
+ * Lockscreen-style palette extracted from [bitmap]; null for empty or fully transparent art.
  *
- * Any temporary software copy of a hardware bitmap and the 12x12 sample are recycled before
- * returning. The input [bitmap] is never recycled, and a sample that aliases a temporary copy is
- * never recycled twice.
+ * Uses [WallpaperColors.fromBitmap] on API 27+ (matching SystemUI's media seed selection) on a
+ * bounded 64 px copy so extraction never scans a full 1080 px image, falling back to 12x12 vibrant
+ * sampling when unavailable. Produces an opaque light pastel [ArtworkPalette.container] and a dark
+ * matching-hue [ArtworkPalette.onContainer]. Any temporary bitmaps are recycled before returning;
+ * [bitmap] is never recycled.
  */
-internal fun artworkPastelAccent(bitmap: Bitmap): Color? {
+internal fun artworkPalette(bitmap: Bitmap): ArtworkPalette? {
     if (bitmap.width <= 0 || bitmap.height <= 0) return null
-    // Hardware bitmaps cannot be read with getPixel; copy them into software memory first.
     val hardwareCopy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) {
         bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return null
     } else {
@@ -685,6 +862,7 @@ internal fun artworkPastelAccent(bitmap: Bitmap): Color? {
     }
     val readable = hardwareCopy ?: bitmap
     var sample: Bitmap? = null
+    var paletteSample: Bitmap? = null
     try {
         // createScaledBitmap returns the source itself when it already has the target size.
         val created = Bitmap.createScaledBitmap(readable, SAMPLE_EDGE_PX, SAMPLE_EDGE_PX, true)
@@ -712,7 +890,6 @@ internal fun artworkPastelAccent(bitmap: Bitmap): Color? {
                 val maxC = maxOf(r, g, b)
                 val minC = minOf(r, g, b)
                 val saturation = if (maxC > 0f) (maxC - minC) / maxC else 0f
-                // Prefer colorful mid-bright pixels over near-black or near-white ones.
                 val score = saturation * (1f - abs(maxC - 0.6f))
                 if (score > bestScore) {
                     bestScore = score
@@ -723,22 +900,72 @@ internal fun artworkPastelAccent(bitmap: Bitmap): Color? {
             }
         }
         if (count == 0) return null
-        if (bestScore < 0.08f) {
-            // Mostly gray art: use the average color instead.
-            bestR = sumR / count
-            bestG = sumG / count
-            bestB = sumB / count
+
+        val hsl = FloatArray(3)
+        val systemSeed: Int? = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            runCatching {
+                val maxDim = maxOf(readable.width, readable.height)
+                val seedBitmap = if (maxDim > PALETTE_SAMPLE_MAX_PX) {
+                    val scale = PALETTE_SAMPLE_MAX_PX.toFloat() / maxDim.toFloat()
+                    val targetW = (readable.width * scale).toInt().coerceAtLeast(1)
+                    val targetH = (readable.height * scale).toInt().coerceAtLeast(1)
+                    val scaled = Bitmap.createScaledBitmap(readable, targetW, targetH, true)
+                    paletteSample = scaled.takeIf { it !== bitmap && it !== hardwareCopy && it !== sample }
+                    scaled
+                } else {
+                    readable
+                }
+                val wc = WallpaperColors.fromBitmap(seedBitmap)
+                val candidates = listOfNotNull(wc.primaryColor, wc.secondaryColor, wc.tertiaryColor)
+                val chromatic = candidates.firstOrNull { candidate ->
+                    val argb = candidate.toArgb()
+                    ColorUtils.colorToHSL(argb, hsl)
+                    hsl[1] >= 0.08f
+                }
+                (chromatic ?: wc.primaryColor).toArgb()
+            }.getOrNull()
+        } else {
+            null
         }
-        val blend = 0.55f
-        fun pastel(v: Float) = v + (1f - v) * blend
-        return Color(pastel(bestR), pastel(bestG), pastel(bestB), 0.92f)
+
+        val seedArgb = systemSeed ?: run {
+            val r = if (bestScore < 0.08f) sumR / count else bestR
+            val g = if (bestScore < 0.08f) sumG / count else bestG
+            val b = if (bestScore < 0.08f) sumB / count else bestB
+            android.graphics.Color.rgb(
+                (r * 255f).toInt().coerceIn(0, 255),
+                (g * 255f).toInt().coerceIn(0, 255),
+                (b * 255f).toInt().coerceIn(0, 255),
+            )
+        }
+        ColorUtils.colorToHSL(seedArgb, hsl)
+        if (hsl[1] < 0.08f) {
+            return ArtworkPalette(
+                container = Color(0xFFEBEBEB),
+                onContainer = Color(0xFF1A1A1E),
+            )
+        }
+        val containerArgb = ColorUtils.HSLToColor(
+            floatArrayOf(hsl[0], (hsl[1] * 0.85f).coerceIn(0.45f, 0.90f), 0.88f),
+        )
+        val onContainerArgb = ColorUtils.HSLToColor(
+            floatArrayOf(hsl[0], hsl[1].coerceIn(0.35f, 0.75f), 0.13f),
+        )
+        return ArtworkPalette(
+            container = Color(containerArgb),
+            onContainer = Color(onContainerArgb),
+        )
     } finally {
+        paletteSample?.let { if (!it.isRecycled) it.recycle() }
         sample?.let { if (!it.isRecycled) it.recycle() }
         hardwareCopy?.let { if (!it.isRecycled) it.recycle() }
     }
 }
 
+internal fun artworkPastelAccent(bitmap: Bitmap): Color? = artworkPalette(bitmap)?.container
+
 private const val SAMPLE_EDGE_PX = 12
+private const val PALETTE_SAMPLE_MAX_PX = 64
 
 @Immutable
 private data class MediaAppBadge(

@@ -34,6 +34,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.EditWidgetsSheet
 import io.github.bonfiglioalessio.openlauncher.ui.home.PickFavoriteAppsSheet
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.PROJECT_SUPPORT_URL
 
 /** Shows the sheet or dialog [SettingsUi.sheet] names, over whichever Settings page is open. */
@@ -332,10 +333,12 @@ internal fun SettingsSheetsHost(ui: SettingsUi) {
 
         SettingsSheet.MediaWidgetStyle -> MediaWidgetStylePickerSheet(
             selectedStyle = prefs.resolvedMediaWidgetStyle,
-            onSelect = { style ->
+            selectedHeight = prefs.resolvedMediaWidgetHeight,
+            onSelectStyle = { style ->
                 ui.save { setMediaWidgetStyle(style) }
-                ui.closeSheet()
+                if (style == MediaWidgetStyle.DEFAULT) ui.closeSheet()
             },
+            onSelectHeight = { height -> ui.save { setMediaWidgetHeight(height) } },
             onDismiss = ui::closeSheet,
         )
 

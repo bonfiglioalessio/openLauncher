@@ -29,6 +29,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetHeight
 import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
@@ -608,6 +609,21 @@ class PrefsRepositoryTest {
             assertEquals(MediaWidgetStyle.DEFAULT, MediaWidgetStyle.fromId(null))
             assertEquals(MediaWidgetStyle.DEFAULT, MediaWidgetStyle.fromId("bogus"))
             assertEquals(MediaWidgetStyle.EXPANDED, MediaWidgetStyle.fromId("expanded"))
+        }
+
+    @Test
+    fun `mediaWidgetHeight defaults to medium and round-trips compact and large`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            assertEquals(MediaWidgetHeight.MEDIUM, repo.homePrefs.first().resolvedMediaWidgetHeight)
+            repo.setMediaWidgetHeight(MediaWidgetHeight.COMPACT)
+            assertEquals(MediaWidgetHeight.COMPACT, repo.homePrefs.first().resolvedMediaWidgetHeight)
+            assertEquals(MediaWidgetHeight.COMPACT.id, repo.homePrefs.first().mediaWidgetHeight)
+            repo.setMediaWidgetHeight(MediaWidgetHeight.LARGE)
+            assertEquals(MediaWidgetHeight.LARGE, repo.homePrefs.first().resolvedMediaWidgetHeight)
+            assertEquals(MediaWidgetHeight.MEDIUM, MediaWidgetHeight.fromId(null))
+            assertEquals(MediaWidgetHeight.MEDIUM, MediaWidgetHeight.fromId("bogus"))
+            assertEquals(MediaWidgetHeight.COMPACT, MediaWidgetHeight.fromId("compact"))
         }
 
     @Test

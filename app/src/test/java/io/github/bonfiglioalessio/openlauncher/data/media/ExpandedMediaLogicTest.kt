@@ -148,4 +148,26 @@ class ExpandedMediaLogicTest {
         assertNotEquals(k1, otherPkg)
         assertNotEquals(k1, reordered)
     }
+
+    @Test
+    fun `isLocalArtworkUri allows only local offline schemes`() {
+        assertTrue(isLocalArtworkUri("content://com.example.music/cover/1"))
+        assertTrue(isLocalArtworkUri("file:///storage/emulated/0/cover.jpg"))
+        assertTrue(isLocalArtworkUri("android.resource://com.example.music/drawable/cover"))
+        assertTrue(isLocalArtworkUri("CONTENT://com.example.music/cover/1"))
+        assertFalse(isLocalArtworkUri("https://i.scdn.co/image/abc"))
+        assertFalse(isLocalArtworkUri("http://example.com/cover.jpg"))
+        assertFalse(isLocalArtworkUri(""))
+        assertFalse(isLocalArtworkUri("   "))
+        assertFalse(isLocalArtworkUri(null))
+    }
+
+    @Test
+    fun `shouldReplaceArtwork only upgrades to strictly larger valid bitmaps`() {
+        assertTrue(shouldReplaceArtwork(currentWidth = 0, currentHeight = 0, candidateWidth = 300, candidateHeight = 300))
+        assertTrue(shouldReplaceArtwork(currentWidth = 200, currentHeight = 200, candidateWidth = 640, candidateHeight = 640))
+        assertFalse(shouldReplaceArtwork(currentWidth = 640, currentHeight = 640, candidateWidth = 640, candidateHeight = 640))
+        assertFalse(shouldReplaceArtwork(currentWidth = 640, currentHeight = 640, candidateWidth = 300, candidateHeight = 300))
+        assertFalse(shouldReplaceArtwork(currentWidth = 200, currentHeight = 200, candidateWidth = 0, candidateHeight = 640))
+    }
 }

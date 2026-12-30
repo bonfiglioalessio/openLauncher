@@ -124,6 +124,18 @@ enum class MediaWidgetStyle(val id: String) {
     }
 }
 
+/** Height preset for the Expanded media player card on Home. */
+enum class MediaWidgetHeight(val id: String) {
+    COMPACT("compact"),
+    MEDIUM("medium"),
+    LARGE("large");
+
+    companion object {
+        fun fromId(id: String?): MediaWidgetHeight =
+            entries.firstOrNull { it.id == id } ?: MEDIUM
+    }
+}
+
 /** How apps, folders, and shortcuts are displayed across Home favorites, App drawer, and Search. */
 enum class FavoritesDisplayMode(val id: String) {
     DEFAULT("default"),

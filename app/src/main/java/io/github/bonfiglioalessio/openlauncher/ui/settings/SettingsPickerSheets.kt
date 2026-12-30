@@ -1,6 +1,10 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -24,6 +28,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -55,6 +60,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetHeight
 import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
@@ -517,7 +523,9 @@ internal fun FavoritesDisplayModePickerSheet(
 @Composable
 internal fun MediaWidgetStylePickerSheet(
     selectedStyle: MediaWidgetStyle,
-    onSelect: (MediaWidgetStyle) -> Unit,
+    selectedHeight: MediaWidgetHeight,
+    onSelectStyle: (MediaWidgetStyle) -> Unit,
+    onSelectHeight: (MediaWidgetHeight) -> Unit,
     onDismiss: () -> Unit,
 ) {
     NiagaraBottomSheet(onDismiss = onDismiss) {
@@ -538,8 +546,54 @@ internal fun MediaWidgetStylePickerSheet(
                     title = mediaWidgetStyleLabel(style),
                     subtitle = mediaWidgetStyleDesc(style),
                     selected = selectedStyle == style,
-                    onClick = { onSelect(style) },
+                    onClick = { onSelectStyle(style) },
                 )
+            }
+            if (selectedStyle == MediaWidgetStyle.EXPANDED) {
+                HorizontalDivider(
+                    color = SheetInk.copy(alpha = 0.10f),
+                    modifier = Modifier.padding(vertical = 8.dp),
+                )
+                SheetSectionHeader(stringResource(R.string.folder_widget_height))
+                Spacer(modifier = Modifier.height(6.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    MediaWidgetHeight.entries.forEach { height ->
+                        val selected = height == selectedHeight
+                        val shape = RoundedCornerShape(12.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(shape)
+                                .background(
+                                    if (selected) SheetInk.copy(alpha = 0.22f)
+                                    else SheetInk.copy(alpha = 0.07f),
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) {
+                                        SheetInk.copy(alpha = 0.55f)
+                                    } else {
+                                        SheetInk.copy(alpha = 0.14f)
+                                    },
+                                    shape = shape,
+                                )
+                                .clickable { onSelectHeight(height) }
+                                .padding(vertical = 8.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = mediaWidgetHeightLabel(height),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = SheetInk,
+                            )
+                        }
+                    }
+                }
+                Spacer(modifier = Modifier.height(6.dp))
             }
         }
     }

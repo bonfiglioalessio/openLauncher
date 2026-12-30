@@ -281,7 +281,7 @@ internal enum class Setting(
         SettingsPage.HOME,
         R.string.settings_media_widget_style,
         parent = MEDIA_WIDGET,
-        prefKeys = listOf(PrefsRepository.MEDIA_WIDGET_STYLE),
+        prefKeys = listOf(PrefsRepository.MEDIA_WIDGET_STYLE, PrefsRepository.MEDIA_WIDGET_HEIGHT),
     ),
     HIDE_STATUS_BAR(
         SettingsSection.SYSTEM_BARS,

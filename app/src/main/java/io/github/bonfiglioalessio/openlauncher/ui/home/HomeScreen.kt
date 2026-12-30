@@ -1990,6 +1990,7 @@ internal fun HomeScreen(
                                         viewModel.pauseMedia()
                                     },
                                     onLongClick = { modals.open(SettingsSheet.MediaWidgetStyle) },
+                                    height = homePrefs.resolvedMediaWidgetHeight,
                                     // The expanded card's seek polling and squiggle frame loop only
                                     // run while Home content is showing and the card is not dismissed.
                                     isVisible = mediaWidgetVisible,

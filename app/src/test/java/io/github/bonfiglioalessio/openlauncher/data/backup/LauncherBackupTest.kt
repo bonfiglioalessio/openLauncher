@@ -26,6 +26,7 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetHeight
 import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -373,6 +374,31 @@ class LauncherBackupTest {
         assertEquals(
             MediaWidgetStyle.EXPANDED.id,
             plan.prefValues[PrefsRepository.MEDIA_WIDGET_STYLE],
+        )
+    }
+
+    @Test
+    fun `mediaWidgetHeight round-trips through backup codec and restore plan`() {
+        val original = LauncherBackup(
+            appVersion = null,
+            language = null,
+            settings = BackupSettingValues(
+                choices = mapOf(
+                    PrefsRepository.MEDIA_WIDGET_HEIGHT.name to MediaWidgetHeight.COMPACT.id,
+                ),
+            ),
+            home = emptyList(),
+            todos = null,
+        )
+        val decoded = roundTrip(original)
+        assertEquals(
+            MediaWidgetHeight.COMPACT.id,
+            decoded.settings.choices[PrefsRepository.MEDIA_WIDGET_HEIGHT.name],
+        )
+        val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(
+            MediaWidgetHeight.COMPACT.id,
+            plan.prefValues[PrefsRepository.MEDIA_WIDGET_HEIGHT],
         )
     }
 

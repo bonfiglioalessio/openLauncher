@@ -63,4 +63,20 @@ class ArtworkAccentTest {
         assertNull(artworkPastelAccent(transparentExact))
         assertFalse(transparentExact.isRecycled)
     }
+
+    @Test
+    fun `artworkPalette returns opaque light pastel container and dark matching foreground`() {
+        val bitmap = Bitmap.createBitmap(24, 24, Bitmap.Config.ARGB_8888)
+        bitmap.eraseColor(AndroidColor.rgb(160, 28, 36))
+        val palette = artworkPalette(bitmap)
+        assertNotNull(palette)
+        palette!!
+        assertTrue(palette.container.alpha == 1f)
+        assertTrue(palette.onContainer.alpha == 1f)
+        assertTrue(luminance(palette.container) > 0.7f)
+        assertTrue(luminance(palette.onContainer) < 0.2f)
+        assertTrue(palette.container.red > palette.container.green)
+        assertTrue(palette.onContainer.red > palette.onContainer.green)
+        assertFalse(bitmap.isRecycled)
+    }
 }
