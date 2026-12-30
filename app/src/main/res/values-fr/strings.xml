@@ -411,6 +411,7 @@
     <string name="edit_chips_search_apps">Filtrer les applications…</string>
     <string name="edit_chips_placement">Position</string>
     <string name="quick_chips_placement_top">En haut</string>
+    <string name="quick_chips_placement_below_clock">Sous l\'horloge</string>
     <string name="quick_chips_placement_above_favorites">Au-dessus des favoris</string>
     <string name="quick_chips_placement_bottom">En bas</string>
     <string name="edit_chips_shape">Forme</string>
@@ -572,7 +573,7 @@
     <string name="settings_category_notifications_desc">Pastilles, notifications intégrées, pause consciente</string>
     <string name="settings_category_standby_desc">Économiseur d’écran en charge avec horloge et chronologie</string>
     <string name="settings_subsection_folders">Dossiers</string>
-    <string name="settings_subsection_header">Horloge et météo</string>
+    <string name="settings_subsection_complications">Complications</string>
     <string name="settings_subsection_system_bars">Barres système</string>
     <string name="settings_subsection_quick_actions">Actions rapides</string>
     <string name="settings_subsection_alphabet">Barre alphabétique</string>
@@ -592,7 +593,7 @@
     <string name="settings_category_home_desc">Horloge, météo, widgets, favoris, barres système</string>
     <string name="settings_category_system_backup_desc">Sauvegarde, langue, lanceur par défaut, autorisations</string>
     <string name="settings_subsection_style">Style</string>
-    <string name="settings_clock_title">Horloge</string>
+    <string name="settings_clock_title">Horloge et complications</string>
     <string name="settings_inline_notif_title">Notifications dépliables</string>
     <string name="settings_subsection_text">Texte</string>
     <string name="settings_subsection_screen">Affichage</string>
@@ -652,7 +653,7 @@
     <string name="settings_system_default">Par défaut du système</string>
     <string name="settings_assistant_app">Application d\'assistant</string>
     <string name="settings_calendar_app">Application de calendrier</string>
-    <string name="settings_show_weather">Météo sur l\'accueil</string>
+    <string name="settings_show_weather">Météo</string>
     <string name="settings_show_weather_desc">Afficher la météo locale à côté de l\'horloge depuis Breezy Weather ou une app compatible (hors ligne)</string>
     <string name="settings_show_weather_waiting">En attente de données météo. Dans Breezy Weather, activez Paramètres -&gt; Widgets et fond d\'écran animé -&gt; Partage de données -&gt; Envoyer les données Gadgetbridge -&gt; OpenLauncher.</string>
     <string name="settings_weather_unit">Unité de température</string>
@@ -660,6 +661,7 @@
     <string name="weather_unit_celsius">Celsius (°C)</string>
     <string name="weather_unit_fahrenheit">Fahrenheit (°F)</string>
     <string name="settings_weather_app">Application météo</string>
+    <string name="settings_weather_app_desc">Ouverte en touchant la météo. Les données viennent de Breezy Weather ou d\'apps compatibles.</string>
     <string name="weather_open_app_cd">Ouvrir l\'application météo</string>
     <string name="toast_no_weather_app">Aucune application météo trouvée</string>
     <string name="weather_updated_just_now">Mis à jour à l\'instant</string>
@@ -840,4 +842,11 @@
     <string name="settings_keywords_rename">renommer, étiquette, icône</string>
     <string name="settings_keywords_standby">charge, économiseur d’écran</string>
     <string name="settings_keywords_launcher">appli d’accueil, launcher</string>
+    <string name="settings_clock_show_next_alarm">Prochaine alarme</string>
+    <string name="settings_clock_show_next_alarm_desc">Affiche la prochaine alarme dans les 24 heures sous l\'horloge.</string>
+    <string name="next_alarm_cd">Prochaine alarme à %1$s</string>
+    <string name="settings_keywords_alarm">alarme, réveil, horloge</string>
+    <string name="weather_feels_like">Ressenti %1$s</string>
+    <string name="weather_humidity">Humidité %1$d%%</string>
+    <string name="settings_clock_tab_clock">Horloge</string>
 </resources>

@@ -77,6 +77,7 @@ internal fun StandbyPage(
 
             SectionDivider()
             ShowDateRow(ui)
+            ShowNextAlarmRow(ui)
             StandbySystemInfoRow(ui)
             TimelineRows(ui)
             ShowMediaRow(ui)
@@ -210,6 +211,15 @@ private fun ShowDateRow(ui: SettingsUi) {
         setting = Setting.STANDBY_SHOW_DATE,
         checked = ui.homePrefs.standbyShowDate,
         onCheckedChange = { enabled -> ui.save { setStandbyShowDate(enabled) } },
+    )
+}
+
+@Composable
+private fun ShowNextAlarmRow(ui: SettingsUi) {
+    SettingsToggle(
+        setting = Setting.STANDBY_SHOW_NEXT_ALARM,
+        checked = ui.homePrefs.standbyShowNextAlarm,
+        onCheckedChange = { enabled -> ui.save { setStandbyShowNextAlarm(enabled) } },
     )
 }
 

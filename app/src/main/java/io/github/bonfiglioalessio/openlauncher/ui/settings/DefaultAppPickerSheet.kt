@@ -81,6 +81,7 @@ fun DefaultAppPickerSheet(
     apps: List<AppInfo>,
     onSelect: (String?) -> Unit,
     modifier: Modifier = Modifier,
+    description: String? = null,
 ) {
     var query by remember { mutableStateOf("") }
     val trimmedQuery = query.trim()
@@ -119,6 +120,14 @@ fun DefaultAppPickerSheet(
             fontWeight = FontWeight.Bold,
             color = SheetInk,
         )
+        if (!description.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = description,
+                style = MaterialTheme.typography.bodySmall,
+                color = SheetInk.copy(alpha = 0.65f),
+            )
+        }
 
         Spacer(modifier = Modifier.height(12.dp))
 

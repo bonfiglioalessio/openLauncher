@@ -136,4 +136,84 @@ class WeatherModelsTest {
         assertNull(deserializeWeatherSnapshot(null))
         assertNull(deserializeWeatherSnapshot("not json"))
     }
+
+    @Test
+    fun `parseGadgetbridgeWeather reads optional min, max, feels like, and humidity fields`() {
+        val json = """
+            {
+              "timestamp": 1700000000,
+              "location": "Milan",
+              "currentTemp": 291.15,
+              "todayMinTemp": 286.15,
+              "todayMaxTemp": 295.15,
+              "feelsLikeTemp": 290.15,
+              "currentHumidity": 62,
+              "currentCondition": "Clear",
+              "currentConditionCode": 800
+            }
+        """.trimIndent()
+        val snap = parseGadgetbridgeWeather(weatherJson = json, weatherGz = null, receivedAtMillis = 12345L)
+        assertNotNull(snap)
+        snap!!
+        assertEquals(286.15, snap.minTempKelvin!!, 0.001)
+        assertEquals(295.15, snap.maxTempKelvin!!, 0.001)
+        assertEquals(290.15, snap.feelsLikeKelvin!!, 0.001)
+        assertEquals(62, snap.humidityPercent)
+    }
+
+    @Test
+    fun `parseGadgetbridgeWeather falls back to forecasts zero and drops invalid optional fields`() {
+        val fallbackJson = """
+            {
+              "currentTemp": 291.15,
+              "forecasts": [{"minTemp": 285.15, "maxTemp": 294.15}]
+            }
+        """.trimIndent()
+        val fallback = parseGadgetbridgeWeather(fallbackJson, null, 1L)!!
+        assertEquals(285.15, fallback.minTempKelvin!!, 0.001)
+        assertEquals(294.15, fallback.maxTempKelvin!!, 0.001)
+
+        val invalidOptionalsJson = """
+            {
+              "currentTemp": 291.15,
+              "todayMinTemp": 10.0,
+              "todayMaxTemp": 500.0,
+              "feelsLikeTemp": -5.0,
+              "currentHumidity": 140
+            }
+        """.trimIndent()
+        val cleaned = parseGadgetbridgeWeather(invalidOptionalsJson, null, 1L)!!
+        assertEquals(291.15, cleaned.tempKelvin, 0.001)
+        assertNull(cleaned.minTempKelvin)
+        assertNull(cleaned.maxTempKelvin)
+        assertNull(cleaned.feelsLikeKelvin)
+        assertNull(cleaned.humidityPercent)
+    }
+
+    @Test
+    fun `serialize and deserialize preserve optional fields and accept legacy snapshots`() {
+        val full = WeatherSnapshot(
+            tempKelvin = 291.15,
+            conditionCode = 801,
+            conditionLabel = "Partly cloudy",
+            location = "Rome",
+            timestampSec = 1700000123L,
+            receivedAtMillis = 1700000200000L,
+            sunRiseSec = 1699940000L,
+            sunSetSec = 1699975000L,
+            minTempKelvin = 287.15,
+            maxTempKelvin = 296.15,
+            feelsLikeKelvin = 292.15,
+            humidityPercent = 54,
+        )
+        assertEquals(full, deserializeWeatherSnapshot(serializeWeatherSnapshot(full)))
+
+        val legacy = """{"tempKelvin":290.0,"conditionCode":800,"receivedAtMillis":1700000200000}"""
+        val decoded = deserializeWeatherSnapshot(legacy)
+        assertNotNull(decoded)
+        assertNull(decoded!!.minTempKelvin)
+        assertNull(decoded.maxTempKelvin)
+        assertNull(decoded.feelsLikeKelvin)
+        assertNull(decoded.humidityPercent)
+    }
 }

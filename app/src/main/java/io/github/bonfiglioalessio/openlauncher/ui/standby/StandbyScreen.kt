@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.standby
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -64,6 +65,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -88,7 +90,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -147,6 +148,9 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import io.github.bonfiglioalessio.openlauncher.util.customAppFontVersion
+import io.github.bonfiglioalessio.openlauncher.util.formatNextAlarmTime
+import io.github.bonfiglioalessio.openlauncher.util.readNextAlarmTriggerTimeMs
+import io.github.bonfiglioalessio.openlauncher.util.resolveNextAlarmWithinWindow
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -274,7 +278,15 @@ internal fun StandbyScreen(
 
     var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var systemSnapshot by remember { mutableStateOf(readSystemInfoSnapshot(context)) }
+    var nextAlarmTriggerMs by remember {
+        mutableStateOf(if (homePrefs.standbyShowNextAlarm) readNextAlarmTriggerTimeMs(context) else null)
+    }
+    val currentShowNextAlarm by rememberUpdatedState(homePrefs.standbyShowNextAlarm)
     val metrics = homePrefs.standbySystemMetrics
+
+    LaunchedEffect(homePrefs.standbyShowNextAlarm) {
+        nextAlarmTriggerMs = if (homePrefs.standbyShowNextAlarm) readNextAlarmTriggerTimeMs(context) else null
+    }
 
     DisposableEffect(context, lifecycleOwner) {
         val receiver = object : BroadcastReceiver() {
@@ -283,12 +295,26 @@ internal fun StandbyScreen(
                     Intent.ACTION_BATTERY_CHANGED -> {
                         systemSnapshot = updateSnapshotFromBatteryIntent(systemSnapshot, context, intent)
                     }
-                    Intent.ACTION_TIME_TICK,
+                    AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED -> {
+                        if (currentShowNextAlarm) {
+                            nextAlarmTriggerMs = readNextAlarmTriggerTimeMs(context)
+                        }
+                    }
                     Intent.ACTION_TIME_CHANGED,
                     Intent.ACTION_TIMEZONE_CHANGED,
                     -> {
                         currentTimeMs = System.currentTimeMillis()
                         systemSnapshot = refreshDynamicSystemMetrics(systemSnapshot, context)
+                        if (currentShowNextAlarm) {
+                            nextAlarmTriggerMs = readNextAlarmTriggerTimeMs(context)
+                        }
+                    }
+                    Intent.ACTION_TIME_TICK -> {
+                        currentTimeMs = System.currentTimeMillis()
+                        systemSnapshot = refreshDynamicSystemMetrics(systemSnapshot, context)
+                        if (currentShowNextAlarm && nextAlarmTriggerMs != null && nextAlarmTriggerMs!! <= currentTimeMs) {
+                            nextAlarmTriggerMs = readNextAlarmTriggerTimeMs(context)
+                        }
                     }
                 }
             }
@@ -298,6 +324,7 @@ internal fun StandbyScreen(
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
         }
         var registered = false
         var initialAttach = true
@@ -317,6 +344,9 @@ internal fun StandbyScreen(
             }
             currentTimeMs = System.currentTimeMillis()
             systemSnapshot = readSystemInfoSnapshot(context)
+            if (currentShowNextAlarm) {
+                nextAlarmTriggerMs = readNextAlarmTriggerTimeMs(context)
+            }
         }
 
         fun unregister() {
@@ -375,6 +405,21 @@ internal fun StandbyScreen(
     val activeWeather = remember(weatherSnapshot, homePrefs.showWeather, minuteEpoch) {
         weatherSnapshot?.takeIf {
             homePrefs.showWeather && isWeatherSnapshotFresh(it, maxOf(currentTimeMs, System.currentTimeMillis()))
+        }
+    }
+    val nextAlarmText = remember(
+        homePrefs.standbyShowNextAlarm,
+        nextAlarmTriggerMs,
+        minuteEpoch,
+        use24h,
+        locale,
+    ) {
+        if (!homePrefs.standbyShowNextAlarm) {
+            null
+        } else {
+            resolveNextAlarmWithinWindow(nextAlarmTriggerMs, currentTimeMs)?.let { triggerMs ->
+                formatNextAlarmTime(triggerMs, use24h = use24h, locale = locale)
+            }
         }
     }
 
@@ -443,7 +488,7 @@ internal fun StandbyScreen(
             statusScale = statusScale,
             systemSnapshot = systemSnapshot,
             showBattery = SystemInfoMetric.BATTERY in metrics,
-            activeWeather = activeWeather,
+            nextAlarmText = nextAlarmText,
             locale = locale,
             palette = palette,
             centered = centered,
@@ -454,6 +499,19 @@ internal fun StandbyScreen(
     val cutout = WindowInsets.displayCutout
     val cutoutSidePadding = with(density) {
         maxOf(cutout.getLeft(this, layoutDirection), cutout.getRight(this, layoutDirection)).toDp()
+    }
+    val weatherCard: @Composable (Modifier) -> Unit = { cardModifier ->
+        if (activeWeather != null) {
+            StandbyWeatherCard(
+                activeWeather = activeWeather,
+                tempUnit = homePrefs.resolvedWeatherTempUnit,
+                currentTimeMs = currentTimeMs,
+                use24h = use24h,
+                locale = locale,
+                palette = palette,
+                modifier = cardModifier,
+            )
+        }
     }
     val mediaPlayer: @Composable (Modifier) -> Unit = { playerModifier ->
         StandbyMediaPlayer(
@@ -550,7 +608,8 @@ internal fun StandbyScreen(
                                         .verticalScroll(rememberScrollState()),
                                 ) {
                                     clock(false, clockScale, STATUS_SCALE)
-                                    mediaPlayer(Modifier.padding(top = 18.dp))
+                                    weatherCard(Modifier.padding(top = 18.dp))
+                                    mediaPlayer(Modifier.padding(top = if (activeWeather != null) 10.dp else 18.dp))
                                 }
                                 Box(
                                     modifier = Modifier
@@ -585,7 +644,8 @@ internal fun StandbyScreen(
                                         .weight(1f)
                                         .fillMaxWidth(),
                                 )
-                                mediaPlayer(Modifier.padding(top = 14.dp))
+                                weatherCard(Modifier.padding(top = 14.dp))
+                                mediaPlayer(Modifier.padding(top = if (activeWeather != null) 10.dp else 14.dp))
                             }
 
                             else -> Column(
@@ -603,7 +663,12 @@ internal fun StandbyScreen(
                                 ) {
                                     clock(true, clockScale, if (isLandscape) STATUS_SCALE_LARGE else STATUS_SCALE)
                                 }
-                                mediaPlayer(Modifier.widthIn(max = 460.dp))
+                                weatherCard(Modifier.widthIn(max = 460.dp))
+                                mediaPlayer(
+                                    Modifier
+                                        .widthIn(max = 460.dp)
+                                        .padding(top = if (activeWeather != null) 10.dp else 0.dp),
+                                )
                             }
                         }
                     }
@@ -710,7 +775,7 @@ private fun StandbyClockBlock(
     statusScale: Float,
     systemSnapshot: SystemInfoSnapshot,
     showBattery: Boolean,
-    activeWeather: WeatherSnapshot?,
+    nextAlarmText: String?,
     locale: Locale,
     palette: StandbyPalette,
     centered: Boolean,
@@ -748,11 +813,6 @@ private fun StandbyClockBlock(
             weightId = homePrefs.clockFontWeight,
         )
     }
-    var showWeatherDetail by remember { mutableStateOf(false) }
-    val weatherDetail = activeWeather?.let { weather ->
-        listOf(weather.conditionLabel, weather.location).filter { it.isNotBlank() }.joinToString(" · ")
-    }?.takeIf { it.isNotEmpty() }
-
     val baseStyle = MaterialTheme.typography.titleMedium
     val dateStyle = baseStyle.copy(
         fontSize = baseStyle.fontSize * statusScale,
@@ -787,10 +847,11 @@ private fun StandbyClockBlock(
                 )
             }
         }
-        if (homePrefs.standbyShowDate || showBattery || activeWeather != null) {
-            // Wraps instead of clipping when large text, charge time and weather do not fit together.
+        if (homePrefs.standbyShowDate || showBattery || nextAlarmText != null) {
             FlowRow(
                 modifier = Modifier.padding(top = 10.dp * statusScale),
+                horizontalArrangement = if (centered) Arrangement.Center else Arrangement.Start,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
                 itemVerticalAlignment = Alignment.CenterVertically,
             ) {
                 if (homePrefs.standbyShowDate) {
@@ -808,27 +869,13 @@ private fun StandbyClockBlock(
                         StandbyBattery(systemSnapshot, homePrefs, locale, dateStyle, statusScale, palette)
                     }
                 }
-                if (activeWeather != null) {
-                    StandbyWeatherChip(
-                        activeWeather = activeWeather,
-                        homePrefs = homePrefs,
-                        currentTimeMs = currentTimeMs,
-                        locale = locale,
-                        style = dateStyle,
-                        tint = palette.primary.copy(alpha = 0.90f),
-                        onClick = weatherDetail?.let { { showWeatherDetail = !showWeatherDetail } },
-                    )
+                if (nextAlarmText != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        if (homePrefs.standbyShowDate || showBattery) StandbyDot(palette, statusScale)
+                        StandbyNextAlarm(nextAlarmText, dateStyle, palette)
+                    }
                 }
             }
-        }
-        AnimatedVisibility(visible = showWeatherDetail && weatherDetail != null) {
-            Text(
-                text = weatherDetail.orEmpty(),
-                style = MaterialTheme.typography.bodySmall,
-                color = palette.secondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
         }
     }
 }
@@ -851,11 +898,34 @@ private fun batteryStatusText(snapshot: SystemInfoSnapshot): String? = when {
 private fun StandbyDot(palette: StandbyPalette, statusScale: Float) {
     Box(
         modifier = Modifier
-            .padding(horizontal = 7.dp * statusScale)
+            .padding(horizontal = 6.dp * statusScale)
             .size(2.5.dp * statusScale)
             .clip(CircleShape)
             .background(palette.muted),
     )
+}
+
+@Composable
+private fun StandbyNextAlarm(
+    timeText: String,
+    style: TextStyle,
+    palette: StandbyPalette,
+) {
+    val iconSize = with(LocalDensity.current) { (style.fontSize * 0.88f).toDp() }
+    val description = stringResource(R.string.next_alarm_cd, timeText)
+    Row(
+        modifier = Modifier.clearAndSetSemantics { contentDescription = description },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_alarm),
+            contentDescription = null,
+            tint = palette.secondary,
+            modifier = Modifier.size(iconSize),
+        )
+        Spacer(modifier = Modifier.width(4.dp))
+        Text(text = timeText, style = style, color = palette.secondary, maxLines = 1, softWrap = false)
+    }
 }
 
 @Composable
@@ -918,32 +988,35 @@ private fun StandbyFooterMetrics(
 ) {
     if (metrics.isEmpty()) return
     val parts = metrics.map { metric ->
-        // Non-breaking spaces: when the line wraps in portrait it does so between metrics.
         systemMetricCopy(metric, formatHeaderMetricText(metric, snapshot, tempUnit, locale))
-            .replace(' ', '\u00A0')
     }
-    Text(
-        text = parts.joinToString("\u00A0· "),
-        style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
-        color = palette.secondary,
-        textAlign = TextAlign.Center,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
+    FlowRow(
         modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp),
-    )
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        parts.forEach { part ->
+            Text(
+                text = part,
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
+                color = palette.secondary,
+                maxLines = 1,
+                softWrap = false,
+            )
+        }
+    }
 }
 
 @Composable
-private fun StandbyWeatherChip(
+private fun StandbyWeatherCard(
     activeWeather: WeatherSnapshot,
-    homePrefs: HomePrefs,
+    tempUnit: WeatherTempUnit,
     currentTimeMs: Long,
+    use24h: Boolean,
     locale: Locale,
-    style: TextStyle,
-    tint: Color,
-    onClick: (() -> Unit)?,
+    palette: StandbyPalette,
+    modifier: Modifier = Modifier,
 ) {
-    val iconSize = with(LocalDensity.current) { style.fontSize.toDp() }
     val conditionKind = resolveWeatherConditionKind(
         code = activeWeather.conditionCode,
         nowSec = currentTimeMs / 1000L,
@@ -952,43 +1025,172 @@ private fun StandbyWeatherChip(
     )
     val tempText = formatWeatherTemperature(
         tempKelvin = activeWeather.tempKelvin,
-        unit = homePrefs.resolvedWeatherTempUnit,
+        unit = tempUnit,
         locale = locale,
         includeUnitSymbol = false,
     )
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+    val tempFull = formatWeatherTemperature(
+        tempKelvin = activeWeather.tempKelvin,
+        unit = tempUnit,
+        locale = locale,
+        includeUnitSymbol = true,
+    )
+    val rangeText = if (activeWeather.minTempKelvin != null && activeWeather.maxTempKelvin != null) {
+        val minText = formatWeatherTemperature(activeWeather.minTempKelvin, tempUnit, locale)
+        val maxText = formatWeatherTemperature(activeWeather.maxTempKelvin, tempUnit, locale)
+        "↓$minText ↑$maxText"
+    } else {
+        null
+    }
+    val primaryLine = activeWeather.conditionLabel.ifBlank { activeWeather.location }
+    val secondaryLine = buildList {
+        if (activeWeather.conditionLabel.isNotBlank() && activeWeather.location.isNotBlank()) {
+            add(activeWeather.location)
+        }
+        if (rangeText != null) {
+            add(rangeText)
+        } else if (activeWeather.humidityPercent != null) {
+            add(stringResource(R.string.weather_humidity, activeWeather.humidityPercent))
+        }
+    }.joinToString(" · ")
+    val extraLine = buildList {
+        if (activeWeather.feelsLikeKelvin != null) {
+            add(
+                stringResource(
+                    R.string.weather_feels_like,
+                    formatWeatherTemperature(activeWeather.feelsLikeKelvin, tempUnit, locale),
+                ),
+            )
+        }
+        if (rangeText != null && activeWeather.humidityPercent != null) {
+            add(stringResource(R.string.weather_humidity, activeWeather.humidityPercent))
+        }
+        if (
+            activeWeather.sunRiseSec != null &&
+            activeWeather.sunSetSec != null &&
+            activeWeather.sunRiseSec in 1 until activeWeather.sunSetSec
+        ) {
+            val rise = ScheduleTime.formatTimeOnly(activeWeather.sunRiseSec * 1000L, use24h, locale)
+            val set = ScheduleTime.formatTimeOnly(activeWeather.sunSetSec * 1000L, use24h, locale)
+            add("↑ $rise  ↓ $set")
+        }
+    }.joinToString(" · ").takeIf { it.isNotEmpty() }
+
+    val weatherA11y = buildList {
+        add(tempFull)
+        if (activeWeather.conditionLabel.isNotBlank()) add(activeWeather.conditionLabel)
+        if (activeWeather.location.isNotBlank()) add(activeWeather.location)
+        if (rangeText != null) add(rangeText)
+    }.joinToString(", ")
+
+    var showExtra by remember { mutableStateOf(false) }
+    val cardShape = RoundedCornerShape(22.dp)
+    val tileShape = RoundedCornerShape(12.dp)
+    val tileBg = if (palette.isNight) palette.cardBg else Color(0xCC1C1C20)
+    Surface(
+        shape = cardShape,
+        color = palette.cardBg,
+        border = BorderStroke(1.dp, palette.cardBorder),
+        modifier = modifier
+            .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = weatherA11y
+            }
+            .clip(cardShape)
             .then(
-                if (onClick != null) {
+                if (extraLine != null) {
                     Modifier.clickable(
                         interactionSource = remember { MutableInteractionSource() },
-                        indication = ripple(color = tint),
-                        onClickLabel = activeWeather.conditionLabel.takeIf { it.isNotBlank() },
-                        onClick = onClick,
+                        indication = ripple(color = palette.primary),
+                        onClick = { showExtra = !showExtra },
                     )
                 } else {
                     Modifier
                 },
-            )
-            .heightIn(min = 40.dp)
-            .padding(horizontal = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            ),
     ) {
-        Icon(
-            painter = painterResource(weatherConditionIconRes(conditionKind)),
-            contentDescription = activeWeather.conditionLabel.takeIf { it.isNotBlank() },
-            tint = tint,
-            modifier = Modifier.size(iconSize),
-        )
-        Spacer(modifier = Modifier.width(5.dp))
-        Text(
-            text = tempText,
-            style = style,
-            color = tint,
-            maxLines = 1,
-            softWrap = false,
-        )
+        Column(modifier = Modifier.padding(all = 10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(tileShape)
+                        .background(tileBg)
+                        .border(0.75.dp, palette.cardBorder, tileShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        painter = painterResource(weatherConditionIconRes(conditionKind)),
+                        contentDescription = null,
+                        tint = palette.primary,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = primaryLine.ifBlank { tempFull },
+                        style = MaterialTheme.typography.titleMedium.copy(
+                            fontSize = 15.sp,
+                            lineHeight = 19.sp,
+                            fontWeight = FontWeight.SemiBold,
+                        ),
+                        color = palette.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (secondaryLine.isNotBlank()) {
+                        Spacer(modifier = Modifier.height(1.dp))
+                        Text(
+                            text = secondaryLine,
+                            style = MaterialTheme.typography.bodyMedium.copy(
+                                fontSize = 13.sp,
+                                lineHeight = 17.sp,
+                                fontFeatureSettings = "tnum",
+                            ),
+                            color = palette.secondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                if (primaryLine.isNotBlank()) {
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = tempText,
+                        style = MaterialTheme.typography.headlineSmall.copy(
+                            fontSize = 24.sp,
+                            lineHeight = 28.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = palette.primary,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(end = 6.dp),
+                    )
+                }
+            }
+            AnimatedVisibility(visible = showExtra && extraLine != null) {
+                Column(modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp, bottom = 2.dp)) {
+                    HorizontalDivider(color = palette.divider)
+                    Text(
+                        text = extraLine.orEmpty(),
+                        style = MaterialTheme.typography.bodySmall.copy(
+                            fontSize = 12.sp,
+                            fontFeatureSettings = "tnum",
+                        ),
+                        color = palette.secondary,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
     }
 }
 
@@ -1443,23 +1645,97 @@ fun StandbySettingsPreviewCard(
                         appFontPreset = homePrefs.appFontPreset,
                         appFontVersion = appFontVersion,
                     )
-                    if (SystemInfoMetric.BATTERY in homePrefs.standbySystemMetrics) {
+                    val showBatteryPreview = SystemInfoMetric.BATTERY in homePrefs.standbySystemMetrics
+                    val showAlarmPreview = homePrefs.standbyShowNextAlarm
+                    if (showBatteryPreview || showAlarmPreview) {
                         Row(
                             modifier = Modifier.padding(top = 6.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_sys_battery_charging),
-                                contentDescription = null,
-                                tint = palette.secondary,
-                                modifier = Modifier.size(12.dp),
-                            )
-                            Text(
-                                text = "82%",
-                                style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
-                                color = palette.secondary,
-                            )
+                            if (showBatteryPreview) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_sys_battery_charging),
+                                        contentDescription = null,
+                                        tint = palette.secondary,
+                                        modifier = Modifier.size(12.dp),
+                                    )
+                                    Text(
+                                        text = "82%",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                        color = palette.secondary,
+                                    )
+                                }
+                            }
+                            if (showAlarmPreview) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_alarm),
+                                        contentDescription = null,
+                                        tint = palette.secondary,
+                                        modifier = Modifier.size(12.dp),
+                                    )
+                                    Text(
+                                        text = if (use24h) "07:30" else "7:30 AM",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                        color = palette.secondary,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                    if (homePrefs.showWeather) {
+                        Surface(
+                            shape = RoundedCornerShape(10.dp),
+                            color = palette.cardBg,
+                            border = BorderStroke(1.dp, palette.cardBorder),
+                            modifier = Modifier.padding(top = 6.dp),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 5.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(16.dp)
+                                        .clip(RoundedCornerShape(4.dp))
+                                        .background(if (palette.isNight) palette.cardBg else Color(0xCC1C1C20))
+                                        .border(0.75.dp, palette.cardBorder, RoundedCornerShape(4.dp)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_weather_partly_cloudy_day),
+                                        contentDescription = null,
+                                        tint = palette.primary,
+                                        modifier = Modifier.size(10.dp),
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .width(28.dp)
+                                        .height(4.dp)
+                                        .clip(CircleShape)
+                                        .background(palette.muted),
+                                )
+                                Text(
+                                    text = "18°",
+                                    style = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum"),
+                                    color = palette.primary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    modifier = Modifier.padding(end = 2.dp),
+                                )
+                            }
                         }
                     }
                 }

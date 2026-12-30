@@ -1,5 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import android.app.AlarmManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -43,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -105,6 +107,9 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.util.ClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.customAppFontVersion
+import io.github.bonfiglioalessio.openlauncher.util.formatNextAlarmTime
+import io.github.bonfiglioalessio.openlauncher.util.readNextAlarmTriggerTimeMs
+import io.github.bonfiglioalessio.openlauncher.util.resolveNextAlarmWithinWindow
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockFontSpec
 import io.github.bonfiglioalessio.openlauncher.util.resolveClockOutlineTypeface
 import java.text.SimpleDateFormat
@@ -123,6 +128,8 @@ fun ClockBatteryHeader(
     appFontPreset: String = AppFontPreset.DEFAULT.id,
     clockStyle: String = ClockStyle.OUTLINE.id,
     clockFormat: String = ClockFormat.SYSTEM.id,
+    showDate: Boolean = true,
+    showNextAlarm: Boolean = true,
     weather: WeatherSnapshot? = null,
     weatherTempUnit: WeatherTempUnit = WeatherTempUnit.AUTO,
     onWeatherClick: (() -> Unit)? = null,
@@ -137,10 +144,18 @@ fun ClockBatteryHeader(
     val lifecycleOwner = LocalLifecycleOwner.current
     var currentTimeMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var systemSnapshot by remember { mutableStateOf(readSystemInfoSnapshot(context)) }
+    var nextAlarmTriggerMs by remember {
+        mutableStateOf(if (showNextAlarm) readNextAlarmTriggerTimeMs(context) else null)
+    }
+    val currentShowNextAlarm by rememberUpdatedState(showNextAlarm)
     val resolvedMetric = remember(enabledSystemMetrics, activeSystemMetric) {
         SystemInfoMetric.resolveActive(activeSystemMetric?.id, enabledSystemMetrics)
     }
     val currentResolvedMetric by rememberUpdatedState(resolvedMetric)
+
+    LaunchedEffect(showNextAlarm) {
+        nextAlarmTriggerMs = if (showNextAlarm) readNextAlarmTriggerTimeMs(context) else null
+    }
 
     DisposableEffect(context, lifecycleOwner) {
         val receiver = object : BroadcastReceiver() {
@@ -149,7 +164,11 @@ fun ClockBatteryHeader(
                     Intent.ACTION_BATTERY_CHANGED -> {
                         systemSnapshot = updateSnapshotFromBatteryIntent(systemSnapshot, context, intent)
                     }
-                    Intent.ACTION_TIME_TICK,
+                    AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED -> {
+                        if (currentShowNextAlarm) {
+                            nextAlarmTriggerMs = readNextAlarmTriggerTimeMs(context)
+                        }
+                    }
                     Intent.ACTION_TIME_CHANGED,
                     Intent.ACTION_TIMEZONE_CHANGED,
                     -> {
@@ -160,6 +179,21 @@ fun ClockBatteryHeader(
                         ) {
                             systemSnapshot = refreshDynamicSystemMetrics(systemSnapshot, context)
                         }
+                        if (currentShowNextAlarm) {
+                            nextAlarmTriggerMs = readNextAlarmTriggerTimeMs(context)
+                        }
+                    }
+                    Intent.ACTION_TIME_TICK -> {
+                        currentTimeMs = System.currentTimeMillis()
+                        if (currentResolvedMetric == SystemInfoMetric.RAM ||
+                            currentResolvedMetric == SystemInfoMetric.STORAGE ||
+                            currentResolvedMetric == SystemInfoMetric.UPTIME
+                        ) {
+                            systemSnapshot = refreshDynamicSystemMetrics(systemSnapshot, context)
+                        }
+                        if (currentShowNextAlarm && nextAlarmTriggerMs != null && nextAlarmTriggerMs!! <= currentTimeMs) {
+                            nextAlarmTriggerMs = readNextAlarmTriggerTimeMs(context)
+                        }
                     }
                 }
             }
@@ -169,6 +203,7 @@ fun ClockBatteryHeader(
             addAction(Intent.ACTION_TIME_CHANGED)
             addAction(Intent.ACTION_TIMEZONE_CHANGED)
             addAction(Intent.ACTION_BATTERY_CHANGED)
+            addAction(AlarmManager.ACTION_NEXT_ALARM_CLOCK_CHANGED)
         }
         var isRegistered = false
         var initialAttach = true
@@ -188,6 +223,9 @@ fun ClockBatteryHeader(
             }
             currentTimeMs = System.currentTimeMillis()
             systemSnapshot = readSystemInfoSnapshot(context)
+            if (currentShowNextAlarm) {
+                nextAlarmTriggerMs = readNextAlarmTriggerTimeMs(context)
+            }
         }
 
         fun unregister() {
@@ -254,6 +292,21 @@ fun ClockBatteryHeader(
     val activeWeather = remember(weather, currentTimeMs / 60_000L) {
         weather?.takeIf { isWeatherSnapshotFresh(it, maxOf(currentTimeMs, System.currentTimeMillis())) }
     }
+    val nextAlarmText = remember(
+        showNextAlarm,
+        nextAlarmTriggerMs,
+        currentTimeMs / 60_000L,
+        use24h,
+        locale,
+    ) {
+        if (!showNextAlarm) {
+            null
+        } else {
+            resolveNextAlarmWithinWindow(nextAlarmTriggerMs, currentTimeMs)?.let { triggerMs ->
+                formatNextAlarmTime(triggerMs, use24h = use24h, locale = locale)
+            }
+        }
+    }
 
     Column(modifier = modifier.fillMaxWidth()) {
         ClockTimeText(
@@ -279,6 +332,16 @@ fun ClockBatteryHeader(
                 },
             ),
         )
+        val metricValueText = resolvedMetric?.let { metric ->
+            formatHeaderMetricText(metric, systemSnapshot, weatherTempUnit, locale)
+        }
+        val visibleMetric = resolvedMetric?.takeIf { metric ->
+            metricValueText != null || metric != SystemInfoMetric.BATTERY
+        }
+        val inlineAlarmText = if (visibleMetric == null) nextAlarmText else null
+        val belowAlarmText = if (visibleMetric != null) nextAlarmText else null
+        val hasComplicationsRow = showDate || visibleMetric != null || inlineAlarmText != null || activeWeather != null
+        if (hasComplicationsRow) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -290,12 +353,6 @@ fun ClockBatteryHeader(
             val currentOnSelectMetric by rememberUpdatedState(onSelectSystemMetric)
             val currentEnabledMetrics by rememberUpdatedState(enabledSystemMetrics)
             val canCycleMetrics = enabledSystemMetrics.size > 1 && onSelectSystemMetric != null
-            val metricValueText = resolvedMetric?.let { metric ->
-                formatHeaderMetricText(metric, systemSnapshot, weatherTempUnit, locale)
-            }
-            val visibleMetric = resolvedMetric?.takeIf { metric ->
-                metricValueText != null || metric != SystemInfoMetric.BATTERY
-            }
 
             fun stepActiveMetric(delta: Int) {
                 val next = SystemInfoMetric.stepMetric(currentResolvedMetric, currentEnabledMetrics, delta)
@@ -321,25 +378,27 @@ fun ClockBatteryHeader(
                             Modifier.horizontalStepSwipe(::stepActiveMetric)
                         } else {
                             Modifier
-                        }
+                        },
                     ),
             ) {
-                Text(
-                    text = formattedDate,
-                    style = subtitleStyle,
-                    color = overlayTextColor.copy(alpha = 0.94f),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable(
-                            interactionSource = remember { MutableInteractionSource() },
-                            indication = ripple(color = overlayTextColor),
-                            onClick = onDateClick,
-                        )
-                        .padding(top = 4.dp, bottom = 4.dp, end = 4.dp),
-                )
+                if (showDate) {
+                    Text(
+                        text = formattedDate,
+                        style = subtitleStyle,
+                        color = overlayTextColor.copy(alpha = 0.94f),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(color = overlayTextColor),
+                                onClick = onDateClick,
+                            )
+                            .padding(top = 4.dp, bottom = 4.dp, end = 4.dp),
+                    )
+                }
                 if (visibleMetric != null) {
                     val displayText = metricValueText ?: "--"
                     val formattedMetricCopy = systemMetricCopy(visibleMetric, metricValueText)
@@ -347,14 +406,16 @@ fun ClockBatteryHeader(
                     val metricA11y = stringResource(R.string.system_info_header_cd, metricLabel, displayText)
                     val metricColor = overlayTextColor.copy(alpha = 0.72f)
                     val metricInteractionSource = remember { MutableInteractionSource() }
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Box(
-                        modifier = Modifier
-                            .size(3.dp)
-                            .clip(CircleShape)
-                            .background(overlayTextColor.copy(alpha = 0.42f)),
-                    )
-                    Spacer(modifier = Modifier.width(4.dp))
+                    if (showDate) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(3.dp)
+                                .clip(CircleShape)
+                                .background(overlayTextColor.copy(alpha = 0.42f)),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
                     Box(
                         modifier = Modifier
                             .weight(1f)
@@ -388,7 +449,12 @@ fun ClockBatteryHeader(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
                                 .indication(metricInteractionSource, ripple(color = overlayTextColor))
-                                .padding(horizontal = 4.dp, vertical = 4.dp)
+                                .padding(
+                                    start = if (showDate) 4.dp else 0.dp,
+                                    end = 4.dp,
+                                    top = 4.dp,
+                                    bottom = 4.dp,
+                                )
                                 .clipToBounds(),
                         ) {
                             AnimatedContent(
@@ -413,6 +479,54 @@ fun ClockBatteryHeader(
                                 )
                             }
                         }
+                    }
+                } else if (inlineAlarmText != null) {
+                    val alarmColor = overlayTextColor.copy(alpha = 0.72f)
+                    val alarmA11y = stringResource(R.string.next_alarm_cd, inlineAlarmText)
+                    if (showDate) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(3.dp)
+                                .clip(CircleShape)
+                                .background(overlayTextColor.copy(alpha = 0.42f)),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .defaultMinSize(minHeight = 40.dp)
+                            .semantics(mergeDescendants = true) {
+                                contentDescription = alarmA11y
+                            }
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = ripple(color = overlayTextColor),
+                                onClick = onClockClick,
+                            )
+                            .padding(
+                                start = if (showDate) 4.dp else 0.dp,
+                                end = 4.dp,
+                                top = 4.dp,
+                                bottom = 4.dp,
+                            ),
+                    ) {
+                        Icon(
+                            painter = painterResource(R.drawable.ic_alarm),
+                            contentDescription = null,
+                            tint = alarmColor,
+                            modifier = Modifier.size(15.dp),
+                        )
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text(
+                            text = inlineAlarmText,
+                            style = subtitleStyle,
+                            color = alarmColor,
+                            maxLines = 1,
+                            softWrap = false,
+                        )
                     }
                 }
             }
@@ -445,6 +559,7 @@ fun ClockBatteryHeader(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
+                        .defaultMinSize(minHeight = 40.dp)
                         .semantics(mergeDescendants = true) {
                             contentDescription = weatherA11y
                         }
@@ -477,6 +592,41 @@ fun ClockBatteryHeader(
                         softWrap = false,
                     )
                 }
+            }
+        }
+        }
+        if (belowAlarmText != null) {
+            val alarmColor = overlayTextColor.copy(alpha = 0.72f)
+            val alarmA11y = stringResource(R.string.next_alarm_cd, belowAlarmText)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(top = if (hasComplicationsRow) 0.dp else 6.dp)
+                    .semantics(mergeDescendants = true) {
+                        contentDescription = alarmA11y
+                    }
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = ripple(color = overlayTextColor),
+                        onClick = onClockClick,
+                    )
+                    .padding(top = 2.dp, bottom = 2.dp, end = 6.dp),
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_alarm),
+                    contentDescription = null,
+                    tint = alarmColor,
+                    modifier = Modifier.size(14.dp),
+                )
+                Spacer(modifier = Modifier.width(5.dp))
+                Text(
+                    text = belowAlarmText,
+                    style = subtitleStyle.copy(fontSize = 14.sp, lineHeight = 18.sp),
+                    color = alarmColor,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
         }
     }

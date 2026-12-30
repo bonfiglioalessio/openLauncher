@@ -21,7 +21,7 @@ class SettingsNavStateTest {
     @Test
     fun `opened on a row it starts on that row's page, where Back leaves Settings`() {
         val weather = SettingsNavState(Setting.WEATHER)
-        assertEquals(SettingsPage.HOME, weather.current)
+        assertEquals(SettingsPage.CLOCK, weather.current)
         assertFalse(weather.canGoBack)
 
         val screenSaver = SettingsNavState(Setting.STANDBY_SCREENSAVER)
@@ -105,6 +105,10 @@ class SettingsNavStateTest {
     @Test
     fun `a hidden row leads to the switch that reveals it`() {
         assertEquals(Setting.WEATHER, resolveFocusAnchor(Setting.WEATHER_APP, setOf(Setting.WEATHER)))
+        assertEquals(
+            Setting.SHOW_CLOCK,
+            resolveFocusAnchor(Setting.WEATHER_APP, setOf(Setting.SHOW_CLOCK)),
+        )
         assertEquals(
             Setting.SHOW_CLOCK,
             resolveFocusAnchor(Setting.CLOCK_FONT_WEIGHT, setOf(Setting.SHOW_CLOCK)),

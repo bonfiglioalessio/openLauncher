@@ -71,6 +71,9 @@ class SettingsSearchTest {
         assertEquals(Setting.THEME, search("dark").first())
         assertTrue(Setting.BOTTOM_BAR in search("dock"))
         assertTrue(Setting.CUSTOMIZED_APPS in search("rename"))
+        val alarmResults = search("alarm")
+        assertTrue(Setting.SHOW_NEXT_ALARM in alarmResults)
+        assertTrue(Setting.STANDBY_SHOW_NEXT_ALARM in alarmResults)
     }
 
     @Test
@@ -100,6 +103,9 @@ class SettingsSearchTest {
         assertTrue(Setting.CUSTOMIZED_APPS in search("personalizzati", index(texts = italian)))
         assertEquals(Setting.THEME, search("scuro", index(texts = italian)).first())
         assertTrue(Setting.THEME in search("dark", index(texts = italian)))
+        val italianAlarmResults = search("sveglia", index(texts = italian))
+        assertTrue(Setting.SHOW_NEXT_ALARM in italianAlarmResults)
+        assertTrue(Setting.STANDBY_SHOW_NEXT_ALARM in italianAlarmResults)
         val accented = listOf(SettingSearchEntry(Setting.WEATHER_UNIT, "Unità", "", emptyList(), ""))
         listOf("unita", "Unità", "UNITÀ").forEach { assertEquals(accented, searchSettings(accented, it)) }
     }

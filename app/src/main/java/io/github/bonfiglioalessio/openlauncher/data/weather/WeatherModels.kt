@@ -36,6 +36,10 @@ data class WeatherSnapshot(
     val receivedAtMillis: Long = 0L,
     val sunRiseSec: Long? = null,
     val sunSetSec: Long? = null,
+    val minTempKelvin: Double? = null,
+    val maxTempKelvin: Double? = null,
+    val feelsLikeKelvin: Double? = null,
+    val humidityPercent: Int? = null,
 )
 
 enum class WeatherTempUnit(val id: String) {
@@ -171,6 +175,15 @@ private fun parseWeatherObject(obj: JSONObject, receivedAtMillis: Long): Weather
     val timestampSec = obj.optLong("timestamp", 0L).coerceAtLeast(0L)
     val sunRiseSec = obj.optLong("sunRise", 0L).takeIf { it > 0L }
     val sunSetSec = obj.optLong("sunSet", 0L).takeIf { it > 0L }
+    val firstForecast = obj.optJSONArray("forecasts")?.optJSONObject(0)
+    val minTempKelvin = obj.optValidKelvin("todayMinTemp") ?: firstForecast?.optValidKelvin("minTemp")
+    val maxTempKelvin = obj.optValidKelvin("todayMaxTemp") ?: firstForecast?.optValidKelvin("maxTemp")
+    val feelsLikeKelvin = obj.optValidKelvin("feelsLikeTemp")
+    val humidityPercent = if (obj.has("currentHumidity") && !obj.isNull("currentHumidity")) {
+        obj.optInt("currentHumidity", -1).takeIf { it in 0..100 }
+    } else {
+        null
+    }
 
     return WeatherSnapshot(
         tempKelvin = tempKelvin,
@@ -181,7 +194,17 @@ private fun parseWeatherObject(obj: JSONObject, receivedAtMillis: Long): Weather
         receivedAtMillis = receivedAtMillis,
         sunRiseSec = sunRiseSec,
         sunSetSec = sunSetSec,
+        minTempKelvin = minTempKelvin,
+        maxTempKelvin = maxTempKelvin,
+        feelsLikeKelvin = feelsLikeKelvin,
+        humidityPercent = humidityPercent,
     )
+}
+
+private fun JSONObject.optValidKelvin(key: String): Double? {
+    if (!has(key) || isNull(key)) return null
+    val value = optDouble(key, Double.NaN)
+    return value.takeIf { it.isFinite() && it in MIN_KELVIN..MAX_KELVIN }
 }
 
 private fun JSONObject.optCleanString(key: String): String {
@@ -214,6 +237,10 @@ fun serializeWeatherSnapshot(snapshot: WeatherSnapshot): String = JSONObject().a
     put("receivedAtMillis", snapshot.receivedAtMillis)
     snapshot.sunRiseSec?.let { put("sunRiseSec", it) }
     snapshot.sunSetSec?.let { put("sunSetSec", it) }
+    snapshot.minTempKelvin?.let { put("minTempKelvin", it) }
+    snapshot.maxTempKelvin?.let { put("maxTempKelvin", it) }
+    snapshot.feelsLikeKelvin?.let { put("feelsLikeKelvin", it) }
+    snapshot.humidityPercent?.let { put("humidityPercent", it) }
 }.toString()
 
 fun deserializeWeatherSnapshot(raw: String?): WeatherSnapshot? {
@@ -224,6 +251,11 @@ fun deserializeWeatherSnapshot(raw: String?): WeatherSnapshot? {
     if (!tempKelvin.isFinite() || tempKelvin !in MIN_KELVIN..MAX_KELVIN) return null
     val receivedAtMillis = obj.optLong("receivedAtMillis", 0L)
     if (receivedAtMillis <= 0L) return null
+    val humidityPercent = if (obj.has("humidityPercent") && !obj.isNull("humidityPercent")) {
+        obj.optInt("humidityPercent", -1).takeIf { it in 0..100 }
+    } else {
+        null
+    }
     return WeatherSnapshot(
         tempKelvin = tempKelvin,
         conditionCode = obj.optInt("conditionCode", DEFAULT_CONDITION_CODE),
@@ -233,5 +265,9 @@ fun deserializeWeatherSnapshot(raw: String?): WeatherSnapshot? {
         receivedAtMillis = receivedAtMillis,
         sunRiseSec = obj.optLong("sunRiseSec", 0L).takeIf { it > 0L },
         sunSetSec = obj.optLong("sunSetSec", 0L).takeIf { it > 0L },
+        minTempKelvin = obj.optValidKelvin("minTempKelvin"),
+        maxTempKelvin = obj.optValidKelvin("maxTempKelvin"),
+        feelsLikeKelvin = obj.optValidKelvin("feelsLikeKelvin"),
+        humidityPercent = humidityPercent,
     )
 }

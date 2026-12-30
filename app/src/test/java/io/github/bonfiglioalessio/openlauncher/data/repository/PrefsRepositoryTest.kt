@@ -565,6 +565,18 @@ class PrefsRepositoryTest {
             assertEquals(QuickChipsShape.SQUARE, second.resolvedQuickChipsShape)
             assertEquals(QuickChipsAlignment.START, second.resolvedQuickChipsAlignment)
             assertEquals(QuickChipsDisplayMode.TEXT_ONLY, second.resolvedQuickChipsDisplayMode)
+
+            repo.setQuickChipsStyle(
+                placement = QuickChipsPlacement.BELOW_CLOCK,
+                shape = QuickChipsShape.ROUNDED,
+                alignment = QuickChipsAlignment.CENTER,
+                displayMode = QuickChipsDisplayMode.DEFAULT,
+            )
+            val third = repo.homePrefs.first()
+            assertEquals(QuickChipsPlacement.BELOW_CLOCK, third.resolvedQuickChipsPlacement)
+            assertEquals(QuickChipsShape.ROUNDED, third.resolvedQuickChipsShape)
+            assertEquals(QuickChipsAlignment.CENTER, third.resolvedQuickChipsAlignment)
+            assertEquals(QuickChipsDisplayMode.DEFAULT, third.resolvedQuickChipsDisplayMode)
         }
 
     @Test
@@ -964,14 +976,20 @@ class PrefsRepositoryTest {
             val repo = PrefsRepository(dataStore)
 
             val defaults = repo.homePrefs.first()
+            assertTrue(defaults.showDate)
+            assertTrue(defaults.showNextAlarm)
             assertTrue(defaults.standbyShowDate)
+            assertTrue(defaults.standbyShowNextAlarm)
             assertEquals(SystemInfoMetric.entries.toList(), defaults.standbySystemMetrics)
             assertTrue(defaults.standbyShowTimeline)
             assertTrue(defaults.standbyShowMedia)
             assertEquals(StandbyNightMode.AUTO, defaults.resolvedStandbyNightMode)
             assertFalse(defaults.standbyHideTimelineWhenLocked)
 
+            repo.setShowDate(false)
+            repo.setShowNextAlarm(false)
             repo.setStandbyShowDate(false)
+            repo.setStandbyShowNextAlarm(false)
             repo.setStandbySystemMetrics(listOf(SystemInfoMetric.UPTIME, SystemInfoMetric.BATTERY))
             repo.setStandbyShowTimeline(false)
             repo.setStandbyShowMedia(false)
@@ -979,7 +997,10 @@ class PrefsRepositoryTest {
             repo.setStandbyHideTimelineWhenLocked(true)
 
             val updated = repo.homePrefs.first()
+            assertFalse(updated.showDate)
+            assertFalse(updated.showNextAlarm)
             assertFalse(updated.standbyShowDate)
+            assertFalse(updated.standbyShowNextAlarm)
             assertEquals(
                 listOf(SystemInfoMetric.BATTERY, SystemInfoMetric.UPTIME),
                 updated.standbySystemMetrics,

@@ -76,6 +76,7 @@ fun parseQuickChips(raw: String?): List<QuickChip> {
 /** Where the quick chips bar sits on Home. */
 enum class QuickChipsPlacement(val id: String) {
     TOP("top"),
+    BELOW_CLOCK("below_clock"),
     ABOVE_FAVORITES("above_favorites"),
     BOTTOM("bottom");
 

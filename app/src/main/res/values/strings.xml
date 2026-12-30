@@ -415,6 +415,7 @@
     <string name="edit_chips_search_apps">Filter apps…</string>
     <string name="edit_chips_placement">Position</string>
     <string name="quick_chips_placement_top">Top</string>
+    <string name="quick_chips_placement_below_clock">Below clock</string>
     <string name="quick_chips_placement_above_favorites">Above favorites</string>
     <string name="quick_chips_placement_bottom">Bottom</string>
     <string name="edit_chips_shape">Shape</string>
@@ -576,7 +577,7 @@
     <string name="settings_category_notifications_desc">Badges, inline notifications, mindful delay</string>
     <string name="settings_category_standby_desc">Charging screen saver with clock and timeline</string>
     <string name="settings_subsection_folders">Folders</string>
-    <string name="settings_subsection_header">Clock &amp; weather</string>
+    <string name="settings_subsection_complications">Complications</string>
     <string name="settings_subsection_system_bars">System bars</string>
     <string name="settings_subsection_quick_actions">Quick actions</string>
     <string name="settings_subsection_alphabet">Alphabet bar</string>
@@ -596,7 +597,7 @@
     <string name="settings_category_home_desc">Clock, weather, widgets, favorites, system bars</string>
     <string name="settings_category_system_backup_desc">Backup, language, default launcher, permissions</string>
     <string name="settings_subsection_style">Style</string>
-    <string name="settings_clock_title">Clock</string>
+    <string name="settings_clock_title">Clock &amp; complications</string>
     <string name="settings_inline_notif_title">Inline notifications</string>
     <string name="settings_subsection_text">Text</string>
     <string name="settings_subsection_screen">Display</string>
@@ -652,7 +653,7 @@
     <string name="settings_system_default">System default</string>
     <string name="settings_assistant_app">Assistant app</string>
     <string name="settings_calendar_app">Calendar app</string>
-    <string name="settings_show_weather">Weather in Home header</string>
+    <string name="settings_show_weather">Weather</string>
     <string name="settings_show_weather_desc">Show local weather next to the clock from Breezy Weather or compatible apps (offline)</string>
     <string name="settings_show_weather_waiting">Waiting for weather data. In Breezy Weather, enable Settings -&gt; Widgets &amp; Live Wallpaper -&gt; Data sharing -&gt; Send Gadgetbridge data -&gt; OpenLauncher.</string>
     <string name="settings_weather_unit">Temperature unit</string>
@@ -660,6 +661,7 @@
     <string name="weather_unit_celsius">Celsius (°C)</string>
     <string name="weather_unit_fahrenheit">Fahrenheit (°F)</string>
     <string name="settings_weather_app">Weather app</string>
+    <string name="settings_weather_app_desc">Opened when you tap the weather. Data comes from Breezy Weather or compatible apps.</string>
     <string name="weather_open_app_cd">Open weather app</string>
     <string name="toast_no_weather_app">No weather app found</string>
     <string name="weather_updated_just_now">Updated just now</string>
@@ -840,4 +842,11 @@
     <string name="settings_keywords_rename">rename, label, icon</string>
     <string name="settings_keywords_standby">charging, dock, daydream</string>
     <string name="settings_keywords_launcher">home app, launcher</string>
+    <string name="settings_clock_show_next_alarm">Next alarm</string>
+    <string name="settings_clock_show_next_alarm_desc">Show the next scheduled alarm within 24 hours under the clock.</string>
+    <string name="next_alarm_cd">Next alarm at %1$s</string>
+    <string name="settings_keywords_alarm">alarm, wake, clock, schedule</string>
+    <string name="weather_feels_like">Feels like %1$s</string>
+    <string name="weather_humidity">Humidity %1$d%%</string>
+    <string name="settings_clock_tab_clock">Clock</string>
 </resources>

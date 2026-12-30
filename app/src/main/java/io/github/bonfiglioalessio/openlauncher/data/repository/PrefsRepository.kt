@@ -153,6 +153,8 @@ data class HomePrefs(
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val clockFormat: String = ClockFormat.SYSTEM.id,
     val showClock: Boolean = true,
+    val showDate: Boolean = true,
+    val showNextAlarm: Boolean = true,
     val clockPositionPercent: Int = DEFAULT_CLOCK_POSITION_PERCENT,
     val showGeminiBar: Boolean = false,
     val doubleTapToLock: Boolean = false,
@@ -220,6 +222,7 @@ data class HomePrefs(
     /** Profile-scoped `AppInfo.appKey`s (`package|userSerial`) delayed on launch; Private Space excluded. */
     val mindfulDelayAppKeys: Set<String> = emptySet(),
     val standbyShowDate: Boolean = true,
+    val standbyShowNextAlarm: Boolean = true,
     val standbySystemMetrics: List<SystemInfoMetric> = SystemInfoMetric.DEFAULT_ENABLED,
     val standbyShowTimeline: Boolean = true,
     val standbyShowMedia: Boolean = true,
@@ -378,6 +381,8 @@ class PrefsRepository internal constructor(
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
         val SHOW_CLOCK = booleanPreferencesKey("show_clock")
+        val SHOW_DATE = booleanPreferencesKey("show_date")
+        val SHOW_NEXT_ALARM = booleanPreferencesKey("show_next_alarm")
         val CLOCK_POSITION_PERCENT = intPreferencesKey("clock_position_percent")
         val SHOW_GEMINI_BAR = booleanPreferencesKey("show_gemini_bar")
         val DOUBLE_TAP_TO_LOCK = booleanPreferencesKey("double_tap_to_lock")
@@ -448,6 +453,7 @@ class PrefsRepository internal constructor(
         /** `AppInfo.appKey`s (`package|userSerial`) paused behind mindful delay; Private Space excluded. */
         val MINDFUL_DELAY_APP_KEYS = stringSetPreferencesKey("mindful_delay_app_keys")
         val STANDBY_SHOW_DATE = booleanPreferencesKey("standby_show_date")
+        val STANDBY_SHOW_NEXT_ALARM = booleanPreferencesKey("standby_show_next_alarm")
         val STANDBY_SYSTEM_METRICS = stringPreferencesKey("standby_system_metrics")
         val STANDBY_SHOW_TIMELINE = booleanPreferencesKey("standby_show_timeline")
         val STANDBY_SHOW_MEDIA = booleanPreferencesKey("standby_show_media")
@@ -575,6 +581,8 @@ class PrefsRepository internal constructor(
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
             showClock = p[SHOW_CLOCK] ?: true,
+            showDate = p[SHOW_DATE] ?: true,
+            showNextAlarm = p[SHOW_NEXT_ALARM] ?: true,
             clockPositionPercent = (p[CLOCK_POSITION_PERCENT] ?: DEFAULT_CLOCK_POSITION_PERCENT)
                 .coerceIn(MIN_CLOCK_POSITION_PERCENT, MAX_CLOCK_POSITION_PERCENT),
             showGeminiBar = resolvedBottomBarMode == BottomBarMode.GEMINI.id,
@@ -644,6 +652,7 @@ class PrefsRepository internal constructor(
             mindfulDelaySeconds = clampMindfulDelaySeconds(p[MINDFUL_DELAY_SECONDS] ?: DEFAULT_MINDFUL_DELAY_SECONDS),
             mindfulDelayAppKeys = p[MINDFUL_DELAY_APP_KEYS] ?: emptySet(),
             standbyShowDate = p[STANDBY_SHOW_DATE] ?: true,
+            standbyShowNextAlarm = p[STANDBY_SHOW_NEXT_ALARM] ?: true,
             standbySystemMetrics = SystemInfoMetric.parseEnabled(p[STANDBY_SYSTEM_METRICS]),
             standbyShowTimeline = p[STANDBY_SHOW_TIMELINE] ?: true,
             standbyShowMedia = p[STANDBY_SHOW_MEDIA] ?: true,
@@ -1260,8 +1269,20 @@ class PrefsRepository internal constructor(
         }
     }
 
+    suspend fun setShowDate(enabled: Boolean) {
+        dataStore.edit { it[SHOW_DATE] = enabled }
+    }
+
+    suspend fun setShowNextAlarm(enabled: Boolean) {
+        dataStore.edit { it[SHOW_NEXT_ALARM] = enabled }
+    }
+
     suspend fun setStandbyShowDate(enabled: Boolean) {
         dataStore.edit { it[STANDBY_SHOW_DATE] = enabled }
+    }
+
+    suspend fun setStandbyShowNextAlarm(enabled: Boolean) {
+        dataStore.edit { it[STANDBY_SHOW_NEXT_ALARM] = enabled }
     }
 
     suspend fun setStandbySystemMetrics(metrics: List<SystemInfoMetric>) {

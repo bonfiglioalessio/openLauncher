@@ -569,6 +569,7 @@ private fun DefaultAppSheet(
     AppSheet(ui) {
         DefaultAppPickerSheet(
             title = stringResource(setting.titleRes),
+            description = setting.descriptionRes?.let { stringResource(it) },
             selectedAppKey = selectedAppKey,
             apps = ui.persistableApps,
             onSelect = { appKey ->

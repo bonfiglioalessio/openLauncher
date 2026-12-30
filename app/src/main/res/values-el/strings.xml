@@ -399,6 +399,7 @@
     <string name="edit_chips_search_apps">Φιλτράρισμα εφαρμογών…</string>
     <string name="edit_chips_placement">Θέση</string>
     <string name="quick_chips_placement_top">Πάνω</string>
+    <string name="quick_chips_placement_below_clock">Κάτω από το ρολόι</string>
     <string name="quick_chips_placement_above_favorites">Πάνω από αγαπημένα</string>
     <string name="quick_chips_placement_bottom">Κάτω</string>
     <string name="edit_chips_shape">Σχήμα</string>
@@ -560,7 +561,7 @@
     <string name="settings_category_notifications_desc">Σήματα, ενσωματωμένες ειδοποιήσεις, συνειδητή παύση</string>
     <string name="settings_category_standby_desc">Προφύλαξη οθόνης φόρτισης με ρολόι και χρονολόγιο</string>
     <string name="settings_subsection_folders">Φάκελοι</string>
-    <string name="settings_subsection_header">Ρολόι και καιρός</string>
+    <string name="settings_subsection_complications">Επιπλοκές</string>
     <string name="settings_subsection_system_bars">Γραμμές συστήματος</string>
     <string name="settings_subsection_quick_actions">Γρήγορες ενέργειες</string>
     <string name="settings_subsection_alphabet">Γραμμή αλφαβήτου</string>
@@ -580,7 +581,7 @@
     <string name="settings_category_home_desc">Ρολόι, καιρός, widget, αγαπημένα, γραμμές συστήματος</string>
     <string name="settings_category_system_backup_desc">Αντίγραφο ασφαλείας, γλώσσα, προεπιλεγμένος launcher, άδειες</string>
     <string name="settings_subsection_style">Στυλ</string>
-    <string name="settings_clock_title">Ρολόι</string>
+    <string name="settings_clock_title">Ρολόι και επιπλοκές</string>
     <string name="settings_inline_notif_title">Ενσωματωμένες ειδοποιήσεις</string>
     <string name="settings_subsection_text">Κείμενο</string>
     <string name="settings_subsection_screen">Οθόνη</string>
@@ -655,7 +656,7 @@
     <string name="settings_system_default">Προεπιλογή συστήματος</string>
     <string name="settings_assistant_app">Εφαρμογή βοηθού</string>
     <string name="settings_calendar_app">Εφαρμογή ημερολογίου</string>
-    <string name="settings_show_weather">Καιρός στην Αρχική</string>
+    <string name="settings_show_weather">Καιρός</string>
     <string name="settings_show_weather_desc">Εμφάνιση τοπικού καιρού δίπλα στο ρολόι από το Breezy Weather ή συμβατές εφαρμογές (εκτός σύνδεσης)</string>
     <string name="settings_show_weather_waiting">Αναμονή για δεδομένα καιρού. Στο Breezy Weather ενεργοποιήστε Ρυθμίσεις -&gt; Widgets και ζωντανή ταπετσαρία -&gt; Κοινή χρήση δεδομένων -&gt; Αποστολή δεδομένων Gadgetbridge -&gt; OpenLauncher.</string>
     <string name="settings_weather_unit">Μονάδα θερμοκρασίας</string>
@@ -663,6 +664,7 @@
     <string name="weather_unit_celsius">Κελσίου (°C)</string>
     <string name="weather_unit_fahrenheit">Φαρενάιτ (°F)</string>
     <string name="settings_weather_app">Εφαρμογή καιρού</string>
+    <string name="settings_weather_app_desc">Ανοίγει όταν πατάτε τον καιρό. Τα δεδομένα προέρχονται από το Breezy Weather ή συμβατές εφαρμογές.</string>
     <string name="weather_open_app_cd">Άνοιγμα εφαρμογής καιρού</string>
     <string name="toast_no_weather_app">Δεν βρέθηκε εφαρμογή καιρού</string>
     <string name="weather_updated_just_now">Ενημερώθηκε μόλις τώρα</string>
@@ -843,4 +845,11 @@
     <string name="settings_keywords_rename">μετονομασία, ετικέτα, εικονίδιο</string>
     <string name="settings_keywords_standby">φόρτιση, προφύλαξη οθόνης</string>
     <string name="settings_keywords_launcher">εφαρμογή αρχικής οθόνης, launcher</string>
+    <string name="settings_clock_show_next_alarm">Επόμενο ξυπνητήρι</string>
+    <string name="settings_clock_show_next_alarm_desc">Εμφανίζει το επόμενο ξυπνητήρι εντός 24 ωρών κάτω από το ρολόι.</string>
+    <string name="next_alarm_cd">Επόμενο ξυπνητήρι στις %1$s</string>
+    <string name="settings_keywords_alarm">ξυπνητήρι, αφύπνιση, ρολόι</string>
+    <string name="weather_feels_like">Αίσθηση %1$s</string>
+    <string name="weather_humidity">Υγρασία %1$d%%</string>
+    <string name="settings_clock_tab_clock">Ρολόι</string>
 </resources>

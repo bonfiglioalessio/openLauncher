@@ -419,6 +419,7 @@
     <string name="edit_chips_search_apps">Filtrar apps…</string>
     <string name="edit_chips_placement">Posición</string>
     <string name="quick_chips_placement_top">Arriba</string>
+    <string name="quick_chips_placement_below_clock">Bajo el reloj</string>
     <string name="quick_chips_placement_above_favorites">Sobre favoritos</string>
     <string name="quick_chips_placement_bottom">Abajo</string>
     <string name="edit_chips_shape">Forma</string>
@@ -585,7 +586,7 @@
     <string name="settings_category_notifications_desc">Insignias, notificaciones en línea, pausa consciente</string>
     <string name="settings_category_standby_desc">Salvapantallas de carga con reloj y cronología</string>
     <string name="settings_subsection_folders">Carpetas</string>
-    <string name="settings_subsection_header">Reloj y tiempo</string>
+    <string name="settings_subsection_complications">Complicaciones</string>
     <string name="settings_subsection_system_bars">Barras del sistema</string>
     <string name="settings_subsection_quick_actions">Acciones rápidas</string>
     <string name="settings_subsection_alphabet">Barra alfabética</string>
@@ -605,7 +606,7 @@
     <string name="settings_category_home_desc">Reloj, tiempo, widgets, favoritos, barras del sistema</string>
     <string name="settings_category_system_backup_desc">Copia de seguridad, idioma, launcher predeterminado, permisos</string>
     <string name="settings_subsection_style">Estilo</string>
-    <string name="settings_clock_title">Reloj</string>
+    <string name="settings_clock_title">Reloj y complicaciones</string>
     <string name="settings_inline_notif_title">Notificaciones en línea</string>
     <string name="settings_subsection_text">Texto</string>
     <string name="settings_subsection_screen">Pantalla</string>
@@ -661,7 +662,7 @@
     <string name="settings_system_default">Predeterminada del sistema</string>
     <string name="settings_assistant_app">App de asistente</string>
     <string name="settings_calendar_app">App de calendario</string>
-    <string name="settings_show_weather">Tiempo en Inicio</string>
+    <string name="settings_show_weather">Tiempo</string>
     <string name="settings_show_weather_desc">Muestra el tiempo local junto al reloj desde Breezy Weather o apps compatibles (sin conexión)</string>
     <string name="settings_show_weather_waiting">Esperando datos del tiempo. En Breezy Weather activa Ajustes -&gt; Widgets y fondo animado -&gt; Compartir datos -&gt; Enviar datos Gadgetbridge -&gt; OpenLauncher.</string>
     <string name="settings_weather_unit">Unidad de temperatura</string>
@@ -669,6 +670,7 @@
     <string name="weather_unit_celsius">Celsius (°C)</string>
     <string name="weather_unit_fahrenheit">Fahrenheit (°F)</string>
     <string name="settings_weather_app">App del tiempo</string>
+    <string name="settings_weather_app_desc">Se abre al tocar el tiempo. Los datos llegan de Breezy Weather o apps compatibles.</string>
     <string name="weather_open_app_cd">Abrir app del tiempo</string>
     <string name="toast_no_weather_app">No se encontró ninguna app del tiempo</string>
     <string name="weather_updated_just_now">Actualizado ahora</string>
@@ -850,4 +852,11 @@
     <string name="settings_keywords_rename">renombrar, etiqueta, icono</string>
     <string name="settings_keywords_standby">carga, salvapantallas</string>
     <string name="settings_keywords_launcher">app de inicio, launcher</string>
+    <string name="settings_clock_show_next_alarm">Próxima alarma</string>
+    <string name="settings_clock_show_next_alarm_desc">Muestra la próxima alarma en las próximas 24 horas bajo el reloj.</string>
+    <string name="next_alarm_cd">Próxima alarma a las %1$s</string>
+    <string name="settings_keywords_alarm">alarma, despertador, reloj</string>
+    <string name="weather_feels_like">Sensación %1$s</string>
+    <string name="weather_humidity">Humedad %1$d%%</string>
+    <string name="settings_clock_tab_clock">Reloj</string>
 </resources>

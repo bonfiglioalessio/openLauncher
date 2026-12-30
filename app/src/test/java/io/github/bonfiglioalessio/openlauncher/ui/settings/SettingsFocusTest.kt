@@ -43,4 +43,31 @@ class SettingsFocusTest {
         assertEquals(Setting.CLOCK_SYSTEM_INFO, SettingsSheet.SystemMetrics.setting)
         assertNull(SettingsSheet.AccessibilityDisclosure.setting)
     }
+
+    @Test
+    fun `clockTabForSetting routes clock and complications settings to their tabs`() {
+        listOf(
+            Setting.SHOW_CLOCK,
+            Setting.CLOCK_STYLE,
+            Setting.CLOCK_FONT,
+            Setting.CLOCK_FONT_WEIGHT,
+            Setting.CLOCK_FORMAT,
+            Setting.CLOCK_POSITION,
+        ).forEach { setting ->
+            assertEquals(setting.id, ClockTab.CLOCK, clockTabForSetting(setting))
+        }
+        listOf(
+            Setting.SHOW_DATE,
+            Setting.CLOCK_SYSTEM_INFO,
+            Setting.SHOW_NEXT_ALARM,
+            Setting.WEATHER,
+            Setting.WEATHER_UNIT,
+            Setting.WEATHER_APP,
+        ).forEach { setting ->
+            assertEquals(setting.id, ClockTab.COMPLICATIONS, clockTabForSetting(setting))
+        }
+        assertNull(clockTabForSetting(null))
+        assertNull(clockTabForSetting(Setting.THEME))
+        assertNull(clockTabForSetting(Setting.STANDBY_SHOW_DATE))
+    }
 }

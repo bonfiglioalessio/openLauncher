@@ -469,38 +469,40 @@ class LauncherBackupTest {
 
     @Test
     fun `quickChips style preferences round-trip through backup codec and ignore unknown ids`() {
-        val original = LauncherBackup(
-            appVersion = null,
-            language = null,
-            settings = BackupSettingValues(
-                choices = mapOf(
-                    PrefsRepository.QUICK_CHIPS_PLACEMENT.name to QuickChipsPlacement.TOP.id,
-                    PrefsRepository.QUICK_CHIPS_SHAPE.name to QuickChipsShape.PILL.id,
-                    PrefsRepository.QUICK_CHIPS_ALIGNMENT.name to QuickChipsAlignment.CENTER.id,
-                    PrefsRepository.QUICK_CHIPS_DISPLAY_MODE.name to QuickChipsDisplayMode.ICONS_ONLY.id,
+        for (placement in QuickChipsPlacement.entries) {
+            val original = LauncherBackup(
+                appVersion = null,
+                language = null,
+                settings = BackupSettingValues(
+                    choices = mapOf(
+                        PrefsRepository.QUICK_CHIPS_PLACEMENT.name to placement.id,
+                        PrefsRepository.QUICK_CHIPS_SHAPE.name to QuickChipsShape.PILL.id,
+                        PrefsRepository.QUICK_CHIPS_ALIGNMENT.name to QuickChipsAlignment.CENTER.id,
+                        PrefsRepository.QUICK_CHIPS_DISPLAY_MODE.name to QuickChipsDisplayMode.ICONS_ONLY.id,
+                    ),
                 ),
-            ),
-            home = emptyList(),
-            todos = null,
-        )
-        val decoded = roundTrip(original)
-        val plan = planRestore(decoded, target(emptyList()))
-        assertEquals(
-            QuickChipsPlacement.TOP.id,
-            plan.prefValues[PrefsRepository.QUICK_CHIPS_PLACEMENT],
-        )
-        assertEquals(
-            QuickChipsShape.PILL.id,
-            plan.prefValues[PrefsRepository.QUICK_CHIPS_SHAPE],
-        )
-        assertEquals(
-            QuickChipsAlignment.CENTER.id,
-            plan.prefValues[PrefsRepository.QUICK_CHIPS_ALIGNMENT],
-        )
-        assertEquals(
-            QuickChipsDisplayMode.ICONS_ONLY.id,
-            plan.prefValues[PrefsRepository.QUICK_CHIPS_DISPLAY_MODE],
-        )
+                home = emptyList(),
+                todos = null,
+            )
+            val decoded = roundTrip(original)
+            val plan = planRestore(decoded, target(emptyList()))
+            assertEquals(
+                placement.id,
+                plan.prefValues[PrefsRepository.QUICK_CHIPS_PLACEMENT],
+            )
+            assertEquals(
+                QuickChipsShape.PILL.id,
+                plan.prefValues[PrefsRepository.QUICK_CHIPS_SHAPE],
+            )
+            assertEquals(
+                QuickChipsAlignment.CENTER.id,
+                plan.prefValues[PrefsRepository.QUICK_CHIPS_ALIGNMENT],
+            )
+            assertEquals(
+                QuickChipsDisplayMode.ICONS_ONLY.id,
+                plan.prefValues[PrefsRepository.QUICK_CHIPS_DISPLAY_MODE],
+            )
+        }
 
         val unknown = LauncherBackup(
             appVersion = null,
@@ -1152,7 +1154,10 @@ class LauncherBackupTest {
     @Test
     fun `standby preferences round-trip through backup codec and drop unknown night mode`() {
         val prefs = mutablePreferencesOf(
+            PrefsRepository.SHOW_DATE to false,
+            PrefsRepository.SHOW_NEXT_ALARM to false,
             PrefsRepository.STANDBY_SHOW_DATE to false,
+            PrefsRepository.STANDBY_SHOW_NEXT_ALARM to false,
             PrefsRepository.STANDBY_SYSTEM_METRICS to "battery,ram",
             PrefsRepository.STANDBY_SHOW_TIMELINE to false,
             PrefsRepository.STANDBY_SHOW_MEDIA to false,
@@ -1169,7 +1174,10 @@ class LauncherBackupTest {
             ),
         )
         val plan = planRestore(decoded, target(emptyList()))
+        assertEquals(false, plan.prefValues[PrefsRepository.SHOW_DATE])
+        assertEquals(false, plan.prefValues[PrefsRepository.SHOW_NEXT_ALARM])
         assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_DATE])
+        assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_NEXT_ALARM])
         assertEquals("battery,ram", plan.prefValues[PrefsRepository.STANDBY_SYSTEM_METRICS])
         assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_TIMELINE])
         assertEquals(false, plan.prefValues[PrefsRepository.STANDBY_SHOW_MEDIA])

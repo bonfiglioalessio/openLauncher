@@ -411,6 +411,7 @@
     <string name="edit_chips_search_apps">Suodata sovelluksia…</string>
     <string name="edit_chips_placement">Sijainti</string>
     <string name="quick_chips_placement_top">Ylhäällä</string>
+    <string name="quick_chips_placement_below_clock">Kellon alapuolella</string>
     <string name="quick_chips_placement_above_favorites">Suosikkien yläpuolella</string>
     <string name="quick_chips_placement_bottom">Alhaalla</string>
     <string name="edit_chips_shape">Muoto</string>
@@ -572,7 +573,7 @@
     <string name="settings_category_notifications_desc">Merkit, rivi-ilmoitukset, tietoinen tauko</string>
     <string name="settings_category_standby_desc">Latauksen näytönsäästäjä kellolla ja aikajanalla</string>
     <string name="settings_subsection_folders">Kansiot</string>
-    <string name="settings_subsection_header">Kello ja sää</string>
+    <string name="settings_subsection_complications">Lisätiedot</string>
     <string name="settings_subsection_system_bars">Järjestelmäpalkit</string>
     <string name="settings_subsection_quick_actions">Pikatoiminnot</string>
     <string name="settings_subsection_alphabet">Aakkospalkki</string>
@@ -592,7 +593,7 @@
     <string name="settings_category_home_desc">Kello, sää, widgetit, suosikit, järjestelmäpalkit</string>
     <string name="settings_category_system_backup_desc">Varmuuskopio, kieli, oletuskäynnistin, käyttöoikeudet</string>
     <string name="settings_subsection_style">Tyyli</string>
-    <string name="settings_clock_title">Kello</string>
+    <string name="settings_clock_title">Kello ja lisätiedot</string>
     <string name="settings_inline_notif_title">Ilmoitukset sovelluksissa</string>
     <string name="settings_subsection_text">Teksti</string>
     <string name="settings_subsection_screen">Näyttö</string>
@@ -652,7 +653,7 @@
     <string name="settings_system_default">Järjestelmän oletus</string>
     <string name="settings_assistant_app">Avustajasovellus</string>
     <string name="settings_calendar_app">Kalenterisovellus</string>
-    <string name="settings_show_weather">Sää aloitusnäytössä</string>
+    <string name="settings_show_weather">Sää</string>
     <string name="settings_show_weather_desc">Näytä paikallinen sää kellon vieressä Breezy Weatherista tai yhteensopivista sovelluksista (offline)</string>
     <string name="settings_show_weather_waiting">Odotetaan säätietoja. Ota Breezy Weatherissa käyttöön Asetukset -&gt; Widgetit ja live-taustakuva -&gt; Tiedonjako -&gt; Lähetä Gadgetbridge-tiedot -&gt; OpenLauncher.</string>
     <string name="settings_weather_unit">Lämpötilayksikkö</string>
@@ -660,6 +661,7 @@
     <string name="weather_unit_celsius">Celsius (°C)</string>
     <string name="weather_unit_fahrenheit">Fahrenheit (°F)</string>
     <string name="settings_weather_app">Sääsovellus</string>
+    <string name="settings_weather_app_desc">Avataan säätä napauttamalla. Tiedot tulevat Breezy Weatherista tai yhteensopivista sovelluksista.</string>
     <string name="weather_open_app_cd">Avaa sääsovellus</string>
     <string name="toast_no_weather_app">Sääsovellusta ei löytynyt</string>
     <string name="weather_updated_just_now">Päivitetty juuri nyt</string>
@@ -840,4 +842,11 @@
     <string name="settings_keywords_rename">nimeä uudelleen, nimi, kuvake</string>
     <string name="settings_keywords_standby">lataus, näytönsäästäjä</string>
     <string name="settings_keywords_launcher">aloitussovellus, launcher</string>
+    <string name="settings_clock_show_next_alarm">Seuraava herätys</string>
+    <string name="settings_clock_show_next_alarm_desc">Näyttää seuraavan 24 tunnin sisällä olevan herätyksen kellon alla.</string>
+    <string name="next_alarm_cd">Seuraava herätys klo %1$s</string>
+    <string name="settings_keywords_alarm">herätys, herätyskello, kello</string>
+    <string name="weather_feels_like">Tuntuu kuin %1$s</string>
+    <string name="weather_humidity">Kosteus %1$d%%</string>
+    <string name="settings_clock_tab_clock">Kello</string>
 </resources>

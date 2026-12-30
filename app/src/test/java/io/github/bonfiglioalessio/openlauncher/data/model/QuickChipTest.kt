@@ -36,6 +36,7 @@ class QuickChipTest {
     @Test
     fun `quick chips style enums parse known ids and fall back to defaults`() {
         assertEquals(QuickChipsPlacement.TOP, QuickChipsPlacement.fromId("top"))
+        assertEquals(QuickChipsPlacement.BELOW_CLOCK, QuickChipsPlacement.fromId("below_clock"))
         assertEquals(QuickChipsPlacement.ABOVE_FAVORITES, QuickChipsPlacement.fromId("above_favorites"))
         assertEquals(QuickChipsPlacement.BOTTOM, QuickChipsPlacement.fromId("bottom"))
         assertEquals(QuickChipsPlacement.BOTTOM, QuickChipsPlacement.fromId(null))

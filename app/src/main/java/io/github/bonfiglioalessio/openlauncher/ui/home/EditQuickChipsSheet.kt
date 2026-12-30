@@ -224,42 +224,46 @@ fun EditQuickChipsSheet(
             color = SheetInk.copy(alpha = 0.65f),
         )
         Spacer(modifier = Modifier.height(6.dp))
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(IntrinsicSize.Max),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            QuickChipsPlacement.entries.forEach { option ->
-                val selected = option == selectedPlacement
-                val optionShape = RoundedCornerShape(12.dp)
-                Box(
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            QuickChipsPlacement.entries.chunked(2).forEach { rowOptions ->
+                Row(
                     modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                        .clip(optionShape)
-                        .background(
-                            if (selected) SheetInk.copy(alpha = 0.22f)
-                            else SheetInk.copy(alpha = 0.07f),
-                        )
-                        .border(
-                            width = 1.dp,
-                            color = if (selected) SheetInk.copy(alpha = 0.55f) else SheetInk.copy(alpha = 0.14f),
-                            shape = optionShape,
-                        )
-                        .clickable { selectedPlacement = option }
-                        .padding(horizontal = 6.dp, vertical = 9.dp),
-                    contentAlignment = Alignment.Center,
+                        .fillMaxWidth()
+                        .height(IntrinsicSize.Max),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Text(
-                        text = stringResource(placementLabelRes(option)),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = SheetInk,
-                        maxLines = 2,
-                        textAlign = TextAlign.Center,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    rowOptions.forEach { option ->
+                        val selected = option == selectedPlacement
+                        val optionShape = RoundedCornerShape(12.dp)
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxHeight()
+                                .clip(optionShape)
+                                .background(
+                                    if (selected) SheetInk.copy(alpha = 0.22f)
+                                    else SheetInk.copy(alpha = 0.07f),
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) SheetInk.copy(alpha = 0.55f) else SheetInk.copy(alpha = 0.14f),
+                                    shape = optionShape,
+                                )
+                                .clickable { selectedPlacement = option }
+                                .padding(horizontal = 6.dp, vertical = 9.dp),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Text(
+                                text = stringResource(placementLabelRes(option)),
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = SheetInk,
+                                maxLines = 2,
+                                textAlign = TextAlign.Center,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -630,6 +634,7 @@ fun EditQuickChipsSheet(
 
 private fun placementLabelRes(placement: QuickChipsPlacement): Int = when (placement) {
     QuickChipsPlacement.TOP -> R.string.quick_chips_placement_top
+    QuickChipsPlacement.BELOW_CLOCK -> R.string.quick_chips_placement_below_clock
     QuickChipsPlacement.ABOVE_FAVORITES -> R.string.quick_chips_placement_above_favorites
     QuickChipsPlacement.BOTTOM -> R.string.quick_chips_placement_bottom
 }

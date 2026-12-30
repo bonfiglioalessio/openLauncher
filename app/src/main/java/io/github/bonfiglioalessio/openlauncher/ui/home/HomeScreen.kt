@@ -542,12 +542,14 @@ internal fun HomeScreen(
     val showChipsBar = homePrefs.showQuickChips && resolvedQuickChips.isNotEmpty()
     val quickChipsPlacement = homePrefs.resolvedQuickChipsPlacement
     val showChipsAtTop = showChipsBar && quickChipsPlacement == QuickChipsPlacement.TOP
+    val showChipsBelowClock = showChipsBar && quickChipsPlacement == QuickChipsPlacement.BELOW_CLOCK
     val showChipsAboveFavorites = showChipsBar && quickChipsPlacement == QuickChipsPlacement.ABOVE_FAVORITES
     val showChipsAtBottom = showChipsBar && quickChipsPlacement == QuickChipsPlacement.BOTTOM
     val favoritesStartIndex = computeFavoritesStartIndex(
         showClock = homePrefs.showClock,
         hasCarouselWidgets = hasCarouselWidgets,
         hasGlanceContent = hasGlanceContent,
+        hasChipsBelowClock = showChipsBelowClock,
         hasChipsAboveFavorites = showChipsAboveFavorites,
     )
     val homeListState = rememberLazyListState()
@@ -1499,6 +1501,8 @@ internal fun HomeScreen(
                             appFontPreset = homePrefs.appFontPreset,
                             clockStyle = homePrefs.clockStyle,
                             clockFormat = homePrefs.clockFormat,
+                            showDate = homePrefs.showDate,
+                            showNextAlarm = homePrefs.showNextAlarm,
                             weather = if (homePrefs.showWeather) weatherSnapshot else null,
                             weatherTempUnit = homePrefs.resolvedWeatherTempUnit,
                             onWeatherClick = openWeatherAppWithPref,
@@ -1514,6 +1518,22 @@ internal fun HomeScreen(
                     }
                 }
 
+                if (showChipsBelowClock) {
+                    item(key = "home_quick_chips_below_clock") {
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            if (homePrefs.showClock) {
+                                Spacer(modifier = Modifier.height(14.dp))
+                            }
+                            renderQuickChipsRow(PaddingValues(start = listStartPad, end = listEndPad))
+                            Spacer(
+                                modifier = Modifier.height(
+                                    if (hasCarouselWidgets || hasGlanceContent) 14.dp else 12.dp,
+                                ),
+                            )
+                        }
+                    }
+                }
+
                 if (hasCarouselWidgets) {
                     item(key = "home_widget_carousel") {
                         Column(
@@ -1521,7 +1541,7 @@ internal fun HomeScreen(
                                 .fillMaxWidth()
                                 .padding(start = listStartPad, end = listEndPad),
                         ) {
-                            if (homePrefs.showClock) {
+                            if (homePrefs.showClock && !showChipsBelowClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
                             HomeWidgetCarousel(
@@ -1566,7 +1586,7 @@ internal fun HomeScreen(
                                 .fillMaxWidth()
                                 .padding(start = listStartPad, end = listEndPad),
                         ) {
-                            if (homePrefs.showClock) {
+                            if (homePrefs.showClock && !showChipsBelowClock) {
                                 Spacer(modifier = Modifier.height(14.dp))
                             }
                             HomeGlanceSection(
@@ -1590,7 +1610,7 @@ internal fun HomeScreen(
                             Spacer(modifier = Modifier.height(14.dp))
                         }
                     }
-                } else if (homePrefs.showClock) {
+                } else if (homePrefs.showClock && !showChipsBelowClock) {
                     item(key = "home_header_spacer") {
                         Spacer(modifier = Modifier.height(24.dp))
                     }
@@ -2381,10 +2401,15 @@ internal fun computeFavoritesStartIndex(
     showClock: Boolean,
     hasCarouselWidgets: Boolean,
     hasGlanceContent: Boolean,
-    hasChipsAboveFavorites: Boolean,
-): Int = (if (showClock) 1 else 0) +
-    (if (hasCarouselWidgets || hasGlanceContent || showClock) 1 else 0) +
-    (if (hasChipsAboveFavorites) 1 else 0)
+    hasChipsBelowClock: Boolean = false,
+    hasChipsAboveFavorites: Boolean = false,
+): Int {
+    val hasWidgetOrGlance = hasCarouselWidgets || hasGlanceContent
+    return (if (showClock) 1 else 0) +
+        (if (hasChipsBelowClock) 1 else 0) +
+        (if (hasWidgetOrGlance || (showClock && !hasChipsBelowClock)) 1 else 0) +
+        (if (hasChipsAboveFavorites) 1 else 0)
+}
 
 internal fun computeHomeTopSpacerFraction(
     showClock: Boolean,

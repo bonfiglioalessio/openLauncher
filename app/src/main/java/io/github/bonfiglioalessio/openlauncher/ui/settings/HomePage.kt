@@ -14,9 +14,6 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.calendar.countShownCalendars
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
-import io.github.bonfiglioalessio.openlauncher.data.weather.formatWeatherTemperature
-import io.github.bonfiglioalessio.openlauncher.data.weather.isWeatherSnapshotFresh
-import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
 import io.github.bonfiglioalessio.openlauncher.ui.home.resolveTwoColumnLayout
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
@@ -24,9 +21,7 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun HomePage(ui: SettingsUi) {
-    SectionHeader(SettingsSection.HEADER)
     ClockRow(ui)
-    WeatherRows(ui)
 
     SectionDivider()
     SectionHeader(SettingsSection.HOME_WIDGETS)
@@ -73,48 +68,6 @@ private fun ClockRow(ui: SettingsUi) {
         },
         onClick = { ui.nav.open(SettingsPage.CLOCK) },
     )
-}
-
-@Composable
-private fun WeatherRows(ui: SettingsUi) {
-    val prefs = ui.homePrefs
-    val snapshot = ui.weatherSnapshot
-    val locale = rememberAppLocale()
-    SettingsToggle(
-        setting = Setting.WEATHER,
-        subtitle = when {
-            !prefs.showWeather -> settingDescription(Setting.WEATHER)
-            snapshot != null && isWeatherSnapshotFresh(snapshot, System.currentTimeMillis()) -> {
-                val temperature = formatWeatherTemperature(
-                    tempKelvin = snapshot.tempKelvin,
-                    unit = prefs.resolvedWeatherTempUnit,
-                    locale = locale,
-                    includeUnitSymbol = true,
-                )
-                buildList {
-                    add(temperature)
-                    if (snapshot.conditionLabel.isNotBlank()) add(snapshot.conditionLabel)
-                    if (snapshot.location.isNotBlank()) add(snapshot.location)
-                }.joinToString(" · ")
-            }
-            else -> stringResource(R.string.settings_show_weather_waiting)
-        },
-        checked = prefs.showWeather,
-        onCheckedChange = { enabled -> ui.save { setShowWeather(enabled) } },
-    )
-    if (prefs.showWeather) {
-        SettingsAction(
-            setting = Setting.WEATHER_UNIT,
-            subtitle = weatherTempUnitLabel(prefs.resolvedWeatherTempUnit),
-            onClick = { ui.open(SettingsSheet.WeatherTempUnit) },
-        )
-        SettingsAction(
-            setting = Setting.WEATHER_APP,
-            subtitle = prefs.weatherAppKey?.let(ui::appLabel)
-                ?: stringResource(R.string.settings_system_default),
-            onClick = { ui.open(SettingsSheet.WeatherApp) },
-        )
-    }
 }
 
 @Composable
