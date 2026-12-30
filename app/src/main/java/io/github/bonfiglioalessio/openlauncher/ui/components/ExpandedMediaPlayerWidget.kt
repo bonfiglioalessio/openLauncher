@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
 import android.graphics.Bitmap
+import android.graphics.drawable.AdaptiveIconDrawable
 import android.os.Build
 import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
@@ -39,6 +40,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -97,6 +99,7 @@ import io.github.bonfiglioalessio.openlauncher.data.media.interpolatedMediaPosit
 import io.github.bonfiglioalessio.openlauncher.data.media.seekPositionForFraction
 import io.github.bonfiglioalessio.openlauncher.data.media.selectMediaCustomActions
 import io.github.bonfiglioalessio.openlauncher.data.media.shouldShowMediaSeekBar
+import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -249,6 +252,7 @@ fun ExpandedMediaPlayerWidget(
 
         val accent = rememberArtworkAccent(state.artwork)
         val appBadge = rememberMediaAppBadge(state.packageName)
+        val badgeTint = accent ?: Color(0xF2FFFFFF)
 
         Column(
             modifier = Modifier
@@ -257,12 +261,15 @@ fun ExpandedMediaPlayerWidget(
         ) {
             if (appBadge != null) {
                 Image(
-                    bitmap = appBadge,
+                    bitmap = appBadge.bitmap,
                     contentDescription = null,
+                    colorFilter = if (appBadge.isMonochrome) ColorFilter.tint(badgeTint) else null,
                     modifier = Modifier
                         .padding(bottom = 6.dp)
-                        .size(21.dp)
-                        .clip(RoundedCornerShape(6.dp)),
+                        .size(22.dp)
+                        .then(
+                            if (appBadge.isMonochrome) Modifier else Modifier.clip(RoundedCornerShape(6.dp))
+                        ),
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -312,15 +319,15 @@ fun ExpandedMediaPlayerWidget(
                 ) {
                     Icon(
                         painter = painterResource(
-                            if (state.isPlaying) R.drawable.ic_pause else R.drawable.ic_play
+                            if (state.isPlaying) R.drawable.ic_pause_filled else R.drawable.ic_play_filled
                         ),
                         contentDescription = stringResource(
                             if (state.isPlaying) R.string.media_pause else R.string.media_play
                         ),
                         tint = playContent,
                         modifier = Modifier
-                            .size(28.dp)
-                            .offset(x = if (state.isPlaying) 0.dp else 1.5.dp),
+                            .size(26.dp)
+                            .offset(x = if (state.isPlaying) 0.dp else 1.dp),
                     )
                 }
             }
@@ -733,22 +740,55 @@ internal fun artworkPastelAccent(bitmap: Bitmap): Color? {
 
 private const val SAMPLE_EDGE_PX = 12
 
+@Immutable
+private data class MediaAppBadge(
+    val bitmap: ImageBitmap,
+    val isMonochrome: Boolean,
+)
+
 /**
- * The media app's launcher icon for the small badge above the title; null when unavailable.
- * Loaded off the main thread via produceState, keyed by package name, and bounded to the badge
- * size via [drawableToBitmap].
+ * The media app's badge above the title; null when unavailable. Prefers the active media
+ * notification's monochrome small icon, then the adaptive monochrome icon layer (API 33+), so it
+ * can be tinted with the song's pastel accent like Android's lock-screen media player. Falls back
+ * to the full-color launcher icon. Loaded off the main thread via produceState, keyed by package
+ * name, and bounded to the badge size via [drawableToBitmap].
  */
 @Composable
-private fun rememberMediaAppBadge(packageName: String): ImageBitmap? {
+private fun rememberMediaAppBadge(packageName: String): MediaAppBadge? {
     val context = LocalContext.current
-    val badge by produceState<ImageBitmap?>(initialValue = null, key1 = packageName) {
+    val badge by produceState<MediaAppBadge?>(initialValue = null, key1 = packageName) {
         value = withContext(Dispatchers.IO) {
             runCatching {
                 if (packageName.isBlank()) {
                     null
                 } else {
-                    val drawable = context.packageManager.getApplicationIcon(packageName)
-                    drawableToBitmap(drawable, maxSizePx = MEDIA_APP_BADGE_MAX_PX)?.asImageBitmap()
+                    val smallIcon = MediaNotificationListener.loadMediaSmallIcon(context, packageName)
+                    if (smallIcon != null) {
+                        drawableToBitmap(smallIcon, maxSizePx = MEDIA_APP_BADGE_MAX_PX)
+                            ?.asImageBitmap()
+                            ?.let { MediaAppBadge(it, isMonochrome = true) }
+                    } else {
+                        val appIcon = context.packageManager.getApplicationIcon(packageName)
+                        val monochrome = if (
+                            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                            appIcon is AdaptiveIconDrawable
+                        ) {
+                            appIcon.monochrome
+                        } else {
+                            null
+                        }
+                        if (monochrome != null) {
+                            drawableToBitmap(
+                                monochrome,
+                                maxSizePx = MEDIA_APP_BADGE_MAX_PX,
+                                zoomFactor = 1.42f,
+                            )?.asImageBitmap()?.let { MediaAppBadge(it, isMonochrome = true) }
+                        } else {
+                            drawableToBitmap(appIcon, maxSizePx = MEDIA_APP_BADGE_MAX_PX)
+                                ?.asImageBitmap()
+                                ?.let { MediaAppBadge(it, isMonochrome = false) }
+                        }
+                    }
                 }
             }.getOrNull()
         }

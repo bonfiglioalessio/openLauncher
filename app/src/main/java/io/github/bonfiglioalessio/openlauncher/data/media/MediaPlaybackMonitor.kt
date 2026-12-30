@@ -103,7 +103,11 @@ fun seekPositionForFraction(fraction: Float, durationMs: Long): Long {
  * proportionally, and drawables without an intrinsic size fall back to a [maxSizePx] square.
  * The returned bitmap is a copy owned by the caller and is never the drawable's own bitmap.
  */
-internal fun drawableToBitmap(drawable: Drawable, maxSizePx: Int = DEFAULT_DRAWABLE_BITMAP_MAX_PX): Bitmap? {
+internal fun drawableToBitmap(
+    drawable: Drawable,
+    maxSizePx: Int = DEFAULT_DRAWABLE_BITMAP_MAX_PX,
+    zoomFactor: Float = 1f,
+): Bitmap? {
     val maxEdge = if (maxSizePx > 0) maxSizePx else DEFAULT_DRAWABLE_BITMAP_MAX_PX
     val sourceBitmap = (drawable as? BitmapDrawable)?.bitmap
     val intrinsicWidth = if (sourceBitmap != null) sourceBitmap.width else drawable.intrinsicWidth
@@ -128,7 +132,13 @@ internal fun drawableToBitmap(drawable: Drawable, maxSizePx: Int = DEFAULT_DRAWA
                 android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG),
             )
         } else {
-            drawable.setBounds(0, 0, width, height)
+            if (zoomFactor > 1f) {
+                val padX = ((width * (zoomFactor - 1f)) / 2f).roundToInt()
+                val padY = ((height * (zoomFactor - 1f)) / 2f).roundToInt()
+                drawable.setBounds(-padX, -padY, width + padX, height + padY)
+            } else {
+                drawable.setBounds(0, 0, width, height)
+            }
             drawable.draw(canvas)
         }
         bitmap
