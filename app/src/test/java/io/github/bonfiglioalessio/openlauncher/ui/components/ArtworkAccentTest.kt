@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.ui.components
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import androidx.compose.ui.graphics.Color
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -25,6 +26,8 @@ class ArtworkAccentTest {
         assertTrue(luminance(accent!!) > 0.6f)
         // Keeps the artwork's blue hue.
         assertTrue(accent.blue > accent.red && accent.blue > accent.green)
+        // The caller's artwork is never recycled; it is still owned by the media state.
+        assertFalse(bitmap.isRecycled)
     }
 
     @Test
@@ -34,9 +37,30 @@ class ArtworkAccentTest {
         val accent = artworkPastelAccent(gray)
         assertNotNull(accent)
         assertTrue(luminance(accent!!) > 0.6f)
+        assertFalse(gray.isRecycled)
 
         val transparent = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
         transparent.eraseColor(AndroidColor.TRANSPARENT)
         assertNull(artworkPastelAccent(transparent))
+        assertFalse(transparent.isRecycled)
+    }
+
+    @Test
+    fun `artworkPastelAccent handles input already at the sample size without recycling it`() {
+        // createScaledBitmap returns the source itself at 12x12; the input must survive and be usable.
+        val exact = Bitmap.createBitmap(12, 12, Bitmap.Config.ARGB_8888)
+        exact.eraseColor(AndroidColor.rgb(10, 30, 150))
+        val accent = artworkPastelAccent(exact)
+        assertNotNull(accent)
+        assertTrue(accent!!.blue > accent.red)
+        assertFalse(exact.isRecycled)
+        // Still readable after the call (not double-recycled or resized in place).
+        assertNotNull(exact.getPixel(0, 0))
+
+        // Fully transparent 12x12 input exercises the early return path's cleanup too.
+        val transparentExact = Bitmap.createBitmap(12, 12, Bitmap.Config.ARGB_8888)
+        transparentExact.eraseColor(AndroidColor.TRANSPARENT)
+        assertNull(artworkPastelAccent(transparentExact))
+        assertFalse(transparentExact.isRecycled)
     }
 }

@@ -166,7 +166,6 @@ enum class ThemeMode(val id: String) {
     }
 }
 
-/** How favorite items (apps, folders, shortcuts) are displayed on Home. */
 /** Style of the built-in media player card on Home. */
 enum class MediaWidgetStyle(val id: String) {
     DEFAULT("default"),
@@ -178,6 +177,7 @@ enum class MediaWidgetStyle(val id: String) {
     }
 }
 
+/** How favorite items (apps, folders, shortcuts) are displayed on Home. */
 enum class FavoritesDisplayMode(val id: String) {
     DEFAULT("default"),
     ICONS_ONLY("icons_only"),

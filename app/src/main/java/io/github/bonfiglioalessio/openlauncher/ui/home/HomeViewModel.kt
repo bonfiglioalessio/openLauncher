@@ -62,6 +62,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -621,7 +622,7 @@ class HomeViewModel internal constructor(
     fun sendMediaCustomAction(action: MediaCustomAction) =
         mediaPlaybackMonitor.sendCustomAction(action.action, action.extras)
 
-    fun setExpandedMediaArtwork(expanded: Boolean) = mediaPlaybackMonitor.setExpandedArtwork(expanded)
+    fun setMediaWidgetStyle(style: MediaWidgetStyle) = mediaPlaybackMonitor.applyMediaWidgetStyle(style)
 
     fun openMediaApp(context: Context) = mediaPlaybackMonitor.openMediaApp(context)
 

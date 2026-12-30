@@ -45,6 +45,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -80,6 +81,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.media.MAX_EXPANDED_CUSTOM_ACTIONS
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaCustomAction
@@ -89,8 +93,10 @@ import io.github.bonfiglioalessio.openlauncher.data.media.interpolatedMediaPosit
 import io.github.bonfiglioalessio.openlauncher.data.media.seekPositionForFraction
 import io.github.bonfiglioalessio.openlauncher.data.media.selectMediaCustomActions
 import io.github.bonfiglioalessio.openlauncher.data.media.shouldShowMediaSeekBar
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlin.math.abs
 import kotlin.math.sin
 
@@ -127,7 +133,14 @@ fun ExpandedMediaPlayerWidget(
     onCustomAction: (MediaCustomAction) -> Unit,
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
+    isVisible: Boolean = true,
 ) {
+    // Only animate and poll playback position while the Home content and this card can actually
+    // be seen: the lifecycle is RESUMED and the caller has not hidden the widget (search, drawer,
+    // settings, dismissed card). All gating flows down to MediaSeekBar.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val lifecycleState by lifecycleOwner.lifecycle.currentStateAsState()
+    val isActive = lifecycleState.isAtLeast(Lifecycle.State.RESUMED) && isVisible
     val cardShape = RoundedCornerShape(28.dp)
     val scope = rememberCoroutineScope()
     val offsetX = remember { Animatable(0f) }
@@ -265,8 +278,10 @@ fun ExpandedMediaPlayerWidget(
                 }
                 Spacer(modifier = Modifier.width(12.dp))
                 val playShape = RoundedCornerShape(20.dp)
-                val playContainer = accent ?: MaterialTheme.colorScheme.primaryContainer
-                val playContent = if (accent != null) Color(0xFF1A1A1E) else MaterialTheme.colorScheme.onPrimaryContainer
+                // Artwork accent when available, otherwise a neutral high-contrast white button
+                // with a dark glyph (never primaryContainer, so the card stays monochrome).
+                val playContainer = accent ?: Color(0xF2FFFFFF)
+                val playContent = Color(0xFF1A1A1E)
                 Box(
                     modifier = Modifier
                         .size(60.dp)
@@ -316,6 +331,7 @@ fun ExpandedMediaPlayerWidget(
                     MediaSeekBar(
                         state = state,
                         onSeek = onSeek,
+                        isActive = isActive,
                         modifier = Modifier
                             .weight(1f)
                             .padding(horizontal = 4.dp),
@@ -340,15 +356,23 @@ fun ExpandedMediaPlayerWidget(
 private fun MediaSeekBar(
     state: MediaPlaybackState,
     onSeek: (Long) -> Unit,
+    isActive: Boolean,
     modifier: Modifier = Modifier,
 ) {
     var nowMs by remember { mutableLongStateOf(SystemClock.elapsedRealtime()) }
     var dragFraction by remember { mutableStateOf<Float?>(null) }
     // True while a finger is down on the seek bar (tap or drag).
     var isTouching by remember { mutableStateOf(false) }
-    LaunchedEffect(state.isPlaying, state.positionMs, state.positionUpdateTimeMs, state.playbackSpeed) {
+    val isPlayingNow by rememberUpdatedState(state.isPlaying)
+    // Current visibility/resume gate, read from the polling loop so it reacts immediately.
+    val activeNow by rememberUpdatedState(isActive)
+    // Advances the interpolated position clock only while playback is active and the card is
+    // actually visible. The effect restarts (and refreshes nowMs once) whenever playback resumes,
+    // the session reports a new position, or the card becomes active/visible again.
+    LaunchedEffect(isActive, state.isPlaying, state.positionMs, state.positionUpdateTimeMs, state.playbackSpeed) {
         nowMs = SystemClock.elapsedRealtime()
-        while (state.isPlaying) {
+        if (!isActive || !state.isPlaying) return@LaunchedEffect
+        while (isPlayingNow && activeNow) {
             delay(500)
             nowMs = SystemClock.elapsedRealtime()
         }
@@ -380,17 +404,23 @@ private fun MediaSeekBar(
     } else {
         0f
     }
-    // Squiggle amplitude eases between a wave (playing and untouched) and a flat line (paused or
-    // being dragged), like AOSP SquigglyProgress.
+    // Squiggle amplitude eases between a wave (playing, active, untouched and visible) and a flat
+    // line (paused, hidden, inactive, being dragged, or the wave frame loop is not running), like
+    // AOSP SquigglyProgress. When inactive the phase loop is stopped, so the line stays flat.
     val amplitudeState = animateFloatAsState(
-        targetValue = if (state.isPlaying && !isTouching && dragFraction == null) SQUIGGLE_AMPLITUDE_DP else 0f,
+        targetValue = if (isActive && state.isPlaying && !isTouching && dragFraction == null) {
+            SQUIGGLE_AMPLITUDE_DP
+        } else {
+            0f
+        },
         animationSpec = tween(durationMillis = if (state.isPlaying) 220 else 350),
         label = "mediaSquiggleAmplitude",
     )
-    // Phase advances only while playing; it is read in the Canvas draw scope, never in composition.
+    // Phase advances only while playing, active and visible; it is read in the Canvas draw scope,
+    // never in composition.
     val phaseState = remember { mutableFloatStateOf(0f) }
-    LaunchedEffect(state.isPlaying) {
-        if (!state.isPlaying) return@LaunchedEffect
+    LaunchedEffect(isActive, state.isPlaying) {
+        if (!isActive || !state.isPlaying) return@LaunchedEffect
         var lastFrameNanos = 0L
         while (true) {
             withFrameNanos { frameNanos ->
@@ -419,7 +449,8 @@ private fun MediaSeekBar(
 
     Box(
         modifier = modifier
-            .height(32.dp)
+            // 44 dp touch target (Material minimum) for easier seeking; the track is drawn centered.
+            .height(44.dp)
             .onSizeChanged { widthPx = it.width }
             .semantics { contentDescription = seekLabel }
             .pointerInput(Unit) {
@@ -600,67 +631,100 @@ private fun rememberArtworkAccent(artwork: ImageBitmap?): Color? =
         artwork?.let { art -> runCatching { artworkPastelAccent(art.asAndroidBitmap()) }.getOrNull() }
     }
 
+/**
+ * Soft pastel accent sampled from [bitmap]; null for empty or fully transparent art.
+ *
+ * Any temporary software copy of a hardware bitmap and the 12x12 sample are recycled before
+ * returning. The input [bitmap] is never recycled, and a sample that aliases a temporary copy is
+ * never recycled twice.
+ */
 internal fun artworkPastelAccent(bitmap: Bitmap): Color? {
     if (bitmap.width <= 0 || bitmap.height <= 0) return null
     // Hardware bitmaps cannot be read with getPixel; copy them into software memory first.
-    val readable = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) {
+    val hardwareCopy = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && bitmap.config == Bitmap.Config.HARDWARE) {
         bitmap.copy(Bitmap.Config.ARGB_8888, false) ?: return null
     } else {
-        bitmap
+        null
     }
-    val sample = Bitmap.createScaledBitmap(readable, 12, 12, true)
-    var bestScore = -1f
-    var bestR = 0f
-    var bestG = 0f
-    var bestB = 0f
-    var sumR = 0f
-    var sumG = 0f
-    var sumB = 0f
-    var count = 0
-    for (y in 0 until sample.height) {
-        for (x in 0 until sample.width) {
-            val c = sample.getPixel(x, y)
-            if (android.graphics.Color.alpha(c) < 128) continue
-            val r = android.graphics.Color.red(c) / 255f
-            val g = android.graphics.Color.green(c) / 255f
-            val b = android.graphics.Color.blue(c) / 255f
-            sumR += r
-            sumG += g
-            sumB += b
-            count++
-            val maxC = maxOf(r, g, b)
-            val minC = minOf(r, g, b)
-            val saturation = if (maxC > 0f) (maxC - minC) / maxC else 0f
-            // Prefer colorful mid-bright pixels over near-black or near-white ones.
-            val score = saturation * (1f - abs(maxC - 0.6f))
-            if (score > bestScore) {
-                bestScore = score
-                bestR = r
-                bestG = g
-                bestB = b
+    val readable = hardwareCopy ?: bitmap
+    var sample: Bitmap? = null
+    try {
+        // createScaledBitmap returns the source itself when it already has the target size.
+        val created = Bitmap.createScaledBitmap(readable, SAMPLE_EDGE_PX, SAMPLE_EDGE_PX, true)
+        sample = created.takeIf { it !== bitmap && it !== hardwareCopy }
+        val pixels = created
+        var bestScore = -1f
+        var bestR = 0f
+        var bestG = 0f
+        var bestB = 0f
+        var sumR = 0f
+        var sumG = 0f
+        var sumB = 0f
+        var count = 0
+        for (y in 0 until pixels.height) {
+            for (x in 0 until pixels.width) {
+                val c = pixels.getPixel(x, y)
+                if (android.graphics.Color.alpha(c) < 128) continue
+                val r = android.graphics.Color.red(c) / 255f
+                val g = android.graphics.Color.green(c) / 255f
+                val b = android.graphics.Color.blue(c) / 255f
+                sumR += r
+                sumG += g
+                sumB += b
+                count++
+                val maxC = maxOf(r, g, b)
+                val minC = minOf(r, g, b)
+                val saturation = if (maxC > 0f) (maxC - minC) / maxC else 0f
+                // Prefer colorful mid-bright pixels over near-black or near-white ones.
+                val score = saturation * (1f - abs(maxC - 0.6f))
+                if (score > bestScore) {
+                    bestScore = score
+                    bestR = r
+                    bestG = g
+                    bestB = b
+                }
             }
         }
+        if (count == 0) return null
+        if (bestScore < 0.08f) {
+            // Mostly gray art: use the average color instead.
+            bestR = sumR / count
+            bestG = sumG / count
+            bestB = sumB / count
+        }
+        val blend = 0.55f
+        fun pastel(v: Float) = v + (1f - v) * blend
+        return Color(pastel(bestR), pastel(bestG), pastel(bestB), 0.92f)
+    } finally {
+        sample?.let { if (!it.isRecycled) it.recycle() }
+        hardwareCopy?.let { if (!it.isRecycled) it.recycle() }
     }
-    if (count == 0) return null
-    if (bestScore < 0.08f) {
-        // Mostly gray art: use the average color instead.
-        bestR = sumR / count
-        bestG = sumG / count
-        bestB = sumB / count
-    }
-    val blend = 0.55f
-    fun pastel(v: Float) = v + (1f - v) * blend
-    return Color(pastel(bestR), pastel(bestG), pastel(bestB), 0.92f)
 }
 
-/** The media app's launcher icon for the small badge above the title; null when unavailable. */
+private const val SAMPLE_EDGE_PX = 12
+
+/**
+ * The media app's launcher icon for the small badge above the title; null when unavailable.
+ * Loaded off the main thread via produceState, keyed by package name, and bounded to the badge
+ * size via [drawableToBitmap].
+ */
 @Composable
 private fun rememberMediaAppBadge(packageName: String): ImageBitmap? {
     val context = LocalContext.current
-    return remember(packageName) {
-        runCatching {
-            val drawable = context.packageManager.getApplicationIcon(packageName)
-            drawableToBitmap(drawable)?.asImageBitmap()
-        }.getOrNull()
+    val badge by produceState<ImageBitmap?>(initialValue = null, key1 = packageName) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                if (packageName.isBlank()) {
+                    null
+                } else {
+                    val drawable = context.packageManager.getApplicationIcon(packageName)
+                    drawableToBitmap(drawable, maxSizePx = MEDIA_APP_BADGE_MAX_PX)?.asImageBitmap()
+                }
+            }.getOrNull()
+        }
     }
+    return badge
 }
+
+/** Shown at 21 dp; 96 px keeps the badge sharp on xxxhdpi while bounding memory. */
+private const val MEDIA_APP_BADGE_MAX_PX = 96

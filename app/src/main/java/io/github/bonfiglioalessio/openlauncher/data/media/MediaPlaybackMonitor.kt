@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
 import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.sendPendingIntent
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -96,17 +97,49 @@ fun seekPositionForFraction(fraction: Float, durationMs: Long): Long {
     return (fraction.coerceIn(0f, 1f) * durationMs).toLong().coerceIn(0L, durationMs)
 }
 
-internal fun drawableToBitmap(drawable: Drawable, fallbackSizePx: Int = 96): Bitmap? {
-    if (drawable is BitmapDrawable) {
-        drawable.bitmap?.let { return it }
+/**
+ * Renders any launcher or media-app drawable into an ARGB_8888 bitmap whose largest edge is at
+ * most [maxSizePx]. Oversized sources (including [BitmapDrawable] icons/artwork) are scaled down
+ * proportionally, and drawables without an intrinsic size fall back to a [maxSizePx] square.
+ * The returned bitmap is a copy owned by the caller and is never the drawable's own bitmap.
+ */
+internal fun drawableToBitmap(drawable: Drawable, maxSizePx: Int = DEFAULT_DRAWABLE_BITMAP_MAX_PX): Bitmap? {
+    val maxEdge = if (maxSizePx > 0) maxSizePx else DEFAULT_DRAWABLE_BITMAP_MAX_PX
+    val sourceBitmap = (drawable as? BitmapDrawable)?.bitmap
+    val intrinsicWidth = if (sourceBitmap != null) sourceBitmap.width else drawable.intrinsicWidth
+    val intrinsicHeight = if (sourceBitmap != null) sourceBitmap.height else drawable.intrinsicHeight
+    // Both dimensions are always positive; an intrinsic-less side falls back to the max edge.
+    var width = intrinsicWidth.takeIf { it > 0 } ?: maxEdge
+    var height = intrinsicHeight.takeIf { it > 0 } ?: maxEdge
+    val maxDim = maxOf(width, height)
+    if (maxDim > maxEdge) {
+        val scale = maxEdge.toFloat() / maxDim.toFloat()
+        width = (width * scale).roundToInt().coerceAtLeast(1)
+        height = (height * scale).roundToInt().coerceAtLeast(1)
     }
-    val width = drawable.intrinsicWidth.takeIf { it > 0 } ?: fallbackSizePx
-    val height = drawable.intrinsicHeight.takeIf { it > 0 } ?: fallbackSizePx
-    val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-    drawable.setBounds(0, 0, width, height)
-    drawable.draw(Canvas(bitmap))
-    return bitmap
+    return runCatching {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(bitmap)
+        if (sourceBitmap != null) {
+            canvas.drawBitmap(
+                sourceBitmap,
+                null,
+                android.graphics.Rect(0, 0, width, height),
+                android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG),
+            )
+        } else {
+            drawable.setBounds(0, 0, width, height)
+            drawable.draw(canvas)
+        }
+        bitmap
+    }.getOrNull()
 }
+
+/**
+ * Default in-memory edge for launcher/action icon bitmaps. Badges are drawn at ~21 dp, so 96 px
+ * keeps them sharp on xxxhdpi screens while bounding the memory a single huge source can claim.
+ */
+internal const val DEFAULT_DRAWABLE_BITMAP_MAX_PX = 96
 
 data class SessionCandidate(
     val state: Int,
@@ -144,12 +177,37 @@ internal data class ArtworkCacheKey(
     val artist: String,
 )
 
+internal data class CustomActionsCacheKey(
+    val packageName: String,
+    val actions: List<String>,
+)
+
 internal fun shouldReuseCachedArtwork(
     forceRefresh: Boolean,
     previousKey: ArtworkCacheKey?,
     currentKey: ArtworkCacheKey,
     hasCachedArtwork: Boolean,
 ): Boolean = !forceRefresh && hasCachedArtwork && previousKey == currentKey
+
+/**
+ * Whether a session refresh should read and map the app's custom actions. Only the Expanded
+ * media widget can display (or send) them; the Default compact card skips the package-resource
+ * lookups custom action icons require, so the Default style costs no extra IPC or allocations.
+ */
+internal fun shouldReadCustomActions(style: MediaWidgetStyle): Boolean =
+    style == MediaWidgetStyle.EXPANDED
+
+/** Largest artwork edge requested for the selected media widget [style]. */
+internal fun artworkMaxSizeForStyle(style: MediaWidgetStyle): Int =
+    if (style == MediaWidgetStyle.EXPANDED) EXPANDED_ARTWORK_MAX_PX else COMPACT_ARTWORK_MAX_PX
+
+/**
+ * Whether [refreshFromControllers] must re-listen / re-read state after [style] changes from
+ * [previousStyle]: switching between Default and Expanded changes both the artwork size and
+ * whether custom actions are read.
+ */
+internal fun styleChangeNeedsRefresh(previousStyle: MediaWidgetStyle, newStyle: MediaWidgetStyle): Boolean =
+    previousStyle != newStyle
 
 @Singleton
 class MediaPlaybackMonitor @Inject constructor(
@@ -169,6 +227,8 @@ class MediaPlaybackMonitor @Inject constructor(
     private var cachedArtwork: ImageBitmap? = null
     private var cachedArtworkMaxSizePx = 0
     private val customActionIconCache = HashMap<String, ImageBitmap?>()
+    private var customActionsKey: CustomActionsCacheKey? = null
+    private var customActionsSnapshot: List<MediaCustomAction>? = null
 
     /**
      * Largest artwork edge kept in memory. The compact pill only needs a thumbnail; the expanded
@@ -177,12 +237,34 @@ class MediaPlaybackMonitor @Inject constructor(
     @Volatile
     private var artworkMaxSizePx = COMPACT_ARTWORK_MAX_PX
 
-    fun setExpandedArtwork(expanded: Boolean) {
-        val target = if (expanded) EXPANDED_ARTWORK_MAX_PX else COMPACT_ARTWORK_MAX_PX
-        if (target == artworkMaxSizePx) return
-        artworkMaxSizePx = target
+    /**
+     * Whether the selected media widget style can show custom actions ([MediaWidgetStyle.EXPANDED]).
+     * While false, [refreshFromControllers] skips reading custom actions and never resolves their
+     * icons, so the default compact card costs no extra session IPC or icon allocations.
+     */
+    @Volatile
+    private var customActionsEnabled = false
+
+    /**
+     * Applies the selected media widget [style] to the monitor: the artwork edge and whether
+     * custom actions are read. Switching styles re-reads the active session immediately (artwork
+     * for the new size, custom actions for the newly enabled/disabled state); a no-op when the
+     * style is unchanged.
+     */
+    fun applyMediaWidgetStyle(style: MediaWidgetStyle) {
+        val previousStyle = if (customActionsEnabled) MediaWidgetStyle.EXPANDED else MediaWidgetStyle.DEFAULT
+        val nextCustomActions = shouldReadCustomActions(style)
+        val nextArtworkMax = artworkMaxSizeForStyle(style)
+        val currentArtworkMax = artworkMaxSizePx
+        if (!styleChangeNeedsRefresh(previousStyle, style) && nextArtworkMax == currentArtworkMax) return
+        artworkMaxSizePx = nextArtworkMax
+        customActionsEnabled = nextCustomActions
         if (isListening) {
-            trackedControllers.map { it.first }.let { refreshFromControllers(it, forceArtworkRefresh = true) }
+            refreshFromControllers(
+                trackedControllers.map { it.first },
+                forceArtworkRefresh = true,
+                forceCustomActionRefresh = true,
+            )
         }
     }
 
@@ -219,6 +301,8 @@ class MediaPlaybackMonitor @Inject constructor(
         cachedArtworkKey = null
         cachedArtwork = null
         customActionIconCache.clear()
+        customActionsKey = null
+        customActionsSnapshot = null
         _playbackState.value = null
     }
 
@@ -266,7 +350,8 @@ class MediaPlaybackMonitor @Inject constructor(
         val icon = runCatching {
             val resources = context.packageManager.getResourcesForApplication(packageName)
             val drawable = resources.getDrawable(iconRes, null)
-            drawable?.let(::drawableToBitmap)?.asImageBitmap()
+            // Custom action glyphs render at 24 dp; 72 px covers xxxhdpi without keeping a large source.
+            drawable?.let { drawableToBitmap(it, maxSizePx = CUSTOM_ACTION_ICON_MAX_PX) }?.asImageBitmap()
         }.getOrNull()
         if (customActionIconCache.size > 32) customActionIconCache.clear()
         customActionIconCache[key] = icon
@@ -297,6 +382,14 @@ class MediaPlaybackMonitor @Inject constructor(
                     refreshFromControllers(controllers, forceArtworkRefresh = true)
                 }
 
+                override fun onCustomAction(action: String?, extras: Bundle?) {
+                    // Only the expanded card can show or send custom actions; the compact default
+                    // receives the same state through onPlaybackStateChanged/onMetadataChanged.
+                    if (customActionsEnabled) {
+                        refreshFromControllers(controllers, forceArtworkRefresh = false)
+                    }
+                }
+
                 override fun onSessionDestroyed() {
                     refreshFromControllers(
                         controllers.filter { it.sessionToken != controller.sessionToken },
@@ -313,6 +406,7 @@ class MediaPlaybackMonitor @Inject constructor(
     private fun refreshFromControllers(
         controllers: List<MediaController>,
         forceArtworkRefresh: Boolean = false,
+        forceCustomActionRefresh: Boolean = false,
     ) {
         val candidates = controllers.map { controller ->
             val state = controller.playbackState?.state ?: PlaybackState.STATE_NONE
@@ -325,6 +419,8 @@ class MediaPlaybackMonitor @Inject constructor(
             cachedArtworkKey = null
             cachedArtwork = null
             customActionIconCache.clear()
+            customActionsKey = null
+            customActionsSnapshot = null
             _playbackState.value = null
             return
         }
@@ -361,6 +457,11 @@ class MediaPlaybackMonitor @Inject constructor(
         val playback = chosen.playbackState
         val duration = metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
         val actions = playback?.actions ?: 0L
+        val customActions = if (customActionsEnabled) {
+            resolveCustomActions(chosen.packageName, playback, forceCustomActionRefresh)
+        } else {
+            emptyList()
+        }
         _playbackState.value = MediaPlaybackState(
             packageName = chosen.packageName,
             title = title,
@@ -372,15 +473,43 @@ class MediaPlaybackMonitor @Inject constructor(
             positionUpdateTimeMs = playback?.lastPositionUpdateTime ?: 0L,
             playbackSpeed = playback?.playbackSpeed ?: 1f,
             canSeek = (actions and PlaybackState.ACTION_SEEK_TO) != 0L,
-            customActions = playback?.customActions.orEmpty().map { custom ->
-                MediaCustomAction(
-                    action = custom.action.orEmpty(),
-                    name = custom.name?.toString().orEmpty(),
-                    icon = loadCustomActionIcon(chosen.packageName, custom.icon),
-                    extras = custom.extras,
-                )
-            },
+            customActions = customActions,
         )
+    }
+
+    /**
+     * Maps the active session's custom actions to renderable entries. Only called while the
+     * expanded card is selected: the default compact widget ignores custom actions entirely, so
+     * the default style avoids the per-action package-resource/IPC lookups their icons need.
+     */
+    private fun resolveCustomActions(
+        packageName: String,
+        playback: PlaybackState?,
+        forceRefresh: Boolean,
+    ): List<MediaCustomAction> {
+        val raw = playback?.customActions.orEmpty()
+        if (raw.isEmpty()) {
+            if (forceRefresh) customActionsKey = null
+            return emptyList()
+        }
+        val key = CustomActionsCacheKey(
+            packageName = packageName,
+            actions = raw.map { "${it.action}|${it.name}|${it.icon}" },
+        )
+        if (!forceRefresh && key == customActionsKey && customActionsSnapshot != null) {
+            return customActionsSnapshot.orEmpty()
+        }
+        val resolved = raw.map { custom ->
+            MediaCustomAction(
+                action = custom.action.orEmpty(),
+                name = custom.name?.toString().orEmpty(),
+                icon = loadCustomActionIcon(packageName, custom.icon),
+                extras = custom.extras,
+            )
+        }
+        customActionsKey = key
+        customActionsSnapshot = resolved
+        return resolved
     }
 
     private fun extractTitle(metadata: MediaMetadata?): String =
@@ -405,6 +534,9 @@ class MediaPlaybackMonitor @Inject constructor(
         trackedControllers.clear()
     }
 }
+
+/** Largest edge for media-app custom action glyphs (rendered at 24 dp). */
+internal const val CUSTOM_ACTION_ICON_MAX_PX = 72
 
 internal const val COMPACT_ARTWORK_MAX_PX = 160
 internal const val EXPANDED_ARTWORK_MAX_PX = 720
