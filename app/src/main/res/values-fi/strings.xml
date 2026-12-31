@@ -158,6 +158,12 @@
     <string name="private_unlocked_state">Avattu</string>
     <string name="settings_media_widget">Mediasoitin aloitusnäytössä</string>
     <string name="settings_media_widget_desc">Näyttää Spotifyn ja median ohjaimet toiston aikana</string>
+    <string name="settings_media_widget_style">Mediasoittimen tyyli</string>
+    <string name="settings_media_widget_style_default">Oletus</string>
+    <string name="settings_media_widget_style_default_desc">Kompakti soitin, jossa on kansikuva, otsikko ja toistopainikkeet</string>
+    <string name="settings_media_widget_style_expanded">Laajennettu</string>
+    <string name="settings_media_widget_style_expanded_desc">Suuri kortti, jossa on kansikuva taustalla, edistymispalkki ja mediasovelluksen lisäpainikkeet</string>
+    <string name="media_seek">Siirry toistokohtaan</string>
     <string name="settings_notif_badges">Ilmoitusmerkit</string>
     <string name="settings_notif_badges_desc">Näyttää yksityisyyden vuoksi vain ilmoitusten määrän (esim. 1), ei tekstiä</string>
     <string name="settings_notif_badge_style">Merkin tyyli</string>

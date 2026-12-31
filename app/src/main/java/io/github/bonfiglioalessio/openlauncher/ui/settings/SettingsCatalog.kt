@@ -272,6 +272,12 @@ internal enum class Setting(
         prefKeys = listOf(PrefsRepository.SHOW_MEDIA_WIDGET),
         keywordsRes = R.string.settings_keywords_media,
     ),
+    MEDIA_WIDGET_STYLE(
+        SettingsPage.HOME,
+        R.string.settings_media_widget_style,
+        parent = MEDIA_WIDGET,
+        prefKeys = listOf(PrefsRepository.MEDIA_WIDGET_STYLE, PrefsRepository.MEDIA_WIDGET_HEIGHT),
+    ),
     HIDE_STATUS_BAR(
         SettingsSection.SYSTEM_BARS,
         R.string.settings_hide_status_bar,

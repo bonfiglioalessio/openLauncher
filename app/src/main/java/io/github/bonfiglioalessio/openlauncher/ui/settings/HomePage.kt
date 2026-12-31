@@ -17,6 +17,7 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
 import io.github.bonfiglioalessio.openlauncher.ui.home.resolveTwoColumnLayout
 import io.github.bonfiglioalessio.openlauncher.ui.home.widgetHeightLabelRes
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import kotlin.math.roundToInt
 
 @Composable
@@ -39,7 +40,7 @@ internal fun HomePage(ui: SettingsUi) {
     FavoritesSpacingRow(ui)
 
     SectionDivider()
-    MediaWidgetRow(ui)
+    MediaWidgetRows(ui)
 
     SectionDivider()
     SectionHeader(SettingsSection.SYSTEM_BARS)
@@ -189,12 +190,25 @@ private fun WidgetsPageRow(ui: SettingsUi) {
 }
 
 @Composable
-private fun MediaWidgetRow(ui: SettingsUi) {
+private fun MediaWidgetRows(ui: SettingsUi) {
     SettingsToggle(
         setting = Setting.MEDIA_WIDGET,
         checked = ui.homePrefs.showMediaWidget,
         onCheckedChange = { enabled -> ui.save { setShowMediaWidget(enabled) } },
     )
+    if (ui.homePrefs.showMediaWidget) {
+        val style = ui.homePrefs.resolvedMediaWidgetStyle
+        val styleSubtitle = if (style == MediaWidgetStyle.EXPANDED) {
+            "${mediaWidgetStyleLabel(style)} · ${mediaWidgetHeightLabel(ui.homePrefs.resolvedMediaWidgetHeight)}"
+        } else {
+            mediaWidgetStyleLabel(style)
+        }
+        SettingsAction(
+            setting = Setting.MEDIA_WIDGET_STYLE,
+            subtitle = styleSubtitle,
+            onClick = { ui.open(SettingsSheet.MediaWidgetStyle) },
+        )
+    }
 }
 
 @Composable

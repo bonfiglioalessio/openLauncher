@@ -160,6 +160,12 @@
     <string name="private_unlocked_state">Sbloccato</string>
     <string name="settings_media_widget">Widget media in Home</string>
     <string name="settings_media_widget_desc">Mostra Spotify e i controlli media quando in riproduzione</string>
+    <string name="settings_media_widget_style">Stile del widget media</string>
+    <string name="settings_media_widget_style_default">Predefinito</string>
+    <string name="settings_media_widget_style_default_desc">Lettore compatto con copertina, titolo e pulsanti di riproduzione</string>
+    <string name="settings_media_widget_style_expanded">Espanso</string>
+    <string name="settings_media_widget_style_expanded_desc">Scheda grande con copertina di sfondo, barra di avanzamento e i pulsanti extra dell\'app media</string>
+    <string name="media_seek">Vai al punto della riproduzione</string>
     <string name="settings_notif_badges">Badge notifiche</string>
     <string name="settings_notif_badges_desc">Mostra solo il numero di notifiche (es. 1) senza testo per privacy</string>
     <string name="settings_notif_badge_style">Stile badge</string>

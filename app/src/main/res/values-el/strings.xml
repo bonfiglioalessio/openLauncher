@@ -158,6 +158,12 @@
     <string name="private_unlocked_state">Ξεκλείδωτο</string>
     <string name="settings_media_widget">Γραφικό στοιχείο πολυμέσων στην Αρχική</string>
     <string name="settings_media_widget_desc">Εμφανίζει το Spotify και τα χειριστήρια πολυμέσων κατά την αναπαραγωγή</string>
+    <string name="settings_media_widget_style">Στυλ γραφικού στοιχείου πολυμέσων</string>
+    <string name="settings_media_widget_style_default">Προεπιλογή</string>
+    <string name="settings_media_widget_style_default_desc">Συμπαγές πρόγραμμα αναπαραγωγής με εξώφυλλο, τίτλο και κουμπιά αναπαραγωγής</string>
+    <string name="settings_media_widget_style_expanded">Εκτεταμένο</string>
+    <string name="settings_media_widget_style_expanded_desc">Μεγάλη κάρτα με εξώφυλλο στο φόντο, μπάρα προόδου και επιπλέον κουμπιά της εφαρμογής πολυμέσων</string>
+    <string name="media_seek">Μετάβαση στη θέση αναπαραγωγής</string>
     <string name="settings_notif_badges">Ενδείξεις ειδοποιήσεων</string>
     <string name="settings_notif_badges_desc">Εμφανίζει μόνο τον αριθμό ειδοποιήσεων (π.χ. 1) χωρίς κείμενο για ιδιωτικότητα</string>
     <string name="settings_notif_badge_style">Στυλ ένδειξης</string>

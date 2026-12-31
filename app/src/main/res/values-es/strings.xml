@@ -160,6 +160,12 @@
     <string name="private_unlocked_state">Desbloqueado</string>
     <string name="settings_media_widget">Widget multimedia en Inicio</string>
     <string name="settings_media_widget_desc">Muestra Spotify y los controles multimedia mientras suena algo</string>
+    <string name="settings_media_widget_style">Estilo del widget multimedia</string>
+    <string name="settings_media_widget_style_default">Predeterminado</string>
+    <string name="settings_media_widget_style_default_desc">Reproductor compacto con carátula, título y botones de reproducción</string>
+    <string name="settings_media_widget_style_expanded">Ampliado</string>
+    <string name="settings_media_widget_style_expanded_desc">Tarjeta grande con carátula de fondo, barra de progreso y los botones adicionales de la app multimedia</string>
+    <string name="media_seek">Ir a posición de reproducción</string>
     <string name="settings_notif_badges">Distintivos de notificaciones</string>
     <string name="settings_notif_badges_desc">Muestra solo el número de notificaciones (p. ej., 1), sin texto, por privacidad</string>
     <string name="settings_notif_badge_style">Estilo de distintivo</string>

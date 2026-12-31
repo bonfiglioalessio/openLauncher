@@ -47,6 +47,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
 import io.github.bonfiglioalessio.openlauncher.data.weather.WeatherTempUnit
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetHeight
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import kotlin.math.roundToInt
 
@@ -451,6 +453,25 @@ internal fun favoritesDisplayModeDesc(mode: FavoritesDisplayMode): String = when
     FavoritesDisplayMode.DEFAULT -> stringResource(R.string.favorites_display_default_desc)
     FavoritesDisplayMode.ICONS_ONLY -> stringResource(R.string.favorites_display_icons_only_desc)
     FavoritesDisplayMode.NAMES_ONLY -> stringResource(R.string.favorites_display_names_only_desc)
+}
+
+@Composable
+internal fun mediaWidgetStyleLabel(style: MediaWidgetStyle): String = when (style) {
+    MediaWidgetStyle.DEFAULT -> stringResource(R.string.settings_media_widget_style_default)
+    MediaWidgetStyle.EXPANDED -> stringResource(R.string.settings_media_widget_style_expanded)
+}
+
+@Composable
+internal fun mediaWidgetStyleDesc(style: MediaWidgetStyle): String = when (style) {
+    MediaWidgetStyle.DEFAULT -> stringResource(R.string.settings_media_widget_style_default_desc)
+    MediaWidgetStyle.EXPANDED -> stringResource(R.string.settings_media_widget_style_expanded_desc)
+}
+
+@Composable
+internal fun mediaWidgetHeightLabel(height: MediaWidgetHeight): String = when (height) {
+    MediaWidgetHeight.COMPACT -> stringResource(R.string.widget_height_compact)
+    MediaWidgetHeight.MEDIUM -> stringResource(R.string.widget_height_medium)
+    MediaWidgetHeight.LARGE -> stringResource(R.string.widget_height_large)
 }
 
 @Composable

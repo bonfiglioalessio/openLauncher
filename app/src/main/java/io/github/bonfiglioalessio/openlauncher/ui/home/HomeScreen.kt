@@ -161,6 +161,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.HomeWidgetCarousel
 import io.github.bonfiglioalessio.openlauncher.ui.components.InlineNotificationActions
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconGeneration
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
+import io.github.bonfiglioalessio.openlauncher.ui.components.ExpandedMediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalNotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.MediaPlayerWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.mediaDismissKey
@@ -184,6 +185,7 @@ import io.github.bonfiglioalessio.openlauncher.util.BottomBarMode
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.HomeBoundarySwipeController
 import io.github.bonfiglioalessio.openlauncher.util.IconPackManager
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
 import io.github.bonfiglioalessio.openlauncher.util.LocalIsHomeSurface
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
@@ -1355,6 +1357,11 @@ internal fun HomeScreen(
                 dismissedMediaKey = nextDismissedMediaKey(dismissedMediaKey, previousMediaState, mediaState)
                 previousMediaState = mediaState
             }
+            val mediaWidgetStyle = homePrefs.resolvedMediaWidgetStyle
+            val expandedMedia = mediaWidgetStyle == MediaWidgetStyle.EXPANDED
+            LaunchedEffect(mediaWidgetStyle) {
+                viewModel.setMediaWidgetStyle(mediaWidgetStyle)
+            }
             val showMedia = homePrefs.showMediaWidget &&
                 mediaState != null &&
                 currentMediaKey != dismissedMediaKey
@@ -1999,17 +2006,40 @@ internal fun HomeScreen(
                     ) {
                         val activeMedia = mediaState ?: lastMediaState
                         if (activeMedia != null) {
-                            MediaPlayerWidget(
-                                state = activeMedia,
-                                onPrevious = { viewModel.skipMediaPrevious() },
-                                onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
-                                onNext = { viewModel.skipMediaNext() },
-                                onOpenApp = { viewModel.openMediaApp(context) },
-                                onDismiss = {
-                                    currentMediaKey?.let { dismissedMediaKey = it }
-                                    viewModel.pauseMedia()
-                                },
-                            )
+                            val mediaWidgetVisible = showHomeContent && showMedia
+                            if (expandedMedia) {
+                                ExpandedMediaPlayerWidget(
+                                    state = activeMedia,
+                                    onPrevious = { viewModel.skipMediaPrevious() },
+                                    onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
+                                    onNext = { viewModel.skipMediaNext() },
+                                    onOpenApp = { viewModel.openMediaApp(context) },
+                                    onSeek = { positionMs -> viewModel.seekMediaTo(positionMs) },
+                                    onCustomAction = { action -> viewModel.sendMediaCustomAction(action) },
+                                    onDismiss = {
+                                        currentMediaKey?.let { dismissedMediaKey = it }
+                                        viewModel.pauseMedia()
+                                    },
+                                    onLongClick = { modals.open(SettingsSheet.MediaWidgetStyle) },
+                                    height = homePrefs.resolvedMediaWidgetHeight,
+                                    // The expanded card's seek polling and squiggle frame loop only
+                                    // run while Home content is showing and the card is not dismissed.
+                                    isVisible = mediaWidgetVisible,
+                                )
+                            } else {
+                                MediaPlayerWidget(
+                                    state = activeMedia,
+                                    onPrevious = { viewModel.skipMediaPrevious() },
+                                    onTogglePlayPause = { viewModel.toggleMediaPlayPause() },
+                                    onNext = { viewModel.skipMediaNext() },
+                                    onOpenApp = { viewModel.openMediaApp(context) },
+                                    onDismiss = {
+                                        currentMediaKey?.let { dismissedMediaKey = it }
+                                        viewModel.pauseMedia()
+                                    },
+                                    onLongClick = { modals.open(SettingsSheet.MediaWidgetStyle) },
+                                )
+                            }
                         }
                     }
 

@@ -41,6 +41,7 @@ class SettingsFocusTest {
         assertEquals(Setting.WIDGET_CAROUSEL, SettingsSheet.EditWidgets.setting)
         assertEquals(Setting.ASSISTANT_APP, SettingsSheet.AssistantOtherApp.setting)
         assertEquals(Setting.CLOCK_SYSTEM_INFO, SettingsSheet.SystemMetrics.setting)
+        assertEquals(Setting.MEDIA_WIDGET_STYLE, SettingsSheet.MediaWidgetStyle.setting)
         assertNull(SettingsSheet.AccessibilityDisclosure.setting)
     }
 

@@ -161,6 +161,12 @@
     <string name="private_unlocked_state">Déverrouillé</string>
     <string name="settings_media_widget">Widget multimédia sur l\'accueil</string>
     <string name="settings_media_widget_desc">Affiche les commandes de Spotify et des autres lecteurs pendant la lecture</string>
+    <string name="settings_media_widget_style">Style du widget multimédia</string>
+    <string name="settings_media_widget_style_default">Par défaut</string>
+    <string name="settings_media_widget_style_default_desc">Lecteur compact avec pochette, titre et boutons de lecture</string>
+    <string name="settings_media_widget_style_expanded">Étendu</string>
+    <string name="settings_media_widget_style_expanded_desc">Grande carte avec la pochette en arrière-plan, barre de progression et les boutons supplémentaires de l\'appli multimédia</string>
+    <string name="media_seek">Aller à la position de lecture</string>
     <string name="settings_notif_badges">Pastilles de notification</string>
     <string name="settings_notif_badges_desc">Affiche seulement le nombre de notifications (ex. 1), sans texte, pour préserver la vie privée</string>
     <string name="settings_notif_badge_style">Style de pastille</string>

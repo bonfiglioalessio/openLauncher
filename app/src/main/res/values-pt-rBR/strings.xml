@@ -158,6 +158,12 @@
     <string name="private_unlocked_state">Desbloqueado</string>
     <string name="settings_media_widget">Widget de mídia na tela inicial</string>
     <string name="settings_media_widget_desc">Mostra o Spotify e os controles de mídia durante a reprodução</string>
+    <string name="settings_media_widget_style">Estilo do widget de mídia</string>
+    <string name="settings_media_widget_style_default">Padrão</string>
+    <string name="settings_media_widget_style_default_desc">Reprodutor compacto com capa, título e botões de reprodução</string>
+    <string name="settings_media_widget_style_expanded">Expandido</string>
+    <string name="settings_media_widget_style_expanded_desc">Cartão grande com capa de fundo, barra de progresso e os botões extras do app de mídia</string>
+    <string name="media_seek">Ir para posição da reprodução</string>
     <string name="settings_notif_badges">Selos de notificação</string>
     <string name="settings_notif_badges_desc">Mostra apenas a quantidade de notificações (ex.: 1), sem texto, para preservar a privacidade</string>
     <string name="settings_notif_badge_style">Estilo do selo</string>

@@ -31,6 +31,8 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockFontWeight
 import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetHeight
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import kotlinx.coroutines.CoroutineScope
@@ -606,6 +608,36 @@ class PrefsRepositoryTest {
             repo.setFolderIconStyle(FolderIconStyle.CARD)
             assertEquals(FolderIconStyle.CARD.id, repo.homePrefs.first().folderIconStyle)
             assertEquals(FolderIconStyle.CARD, FolderIconStyle.fromId("bogus"))
+        }
+
+    @Test
+    fun `mediaWidgetStyle defaults to default and round-trips expanded`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            assertEquals(MediaWidgetStyle.DEFAULT, repo.homePrefs.first().resolvedMediaWidgetStyle)
+            repo.setMediaWidgetStyle(MediaWidgetStyle.EXPANDED)
+            assertEquals(MediaWidgetStyle.EXPANDED, repo.homePrefs.first().resolvedMediaWidgetStyle)
+            assertEquals(MediaWidgetStyle.EXPANDED.id, repo.homePrefs.first().mediaWidgetStyle)
+            repo.setMediaWidgetStyle(MediaWidgetStyle.DEFAULT)
+            assertEquals(MediaWidgetStyle.DEFAULT.id, repo.homePrefs.first().mediaWidgetStyle)
+            assertEquals(MediaWidgetStyle.DEFAULT, MediaWidgetStyle.fromId(null))
+            assertEquals(MediaWidgetStyle.DEFAULT, MediaWidgetStyle.fromId("bogus"))
+            assertEquals(MediaWidgetStyle.EXPANDED, MediaWidgetStyle.fromId("expanded"))
+        }
+
+    @Test
+    fun `mediaWidgetHeight defaults to medium and round-trips compact and large`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            assertEquals(MediaWidgetHeight.MEDIUM, repo.homePrefs.first().resolvedMediaWidgetHeight)
+            repo.setMediaWidgetHeight(MediaWidgetHeight.COMPACT)
+            assertEquals(MediaWidgetHeight.COMPACT, repo.homePrefs.first().resolvedMediaWidgetHeight)
+            assertEquals(MediaWidgetHeight.COMPACT.id, repo.homePrefs.first().mediaWidgetHeight)
+            repo.setMediaWidgetHeight(MediaWidgetHeight.LARGE)
+            assertEquals(MediaWidgetHeight.LARGE, repo.homePrefs.first().resolvedMediaWidgetHeight)
+            assertEquals(MediaWidgetHeight.MEDIUM, MediaWidgetHeight.fromId(null))
+            assertEquals(MediaWidgetHeight.MEDIUM, MediaWidgetHeight.fromId("bogus"))
+            assertEquals(MediaWidgetHeight.COMPACT, MediaWidgetHeight.fromId("compact"))
         }
 
     @Test

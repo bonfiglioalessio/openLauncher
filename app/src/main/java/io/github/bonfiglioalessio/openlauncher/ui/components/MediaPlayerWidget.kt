@@ -6,6 +6,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
@@ -43,8 +44,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
@@ -126,10 +129,12 @@ internal fun MediaPlayerWidget(
     onOpenApp: (() -> Unit)?,
     modifier: Modifier = Modifier,
     onDismiss: (() -> Unit)? = null,
+    onLongClick: (() -> Unit)? = null,
     colors: MediaPlayerColors = homeMediaPlayerColors(),
 ) {
     val cardShape = RoundedCornerShape(22.dp)
     val scope = rememberCoroutineScope()
+    val haptic = LocalHapticFeedback.current
     val offsetX = remember { Animatable(0f) }
     var widthPx by remember { mutableIntStateOf(0) }
     val currentOnDismiss by rememberUpdatedState(onDismiss)
@@ -195,15 +200,26 @@ internal fun MediaPlayerWidget(
             .clip(cardShape)
             .background(colors.card)
             .border(1.dp, colors.border, cardShape)
-            .clickable(
+            .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
-                indication = if (onOpenApp != null) {
+                indication = if (onOpenApp != null || onLongClick != null) {
                     ripple(bounded = true, color = colors.content.copy(alpha = 0.18f))
                 } else {
                     null
                 },
                 onClickLabel = if (onOpenApp != null) stringResource(R.string.media_open_app) else null,
                 onClick = { onOpenApp?.invoke() },
+                onLongClickLabel = if (onLongClick != null) {
+                    stringResource(R.string.settings_media_widget_style)
+                } else {
+                    null
+                },
+                onLongClick = onLongClick?.let { callback ->
+                    {
+                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                        callback()
+                    }
+                },
             )
             .padding(all = 10.dp),
         verticalAlignment = Alignment.CenterVertically,

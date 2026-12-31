@@ -158,6 +158,12 @@
     <string name="private_unlocked_state">Unlocked</string>
     <string name="settings_media_widget">Media widget on Home</string>
     <string name="settings_media_widget_desc">Shows Spotify and media controls while playing</string>
+    <string name="settings_media_widget_style">Media widget style</string>
+    <string name="settings_media_widget_style_default">Default</string>
+    <string name="settings_media_widget_style_default_desc">Compact player with artwork, title and transport buttons</string>
+    <string name="settings_media_widget_style_expanded">Expanded</string>
+    <string name="settings_media_widget_style_expanded_desc">Large card with album art background, seek bar and the media app\'s extra buttons</string>
+    <string name="media_seek">Seek</string>
     <string name="settings_notif_badges">Notification badges</string>
     <string name="settings_notif_badges_desc">Shows only the notification count (e.g. 1) without text for privacy</string>
     <string name="settings_notif_badge_style">Badge style</string>

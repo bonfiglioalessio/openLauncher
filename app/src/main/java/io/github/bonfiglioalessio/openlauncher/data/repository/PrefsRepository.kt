@@ -83,6 +83,8 @@ import io.github.bonfiglioalessio.openlauncher.util.ClockStyle
 import io.github.bonfiglioalessio.openlauncher.util.DEFAULT_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesDisplayMode
 import io.github.bonfiglioalessio.openlauncher.util.FavoritesSpacing
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetHeight
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
@@ -136,6 +138,10 @@ data class HomePrefs(
     val homeTextSizeSp: Int = APP_LABEL_BASE_SP,
     val drawerTextSizeSp: Int = APP_LABEL_BASE_SP,
     val showMediaWidget: Boolean = true,
+    /** Style of the built-in media card: the compact pill ([MediaWidgetStyle.DEFAULT]) or the expanded card. */
+    val mediaWidgetStyle: String = MediaWidgetStyle.DEFAULT.id,
+    /** Height preset of the expanded media card ([MediaWidgetHeight.MEDIUM] by default). */
+    val mediaWidgetHeight: String = MediaWidgetHeight.MEDIUM.id,
     val iconPackPackage: String? = null,
     val clockFontPreset: String = ClockFontPreset.JOSEFIN_SANS.id,
     val clockFontWeight: String = ClockFontWeight.BOLD.id,
@@ -237,6 +243,12 @@ data class HomePrefs(
     val standbyNightMode: String = StandbyNightMode.AUTO.id,
     val standbyHideTimelineWhenLocked: Boolean = false,
 ) {
+    val resolvedMediaWidgetStyle: MediaWidgetStyle
+        get() = MediaWidgetStyle.fromId(mediaWidgetStyle)
+
+    val resolvedMediaWidgetHeight: MediaWidgetHeight
+        get() = MediaWidgetHeight.fromId(mediaWidgetHeight)
+
     val resolvedFavoritesDisplayMode: FavoritesDisplayMode
         get() = FavoritesDisplayMode.fromId(favoritesDisplayMode)
 
@@ -372,6 +384,8 @@ class PrefsRepository internal constructor(
         /** App-name size in the drawer, in sp; unset follows [TEXT_SIZE_SCALE]. */
         val DRAWER_TEXT_SIZE_SP = intPreferencesKey("drawer_text_size_sp")
         val SHOW_MEDIA_WIDGET = booleanPreferencesKey("show_media_widget")
+        val MEDIA_WIDGET_STYLE = stringPreferencesKey("media_widget_style")
+        val MEDIA_WIDGET_HEIGHT = stringPreferencesKey("media_widget_height")
         val ICON_PACK_PACKAGE = stringPreferencesKey("icon_pack_package")
         val CLOCK_FONT_PRESET = stringPreferencesKey("clock_font_preset")
         val CLOCK_FONT_WEIGHT = stringPreferencesKey("clock_font_weight")
@@ -567,6 +581,8 @@ class PrefsRepository internal constructor(
             homeTextSizeSp = p[HOME_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
             drawerTextSizeSp = p[DRAWER_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
             showMediaWidget = p[SHOW_MEDIA_WIDGET] ?: true,
+            mediaWidgetStyle = MediaWidgetStyle.fromId(p[MEDIA_WIDGET_STYLE]).id,
+            mediaWidgetHeight = MediaWidgetHeight.fromId(p[MEDIA_WIDGET_HEIGHT]).id,
             iconPackPackage = p[ICON_PACK_PACKAGE]?.takeIf { it.isNotBlank() },
             clockFontPreset = ClockFontPreset.fromId(p[CLOCK_FONT_PRESET]).id,
             clockFontWeight = p[CLOCK_FONT_WEIGHT]?.let { ClockFontWeight.fromId(it).id }
@@ -750,6 +766,14 @@ class PrefsRepository internal constructor(
 
     suspend fun setShowMediaWidget(show: Boolean) {
         dataStore.edit { it[SHOW_MEDIA_WIDGET] = show }
+    }
+
+    suspend fun setMediaWidgetStyle(style: MediaWidgetStyle) {
+        dataStore.edit { it[MEDIA_WIDGET_STYLE] = style.id }
+    }
+
+    suspend fun setMediaWidgetHeight(height: MediaWidgetHeight) {
+        dataStore.edit { it[MEDIA_WIDGET_HEIGHT] = height.id }
     }
 
     suspend fun setIconPackPackage(packageName: String?) {
