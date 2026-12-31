@@ -131,6 +131,7 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.pickUpcomingGlanceI
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.model.AlphabetListRow
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
@@ -580,6 +581,15 @@ internal fun HomeScreen(
     // Only the single-visible-rail mode shares rail visuals between both edge instances.
     val shareScrubVisuals = homePrefs.alphabetOnBothSides && homePrefs.alphabetRightSideOnly
 
+    // Full page is a HomeUiMode; sheet and popup folders stay modals.
+    val fullPageFolderStyle = homePrefs.resolvedFolderOpenStyle == FolderOpenStyle.FULL_PAGE
+    val openFolder: (Long) -> Unit = remember(viewModel, modals, fullPageFolderStyle) {
+        { folderId ->
+            if (fullPageFolderStyle) viewModel.openFolderPage(folderId)
+            else modals.openFolderId = folderId
+        }
+    }
+
     val isHomeUiMode = uiMode is HomeUiMode.Home
     LaunchedEffect(isHomeUiMode, homePrefs.alphabetOnBothSides) {
         if (isHomeUiMode || !homePrefs.alphabetOnBothSides) {
@@ -694,12 +704,16 @@ internal fun HomeScreen(
         }
     }
 
-    // Manage immersive status & navigation bars cleanly without touching settings screens
-    val showSystemStatusBar = uiMode is HomeUiMode.Search ||
+    // Full-screen layers over Home: status bar shown, wave rail hidden. Keyed on this predicate
+    // instead of uiMode so letter scrubbing never re-runs WindowInsetsControllerCompat.
+    val isFullScreenLayer = uiMode is HomeUiMode.Search ||
         uiMode is HomeUiMode.RecentInstalls ||
         uiMode is HomeUiMode.Timeline ||
         uiMode is HomeUiMode.NotificationHub ||
-        uiMode is HomeUiMode.Widgets
+        uiMode is HomeUiMode.Widgets ||
+        uiMode is HomeUiMode.FolderPage
+    // Manage immersive status & navigation bars cleanly without touching settings screens.
+    val showSystemStatusBar = isFullScreenLayer
     val darkSystemBarIcons = LocalHomeDarkText.current && !showSystemStatusBar
     DisposableEffect(showSystemStatusBar, homePrefs.hideStatusBar, homePrefs.hideNavBar, darkSystemBarIcons) {
         val window = (context as? Activity)?.window
@@ -1739,7 +1753,7 @@ internal fun HomeScreen(
                                         showLabel = homePrefs.showFavoriteLabels,
                                         fillWidth = fillRowWidth,
                                         iconSize = homeIconSize,
-                                        onClick = if (sorting) noOp else { { modals.openFolderId = entry.id } },
+                                        onClick = if (sorting) noOp else { { openFolder(entry.id) } },
                                         onLongClick = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
                                         onSwipeAction = if (sorting) noOp else { { modals.editingFolderId = entry.id } },
                                         swipeDirection = if (homePrefs.leftHandMode) -1f else 1f,
@@ -2112,7 +2126,7 @@ internal fun HomeScreen(
                     twoColumn = wideLayout.twoColumnActive,
                     onAppClick = { launchApp(it, false) },
                     onAppLongClick = { modals.modalApp = it },
-                    onFolderClick = { modals.openFolderId = it },
+                    onFolderClick = { openFolder(it) },
                     onFolderLongClick = { modals.editingFolderId = it },
                     onShortcutClick = launchHomeShortcut,
                     onShortcutLongClick = { modals.modalShortcut = it },
@@ -2138,13 +2152,7 @@ internal fun HomeScreen(
         }
 
         // 3. GPU-Driven Wave Alphabet Rail (optionally visible on Home, always touchable on edge)
-        if (!modals.sortFavoritesMode &&
-            uiMode !is HomeUiMode.Search &&
-            uiMode !is HomeUiMode.RecentInstalls &&
-            uiMode !is HomeUiMode.Timeline &&
-            uiMode !is HomeUiMode.NotificationHub &&
-            uiMode !is HomeUiMode.Widgets
-        ) {
+        if (!modals.sortFavoritesMode && !isFullScreenLayer) {
             val isScrubbing = uiMode is HomeUiMode.AlphabetScrubbing
             val isAlphabetBrowse = uiMode is HomeUiMode.AlphabetBrowse
             val activeEntry = (uiMode as? HomeUiMode.AlphabetScrubbing)?.entry

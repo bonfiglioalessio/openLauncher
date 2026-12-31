@@ -26,6 +26,8 @@ class WallpaperBlurTest {
         HomeUiMode.Timeline,
         HomeUiMode.NotificationHub,
         HomeUiMode.Widgets,
+        HomeUiMode.FolderPage(folderId = 1L, returnTo = HomeUiMode.Home),
+        HomeUiMode.FolderPage(folderId = 1L, returnTo = HomeUiMode.AlphabetBrowse()),
     )
     private val scrubs = listOf(RailEntry.Favorites, RailEntry.Letter('A'), RailEntry.Letter('Z'), RailEntry.Folders)
         .map { HomeUiMode.AlphabetScrubbing(it) }

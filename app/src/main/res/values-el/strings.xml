@@ -646,6 +646,8 @@
     <string name="folder_open_style_bottom_sheet_desc">Ανοίγει από το κάτω μέρος της οθόνης</string>
     <string name="folder_open_style_popup">Αναδυόμενο παράθυρο</string>
     <string name="folder_open_style_popup_desc">Ανοίγει ως κεντραρισμένη κάρτα για ευκολότερη πρόσβαση</string>
+    <string name="folder_open_style_full_page">Πλήρης σελίδα</string>
+    <string name="folder_open_style_full_page_desc">Ανοίγει σε πλήρη οθόνη πάνω από την ταπετσαρία</string>
     <string name="folder_widget_title">Γραφικό στοιχείο</string>
     <string name="folder_widget_add">Προσθήκη γραφικού στοιχείου</string>
     <string name="folder_widget_empty_desc">Εμφάνιση γραφικού στοιχείου Android μέσα σε αυτόν τον φάκελο</string>

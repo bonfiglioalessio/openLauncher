@@ -511,12 +511,14 @@ internal fun folderIconStyleDesc(style: FolderIconStyle): String = when (style) 
 internal fun folderOpenStyleLabel(style: FolderOpenStyle): String = when (style) {
     FolderOpenStyle.BOTTOM_SHEET -> stringResource(R.string.folder_open_style_bottom_sheet)
     FolderOpenStyle.POPUP -> stringResource(R.string.folder_open_style_popup)
+    FolderOpenStyle.FULL_PAGE -> stringResource(R.string.folder_open_style_full_page)
 }
 
 @Composable
 internal fun folderOpenStyleDesc(style: FolderOpenStyle): String = when (style) {
     FolderOpenStyle.BOTTOM_SHEET -> stringResource(R.string.folder_open_style_bottom_sheet_desc)
     FolderOpenStyle.POPUP -> stringResource(R.string.folder_open_style_popup_desc)
+    FolderOpenStyle.FULL_PAGE -> stringResource(R.string.folder_open_style_full_page_desc)
 }
 
 @Composable

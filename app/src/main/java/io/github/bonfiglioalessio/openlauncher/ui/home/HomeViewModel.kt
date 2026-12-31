@@ -110,7 +110,13 @@ sealed interface HomeUiMode {
     data object Timeline : HomeUiMode
     data object NotificationHub : HomeUiMode
     data object Widgets : HomeUiMode
+
+    /** A folder opened full-page over the wallpaper; [returnTo] is the mode it returns to. */
+    data class FolderPage(val folderId: Long, val returnTo: HomeUiMode) : HomeUiMode
 }
+
+internal fun HomeUiMode.folderPageReturnMode(): HomeUiMode =
+    if (this is HomeUiMode.AlphabetBrowse) this else HomeUiMode.Home
 
 @Immutable
 sealed interface ResolvedQuickChip {
@@ -900,6 +906,18 @@ class HomeViewModel internal constructor(
     fun closeSearch() {
         _searchQuery.value = ""
         _uiMode.value = HomeUiMode.Home
+    }
+
+    fun openFolderPage(folderId: Long) {
+        pendingOpenPrivateSpaceOnUnlock = false
+        val current = _uiMode.value
+        if (current is HomeUiMode.FolderPage) return
+        _uiMode.value = HomeUiMode.FolderPage(folderId, current.folderPageReturnMode())
+    }
+
+    fun closeFolderPage() {
+        val current = _uiMode.value as? HomeUiMode.FolderPage ?: return
+        _uiMode.value = current.returnTo
     }
 
     fun returnHome() {

@@ -48,10 +48,11 @@ enum class FolderIconStyle(val id: String) {
     }
 }
 
-/** How a folder opens when tapped: bottom sheet or centered popup window. */
+/** How a folder opens when tapped: bottom sheet, centered popup, or full page over the wallpaper. */
 enum class FolderOpenStyle(val id: String) {
     BOTTOM_SHEET("bottom_sheet"),
-    POPUP("popup");
+    POPUP("popup"),
+    FULL_PAGE("full_page");
 
     companion object {
         fun fromId(id: String?): FolderOpenStyle =

@@ -4,7 +4,7 @@ package io.github.bonfiglioalessio.openlauncher.data.model
 enum class WallpaperBlurMode(val id: String) {
     OFF("off"),
 
-    /** Behind the full-screen pages: app list, Search, Timeline, Hub, Widgets, recent installs. */
+    /** Behind the full-screen pages: app list, Search, Timeline, Hub, Widgets, recent installs, full-page folders. */
     OVERLAYS("overlays"),
 
     /** Behind Home too. */

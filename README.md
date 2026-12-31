@@ -74,7 +74,7 @@ https://bonfiglioalessio.github.io/openLauncher/fdroid/repo?fingerprint=6A0D9E82
 
 ## Features
 
-- **Wallpaper-first home screen**: transparent layout with adjustable wallpaper dimming, dedicated Clock settings screen (4 styles, font weight, vertical position, Hide Clock, custom `.ttf`/`.otf` fonts), vertical favorites (Default, Icons only, or Names only, plus one-tap Sort A-Z), folders (Home, Drawer, or Both; bottom sheet or centered popup window; embedded Android widgets), and pinned app shortcuts.
+- **Wallpaper-first home screen**: transparent layout with adjustable wallpaper dimming, dedicated Clock settings screen (4 styles, font weight, vertical position, Hide Clock, custom `.ttf`/`.otf` fonts), vertical favorites (Default, Icons only, or Names only, plus one-tap Sort A-Z), folders (Home, Drawer, or Both; bottom sheet, centered popup window, or full page over the wallpaper; embedded Android widgets), and pinned app shortcuts.
 - **Wave alphabet rail & A-Z drawer**: one-handed edge scrubbing with GPU wave animation, optional dual-edge scrolling (both sides), adjustable vertical height, left-hand mode, recently installed list, and full Android edge Back gesture support.
 - **Instant fuzzy search**: diacritic-aware prefix, initials, and subsequence app search with separated Apps, Contacts, Shortcuts, and Web search sections, recent/frequent results, built-in calculator, opt-in contacts search, and zero-permission web search handoff.
 - **Home widgets & daily glance**: swipeable Android widget carousel (with optional monochrome styling and consistent corner radius), swipe-to-dismiss bottom-docked media player controls, and an integrated calendar & to-do timeline with a Displayed calendars filter.
