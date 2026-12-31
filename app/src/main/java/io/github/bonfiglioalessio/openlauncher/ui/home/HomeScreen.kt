@@ -212,7 +212,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlColorsOver
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperBlurRequest
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
@@ -2311,6 +2313,7 @@ internal fun HomeScreen(
             CompositionLocalProvider(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
+                LocalHomeControlColors provides homeControlColorsOver(frosted = LocalWallpaperBlur.current.isOn),
             ) {
                 AreaTextScale(homePrefs.drawerTextScale) {
                     HomeSearchLayer(
@@ -2343,6 +2346,7 @@ internal fun HomeScreen(
             CompositionLocalProvider(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
+                LocalHomeControlColors provides homeControlColorsOver(frosted = true),
             ) {
                 HomeTimelineLayer(
                     viewModel = viewModel,
@@ -2368,6 +2372,7 @@ internal fun HomeScreen(
             CompositionLocalProvider(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
+                LocalHomeControlColors provides homeControlColorsOver(frosted = true),
             ) {
                 NotificationHubOverlay(
                     notifications = hubNotifications,
@@ -2401,6 +2406,7 @@ internal fun HomeScreen(
             CompositionLocalProvider(
                 LocalOverlayText provides WallpaperOverlayText,
                 LocalInvertOutlineIcons provides false,
+                LocalHomeControlColors provides homeControlColorsOver(frosted = true),
             ) {
                 HomeWidgetsLayer(
                     viewModel = viewModel,

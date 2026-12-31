@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -90,6 +91,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlColorsOver
 import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import kotlin.math.abs
 
@@ -829,36 +833,41 @@ fun AlphabetOverlay(
         }
 
         val searchBtnInteraction = remember { MutableInteractionSource() }
-        Box(
-            modifier = Modifier
-                .align(if (leftHandMode) Alignment.BottomStart else Alignment.BottomEnd)
-                .navigationBarsPadding()
-                .padding(
-                    start = if (leftHandMode) 64.dp else 0.dp,
-                    end = if (leftHandMode) 0.dp else 64.dp,
-                    bottom = 28.dp,
-                )
-                .size(52.dp)
-                .graphicsLayer { alpha = otherSectionsAlphaState.value }
-                .homeControlSurface(
-                    fill = ButtonFill,
-                    rim = HomeTextColor.copy(alpha = 0.22f),
-                    shape = CircleShape,
-                )
-                .clickable(
-                    interactionSource = searchBtnInteraction,
-                    indication = null,
-                    enabled = !isScrubbing && isActive,
-                    onClick = onOpenSearch,
-                ),
-            contentAlignment = Alignment.Center,
+        // The drawer's wallpaper is blurred whenever the blur is on, also when Home's is not.
+        CompositionLocalProvider(
+            LocalHomeControlColors provides homeControlColorsOver(frosted = LocalWallpaperBlur.current.isOn),
         ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_search),
-                contentDescription = stringResource(R.string.search_placeholder),
-                tint = HomeTextColor,
-                modifier = Modifier.size(22.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .align(if (leftHandMode) Alignment.BottomStart else Alignment.BottomEnd)
+                    .navigationBarsPadding()
+                    .padding(
+                        start = if (leftHandMode) 64.dp else 0.dp,
+                        end = if (leftHandMode) 0.dp else 64.dp,
+                        bottom = 28.dp,
+                    )
+                    .size(52.dp)
+                    .graphicsLayer { alpha = otherSectionsAlphaState.value }
+                    .homeControlSurface(
+                        fill = ButtonFill,
+                        rim = HomeTextColor.copy(alpha = 0.22f),
+                        shape = CircleShape,
+                    )
+                    .clickable(
+                        interactionSource = searchBtnInteraction,
+                        indication = null,
+                        enabled = !isScrubbing && isActive,
+                        onClick = onOpenSearch,
+                    ),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    painter = painterResource(R.drawable.ic_search),
+                    contentDescription = stringResource(R.string.search_placeholder),
+                    tint = HomeTextColor,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }

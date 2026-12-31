@@ -46,6 +46,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddOverlayWid
 import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.ui.home.WallpaperBlurHost
 import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
 import io.github.bonfiglioalessio.openlauncher.ui.home.rotationLockIsEnforced
@@ -281,6 +282,7 @@ class MainActivity : ComponentActivity() {
                 dynamicColor = rootUiPrefs.dynamicColor,
                 glassControls = rootUiPrefs.glassControls,
                 lightWallpaper = homeDarkText,
+                frostedHome = wallpaperBlur.mode == WallpaperBlurMode.ALWAYS,
                 fontScale = fontScale,
                 appFontFamily = appFontFamily,
             ) {

@@ -3,7 +3,9 @@ package io.github.bonfiglioalessio.openlauncher.ui.theme
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -47,6 +49,14 @@ private const val GLASS_SHEEN_AT_TEXT = 0.02f
 /** Sheen at the top edge, where the first line of a tall card sits (a Hub or Timeline card). */
 internal const val GLASS_SHEEN_AT_TOP = 0.10f
 
+/** White veil of the clear glass, and of a clear control with something new. */
+private const val CLEAR_GLASS_ALPHA = 0.05f
+private const val CLEAR_GLASS_UNREAD_ALPHA = 0.10f
+
+/** Sheen of the clear glass at a line of text and at the top edge: fainter, the body stays clear. */
+internal const val CLEAR_SHEEN_AT_TEXT = 0.015f
+internal const val CLEAR_SHEEN_AT_TOP = 0.06f
+
 /**
  * The same fills, more see-through, for the glass style.
  *
@@ -80,6 +90,49 @@ internal fun HomeControlColors.asGlass(lightWallpaper: Boolean): HomeControlColo
         glass = true,
     )
 }
+
+/**
+ * The glass fills where the wallpaper behind is frosted: blurred, or under the dark scrim of a
+ * page (Timeline, the Hub, Widgets).
+ *
+ * There a fill only has to mark the control, so it is a faint white veil and the wallpaper keeps
+ * its colors: the dark fill of [asGlass] reads lighter than a dark wallpaper but dims a bright
+ * one. White text on the veil keeps at least four fifths of the contrast it has on the frosted
+ * wallpaper beside it. Over a [lightWallpaper] the controls keep white content, which needs the
+ * dark fills of [asGlass].
+ */
+internal fun HomeControlColors.asClearGlass(lightWallpaper: Boolean): HomeControlColors {
+    if (lightWallpaper) return asGlass(lightWallpaper = true)
+    val veil = Color.White.copy(alpha = CLEAR_GLASS_ALPHA)
+    return copy(
+        card = veil,
+        button = veil,
+        searchField = veil,
+        searchButton = veil,
+        unread = Color.White.copy(alpha = CLEAR_GLASS_UNREAD_ALPHA),
+        glass = true,
+        clear = true,
+    )
+}
+
+/** The two glass palettes of a theme: over a sharp wallpaper and over a frosted one. */
+@Immutable
+internal class GlassPalettes(val sharp: HomeControlColors, val frosted: HomeControlColors) {
+    fun over(frosted: Boolean): HomeControlColors = if (frosted) this.frosted else sharp
+}
+
+/** Null outside the glass style. */
+internal val LocalGlassPalettes = staticCompositionLocalOf<GlassPalettes?> { null }
+
+/**
+ * Fills of the controls for a place whose wallpaper is [frosted]: blurred, or under the dark scrim
+ * of a page. Provide it as [LocalHomeControlColors] around that place when it differs from Home;
+ * outside the glass style it is the palette already in use.
+ */
+@Composable
+@ReadOnlyComposable
+fun homeControlColorsOver(frosted: Boolean): HomeControlColors =
+    LocalGlassPalettes.current?.over(frosted) ?: LocalHomeControlColors.current
 
 private fun Color.atMostAlpha(maxAlpha: Float): Color = if (alpha > maxAlpha) copy(alpha = maxAlpha) else this
 
@@ -120,10 +173,40 @@ private val GlassRimLit = Brush.linearGradient(
     1f to Color.White.copy(alpha = 0.70f),
 )
 
+/** [GlassSheen] of the clear glass. */
+private val ClearGlassSheen = Brush.verticalGradient(
+    0f to Color.White.copy(alpha = CLEAR_SHEEN_AT_TOP),
+    0.5f to Color.White.copy(alpha = CLEAR_SHEEN_AT_TEXT),
+    1f to Color.Transparent,
+)
+
+/** Rim of the clear glass: the edge alone gives the control its shape, so it stays quiet. */
+private val ClearGlassRim = Brush.linearGradient(
+    0f to Color.White.copy(alpha = 0.42f),
+    0.35f to Color.White.copy(alpha = 0.12f),
+    0.7f to Color.White.copy(alpha = 0.05f),
+    1f to Color.White.copy(alpha = 0.22f),
+)
+
+/** [ClearGlassRim] of a control with something new to show. */
+private val ClearGlassRimLit = Brush.linearGradient(
+    0f to Color.White.copy(alpha = 0.70f),
+    0.5f to Color.White.copy(alpha = 0.30f),
+    1f to Color.White.copy(alpha = 0.50f),
+)
+
+/** A soft band inside the rim of the clear glass: its thickness catching the light. */
+private val ClearGlassBevel = Brush.linearGradient(
+    0f to Color.White.copy(alpha = 0.08f),
+    0.45f to Color.White.copy(alpha = 0.015f),
+    1f to Color.White.copy(alpha = 0.05f),
+)
+private val CLEAR_GLASS_BEVEL_WIDTH = 2.dp
+
 /**
  * Fill of a control standing on a page with a dark scrim of its own (the Hub, Timeline, Widgets):
- * the light [tint] it has there in the plain style, and in the glass style the card fill of the
- * controls over the wallpaper, which keeps white text readable under the sheen.
+ * the light [tint] it has there in the plain style, and in the glass style the card fill of that
+ * page (the clear veil, or the dark fill over a light wallpaper).
  */
 @Composable
 @ReadOnlyComposable
@@ -137,7 +220,8 @@ internal fun pageControlFill(tint: Color): Color {
  *
  * Plain style: [fill] and a [rim] line. Glass style ([HomeControlColors.glass]): the fill gets a
  * sheen and the rim is lit from the top left, brighter for [HomeControlState.Lit]; an
- * [HomeControlState.Active] control keeps its opaque look. Both styles draw straight into the
+ * [HomeControlState.Active] control keeps its opaque look. Clear glass ([HomeControlColors.clear])
+ * has a fainter sheen and rim and a soft band inside the rim. Every style draws straight into the
  * control's own bounds, with no offscreen layer.
  */
 @Composable
@@ -149,12 +233,16 @@ fun Modifier.homeControlSurface(
     state: HomeControlState = HomeControlState.Idle,
     rimWidth: Dp = 1.dp,
 ): Modifier {
+    val colors = LocalHomeControlColors.current
     val filled = clip(shape).background(fill)
-    return if (!LocalHomeControlColors.current.glass || state == HomeControlState.Active) {
-        filled.border(rimWidth, rim, shape)
-    } else {
-        filled
-            .background(GlassSheen)
-            .border(rimWidth, if (state == HomeControlState.Lit) GlassRimLit else GlassRim, shape)
+    val lit = state == HomeControlState.Lit
+    return when {
+        !colors.glass || state == HomeControlState.Active -> filled.border(rimWidth, rim, shape)
+        colors.clear ->
+            filled
+                .background(ClearGlassSheen)
+                .border(CLEAR_GLASS_BEVEL_WIDTH, ClearGlassBevel, shape)
+                .border(rimWidth, if (lit) ClearGlassRimLit else ClearGlassRim, shape)
+        else -> filled.background(GlassSheen).border(rimWidth, if (lit) GlassRimLit else GlassRim, shape)
     }
 }

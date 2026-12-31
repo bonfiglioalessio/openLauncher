@@ -42,7 +42,8 @@ private val LocalBaseTypography = staticCompositionLocalOf { OpenLauncherTypogra
 /**
  * [dynamicColor] swaps the monochrome palette for the wallpaper-based one on Android 12+;
  * older versions ignore it. [glassControls] gives the controls over the wallpaper the glass style,
- * which stays more opaque over a [lightWallpaper].
+ * which stays more opaque over a [lightWallpaper] and is clear where the wallpaper is frosted:
+ * on Home when [frostedHome] (its wallpaper is blurred), elsewhere through [homeControlColorsOver].
  */
 @Composable
 fun OpenLauncherTheme(
@@ -50,6 +51,7 @@ fun OpenLauncherTheme(
     dynamicColor: Boolean = false,
     glassControls: Boolean = false,
     lightWallpaper: Boolean = false,
+    frostedHome: Boolean = false,
     fontScale: Float = 1f,
     appFontFamily: FontFamily? = null,
     content: @Composable () -> Unit,
@@ -68,15 +70,24 @@ fun OpenLauncherTheme(
         sheetColors = if (darkTheme) DarkSheetColors else LightSheetColors
         plainControlColors = MonochromeHomeControlColors
     }
-    val homeControlColors = remember(plainControlColors, glassControls, lightWallpaper) {
-        if (glassControls) plainControlColors.asGlass(lightWallpaper) else plainControlColors
+    val glassPalettes = remember(plainControlColors, glassControls, lightWallpaper) {
+        if (glassControls) {
+            GlassPalettes(
+                sharp = plainControlColors.asGlass(lightWallpaper),
+                frosted = plainControlColors.asClearGlass(lightWallpaper),
+            )
+        } else {
+            null
+        }
     }
+    val homeControlColors = glassPalettes?.over(frostedHome) ?: plainControlColors
 
     val baseTypography = remember(appFontFamily) { typographyForFont(appFontFamily) }
     val typography = remember(baseTypography, fontScale) { scaledTypography(fontScale, baseTypography) }
 
     CompositionLocalProvider(
         LocalSheetColors provides sheetColors,
+        LocalGlassPalettes provides glassPalettes,
         LocalHomeControlColors provides homeControlColors,
         LocalBaseTypography provides baseTypography,
     ) {

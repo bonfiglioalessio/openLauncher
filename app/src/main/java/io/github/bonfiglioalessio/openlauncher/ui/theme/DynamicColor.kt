@@ -43,6 +43,8 @@ data class HomeControlColors(
     val onActive: Color,
     /** Glass style: lighter fills, a sheen and a lit rim (see [homeControlSurface]). */
     val glass: Boolean = false,
+    /** Clear glass, over a frosted wallpaper: the fills are a faint white veil (see [asClearGlass]). */
+    val clear: Boolean = false,
 )
 
 val MonochromeHomeControlColors = HomeControlColors(
