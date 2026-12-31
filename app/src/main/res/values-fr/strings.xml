@@ -98,7 +98,7 @@
     <string name="settings_dynamic_color">Couleurs dynamiques</string>
     <string name="settings_dynamic_color_desc">Les paramètres, menus et panneaux prennent les couleurs du fond d\'écran, avec une légère teinte sur les commandes de l\'accueil</string>
     <string name="settings_glass_controls">Commandes en verre</string>
-    <string name="settings_glass_controls_desc">Les commandes de l\'accueil laissent mieux voir le fond d\'écran et ont un bord éclairé. Rend mieux avec Flouter le fond d\'écran.</string>
+    <string name="settings_glass_controls_desc">Les commandes de l\'accueil laissent mieux voir le fond d\'écran et ont un bord éclairé. Les menus, panneaux et dossiers ont aussi ce bord et, avec Flouter le fond d\'écran, les menus et panneaux deviennent dépolis.</string>
     <string name="settings_hide_status_bar">Masquer la barre d\'état sur l\'accueil</string>
     <string name="settings_hide_status_bar_desc">Plein écran, sans heure ni icônes système</string>
     <string name="settings_hide_nav_bar">Masquer la barre de navigation sur l\'accueil</string>

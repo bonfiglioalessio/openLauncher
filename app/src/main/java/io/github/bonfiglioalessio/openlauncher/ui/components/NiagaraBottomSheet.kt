@@ -23,10 +23,14 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -34,11 +38,16 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SHEET_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.frostedContainer
+import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanelEdge
+import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanels
 
 /**
  * While the wallpaper blur option is on, blurs everything behind the sheet's own window, the
@@ -95,6 +104,14 @@ fun NiagaraBottomSheet(
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = LocalSheetColors.current
+    val glass = glassPanels()
+    // This sheet blurs everything behind its own window (SheetBlurBehind), so glass can show it.
+    val frosted = glass && LocalWallpaperBlur.current.isOn
+    val lightBackdrop = LocalHomeDarkText.current
+    val containerColor = remember(colors, frosted, lightBackdrop) {
+        if (frosted) colors.frostedContainer(lightBackdrop) else colors.container
+    }
+    val sheetTopInset = remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
     val containerSize = LocalWindowInfo.current.containerSize
     val config = LocalConfiguration.current
@@ -131,9 +148,9 @@ fun NiagaraBottomSheet(
             ),
         sheetMaxWidth = 560.dp,
         shape = sheetShape,
-        containerColor = colors.container,
+        containerColor = containerColor,
         contentColor = colors.ink,
-        scrimColor = Color.Black.copy(alpha = 0.50f),
+        scrimColor = Color.Black.copy(alpha = SHEET_SCRIM_ALPHA),
         contentWindowInsets = { WindowInsets(0) },
         dragHandle = {
             Box(
@@ -167,6 +184,16 @@ fun NiagaraBottomSheet(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(
+                        if (glass) {
+                            Modifier
+                                // The sheet starts above this column, at its drag handle.
+                                .onPlaced { sheetTopInset.floatValue = it.positionInParent().y }
+                                .glassPanelEdge(sheetShape, openBottom = !isFloating) { sheetTopInset.floatValue }
+                        } else {
+                            Modifier
+                        },
+                    )
                     .then(if (isFloating) Modifier else Modifier.navigationBarsPadding())
                     .padding(bottom = if (isFloating) 16.dp else 12.dp),
             ) {

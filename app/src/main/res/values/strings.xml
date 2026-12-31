@@ -96,7 +96,7 @@
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_desc">Settings, menus and sheets take their colors from the wallpaper, with a light tint on Home controls</string>
     <string name="settings_glass_controls">Glass controls</string>
-    <string name="settings_glass_controls_desc">Home controls let more of the wallpaper through and get a lit edge. Looks best with Blur wallpaper.</string>
+    <string name="settings_glass_controls_desc">Home controls let more of the wallpaper through and get a lit edge. Menus, sheets and folders get the edge too, and with Blur wallpaper menus and sheets turn frosted.</string>
     <string name="settings_hide_status_bar">Hide status bar on Home</string>
     <string name="settings_hide_status_bar_desc">Full screen without clock and system icons</string>
     <string name="settings_hide_nav_bar">Hide navigation bar on Home</string>

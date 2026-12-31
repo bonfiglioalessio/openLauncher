@@ -58,6 +58,7 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.util.IconBoundsTarget
 import io.github.bonfiglioalessio.openlauncher.util.LocalIconTransitionHost
@@ -89,13 +90,19 @@ fun FolderPreviewIcon(
         modifier = modifier
             .size(boxSize)
             .then(
-                if (bare) {
-                    Modifier
-                } else {
-                    Modifier
-                        .clip(shape)
-                        .background(LocalOverlayText.current.text.copy(alpha = 0.08f))
-                        .border(width = 1.dp, color = LocalOverlayText.current.text.copy(alpha = 0.14f), shape = shape)
+                when {
+                    bare -> Modifier
+                    // Dark ink (a light wallpaper or a light sheet): the white glass edge would not show.
+                    LocalOverlayText.current.isDarkText ->
+                        Modifier
+                            .clip(shape)
+                            .background(LocalOverlayText.current.text.copy(alpha = 0.08f))
+                            .border(width = 1.dp, color = LocalOverlayText.current.text.copy(alpha = 0.14f), shape = shape)
+                    else -> Modifier.homeControlSurface(
+                        fill = LocalOverlayText.current.text.copy(alpha = 0.08f),
+                        rim = LocalOverlayText.current.text.copy(alpha = 0.14f),
+                        shape = shape,
+                    )
                 }
             ),
         contentAlignment = Alignment.Center,

@@ -21,7 +21,6 @@ import androidx.core.graphics.ColorUtils
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
@@ -114,6 +113,8 @@ import io.github.bonfiglioalessio.openlauncher.data.media.seekPositionForFractio
 import io.github.bonfiglioalessio.openlauncher.data.media.selectMediaCustomActions
 import io.github.bonfiglioalessio.openlauncher.data.media.shouldShowMediaSeekBar
 import io.github.bonfiglioalessio.openlauncher.service.MediaNotificationListener
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetHeight
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -268,6 +269,7 @@ fun ExpandedMediaPlayerWidget(
         scope.launch { offsetX.snapTo(offsetX.value + delta) }
     }
     val dismissLabel = stringResource(R.string.media_dismiss)
+    val controlColors = LocalHomeControlColors.current
 
     Box(
         modifier = modifier
@@ -315,9 +317,12 @@ fun ExpandedMediaPlayerWidget(
                     )
                 }
             }
-            .clip(cardShape)
-            .background(Color(0xF016161A))
-            .border(1.dp, Color.White.copy(alpha = 0.14f), cardShape)
+            .homeControlSurface(
+                // Artwork covers the fill. Without it, glass shows the wallpaper like the other cards.
+                fill = if (controlColors.glass) controlColors.card else Color(0xF016161A),
+                rim = Color.White.copy(alpha = 0.14f),
+                shape = cardShape,
+            )
             .combinedClickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = true, color = Color.White.copy(alpha = 0.18f)),

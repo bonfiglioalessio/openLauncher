@@ -60,7 +60,10 @@ import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SHEET_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanelEdge
+import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanels
 import kotlinx.coroutines.launch
 
 private val EnterEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
@@ -170,6 +173,7 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
     }
 
     val colors = LocalSheetColors.current
+    val glass = glassPanels()
     val closeLabel = stringResource(R.string.sheet_close_cd)
     val density = LocalDensity.current
     val containerSize = LocalWindowInfo.current.containerSize
@@ -196,7 +200,7 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
         modifier = Modifier
             .matchParentSize()
             .graphicsLayer { alpha = progress.value }
-            .background(Color.Black.copy(alpha = 0.50f))
+            .background(Color.Black.copy(alpha = SHEET_SCRIM_ALPHA))
             .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
             .semantics {
                 contentDescription = closeLabel
@@ -223,12 +227,14 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
                 translationY = (size.height + dismissExtraPx) * (1f - progress.value) + dragOffset.floatValue
             }
             .clip(sheetShape)
+            // The fill stays as it is in the glass style too: the launcher's own content behind
+            // this sheet is not blurred, and its text would show through.
             .background(colors.container)
             .then(
-                if (isFloating) {
-                    Modifier.border(1.dp, colors.ink.copy(alpha = 0.10f), sheetShape)
-                } else {
-                    Modifier
+                when {
+                    glass -> Modifier.glassPanelEdge(sheetShape, openBottom = !isFloating)
+                    isFloating -> Modifier.border(1.dp, colors.ink.copy(alpha = 0.10f), sheetShape)
+                    else -> Modifier
                 },
             )
             .nestedScroll(nestedScroll)
@@ -316,6 +322,7 @@ fun <T : Any> BoxScope.InWindowPopup(
     BackHandler(enabled = visible) { currentOnDismiss() }
 
     val colors = LocalSheetColors.current
+    val glass = glassPanels()
     val closeLabel = stringResource(R.string.sheet_close_cd)
     val popupShape = RoundedCornerShape(28.dp)
 
@@ -323,7 +330,7 @@ fun <T : Any> BoxScope.InWindowPopup(
         modifier = Modifier
             .matchParentSize()
             .graphicsLayer { alpha = progress.value }
-            .background(Color.Black.copy(alpha = 0.50f))
+            .background(Color.Black.copy(alpha = SHEET_SCRIM_ALPHA))
             .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
             .semantics {
                 contentDescription = closeLabel
@@ -349,7 +356,13 @@ fun <T : Any> BoxScope.InWindowPopup(
             }
             .clip(popupShape)
             .background(colors.container)
-            .border(1.dp, colors.ink.copy(alpha = 0.10f), popupShape)
+            .then(
+                if (glass) {
+                    Modifier.glassPanelEdge(popupShape)
+                } else {
+                    Modifier.border(1.dp, colors.ink.copy(alpha = 0.10f), popupShape)
+                },
+            )
             .pointerInput(Unit) { detectTapGestures { } },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
