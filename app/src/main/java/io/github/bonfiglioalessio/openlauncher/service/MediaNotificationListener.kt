@@ -1,12 +1,14 @@
 package io.github.bonfiglioalessio.openlauncher.service
 
 import android.app.Notification
+import android.app.PendingIntent
 import android.app.RemoteInput
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
 import android.graphics.drawable.Drawable
+import android.media.session.MediaSession
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -16,6 +18,7 @@ import android.os.UserManager
 import android.provider.Settings
 import android.service.notification.NotificationListenerService
 import android.service.notification.StatusBarNotification
+import androidx.core.os.BundleCompat
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationPreviewStore
 import io.github.bonfiglioalessio.openlauncher.data.notification.RawNotificationAction
 import io.github.bonfiglioalessio.openlauncher.data.notification.RawNotificationInfo
@@ -69,6 +72,7 @@ class MediaNotificationListener : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         mediaSmallIconLoader = ::loadActiveMediaSmallIcon
+        mediaNotificationOpener = ::openActiveMediaNotification
         NotificationPreviewStore.registerRefreshHook { scheduleSync(immediate = true) }
         NotificationPreviewStore.registerDismissHook { key ->
             runCatching { cancelNotification(key) }
@@ -102,6 +106,7 @@ class MediaNotificationListener : NotificationListenerService() {
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
         mediaSmallIconLoader = null
+        mediaNotificationOpener = null
         syncHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
         localizedResourcesCache = null
@@ -115,6 +120,7 @@ class MediaNotificationListener : NotificationListenerService() {
 
     override fun onDestroy() {
         mediaSmallIconLoader = null
+        mediaNotificationOpener = null
         syncHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
         localizedResourcesCache = null
@@ -163,6 +169,11 @@ class MediaNotificationListener : NotificationListenerService() {
         val remoteInput = findReplyRemoteInput(action.remoteInputs) ?: return false
         val fillInIntent = buildReplyFillInIntent(remoteInput, replyText, fromChoice)
         return context.sendPendingIntent(action.actionIntent, fillInIntent)
+    }
+
+    private fun openActiveMediaNotification(context: Context, token: MediaSession.Token): Boolean {
+        val active = runCatching { activeNotifications }.getOrNull().orEmpty()
+        return context.sendPendingIntent(findMediaContentIntent(active.map { it.notification }, token))
     }
 
     private fun loadActiveMediaSmallIcon(targetContext: Context, pkg: String): Drawable? {
@@ -258,6 +269,17 @@ class MediaNotificationListener : NotificationListenerService() {
         internal fun loadMediaSmallIcon(context: Context, packageName: String): Drawable? =
             if (packageName.isBlank()) null else mediaSmallIconLoader?.invoke(context, packageName)
 
+        @Volatile
+        internal var mediaNotificationOpener: ((Context, MediaSession.Token) -> Boolean)? = null
+
+        /**
+         * Opens the media notification of the session behind [token], as a tap on the system media
+         * player does. Looks the notification up on demand and retains nothing; returns false when
+         * the listener is disconnected or the session has no notification to open.
+         */
+        internal fun openMediaNotification(context: Context, token: MediaSession.Token): Boolean =
+            mediaNotificationOpener?.invoke(context, token) ?: false
+
         fun componentName(context: Context): ComponentName =
             ComponentName(context, MediaNotificationListener::class.java)
 
@@ -295,6 +317,24 @@ internal fun shouldCancelAfterOpen(notification: Notification): Boolean {
     if ((flags and Notification.FLAG_FOREGROUND_SERVICE) != 0) return false
     return true
 }
+
+/**
+ * The `contentIntent` of the media notification that belongs to the session behind [token].
+ * Matches on the session token only, never on the package, so the same app playing in the
+ * personal and work profiles cannot be mixed up.
+ */
+internal fun findMediaContentIntent(
+    notifications: List<Notification>,
+    token: MediaSession.Token,
+): PendingIntent? = notifications.firstOrNull { notification ->
+    notification.contentIntent != null && mediaSessionToken(notification) == token
+}?.contentIntent
+
+private fun mediaSessionToken(notification: Notification): MediaSession.Token? = runCatching {
+    notification.extras?.let {
+        BundleCompat.getParcelable(it, Notification.EXTRA_MEDIA_SESSION, MediaSession.Token::class.java)
+    }
+}.getOrNull()
 
 internal fun findReplyRemoteInput(remoteInputs: Array<RemoteInput>?): RemoteInput? {
     if (remoteInputs.isNullOrEmpty()) return null

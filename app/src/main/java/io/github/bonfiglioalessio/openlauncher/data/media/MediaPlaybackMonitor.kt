@@ -480,12 +480,18 @@ class MediaPlaybackMonitor @Inject constructor(
     }
 
     /**
-     * Opens the app behind the media widget on the screen its session launch intent targets.
-     * Sends with [sendPendingIntent] (API 34+ blocks it otherwise) and falls back to launching
-     * the package's main activity.
+     * Opens what is playing, like a tap on the system media player: the media notification's
+     * `contentIntent` first, then the session's launch intent (many apps, Spotify included, leave
+     * it unset), then the package's main activity. Both intents go through [sendPendingIntent]
+     * (API 34+ blocks them otherwise).
      */
     fun openMediaApp(launchContext: Context) {
         val controller = activeController
+        if (controller != null &&
+            MediaNotificationListener.openMediaNotification(launchContext, controller.sessionToken)
+        ) {
+            return
+        }
         if (launchContext.sendPendingIntent(controller?.sessionActivity)) return
         val pkg = controller?.packageName ?: _playbackState.value?.packageName ?: return
         AppLauncher.launch(launchContext, pkg)
