@@ -65,6 +65,68 @@ class GlassPanelTest {
         }
     }
 
+    /** Wallpapers of every kind: the slate one the tint was tuned on, vivid, light, dark, gray. */
+    private val wallpapers = listOf(
+        Color(0xFF445264),
+        Color(0xFFC81E1E),
+        Color(0xFF28A046),
+        Color(0xFFF0D23C),
+        Color(0xFF783CC8),
+        Color(0xFFFAFAFA),
+        Color(0xFF050508),
+        Color(0xFF808080),
+    )
+
+    @Test
+    fun `a tinted panel leans toward the wallpaper's color and stays as opaque`() {
+        sheets.forEach { colors ->
+            val slate = colors.tintedContainer(Color(0xFF445264))
+            assertEquals(colors.container.alpha, slate.alpha, 0.005f)
+            assertTrue("$slate", slate.blue - slate.red > colors.container.blue - colors.container.red)
+            val red = colors.tintedContainer(Color(0xFFC81E1E))
+            assertTrue("$red", red.red - red.blue > colors.container.red - colors.container.blue)
+        }
+    }
+
+    @Test
+    fun `a vivid wallpaper tints the panel without coloring it`() {
+        sheets.forEach { colors ->
+            wallpapers.forEach { wallpaper ->
+                val tinted = colors.tintedContainer(wallpaper)
+                val channels = listOf(tinted.red, tinted.green, tinted.blue)
+                assertTrue("$wallpaper: $tinted", channels.max() - channels.min() <= 0.06f)
+                assertTrue("$wallpaper: $tinted", channels.max() <= 0.20f)
+            }
+        }
+    }
+
+    @Test
+    fun `text on a tinted panel keeps its contrast whatever the wallpaper`() {
+        sheets.forEach { colors ->
+            val plain = colors.dimmestInkContrast(colors.container, Color.Black)
+            wallpapers.forEach { wallpaper ->
+                val tinted = colors.tintedContainer(wallpaper)
+                val faintest = colors.dimmestInkContrast(tinted, Color.Black)
+                assertTrue("$wallpaper: $faintest (plain $plain)", faintest >= plain - 0.3f)
+                assertTrue("$wallpaper: $faintest", faintest >= 4.2f)
+                assertTrue("$wallpaper", colors.inkContrast(1f, tinted, Color.Black) >= 7f)
+            }
+        }
+    }
+
+    @Test
+    fun `a panel keeps its fill when the wallpaper has no color to give`() {
+        sheets.forEach { colors ->
+            assertEquals(colors.container, colors.tintedContainer(Color.Unspecified))
+        }
+    }
+
+    @Test
+    fun `a glass panel inside the launcher dims Home less than a frosted sheet`() {
+        assertTrue(GLASS_IN_WINDOW_SCRIM_ALPHA < SHEET_SCRIM_ALPHA)
+        assertTrue(GLASS_IN_WINDOW_SCRIM_ALPHA >= 0.30f)
+    }
+
     @Test
     fun `the monochrome sheet still shows a light backdrop through`() {
         val frosted = DarkSheetColors.frostedContainer(lightBackdrop = true)

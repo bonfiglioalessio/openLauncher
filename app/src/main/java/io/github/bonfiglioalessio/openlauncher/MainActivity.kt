@@ -56,6 +56,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.openSettingsOn
 import io.github.bonfiglioalessio.openlauncher.ui.settings.settingsRoute
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlurRequests
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperBlurRequests
@@ -81,7 +82,7 @@ import javax.inject.Inject
 import androidx.compose.foundation.isSystemInDarkTheme
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
-import io.github.bonfiglioalessio.openlauncher.util.rememberWallpaperSupportsDarkText
+import io.github.bonfiglioalessio.openlauncher.util.rememberWallpaperLook
 import io.github.bonfiglioalessio.openlauncher.util.shouldUseDarkHomeText
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -238,7 +239,8 @@ class MainActivity : ComponentActivity() {
                 startMinutes = rootUiPrefs.wallpaperNightDimStartMinutes,
                 endMinutes = rootUiPrefs.wallpaperNightDimEndMinutes,
             )
-            val lightWallpaper = rememberWallpaperSupportsDarkText()
+            val wallpaperLook = rememberWallpaperLook()
+            val lightWallpaper = wallpaperLook.supportsDarkText
             val homeDarkText = shouldUseDarkHomeText(
                 wallpaperSupportsDarkText = lightWallpaper,
                 wallpaperDimPercent = wallpaperDimPercent,
@@ -286,6 +288,7 @@ class MainActivity : ComponentActivity() {
                     LocalWidgetActionController provides widgetController,
                     LocalShortcutActionController provides shortcutController,
                     LocalHomeDarkText provides homeDarkText,
+                    LocalWallpaperColor provides wallpaperLook.primaryColor,
                     LocalWallpaperBlur provides wallpaperBlur,
                     LocalWallpaperBlurRequests provides wallpaperBlurRequests,
                     LocalAppLocale provides appLocale,

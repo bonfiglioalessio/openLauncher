@@ -57,13 +57,16 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
+import io.github.bonfiglioalessio.openlauncher.ui.theme.GLASS_IN_WINDOW_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SHEET_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanelEdge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanels
+import io.github.bonfiglioalessio.openlauncher.ui.theme.tintedContainer
 import kotlinx.coroutines.launch
 
 private val EnterEasing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
@@ -174,6 +177,11 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
 
     val colors = LocalSheetColors.current
     val glass = glassPanels()
+    val scrimAlpha = if (glass) GLASS_IN_WINDOW_SCRIM_ALPHA else SHEET_SCRIM_ALPHA
+    val wallpaperColor = LocalWallpaperColor.current
+    val fill = remember(colors, glass, wallpaperColor) {
+        if (glass) colors.tintedContainer(wallpaperColor) else colors.container
+    }
     val closeLabel = stringResource(R.string.sheet_close_cd)
     val density = LocalDensity.current
     val containerSize = LocalWindowInfo.current.containerSize
@@ -200,7 +208,7 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
         modifier = Modifier
             .matchParentSize()
             .graphicsLayer { alpha = progress.value }
-            .background(Color.Black.copy(alpha = SHEET_SCRIM_ALPHA))
+            .background(Color.Black.copy(alpha = scrimAlpha))
             .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
             .semantics {
                 contentDescription = closeLabel
@@ -227,9 +235,9 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
                 translationY = (size.height + dismissExtraPx) * (1f - progress.value) + dragOffset.floatValue
             }
             .clip(sheetShape)
-            // The fill stays as it is in the glass style too: the launcher's own content behind
-            // this sheet is not blurred, and its text would show through.
-            .background(colors.container)
+            // Opaque in the glass style too: the launcher's own content behind this sheet is not
+            // blurred, and its text would show through.
+            .background(fill)
             .then(
                 when {
                     glass -> Modifier.glassPanelEdge(sheetShape, openBottom = !isFloating)
@@ -323,6 +331,11 @@ fun <T : Any> BoxScope.InWindowPopup(
 
     val colors = LocalSheetColors.current
     val glass = glassPanels()
+    val scrimAlpha = if (glass) GLASS_IN_WINDOW_SCRIM_ALPHA else SHEET_SCRIM_ALPHA
+    val wallpaperColor = LocalWallpaperColor.current
+    val fill = remember(colors, glass, wallpaperColor) {
+        if (glass) colors.tintedContainer(wallpaperColor) else colors.container
+    }
     val closeLabel = stringResource(R.string.sheet_close_cd)
     val popupShape = RoundedCornerShape(28.dp)
 
@@ -330,7 +343,7 @@ fun <T : Any> BoxScope.InWindowPopup(
         modifier = Modifier
             .matchParentSize()
             .graphicsLayer { alpha = progress.value }
-            .background(Color.Black.copy(alpha = SHEET_SCRIM_ALPHA))
+            .background(Color.Black.copy(alpha = scrimAlpha))
             .pointerInput(Unit) { detectTapGestures { currentOnDismiss() } }
             .semantics {
                 contentDescription = closeLabel
@@ -355,7 +368,7 @@ fun <T : Any> BoxScope.InWindowPopup(
                 translationY = (1f - p) * 24f
             }
             .clip(popupShape)
-            .background(colors.container)
+            .background(fill)
             .then(
                 if (glass) {
                     Modifier.glassPanelEdge(popupShape)
