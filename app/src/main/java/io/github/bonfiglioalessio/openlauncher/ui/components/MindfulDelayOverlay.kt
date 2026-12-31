@@ -62,7 +62,12 @@ import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.clampMindfulDelaySeconds
 import io.github.bonfiglioalessio.openlauncher.data.model.mindfulDelayRemainingSeconds
+import io.github.bonfiglioalessio.openlauncher.ui.theme.GLASS_PANEL_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperColor
+import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanelEdge
+import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanels
+import io.github.bonfiglioalessio.openlauncher.ui.theme.tintedContainer
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -71,6 +76,9 @@ private val MindfulExitEasing = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
 private const val MINDFUL_ENTER_MS = 220
 private const val MINDFUL_EXIT_MS = 180
 private const val MINDFUL_TICK_MS = 50L
+
+/** Scrim of the plain card; the glass one dims as the other glass panels do. */
+private const val MINDFUL_SCRIM_ALPHA = 0.56f
 
 internal sealed interface PendingMindfulLaunch {
     val app: AppInfo
@@ -191,6 +199,13 @@ internal fun BoxScope.MindfulDelayOverlay(
     BackHandler(enabled = visible) { cancelOnce() }
 
     val colors = LocalSheetColors.current
+    // Glass style: the same panel as sheets and popups (tinted opaque fill, lit edge, lighter scrim).
+    val glass = glassPanels()
+    val scrimAlpha = if (glass) GLASS_PANEL_SCRIM_ALPHA else MINDFUL_SCRIM_ALPHA
+    val wallpaperColor = LocalWallpaperColor.current
+    val fill = remember(colors, glass, wallpaperColor) {
+        if (glass) colors.tintedContainer(wallpaperColor) else colors.container
+    }
     val closeLabel = stringResource(R.string.action_cancel)
     val cardShape = RoundedCornerShape(28.dp)
 
@@ -198,7 +213,7 @@ internal fun BoxScope.MindfulDelayOverlay(
         modifier = Modifier
             .matchParentSize()
             .graphicsLayer { alpha = cardProgress.value }
-            .background(Color.Black.copy(alpha = 0.56f))
+            .background(Color.Black.copy(alpha = scrimAlpha))
             .pointerInput(Unit) { detectTapGestures { cancelOnce() } }
             .semantics {
                 contentDescription = closeLabel
@@ -223,8 +238,14 @@ internal fun BoxScope.MindfulDelayOverlay(
                 translationY = (1f - p) * 20f
             }
             .clip(cardShape)
-            .background(colors.container)
-            .border(1.dp, colors.ink.copy(alpha = 0.10f), cardShape)
+            .background(fill)
+            .then(
+                if (glass) {
+                    Modifier.glassPanelEdge(cardShape)
+                } else {
+                    Modifier.border(1.dp, colors.ink.copy(alpha = 0.10f), cardShape)
+                },
+            )
             .pointerInput(Unit) { detectTapGestures { } }
             .padding(horizontal = 24.dp, vertical = 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

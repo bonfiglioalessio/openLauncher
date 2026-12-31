@@ -99,6 +99,20 @@ class HomeControlSurfaceTest {
         }
     }
 
+    @Test
+    fun `white text stays readable on every line of a tall glass card on a page`() {
+        // A Hub or Timeline card has text right under the top of its sheen. Its worst backdrop is
+        // a white wallpaper under the lightest scrim those pages use.
+        val backdrop = Color.Black.copy(alpha = BLURRED_PAGE_SCRIM_ALPHA).compositeOver(Color.White)
+        palettes.forEach { plain ->
+            listOf(false, true).forEach { lightWallpaper ->
+                val card = plain.asGlass(lightWallpaper).card
+                val contrast = whiteTextContrastOn(card, backdrop, sheen = GLASS_SHEEN_AT_TOP)
+                assertTrue("$card: $contrast", contrast >= 4.5f)
+            }
+        }
+    }
+
     private fun fills(colors: HomeControlColors): List<Color> =
         listOf(colors.card, colors.button, colors.searchField, colors.searchButton, colors.unread)
 }

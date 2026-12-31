@@ -38,6 +38,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
@@ -86,11 +87,26 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.formatRelativeNotificationTime
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
+
+private val HubCardShape = RoundedCornerShape(18.dp)
+
+/**
+ * Fill of a Hub card: a light tint over the Hub's dark scrim. In the glass style it is the card
+ * fill of the other controls over the wallpaper, which keeps text readable under their sheen.
+ */
+private val HubCardFill: Color
+    @Composable @ReadOnlyComposable
+    get() {
+        val controls = LocalHomeControlColors.current
+        return if (controls.glass) controls.card else Color.White.copy(alpha = 0.065f)
+    }
 
 @Immutable
 internal data class HubAppGroup(
@@ -211,8 +227,7 @@ fun NotificationHubOverlay(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = horizontalPad)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(Color.White.copy(alpha = 0.065f))
+                    .homeControlSurface(fill = HubCardFill, rim = Color.Transparent, shape = HubCardShape)
                     .padding(16.dp),
             ) {
                 Row(
@@ -458,8 +473,7 @@ private fun HubAppGroupCard(
                     }
                 }
             }
-            .clip(RoundedCornerShape(18.dp))
-            .background(Color.White.copy(alpha = 0.065f))
+            .homeControlSurface(fill = HubCardFill, rim = Color.Transparent, shape = HubCardShape)
             .padding(horizontal = 12.dp, vertical = 14.dp),
     ) {
         Row(

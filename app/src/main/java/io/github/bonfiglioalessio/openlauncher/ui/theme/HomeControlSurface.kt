@@ -44,6 +44,9 @@ private const val GLASS_ALPHA_STEP = 0.01f
 /** Sheen where a line of text sits, around the middle of a control: see [GlassSheen]. */
 private const val GLASS_SHEEN_AT_TEXT = 0.02f
 
+/** Sheen at the top edge, where the first line of a tall card sits (a Hub or Timeline card). */
+internal const val GLASS_SHEEN_AT_TOP = 0.10f
+
 /**
  * The same fills, more see-through, for the glass style.
  *
@@ -89,15 +92,15 @@ private fun Color.safeGlassAlpha(backdrop: Color): Float {
     return safeAlpha
 }
 
-/** WCAG contrast of white text on [fill], under the sheen of the text line, over [backdrop]. */
-internal fun whiteTextContrastOn(fill: Color, backdrop: Color): Float {
-    val surface = Color.White.copy(alpha = GLASS_SHEEN_AT_TEXT).compositeOver(fill.compositeOver(backdrop))
+/** WCAG contrast of white text on [fill], under the [sheen] of its line, over [backdrop]. */
+internal fun whiteTextContrastOn(fill: Color, backdrop: Color, sheen: Float = GLASS_SHEEN_AT_TEXT): Float {
+    val surface = Color.White.copy(alpha = sheen).compositeOver(fill.compositeOver(backdrop))
     return 1.05f / (surface.luminance() + 0.05f)
 }
 
 /** Light falling on the top half of the glass. */
 private val GlassSheen = Brush.verticalGradient(
-    0f to Color.White.copy(alpha = 0.10f),
+    0f to Color.White.copy(alpha = GLASS_SHEEN_AT_TOP),
     0.5f to Color.White.copy(alpha = GLASS_SHEEN_AT_TEXT),
     1f to Color.Transparent,
 )
