@@ -82,6 +82,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
 import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
+import io.github.bonfiglioalessio.openlauncher.ui.theme.pageControlFill
 import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.util.Locale
@@ -812,9 +813,12 @@ private fun NowTimelineDivider(timeText: String) {
             fontWeight = FontWeight.SemiBold,
             color = HomeTextColor,
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .background(Color.White.copy(alpha = 0.14f))
-                .border(1.dp, Color.White.copy(alpha = 0.36f), RoundedCornerShape(8.dp))
+                .homeControlSurface(
+                    fill = pageControlFill(Color.White.copy(alpha = 0.14f)),
+                    rim = Color.White.copy(alpha = 0.36f),
+                    shape = RoundedCornerShape(8.dp),
+                    state = HomeControlState.Lit,
+                )
                 .padding(horizontal = 8.dp, vertical = 3.dp),
         )
         Spacer(modifier = Modifier.width(10.dp))

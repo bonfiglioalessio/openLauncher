@@ -71,6 +71,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
+import io.github.bonfiglioalessio.openlauncher.ui.theme.pageControlFill
 import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 import kotlin.math.roundToInt
 
@@ -165,9 +167,11 @@ fun WidgetsOverlay(
                     Spacer(modifier = Modifier.height(18.dp))
                     Row(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White.copy(alpha = 0.14f))
-                            .border(1.dp, Color.White.copy(alpha = 0.22f), RoundedCornerShape(12.dp))
+                            .homeControlSurface(
+                                fill = pageControlFill(Color.White.copy(alpha = 0.14f)),
+                                rim = Color.White.copy(alpha = 0.22f),
+                                shape = RoundedCornerShape(12.dp),
+                            )
                             .clickable(role = Role.Button, onClick = onOpenWidgetPicker)
                             .padding(horizontal = 16.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically,

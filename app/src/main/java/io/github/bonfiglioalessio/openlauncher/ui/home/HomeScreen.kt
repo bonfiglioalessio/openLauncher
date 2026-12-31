@@ -2513,6 +2513,7 @@ private fun SortableFavoriteRow(
     onRename: (() -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
+    // The round buttons have no rim in the plain style and the glass one in the glass style.
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -2529,8 +2530,7 @@ private fun SortableFavoriteRow(
                 modifier = Modifier
                     .padding(start = 2.dp, end = 2.dp)
                     .size(36.dp)
-                    .clip(CircleShape)
-                    .background(ButtonFill, CircleShape)
+                    .homeControlSurface(fill = ButtonFill, rim = Color.Transparent, shape = CircleShape)
                     .clickable { onRename() }
                     .padding(8.dp),
             )
@@ -2542,8 +2542,7 @@ private fun SortableFavoriteRow(
             modifier = Modifier
                 .padding(start = 2.dp, end = 2.dp)
                 .size(36.dp)
-                .clip(CircleShape)
-                .background(ButtonFill, CircleShape)
+                .homeControlSurface(fill = ButtonFill, rim = Color.Transparent, shape = CircleShape)
                 .dragHandle(dragDropState, listIndex)
                 .padding(5.dp),
         )
@@ -2554,8 +2553,7 @@ private fun SortableFavoriteRow(
             modifier = Modifier
                 .padding(end = 10.dp)
                 .size(36.dp)
-                .clip(CircleShape)
-                .background(ButtonFill, CircleShape)
+                .homeControlSurface(fill = ButtonFill, rim = Color.Transparent, shape = CircleShape)
                 .clickable { onRemove() }
                 .padding(8.dp),
         )

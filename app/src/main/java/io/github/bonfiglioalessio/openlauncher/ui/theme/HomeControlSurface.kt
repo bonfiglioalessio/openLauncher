@@ -121,6 +121,18 @@ private val GlassRimLit = Brush.linearGradient(
 )
 
 /**
+ * Fill of a control standing on a page with a dark scrim of its own (the Hub, Timeline, Widgets):
+ * the light [tint] it has there in the plain style, and in the glass style the card fill of the
+ * controls over the wallpaper, which keeps white text readable under the sheen.
+ */
+@Composable
+@ReadOnlyComposable
+internal fun pageControlFill(tint: Color): Color {
+    val controls = LocalHomeControlColors.current
+    return if (controls.glass) controls.card else tint
+}
+
+/**
  * Fill and rim of a control drawn over the wallpaper, clipped to [shape].
  *
  * Plain style: [fill] and a [rim] line. Glass style ([HomeControlColors.glass]): the fill gets a
