@@ -113,6 +113,29 @@ enum class ThemeMode(val id: String) {
     }
 }
 
+/** Style of the built-in media player card on Home. */
+enum class MediaWidgetStyle(val id: String) {
+    DEFAULT("default"),
+    EXPANDED("expanded");
+
+    companion object {
+        fun fromId(id: String?): MediaWidgetStyle =
+            entries.firstOrNull { it.id == id } ?: DEFAULT
+    }
+}
+
+/** Height preset for the Expanded media player card on Home. */
+enum class MediaWidgetHeight(val id: String) {
+    COMPACT("compact"),
+    MEDIUM("medium"),
+    LARGE("large");
+
+    companion object {
+        fun fromId(id: String?): MediaWidgetHeight =
+            entries.firstOrNull { it.id == id } ?: MEDIUM
+    }
+}
+
 /** How apps, folders, and shortcuts are displayed across Home favorites, App drawer, and Search. */
 enum class FavoritesDisplayMode(val id: String) {
     DEFAULT("default"),

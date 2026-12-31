@@ -42,6 +42,7 @@ internal sealed interface SettingsSheet {
     data object DrawerDisplayMode : SettingsSheet
     data object SearchDisplayMode : SettingsSheet
     data object FavoritesSpacing : SettingsSheet
+    data object MediaWidgetStyle : SettingsSheet
     data object DrawerFoldersMode : SettingsSheet
     data object FolderIconStyle : SettingsSheet
     data object FolderOpenStyle : SettingsSheet
@@ -67,5 +68,6 @@ internal val SettingsSheet.setting: Setting?
         SettingsSheet.SystemMetrics -> Setting.CLOCK_SYSTEM_INFO
         SettingsSheet.SearchEngine -> Setting.WEB_SEARCH_ENGINE
         SettingsSheet.AssistantSearchEngine -> Setting.ASSISTANT_SEARCH_ENGINE
+        SettingsSheet.MediaWidgetStyle -> Setting.MEDIA_WIDGET_STYLE
         else -> null
     }

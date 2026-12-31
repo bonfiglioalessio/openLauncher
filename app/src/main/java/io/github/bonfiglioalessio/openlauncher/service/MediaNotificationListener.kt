@@ -6,6 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.res.Resources
+import android.graphics.drawable.Drawable
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
@@ -67,6 +68,7 @@ class MediaNotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        mediaSmallIconLoader = ::loadActiveMediaSmallIcon
         NotificationPreviewStore.registerRefreshHook { scheduleSync(immediate = true) }
         NotificationPreviewStore.registerDismissHook { key ->
             runCatching { cancelNotification(key) }
@@ -99,6 +101,7 @@ class MediaNotificationListener : NotificationListenerService() {
 
     override fun onListenerDisconnected() {
         super.onListenerDisconnected()
+        mediaSmallIconLoader = null
         syncHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
         localizedResourcesCache = null
@@ -111,6 +114,7 @@ class MediaNotificationListener : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        mediaSmallIconLoader = null
         syncHandler.removeCallbacks(syncRunnable)
         appLabelCache.clear()
         localizedResourcesCache = null
@@ -159,6 +163,18 @@ class MediaNotificationListener : NotificationListenerService() {
         val remoteInput = findReplyRemoteInput(action.remoteInputs) ?: return false
         val fillInIntent = buildReplyFillInIntent(remoteInput, replyText, fromChoice)
         return context.sendPendingIntent(action.actionIntent, fillInIntent)
+    }
+
+    private fun loadActiveMediaSmallIcon(targetContext: Context, pkg: String): Drawable? {
+        val active = runCatching { activeNotifications }.getOrNull().orEmpty()
+        val matching = active.filter { it.packageName == pkg }
+        if (matching.isEmpty()) return null
+        val preferred = matching.firstOrNull { sbn ->
+            val notif = sbn.notification
+            notif.extras?.containsKey(Notification.EXTRA_MEDIA_SESSION) == true ||
+                notif.category == Notification.CATEGORY_TRANSPORT
+        } ?: matching.first()
+        return runCatching { preferred.notification.smallIcon?.loadDrawable(targetContext) }.getOrNull()
     }
 
     private fun resolveAppLabel(pkg: String): String {
@@ -231,6 +247,16 @@ class MediaNotificationListener : NotificationListenerService() {
 
     companion object {
         private const val SYNC_DEBOUNCE_MS = 150L
+
+        @Volatile
+        private var mediaSmallIconLoader: ((Context, String) -> Drawable?)? = null
+
+        /**
+         * Loads the monochrome small icon from the active media notification for [packageName] on demand.
+         * Retains zero notifications or bitmaps; returns null when disconnected or absent.
+         */
+        internal fun loadMediaSmallIcon(context: Context, packageName: String): Drawable? =
+            if (packageName.isBlank()) null else mediaSmallIconLoader?.invoke(context, packageName)
 
         fun componentName(context: Context): ComponentName =
             ComponentName(context, MediaNotificationListener::class.java)

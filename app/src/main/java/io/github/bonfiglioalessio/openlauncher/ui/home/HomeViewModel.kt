@@ -16,6 +16,7 @@ import io.github.bonfiglioalessio.openlauncher.data.db.FavoriteDao
 import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.db.SearchHistoryDao
 import io.github.bonfiglioalessio.openlauncher.data.db.TodoTaskDao
+import io.github.bonfiglioalessio.openlauncher.data.media.MediaCustomAction
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackMonitor
 import io.github.bonfiglioalessio.openlauncher.data.media.MediaPlaybackState
 import io.github.bonfiglioalessio.openlauncher.data.sysinfo.SystemInfoMetric
@@ -71,6 +72,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppIconOverride
 import io.github.bonfiglioalessio.openlauncher.data.model.sanitizeCustomAppLabel
 import io.github.bonfiglioalessio.openlauncher.data.widget.HomeWidgetHostManager
 import io.github.bonfiglioalessio.openlauncher.data.widget.WidgetProviderItem
+import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -757,6 +759,13 @@ class HomeViewModel internal constructor(
     fun skipMediaNext() = mediaPlaybackMonitor.skipToNext()
 
     fun skipMediaPrevious() = mediaPlaybackMonitor.skipToPrevious()
+
+    fun seekMediaTo(positionMs: Long) = mediaPlaybackMonitor.seekTo(positionMs)
+
+    fun sendMediaCustomAction(action: MediaCustomAction) =
+        mediaPlaybackMonitor.sendCustomAction(action.action, action.extras)
+
+    fun setMediaWidgetStyle(style: MediaWidgetStyle) = mediaPlaybackMonitor.applyMediaWidgetStyle(style)
 
     fun openMediaApp(context: Context) = mediaPlaybackMonitor.openMediaApp(context)
 
