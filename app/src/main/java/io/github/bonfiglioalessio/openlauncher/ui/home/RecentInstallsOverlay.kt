@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
@@ -43,8 +42,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
-import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
-import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
+import io.github.bonfiglioalessio.openlauncher.ui.theme.rowsPageScrim
 
 @Composable
 fun RecentInstallsOverlay(
@@ -66,7 +64,8 @@ fun RecentInstallsOverlay(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = pageScrimAlpha(0.58f, LocalWallpaperBlur.current.isOn)))
+            // In the glass style the page is the glass, as a full-page folder is.
+            .background(rowsPageScrim(0.58f))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding(),
     ) {

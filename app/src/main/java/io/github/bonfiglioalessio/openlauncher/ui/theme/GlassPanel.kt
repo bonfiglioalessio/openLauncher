@@ -29,7 +29,7 @@ internal const val SHEET_SCRIM_ALPHA = 0.50f
 internal const val GLASS_PANEL_SCRIM_ALPHA = 0.32f
 
 /**
- * Scrim of a full-screen page that is glass itself (a full-page folder): [plain] unless the glass
+ * Scrim of a full-screen page that is glass itself (a page of rows): [plain] unless the glass
  * style is on. Such a page has no panel, its text sits on the scrim and only the wallpaper is
  * behind it, so the scrim is the glass: it dims the wallpaper as a glass panel dims Home, and its
  * text stays easier to read than the Home labels, which sit on the bare wallpaper. Over a
@@ -37,6 +37,21 @@ internal const val GLASS_PANEL_SCRIM_ALPHA = 0.32f
  */
 internal fun glassPageScrimAlpha(plain: Float, glass: Boolean, lightWallpaper: Boolean): Float =
     if (glass && !lightWallpaper) minOf(plain, GLASS_PANEL_SCRIM_ALPHA) else plain
+
+/**
+ * Scrim of a page of rows over the wallpaper (a full-page folder, Recently installed) for the
+ * style, the blur and the wallpaper on show: [plain] through [pageScrimAlpha] and
+ * [glassPageScrimAlpha].
+ */
+@Composable
+@ReadOnlyComposable
+internal fun rowsPageScrim(plain: Float): Color = Color.Black.copy(
+    alpha = glassPageScrimAlpha(
+        plain = pageScrimAlpha(plain, LocalWallpaperBlur.current.isOn),
+        glass = LocalHomeControlColors.current.glass,
+        lightWallpaper = LocalHomeDarkText.current,
+    ),
+)
 
 /**
  * A glass panel takes the wallpaper's color in place of showing it: this much of the color over
