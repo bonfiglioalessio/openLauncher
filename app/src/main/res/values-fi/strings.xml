@@ -96,7 +96,7 @@
     <string name="settings_dynamic_color">Dynaamiset värit</string>
     <string name="settings_dynamic_color_desc">Asetukset, valikot ja paneelit saavat värinsä taustakuvasta, ja aloitusnäytön säätimet sävytetään kevyesti</string>
     <string name="settings_glass_controls">Lasimaiset säätimet</string>
-    <string name="settings_glass_controls_desc">Aloitusnäytön säätimet päästävät taustakuvaa enemmän läpi ja saavat valaistun reunan. Myös valikot, paneelit ja kansiot saavat reunan, ja kun Sumenna taustakuvaa on käytössä, valikoista ja paneeleista tulee huurrelasia.</string>
+    <string name="settings_glass_controls_desc">Aloitusnäytön säätimet päästävät taustakuvaa enemmän läpi ja saavat valaistun reunan. Myös valikot, paneelit ja kansiot saavat reunan sekä sävyn taustakuvan väristä.</string>
     <string name="settings_hide_status_bar">Piilota tilapalkki aloitusnäytössä</string>
     <string name="settings_hide_status_bar_desc">Koko näytön tila ilman kelloa ja järjestelmäkuvakkeita</string>
     <string name="settings_hide_nav_bar">Piilota navigointipalkki aloitusnäytössä</string>

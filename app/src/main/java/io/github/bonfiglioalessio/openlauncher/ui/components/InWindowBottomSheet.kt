@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
-import io.github.bonfiglioalessio.openlauncher.ui.theme.GLASS_IN_WINDOW_SCRIM_ALPHA
+import io.github.bonfiglioalessio.openlauncher.ui.theme.GLASS_PANEL_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperColor
@@ -177,7 +177,7 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
 
     val colors = LocalSheetColors.current
     val glass = glassPanels()
-    val scrimAlpha = if (glass) GLASS_IN_WINDOW_SCRIM_ALPHA else SHEET_SCRIM_ALPHA
+    val scrimAlpha = if (glass) GLASS_PANEL_SCRIM_ALPHA else SHEET_SCRIM_ALPHA
     val wallpaperColor = LocalWallpaperColor.current
     val fill = remember(colors, glass, wallpaperColor) {
         if (glass) colors.tintedContainer(wallpaperColor) else colors.container
@@ -331,7 +331,7 @@ fun <T : Any> BoxScope.InWindowPopup(
 
     val colors = LocalSheetColors.current
     val glass = glassPanels()
-    val scrimAlpha = if (glass) GLASS_IN_WINDOW_SCRIM_ALPHA else SHEET_SCRIM_ALPHA
+    val scrimAlpha = if (glass) GLASS_PANEL_SCRIM_ALPHA else SHEET_SCRIM_ALPHA
     val wallpaperColor = LocalWallpaperColor.current
     val fill = remember(colors, glass, wallpaperColor) {
         if (glass) colors.tintedContainer(wallpaperColor) else colors.container

@@ -97,7 +97,7 @@
     <string name="settings_dynamic_color">Color dinámico</string>
     <string name="settings_dynamic_color_desc">Ajustes, menús y paneles toman los colores del fondo de pantalla, con un tono suave en los controles de Inicio</string>
     <string name="settings_glass_controls">Controles de cristal</string>
-    <string name="settings_glass_controls_desc">Los controles de Inicio dejan ver más el fondo de pantalla y tienen un borde iluminado. Los menús, paneles y carpetas también tienen el borde, y con Desenfocar fondo de pantalla los menús y paneles se vuelven esmerilados.</string>
+    <string name="settings_glass_controls_desc">Los controles de Inicio dejan ver más el fondo de pantalla y tienen un borde iluminado. Los menús, paneles y carpetas también tienen el borde y toman un tinte del color del fondo de pantalla.</string>
     <string name="settings_hide_status_bar">Ocultar barra de estado en Inicio</string>
     <string name="settings_hide_status_bar_desc">Pantalla completa, sin reloj ni iconos del sistema</string>
     <string name="settings_hide_nav_bar">Ocultar barra de navegación en Inicio</string>

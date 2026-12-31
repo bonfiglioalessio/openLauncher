@@ -97,7 +97,7 @@
     <string name="settings_dynamic_color">Colori dinamici</string>
     <string name="settings_dynamic_color_desc">Impostazioni, menu e pannelli prendono i colori dallo sfondo, con una leggera tinta sui controlli della Home</string>
     <string name="settings_glass_controls">Controlli in vetro</string>
-    <string name="settings_glass_controls_desc">I controlli della Home lasciano vedere di più lo sfondo e hanno un bordo illuminato. Anche menu, pannelli e cartelle hanno il bordo, e con Sfoca sfondo menu e pannelli diventano satinati.</string>
+    <string name="settings_glass_controls_desc">I controlli della Home lasciano vedere di più lo sfondo e hanno un bordo illuminato. Anche menu, pannelli e cartelle hanno il bordo e prendono una tinta del colore dello sfondo.</string>
     <string name="settings_hide_status_bar">Nascondi barra di stato in Home</string>
     <string name="settings_hide_status_bar_desc">Schermo intero senza orologio e icone di sistema</string>
     <string name="settings_hide_nav_bar">Nascondi barra di navigazione in Home</string>

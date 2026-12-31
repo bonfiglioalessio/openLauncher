@@ -38,23 +38,22 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
-import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.GLASS_PANEL_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SHEET_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
-import io.github.bonfiglioalessio.openlauncher.ui.theme.frostedContainer
 import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanelEdge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.tintedContainer
 
 /**
- * While the wallpaper blur option is on, blurs everything behind the sheet's own window, the
+ * While the wallpaper blur option is on, blurs everything behind a plain sheet's own window, the
  * launcher's content included. The sheet opens that window anyway and SurfaceFlinger does the
- * blur, so the app draws nothing extra.
+ * blur, so the app draws nothing extra. Not for a glass sheet, which leaves what is behind sharp.
  */
 @Composable
 private fun SheetBlurBehind() {
@@ -107,17 +106,9 @@ fun NiagaraBottomSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val colors = LocalSheetColors.current
     val glass = glassPanels()
-    // This sheet blurs everything behind its own window (SheetBlurBehind), so glass can show it.
-    val frosted = glass && LocalWallpaperBlur.current.isOn
-    val lightBackdrop = LocalHomeDarkText.current
     val wallpaperColor = LocalWallpaperColor.current
-    val containerColor = remember(colors, glass, frosted, lightBackdrop, wallpaperColor) {
-        when {
-            frosted -> colors.frostedContainer(lightBackdrop)
-            // Nothing shows through an opaque glass sheet: it takes the wallpaper's color instead.
-            glass -> colors.tintedContainer(wallpaperColor)
-            else -> colors.container
-        }
+    val containerColor = remember(colors, glass, wallpaperColor) {
+        if (glass) colors.tintedContainer(wallpaperColor) else colors.container
     }
     val sheetTopInset = remember { mutableFloatStateOf(0f) }
     val density = LocalDensity.current
@@ -158,7 +149,7 @@ fun NiagaraBottomSheet(
         shape = sheetShape,
         containerColor = containerColor,
         contentColor = colors.ink,
-        scrimColor = Color.Black.copy(alpha = SHEET_SCRIM_ALPHA),
+        scrimColor = Color.Black.copy(alpha = if (glass) GLASS_PANEL_SCRIM_ALPHA else SHEET_SCRIM_ALPHA),
         contentWindowInsets = { WindowInsets(0) },
         dragHandle = {
             Box(
@@ -184,7 +175,8 @@ fun NiagaraBottomSheet(
         } else {
             WallpaperOverlayText
         }
-        SheetBlurBehind()
+        // A glass sheet is like a panel inside the launcher's window: nothing behind it is blurred.
+        if (!glass) SheetBlurBehind()
         CompositionLocalProvider(
             LocalInvertOutlineIcons provides colors.isLight,
             LocalOverlayText provides overlayText,
