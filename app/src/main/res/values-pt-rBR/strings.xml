@@ -95,6 +95,8 @@
     <string name="settings_theme_desc">Aplica-se a Configurações, menus e painéis. O texto e os ícones da tela inicial seguem o papel de parede.</string>
     <string name="settings_dynamic_color">Cores dinâmicas</string>
     <string name="settings_dynamic_color_desc">Configurações, menus e painéis usam as cores do papel de parede, com um tom leve nos controles da tela inicial</string>
+    <string name="settings_glass_controls">Controles de vidro</string>
+    <string name="settings_glass_controls_desc">Os controles da tela inicial deixam o papel de parede aparecer mais e ganham uma borda iluminada. Fica melhor com Desfocar papel de parede.</string>
     <string name="settings_hide_status_bar">Ocultar barra de status na tela inicial</string>
     <string name="settings_hide_status_bar_desc">Tela cheia sem relógio e ícones do sistema</string>
     <string name="settings_hide_nav_bar">Ocultar barra de navegação na tela inicial</string>
@@ -829,6 +831,7 @@
     <string name="settings_keywords_icons">outline, monocromático, contorno</string>
     <string name="settings_keywords_wallpaper">imagem, foto, wallpaper</string>
     <string name="settings_keywords_wallpaper_blur">vidro, fosco, embaçado, blur</string>
+    <string name="settings_keywords_glass_controls">fosco, translúcido, transparente, liquid glass, brilho</string>
     <string name="settings_keywords_margin">margem, espaço, recuo</string>
     <string name="settings_keywords_clock_format">24 horas, 12 horas, 24h, 12h, AM, PM</string>
     <string name="settings_keywords_system_info">bateria, RAM, memória, armazenamento, temperatura, uptime</string>

@@ -8,6 +8,7 @@ import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperBlurRequests
 
 /**
  * Whether the wallpaper behind the Home window is blurred, for the chosen [blurMode] in [uiMode].
@@ -43,6 +44,15 @@ internal fun wallpaperBlurWanted(
 private const val BLUR_DIM_AMOUNT = 0.01f
 
 /**
+ * Applies the blur the screens on show ask for (see [WallpaperBlurRequests]). It sits at the root,
+ * above the navigation, so the window has one writer.
+ */
+@Composable
+internal fun WallpaperBlurHost(requests: WallpaperBlurRequests) {
+    WallpaperBlurEffect(radiusPx = requests.radiusPx)
+}
+
+/**
  * Blurs the wallpaper behind the Home window by [radiusPx] (0 for none) on Android 12+.
  *
  * SurfaceFlinger blurs while compositing and reuses the result while the wallpaper stands still,
@@ -51,7 +61,7 @@ private const val BLUR_DIM_AMOUNT = 0.01f
  * when this leaves the composition.
  */
 @Composable
-internal fun WallpaperBlurEffect(radiusPx: Int) {
+private fun WallpaperBlurEffect(radiusPx: Int) {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
     val window = LocalActivity.current?.window ?: return
     DisposableEffect(window, radiusPx) {

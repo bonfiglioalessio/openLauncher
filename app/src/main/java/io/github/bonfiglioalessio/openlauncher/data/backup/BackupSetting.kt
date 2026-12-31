@@ -98,6 +98,7 @@ sealed class BackupSetting(val name: String) {
             Flag(PrefsRepository.SHOW_NEXT_ALARM),
             Flag(PrefsRepository.SHOW_WEATHER),
             Flag(PrefsRepository.DYNAMIC_COLOR),
+            Flag(PrefsRepository.GLASS_CONTROLS),
             Flag(PrefsRepository.MINDFUL_DELAY_ENABLED),
             Flag(PrefsRepository.STANDBY_SHOW_DATE),
             Flag(PrefsRepository.STANDBY_SHOW_NEXT_ALARM),

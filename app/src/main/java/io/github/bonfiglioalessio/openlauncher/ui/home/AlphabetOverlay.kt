@@ -7,7 +7,6 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
@@ -91,6 +90,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import kotlin.math.abs
 
 const val MIN_LIST_SIDE_PADDING_DP = 12
@@ -840,9 +840,11 @@ fun AlphabetOverlay(
                 )
                 .size(52.dp)
                 .graphicsLayer { alpha = otherSectionsAlphaState.value }
-                .clip(CircleShape)
-                .background(ButtonFill)
-                .border(1.dp, HomeTextColor.copy(alpha = 0.22f), CircleShape)
+                .homeControlSurface(
+                    fill = ButtonFill,
+                    rim = HomeTextColor.copy(alpha = 0.22f),
+                    shape = CircleShape,
+                )
                 .clickable(
                     interactionSource = searchBtnInteraction,
                     indication = null,

@@ -1,8 +1,6 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -36,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 
 @Composable
 fun GeminiBar(
@@ -153,9 +152,11 @@ private fun HomeBottomPill(
         modifier = modifier
             .fillMaxWidth()
             .height(56.dp)
-            .clip(pillShape)
-            .background(LocalHomeControlColors.current.card)
-            .border(1.dp, Color.White.copy(alpha = 0.14f), pillShape)
+            .homeControlSurface(
+                fill = LocalHomeControlColors.current.card,
+                rim = Color.White.copy(alpha = 0.14f),
+                shape = pillShape,
+            )
             .padding(start = 18.dp, end = if (trailingActions != null) 8.dp else 18.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

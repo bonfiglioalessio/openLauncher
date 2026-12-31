@@ -41,29 +41,35 @@ private val LocalBaseTypography = staticCompositionLocalOf { OpenLauncherTypogra
 
 /**
  * [dynamicColor] swaps the monochrome palette for the wallpaper-based one on Android 12+;
- * older versions ignore it.
+ * older versions ignore it. [glassControls] gives the controls over the wallpaper the glass style,
+ * which stays more opaque over a [lightWallpaper].
  */
 @Composable
 fun OpenLauncherTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
+    glassControls: Boolean = false,
+    lightWallpaper: Boolean = false,
     fontScale: Float = 1f,
     appFontFamily: FontFamily? = null,
     content: @Composable () -> Unit,
 ) {
     val colorScheme: ColorScheme
     val sheetColors: SheetColors
-    val homeControlColors: HomeControlColors
+    val plainControlColors: HomeControlColors
     if (dynamicColor && supportsDynamicColor()) {
         // Home controls keep white content, so they are tinted from the dark palette in both themes.
         val darkDynamicScheme = rememberDynamicColorScheme(darkTheme = true)
         colorScheme = if (darkTheme) darkDynamicScheme else rememberDynamicColorScheme(darkTheme = false)
         sheetColors = remember(colorScheme, darkTheme) { sheetColorsFrom(colorScheme, darkTheme) }
-        homeControlColors = remember(darkDynamicScheme) { tintedHomeControlColors(darkDynamicScheme) }
+        plainControlColors = remember(darkDynamicScheme) { tintedHomeControlColors(darkDynamicScheme) }
     } else {
         colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
         sheetColors = if (darkTheme) DarkSheetColors else LightSheetColors
-        homeControlColors = MonochromeHomeControlColors
+        plainControlColors = MonochromeHomeControlColors
+    }
+    val homeControlColors = remember(plainControlColors, glassControls, lightWallpaper) {
+        if (glassControls) plainControlColors.asGlass(lightWallpaper) else plainControlColors
     }
 
     val baseTypography = remember(appFontFamily) { typographyForFont(appFontFamily) }

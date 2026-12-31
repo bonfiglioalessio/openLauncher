@@ -35,6 +35,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -43,8 +44,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.currentStateAsState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperBlurRequest
+import io.github.bonfiglioalessio.openlauncher.ui.theme.textPageVeil
 import kotlinx.coroutines.delay
 
 /** Lets the entered page lay out before scrolling it to the row Settings was opened on. */
@@ -62,6 +69,7 @@ fun SettingsScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     focusId: String? = null,
+    lightWallpaper: Boolean = false,
     onOpenWidgetsPage: () -> Unit = {},
     viewModel: SettingsViewModel = hiltViewModel(),
 ) {
@@ -97,9 +105,27 @@ fun SettingsScreen(
         }
     }
 
+    // Dark theme with the wallpaper blur on: the page sits on the blurred wallpaper, like Timeline
+    // and the Hub, under a veil dark enough for its text. The light theme keeps its solid fill.
+    val wallpaperBlur = LocalWallpaperBlur.current
+    val frosted = wallpaperBlur.isOn && !LocalSheetColors.current.isLight
+    if (frosted) {
+        // Only while this screen is the one on show: on the way out the blur is Home's again.
+        val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
+        if (lifecycleState.isAtLeast(Lifecycle.State.STARTED)) {
+            WallpaperBlurRequest(radiusPx = with(LocalDensity.current) { wallpaperBlur.radiusDp.dp.roundToPx() })
+        }
+    }
+    val background = MaterialTheme.colorScheme.background
+    val dimmestText = MaterialTheme.colorScheme.onSurfaceVariant
+    val pageColor = remember(frosted, background, dimmestText, lightWallpaper) {
+        if (frosted) textPageVeil(background, dimmestText, lightWallpaper) else background
+    }
+
     Surface(
         modifier = modifier.fillMaxSize(),
-        color = MaterialTheme.colorScheme.background,
+        color = pageColor,
+        contentColor = MaterialTheme.colorScheme.onBackground,
     ) {
         Box(
             modifier = Modifier.fillMaxSize(),

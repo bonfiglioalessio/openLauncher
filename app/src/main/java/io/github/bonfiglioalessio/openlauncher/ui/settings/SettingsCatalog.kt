@@ -109,6 +109,13 @@ internal enum class Setting(
         prefKeys = listOf(PrefsRepository.DYNAMIC_COLOR),
         isAvailable = { supportsDynamicColor(it.sdkInt) },
     ),
+    GLASS_CONTROLS(
+        SettingsSection.STYLE,
+        R.string.settings_glass_controls,
+        R.string.settings_glass_controls_desc,
+        prefKeys = listOf(PrefsRepository.GLASS_CONTROLS),
+        keywordsRes = R.string.settings_keywords_glass_controls,
+    ),
     ICON_PACK(
         SettingsSection.STYLE,
         R.string.settings_icon_pack,

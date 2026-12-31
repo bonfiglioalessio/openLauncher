@@ -51,6 +51,7 @@ internal fun AppearancePage(ui: SettingsUi) {
     SectionHeader(SettingsSection.STYLE)
     ThemeRow(ui)
     DynamicColorRow(ui)
+    GlassControlsRow(ui)
     IconPackRow(ui)
 
     SectionDivider()
@@ -92,6 +93,15 @@ private fun DynamicColorRow(ui: SettingsUi) {
             onCheckedChange = { enabled -> ui.save { setDynamicColor(enabled) } },
         )
     }
+}
+
+@Composable
+private fun GlassControlsRow(ui: SettingsUi) {
+    SettingsToggle(
+        setting = Setting.GLASS_CONTROLS,
+        checked = ui.homePrefs.glassControls,
+        onCheckedChange = { enabled -> ui.save { setGlassControls(enabled) } },
+    )
 }
 
 @Composable

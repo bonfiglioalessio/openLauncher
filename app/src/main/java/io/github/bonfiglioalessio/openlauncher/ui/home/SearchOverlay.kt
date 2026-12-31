@@ -12,7 +12,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
@@ -99,6 +98,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.SearchShortcutRow
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.SEARCH_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleDatePickerDialog
 import io.github.bonfiglioalessio.openlauncher.ui.components.ScheduleTimePickerDialog
@@ -107,6 +107,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.Calculator
 import io.github.bonfiglioalessio.openlauncher.util.QuickClockAction
@@ -326,7 +327,7 @@ fun SearchOverlay(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = if (LocalHomeDarkText.current) 0.55f else 0.28f))
+            .background(Color.Black.copy(alpha = if (LocalHomeDarkText.current) 0.55f else SEARCH_SCRIM_ALPHA))
             .pointerInput(dismissThresholdPx) {
                 val tracker = SwipeThresholdTracker(dismissThresholdPx)
                 detectVerticalDragGestures(
@@ -354,10 +355,17 @@ fun SearchOverlay(
         ) {
             Spacer(modifier = Modifier.height(12.dp))
 
+            val searchFieldShape = RoundedCornerShape(28.dp)
             Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = LocalHomeControlColors.current.searchField,
-                modifier = Modifier.fillMaxWidth(),
+                shape = searchFieldShape,
+                color = Color.Transparent,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .homeControlSurface(
+                        fill = LocalHomeControlColors.current.searchField,
+                        rim = Color.Transparent,
+                        shape = searchFieldShape,
+                    ),
             ) {
                 Row(
                     modifier = Modifier
@@ -1083,9 +1091,11 @@ fun SearchOverlay(
             Box(
                 modifier = Modifier
                     .size(52.dp)
-                    .clip(CircleShape)
-                    .background(LocalHomeControlColors.current.searchButton)
-                    .border(1.dp, HomeTextColor.copy(alpha = 0.24f), CircleShape)
+                    .homeControlSurface(
+                        fill = LocalHomeControlColors.current.searchButton,
+                        rim = HomeTextColor.copy(alpha = 0.24f),
+                        shape = CircleShape,
+                    )
                     .clickable {
                         focusRequester.requestFocus()
                         keyboardController?.show()

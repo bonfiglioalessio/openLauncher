@@ -47,6 +47,7 @@ class IssueReportTest {
         assertFalse(defaults.any { it.startsWith("App font") })
         assertFalse(defaults.any { it.startsWith("Mindful delay") })
         assertFalse(defaults.any { it.startsWith("Wallpaper blur") })
+        assertFalse("Glass controls" in defaults)
 
         val custom = issueReportedSettings(
             HomePrefs(
@@ -59,6 +60,7 @@ class IssueReportTest {
                 inlineNotificationsAppList = true,
                 folderOpenStyle = FolderOpenStyle.POPUP.id,
                 appFontPreset = AppFontPreset.WORK_SANS.id,
+                glassControls = true,
                 showClock = false,
                 searchWeb = false,
                 searchFileFolders = setOf("content://tree/docs", "content://tree/work"),
@@ -100,6 +102,7 @@ class IssueReportTest {
         assertTrue("Folder popup window" in custom)
         assertTrue("App font: Work Sans" in custom)
         assertTrue("Clock hidden" in custom)
+        assertTrue("Glass controls" in custom)
     }
 
     @Test

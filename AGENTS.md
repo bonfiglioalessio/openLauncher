@@ -58,7 +58,7 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   │   ├── HomeViewModel.kt             # HomeUiMode state machine (Home, AlphabetScrubbing, AlphabetBrowse, RecentInstalls, Search)
 │   │   ├── HomeScreen.kt                # Wallpaper-first Home, gestures, icon pre-warm, coordinated AnimatedVisibility layers
 │   │   ├── AlphabetOverlay.kt           # Single persistent LazyColumn, synchronous scrub scroll, zero-FBO edge fade, Search FAB
-│   │   ├── WallpaperBlur.kt             # Opt-in wallpaper blur (API 31+): wallpaperBlurWanted (pure) + WallpaperBlurEffect, the one place that writes the blur to the Home window
+│   │   ├── WallpaperBlur.kt             # Opt-in wallpaper blur (API 31+): wallpaperBlurWanted (pure) + WallpaperBlurHost, the one place that writes the blur to the launcher window
 │   │   ├── SearchOverlay.kt             # Translucent Search pill, suggestions/fuzzy results, 2-step Back, keyboard FAB
 │   │   ├── RecentInstallsOverlay.kt     # Recently installed user apps list
 │   │   └── EditFavoritesSheet.kt        # Drag-and-drop favorites reorder modal
@@ -89,7 +89,8 @@ app/src/main/java/io/github/bonfiglioalessio/openlauncher/
 │   ├── standby/StandbyScreen.kt         # OLED StandBy UI (clock, date/battery, weather, Timeline + open to-dos, media controls, bottom system info line, pixel-shift, Night mode) + Settings preview card
 │   ├── theme/{Color,Theme,Type}.kt      # Monochrome dark-friendly palette & font scaling (AreaTextScale: per-area typography for Home / drawer)
 │   ├── theme/DynamicColor.kt            # Opt-in Material You (API 31+): sheet colors from the M3 scheme, HomeControlColors tint for chips/Quick button/bottom bar/Home and overlay cards
-│   └── theme/WallpaperBlurState.kt      # LocalWallpaperBlur (blur as it applies now, off while the system disables it) + pageScrimAlpha for page scrims over a blurred wallpaper
+│   ├── theme/HomeControlSurface.kt      # Modifier.homeControlSurface: the one place that draws fill + rim of controls over the wallpaper, plain or glass; asGlass() sets each fill's alpha from the wallpaper's lightness and text contrast
+│   └── theme/WallpaperBlurState.kt      # LocalWallpaperBlur (blur as it applies now, off while the system disables it), WallpaperBlurRequest (a screen asks for the blur), pageScrimAlpha and textPageVeil for pages over a blurred wallpaper
 └── util/
     ├── AppIconCache.kt                  # 3 MB byte-bounded LRU ImageBitmap cache + icon pack overlay + single-IPC prewarmAll + profile eviction
     ├── Calculator.kt                    # Search calculator: recursive-descent + - * / ^ parser and locale formatting
@@ -114,7 +115,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 ```
 
 - **Verification commands**:
-  - Unit tests (635 tests across 94 suites): `:app:testDebugUnitTest`
+  - Unit tests (645 tests across 95 suites): `:app:testDebugUnitTest`
   - Android Lint: `:app:lintDebug`
   - R8 release APK (~1.7 MB): `:app:assembleRelease` (`app/build/outputs/apk/release/app-release.apk`)
   - Debug APK: `:app:assembleDebug` (`app/build/outputs/apk/debug/app-debug.apk`)
@@ -162,10 +163,17 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 13. **No Proprietary Assets**: Never read, inspect, or copy code/assets from third-party APK dumps.
 14. **Settings catalog**: every Settings row is a `Setting` entry in `ui/settings/SettingsCatalog.kt` (title, page, section, the `PrefsRepository` keys it writes, where it is available) and is drawn with the row components that take that entry, so add the entry before the row. Open Settings on a row with `settingsRoute(Setting.X)` (`settings?focus=<id>`), never with a new route. A sheet or dialog is a `SettingsSheet` case shown by `SettingsSheetsHost`, opened with `ui.open(...)`: no `show…` booleans. Every option has a row in Settings; a long-press on Home is a shortcut that opens the very same sheet with `modals.open(SettingsSheet.X)` (`HomeSettingsSheets`), never a copy, and `SettingsSheet.setting` names the row its "All settings" link leads to. Settings search reads the catalog, so a new row is found by its texts; add `keywordsRes` (comma-separated, in every language) only for words those texts do not contain. `SettingsCatalogTest` fails when a `BackupSetting.all` key has neither a row nor an entry in `Setting.backupKeysWithoutRow`.
 15. **Wallpaper blur goes through the window only** (opt-in, `WallpaperBlurMode`: off / pages / everywhere, Android 12+):
-    - SurfaceFlinger does the blur. `WallpaperBlurEffect` sets `FLAG_BLUR_BEHIND` + `blurBehindRadius` on the Home window together with `FLAG_DIM_BEHIND` at 1%: Android 17 drops a blur layer that is fully transparent, and `Window.setBackgroundBlurRadius` does nothing on a window that is not translucent. Measured on a Pixel 11 Pro at 120 Hz: scrolling is free (the compositor reuses the blurred wallpaper while it stands still) and the launcher's graphics memory does not change.
+    - SurfaceFlinger does the blur. `WallpaperBlurHost` sets `FLAG_BLUR_BEHIND` + `blurBehindRadius` on the launcher window together with `FLAG_DIM_BEHIND` at 1%: Android 17 drops a blur layer that is fully transparent, and `Window.setBackgroundBlurRadius` does nothing on a window that is not translucent. Measured on a Pixel 11 Pro at 120 Hz: scrolling is free (the compositor reuses the blurred wallpaper while it stands still) and the launcher's graphics memory does not change.
     - Never blur with `RenderEffect`, an offscreen layer or a library, and never read the wallpaper (`WallpaperManager` needs a storage permission and breaks live wallpapers). Only the wallpaper is blurred, never a rectangle behind one card.
-    - The window is written only when the radius changes. `wallpaperBlurWanted` keeps its value during `AlphabetScrubbing`, so a scrub never writes the window (invariant 5); keep `WallpaperBlurEffect` keyed on the radius, never on `uiMode`.
+    - The window is written only when the radius changes. `wallpaperBlurWanted` keeps its value during `AlphabetScrubbing`, so a scrub never writes the window (invariant 5); keep the write keyed on the radius, never on `uiMode`.
+    - The window has one writer. A screen asks with `WallpaperBlurRequest(radiusPx)` and `WallpaperBlurHost`, at the root above the navigation, applies the largest request: Home and Settings hand over without one clearing the blur the other still wants. Never write the blur flags from a screen.
     - Anything that depends on the blur reads `LocalWallpaperBlur`, which is off while the option is off or the system has blur disabled (Battery Saver, reduced effects, unsupported GPU): the launcher then looks exactly as it does without the option. Full-screen page scrims go through `pageScrimAlpha`, and `NiagaraBottomSheet` blurs behind its own dialog window.
+    - Settings in the dark theme sits on the blurred wallpaper too: its background is `textPageVeil`, the theme background made see-through, and over a light wallpaper only as see-through as its secondary text allows (4.5:1 over white). Home's wallpaper dim is not under Settings, so it takes the wallpaper's own lightness, not `LocalHomeDarkText`. The light theme keeps its solid fill.
+16. **Controls over the wallpaper draw through `Modifier.homeControlSurface`** (`ui/theme/HomeControlSurface.kt`): Quick chips, Quick button, bottom bar, media and To-Do cards, Search field and button, Timeline cards, the drawer's Search button.
+    - It clips to the shape and draws the fill and the rim, so the plain and the glass style (opt-in `GLASS_CONTROLS`, every Android version) live in one place. Never repeat `clip + background + border` on a new control over the wallpaper: call it, and pass `HomeControlState.Lit` for "something new" or `Active` for a switched-on control.
+    - Glass is two gradients inside the control's own bounds (a sheen and a rim lit from the top left). No `RenderEffect`, no offscreen layer, no blur per control: the frosted backdrop comes from the wallpaper blur of invariant 15.
+    - `HomeControlColors.asGlass(lightWallpaper)` sets each fill's alpha. Over a wallpaper that takes white text the fills go down to one fixed alpha: they are darker than any backdrop on which white text is hard to read, so text on a control is never less readable than the Home labels beside it. Over a light wallpaper (`LocalHomeDarkText`: Home labels turn dark, controls keep white content) the fill carries the contrast alone, so the alpha is worked out per color to keep white text at 4.5:1 over white, because Dynamic color tints the fills lighter. Never hard-code a lower alpha; `HomeControlSurfaceTest` checks both rules for the monochrome and the tinted palettes.
+    - StandBy has its own `OpenLauncherTheme` and stays plain.
 
 ---
 

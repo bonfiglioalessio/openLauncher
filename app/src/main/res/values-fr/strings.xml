@@ -97,6 +97,8 @@
     <string name="settings_theme_desc">S\'applique aux paramètres, menus et panneaux. Le texte et les icônes de l\'accueil suivent le fond d\'écran.</string>
     <string name="settings_dynamic_color">Couleurs dynamiques</string>
     <string name="settings_dynamic_color_desc">Les paramètres, menus et panneaux prennent les couleurs du fond d\'écran, avec une légère teinte sur les commandes de l\'accueil</string>
+    <string name="settings_glass_controls">Commandes en verre</string>
+    <string name="settings_glass_controls_desc">Les commandes de l\'accueil laissent mieux voir le fond d\'écran et ont un bord éclairé. Rend mieux avec Flouter le fond d\'écran.</string>
     <string name="settings_hide_status_bar">Masquer la barre d\'état sur l\'accueil</string>
     <string name="settings_hide_status_bar_desc">Plein écran, sans heure ni icônes système</string>
     <string name="settings_hide_nav_bar">Masquer la barre de navigation sur l\'accueil</string>
@@ -843,6 +845,7 @@
     <string name="settings_keywords_icons">outline, monochrome, contour</string>
     <string name="settings_keywords_wallpaper">image, photo, arrière-plan</string>
     <string name="settings_keywords_wallpaper_blur">verre, dépoli, givré, blur</string>
+    <string name="settings_keywords_glass_controls">dépoli, translucide, transparent, liquid glass, reflet</string>
     <string name="settings_keywords_margin">marge, espace, retrait</string>
     <string name="settings_keywords_clock_format">24 heures, 12 heures, 24h, 12h, AM, PM</string>
     <string name="settings_keywords_system_info">batterie, RAM, mémoire, stockage, température, uptime</string>

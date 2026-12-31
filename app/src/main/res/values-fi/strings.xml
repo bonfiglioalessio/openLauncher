@@ -95,6 +95,8 @@
     <string name="settings_theme_desc">Koskee asetuksia, valikoita ja paneeleja. Aloitusnäytön teksti ja kuvakkeet mukautuvat taustakuvaan.</string>
     <string name="settings_dynamic_color">Dynaamiset värit</string>
     <string name="settings_dynamic_color_desc">Asetukset, valikot ja paneelit saavat värinsä taustakuvasta, ja aloitusnäytön säätimet sävytetään kevyesti</string>
+    <string name="settings_glass_controls">Lasimaiset säätimet</string>
+    <string name="settings_glass_controls_desc">Aloitusnäytön säätimet päästävät taustakuvaa enemmän läpi ja saavat valaistun reunan. Näyttää parhaalta, kun Sumenna taustakuvaa on käytössä.</string>
     <string name="settings_hide_status_bar">Piilota tilapalkki aloitusnäytössä</string>
     <string name="settings_hide_status_bar_desc">Koko näytön tila ilman kelloa ja järjestelmäkuvakkeita</string>
     <string name="settings_hide_nav_bar">Piilota navigointipalkki aloitusnäytössä</string>
@@ -828,6 +830,7 @@
     <string name="settings_keywords_icons">outline, yksivärinen, ääriviiva</string>
     <string name="settings_keywords_wallpaper">tausta, valokuva, kuva</string>
     <string name="settings_keywords_wallpaper_blur">lasi, huurre, blur, tausta</string>
+    <string name="settings_keywords_glass_controls">lasi, läpikuultava, läpinäkyvä, liquid glass, kiilto</string>
     <string name="settings_keywords_margin">marginaali, tila, sisennys</string>
     <string name="settings_keywords_clock_format">24 tuntia, 12 tuntia, 24h, 12h, AM, PM</string>
     <string name="settings_keywords_system_info">akku, RAM, muisti, tallennustila, lämpötila, uptime</string>

@@ -23,7 +23,7 @@ fun supportsDynamicColor(sdkInt: Int = Build.VERSION.SDK_INT): Boolean = sdkInt 
  * Fills of the controls drawn over the wallpaper: Quick chips, the Quick button, the bottom bar,
  * the media and To-Do cards, and the cards of the Search, Timeline and Hub overlays. They stay
  * dark in both themes because their content is white; dynamic color only tints them (see
- * [tintedHomeControlColors]).
+ * [tintedHomeControlColors]) and the glass style makes them more see-through (see [asGlass]).
  */
 @Immutable
 data class HomeControlColors(
@@ -41,6 +41,8 @@ data class HomeControlColors(
     val active: Color,
     /** Content placed on [active]. */
     val onActive: Color,
+    /** Glass style: lighter fills, a sheen and a lit rim (see [homeControlSurface]). */
+    val glass: Boolean = false,
 )
 
 val MonochromeHomeControlColors = HomeControlColors(

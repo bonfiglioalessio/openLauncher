@@ -749,6 +749,7 @@ class PrefsRepositoryTest {
             repo.setAppFont(AppFontPreset.MONO.id)
             repo.setThemeMode(ThemeMode.LIGHT)
             repo.setDynamicColor(true)
+            repo.setGlassControls(true)
             repo.setWallpaperDimPercent(35)
             repo.setWallpaperBlurMode(WallpaperBlurMode.ALWAYS)
             repo.setWallpaperBlurLevel(99)
@@ -765,6 +766,7 @@ class PrefsRepositoryTest {
                     appFontPreset = AppFontPreset.MONO,
                     themeMode = ThemeMode.LIGHT,
                     dynamicColor = true,
+                    glassControls = true,
                     wallpaperDimPercent = 35,
                     wallpaperBlurMode = WallpaperBlurMode.ALWAYS,
                     wallpaperBlurLevel = MAX_WALLPAPER_BLUR_LEVEL,

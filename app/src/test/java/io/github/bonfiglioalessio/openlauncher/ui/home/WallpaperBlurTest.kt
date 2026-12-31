@@ -1,5 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.ui.home
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_BLUR_LEVEL
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_BLUR_LEVEL
 import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
@@ -7,9 +9,15 @@ import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWallpaperBlurLevel
 import io.github.bonfiglioalessio.openlauncher.data.model.wallpaperBlurRadiusDp
 import io.github.bonfiglioalessio.openlauncher.ui.theme.BLURRED_PAGE_SCRIM_ALPHA
+import io.github.bonfiglioalessio.openlauncher.ui.theme.DarkBackground
+import io.github.bonfiglioalessio.openlauncher.ui.theme.DarkOnSurfaceVariant
+import io.github.bonfiglioalessio.openlauncher.ui.theme.TEXT_PAGE_VEIL_ALPHA
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperBlurRequests
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperBlurState
+import io.github.bonfiglioalessio.openlauncher.ui.theme.contrastRatio
 import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 import io.github.bonfiglioalessio.openlauncher.ui.theme.resolveWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.textPageVeil
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -127,6 +135,44 @@ class WallpaperBlurTest {
         // Worst case: a white wallpaper under the lightest scrim a page uses when blurred.
         val background = 1f - BLURRED_PAGE_SCRIM_ALPHA
         val contrast = (1f + 0.05f) / (relativeLuminance(background) + 0.05f)
+        assertTrue("contrast $contrast", contrast >= 4.5f)
+    }
+
+    @Test
+    fun `the window gets the largest blur the screens on show ask for`() {
+        val requests = WallpaperBlurRequests()
+        assertEquals(0, requests.radiusPx)
+
+        val home = Any()
+        val settings = Any()
+        requests.set(home, 0)
+        assertEquals(0, requests.radiusPx)
+        requests.set(settings, 144)
+        assertEquals(144, requests.radiusPx)
+        // Home leaves after Settings arrived: the blur Settings wants stays.
+        requests.clear(home)
+        assertEquals(144, requests.radiusPx)
+        requests.set(settings, 240)
+        assertEquals(240, requests.radiusPx)
+        requests.clear(settings)
+        assertEquals(0, requests.radiusPx)
+    }
+
+    @Test
+    fun `the Settings veil keeps the page color and shows the wallpaper through`() {
+        val veil = textPageVeil(DarkBackground, DarkOnSurfaceVariant, lightWallpaper = false)
+        assertEquals(DarkBackground, veil.copy(alpha = 1f))
+        // A color keeps its alpha in 8 bits.
+        assertEquals(TEXT_PAGE_VEIL_ALPHA, veil.alpha, 0.005f)
+    }
+
+    @Test
+    fun `over a light wallpaper the Settings veil keeps its dimmest text readable`() {
+        val veil = textPageVeil(DarkBackground, DarkOnSurfaceVariant, lightWallpaper = true)
+        assertEquals(DarkBackground, veil.copy(alpha = 1f))
+        assertTrue(veil.alpha > TEXT_PAGE_VEIL_ALPHA)
+        assertTrue(veil.alpha < 1f)
+        val contrast = contrastRatio(DarkOnSurfaceVariant, veil.compositeOver(Color.White))
         assertTrue("contrast $contrast", contrast >= 4.5f)
     }
 

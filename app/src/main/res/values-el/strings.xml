@@ -95,6 +95,8 @@
     <string name="settings_theme_desc">Ισχύει για τις Ρυθμίσεις, τα μενού και τα φύλλα. Το κείμενο και τα εικονίδια της Αρχικής ακολουθούν την ταπετσαρία.</string>
     <string name="settings_dynamic_color">Δυναμικό χρώμα</string>
     <string name="settings_dynamic_color_desc">Οι Ρυθμίσεις, τα μενού και τα φύλλα παίρνουν χρώματα από την ταπετσαρία, με ελαφριά απόχρωση στα στοιχεία ελέγχου της Αρχικής</string>
+    <string name="settings_glass_controls">Γυάλινα στοιχεία ελέγχου</string>
+    <string name="settings_glass_controls_desc">Τα στοιχεία ελέγχου της Αρχικής αφήνουν να φαίνεται περισσότερο η ταπετσαρία και έχουν φωτισμένο περίγραμμα. Δείχνει καλύτερα με τη Θόλωση ταπετσαρίας.</string>
     <string name="settings_hide_status_bar">Απόκρυψη γραμμής κατάστασης στην Αρχική</string>
     <string name="settings_hide_status_bar_desc">Πλήρης οθόνη χωρίς ρολόι και εικονίδια συστήματος</string>
     <string name="settings_hide_nav_bar">Απόκρυψη γραμμής πλοήγησης στην Αρχική</string>
@@ -831,6 +833,7 @@
     <string name="settings_keywords_icons">outline, μονόχρωμο, περίγραμμα</string>
     <string name="settings_keywords_wallpaper">φόντο, φωτογραφία, εικόνα</string>
     <string name="settings_keywords_wallpaper_blur">γυαλί, θάμπωμα, blur, φόντο</string>
+    <string name="settings_keywords_glass_controls">γυαλί, ημιδιαφανές, διαφάνεια, liquid glass, λάμψη</string>
     <string name="settings_keywords_margin">περιθώριο, κενό, εσοχή</string>
     <string name="settings_keywords_clock_format">24 ώρες, 12 ώρες, 24h, 12h, πμ, μμ</string>
     <string name="settings_keywords_system_info">μπαταρία, RAM, μνήμη, χώρος, θερμοκρασία, uptime</string>

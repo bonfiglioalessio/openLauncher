@@ -3,6 +3,7 @@ package io.github.bonfiglioalessio.openlauncher.ui.components
 import androidx.compose.runtime.ReadOnlyComposable
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -46,6 +47,7 @@ import androidx.compose.ui.unit.sp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.calendar.UpcomingGlanceItem
 import io.github.bonfiglioalessio.openlauncher.data.model.TodoTask
+import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeControlState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
@@ -167,9 +169,13 @@ private fun UpcomingGlanceCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(GlanceCardBackground)
-            .border(borderWidth, borderColor, shape)
+            .homeControlSurface(
+                fill = GlanceCardBackground,
+                rim = borderColor,
+                shape = shape,
+                state = if (item.isDueNow) HomeControlState.Lit else HomeControlState.Idle,
+                rimWidth = borderWidth,
+            )
             .combinedClickable(
                 onClick = onCardClick,
                 onLongClick = if (onCardLongClick != null) {
@@ -288,9 +294,7 @@ private fun TodoGlanceCard(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(GlanceCardBackground)
-            .border(1.dp, GlanceCardBorder, shape)
+            .homeControlSurface(fill = GlanceCardBackground, rim = GlanceCardBorder, shape = shape)
             .padding(horizontal = 14.dp, vertical = 10.dp),
     ) {
         Row(

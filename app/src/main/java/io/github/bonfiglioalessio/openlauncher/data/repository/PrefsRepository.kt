@@ -101,6 +101,7 @@ data class RootUiPrefs(
     val appFontPreset: AppFontPreset = AppFontPreset.DEFAULT,
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
+    val glassControls: Boolean = false,
     val wallpaperDimPercent: Int = 0,
     val wallpaperNightDimEnabled: Boolean = false,
     val wallpaperNightDimPercent: Int = DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT,
@@ -150,6 +151,8 @@ data class HomePrefs(
     val inlineNotificationsAppList: Boolean = false,
     /** Material You colors from the wallpaper (Android 12+) instead of the monochrome palette. */
     val dynamicColor: Boolean = false,
+    /** Glass style on the controls drawn over the wallpaper: lighter fills and a lit rim. */
+    val glassControls: Boolean = false,
     val wallpaperDimPercent: Int = 0,
     val wallpaperNightDimEnabled: Boolean = false,
     val wallpaperNightDimPercent: Int = DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT,
@@ -420,6 +423,7 @@ class PrefsRepository internal constructor(
         val SEARCH_FILE_FOLDERS = stringSetPreferencesKey("search_file_folders")
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        val GLASS_CONTROLS = booleanPreferencesKey("glass_controls")
         val SWIPE_UP_ACTION = stringPreferencesKey("swipe_up_action")
         val SWIPE_DOWN_ACTION = stringPreferencesKey("swipe_down_action")
         val SWIPE_RIGHT_ACTION = stringPreferencesKey("swipe_right_action")
@@ -505,6 +509,10 @@ class PrefsRepository internal constructor(
         dataStore.edit { it[DYNAMIC_COLOR] = enabled }
     }
 
+    suspend fun setGlassControls(enabled: Boolean) {
+        dataStore.edit { it[GLASS_CONTROLS] = enabled }
+    }
+
     val textSizeScale: Flow<Float> = dataStore.data.map { prefs ->
         textScaleOf(prefs)
     }.distinctUntilChanged()
@@ -519,6 +527,7 @@ class PrefsRepository internal constructor(
             appFontPreset = AppFontPreset.fromId(prefs[APP_FONT_PRESET]),
             themeMode = ThemeMode.fromId(prefs[THEME_MODE]),
             dynamicColor = prefs[DYNAMIC_COLOR] ?: false,
+            glassControls = prefs[GLASS_CONTROLS] ?: false,
             wallpaperDimPercent = clampWallpaperDimPercent(prefs[WALLPAPER_DIM_PERCENT] ?: 0),
             wallpaperNightDimEnabled = prefs[WALLPAPER_NIGHT_DIM_ENABLED] ?: false,
             wallpaperNightDimPercent = clampWallpaperNightDimPercent(
@@ -584,6 +593,7 @@ class PrefsRepository internal constructor(
             inlineNotificationsFolders = p[INLINE_NOTIFICATIONS_FOLDERS] ?: false,
             inlineNotificationsAppList = p[INLINE_NOTIFICATIONS_APP_LIST] ?: false,
             dynamicColor = p[DYNAMIC_COLOR] ?: false,
+            glassControls = p[GLASS_CONTROLS] ?: false,
             wallpaperDimPercent = clampWallpaperDimPercent(p[WALLPAPER_DIM_PERCENT] ?: 0),
             wallpaperNightDimEnabled = p[WALLPAPER_NIGHT_DIM_ENABLED] ?: false,
             wallpaperNightDimPercent = clampWallpaperNightDimPercent(

@@ -41,11 +41,13 @@ import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_LONG_PRESS
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
+import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeControlState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.abs
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 
 internal val ButtonFill: Color
     @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.button
@@ -306,22 +308,23 @@ fun QuickActionButton(
         Box(
             modifier = Modifier
                 .size(52.dp)
-                .clip(CircleShape)
-                .background(
-                    when {
+                .homeControlSurface(
+                    fill = when {
                         torchActive -> ButtonActive
                         displayedHubUnread -> ButtonFillUnread
                         else -> ButtonFill
                     },
-                )
-                .border(
-                    width = 1.dp,
-                    color = when {
+                    rim = when {
                         torchActive -> ButtonActive
                         displayedHubUnread -> Color.White.copy(alpha = 0.55f)
                         else -> HomeTextColor.copy(alpha = 0.22f)
                     },
                     shape = CircleShape,
+                    state = when {
+                        torchActive -> HomeControlState.Active
+                        displayedHubUnread -> HomeControlState.Lit
+                        else -> HomeControlState.Idle
+                    },
                 ),
             contentAlignment = Alignment.Center,
         ) {

@@ -2,7 +2,6 @@ package io.github.bonfiglioalessio.openlauncher.ui.components
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.snapping.SnapPosition
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -27,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -49,9 +47,11 @@ import io.github.bonfiglioalessio.openlauncher.data.notification.AppNotification
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.notification.formatNotificationBadge
 import io.github.bonfiglioalessio.openlauncher.ui.home.ResolvedQuickChip
+import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeControlState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 
 private val ChipFill: Color
     @Composable @ReadOnlyComposable get() = LocalHomeControlColors.current.card
@@ -205,22 +205,23 @@ fun QuickChipsRow(
 
                     Row(
                         modifier = Modifier
-                            .clip(chipShape)
-                            .background(
-                                when {
+                            .homeControlSurface(
+                                fill = when {
                                     torchActive -> ChipActive
                                     hubUnread -> ChipFillUnread
                                     else -> ChipFill
-                                }
-                            )
-                            .border(
-                                width = 1.dp,
-                                color = when {
+                                },
+                                rim = when {
                                     torchActive -> ChipActive
                                     hubUnread -> ChipBorderHighlight
                                     else -> ChipBorder
                                 },
                                 shape = chipShape,
+                                state = when {
+                                    torchActive -> HomeControlState.Active
+                                    hubUnread -> HomeControlState.Lit
+                                    else -> HomeControlState.Idle
+                                },
                             )
                             .then(if (!showText) Modifier.semantics { contentDescription = label } else Modifier)
                             .combinedClickable(
@@ -292,12 +293,11 @@ fun QuickChipsRow(
                     val label = formatQuickChipAppLabel(item.app.appLabel, unreadCount, badgeStyle)
                     Row(
                         modifier = Modifier
-                            .clip(chipShape)
-                            .background(if (hasUnread) ChipFillUnread else ChipFill)
-                            .border(
-                                width = 1.dp,
-                                color = if (hasUnread) ChipBorderHighlight else ChipBorder,
+                            .homeControlSurface(
+                                fill = if (hasUnread) ChipFillUnread else ChipFill,
+                                rim = if (hasUnread) ChipBorderHighlight else ChipBorder,
                                 shape = chipShape,
+                                state = if (hasUnread) HomeControlState.Lit else HomeControlState.Idle,
                             )
                             .then(if (!showText) Modifier.semantics { contentDescription = label } else Modifier)
                             .combinedClickable(

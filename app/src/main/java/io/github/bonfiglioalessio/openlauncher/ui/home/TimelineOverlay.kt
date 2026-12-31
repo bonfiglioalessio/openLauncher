@@ -77,9 +77,11 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.rememberOverlayHead
 import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
+import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeControlState
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.homeControlSurface
 import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.util.Locale
@@ -201,9 +203,7 @@ fun TimelineOverlay(
             Row(
                 modifier = Modifier
                     .height(36.dp)
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(TimelineCardBg)
-                    .border(1.dp, TimelineCardBorder, RoundedCornerShape(18.dp))
+                    .homeControlSurface(fill = TimelineCardBg, rim = TimelineCardBorder, shape = RoundedCornerShape(18.dp))
                     .padding(3.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -222,9 +222,7 @@ fun TimelineOverlay(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .clip(CircleShape)
-                    .background(TimelineCardBg)
-                    .border(1.dp, TimelineCardBorder, CircleShape)
+                    .homeControlSurface(fill = TimelineCardBg, rim = TimelineCardBorder, shape = CircleShape)
                     .clickable { onAddTask(selectedDayStartMillis) },
                 contentAlignment = Alignment.Center,
             ) {
@@ -249,9 +247,7 @@ fun TimelineOverlay(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(TimelineCardBg)
-                .border(1.dp, TimelineCardBorder, RoundedCornerShape(18.dp))
+                .homeControlSurface(fill = TimelineCardBg, rim = TimelineCardBorder, shape = RoundedCornerShape(18.dp))
                 .pointerInput(isMonthMode, displayedYear, displayedMonth, selectedDayStartMillis) {
                     var totalDx = 0f
                     var switched = false
@@ -394,9 +390,7 @@ fun TimelineOverlay(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(TimelineCardBg)
-                    .border(1.dp, TimelineCardBorder, RoundedCornerShape(14.dp))
+                    .homeControlSurface(fill = TimelineCardBg, rim = TimelineCardBorder, shape = RoundedCornerShape(14.dp))
                     .padding(start = 12.dp, end = 6.dp, top = 7.dp, bottom = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -479,9 +473,7 @@ fun TimelineOverlay(
                 Spacer(modifier = Modifier.width(8.dp))
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(TimelineCardBg)
-                        .border(1.dp, TimelineCardBorder, RoundedCornerShape(10.dp))
+                        .homeControlSurface(fill = TimelineCardBg, rim = TimelineCardBorder, shape = RoundedCornerShape(10.dp))
                         .clickable(onClick = onOpenCalendarPicker)
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -934,6 +926,7 @@ private fun TimelineEventCard(
     val shape = RoundedCornerShape(14.dp)
     val contentAlpha = if (isPast) 0.58f else 1f
     val borderColor = if (isHighlighted) Color.White.copy(alpha = 0.48f) else TimelineCardBorder
+    val cardState = if (isHighlighted) HomeControlState.Lit else HomeControlState.Idle
     val timeRange = if (event.allDay) {
         stringResource(R.string.glance_all_day)
     } else {
@@ -953,9 +946,7 @@ private fun TimelineEventCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(TimelineCardBg)
-            .border(1.dp, borderColor, shape)
+            .homeControlSurface(fill = TimelineCardBg, rim = borderColor, shape = shape, state = cardState)
             .clickable(onClick = onClick)
             .padding(horizontal = 13.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1006,6 +997,7 @@ private fun TimelineTaskCard(
     val locale = rememberAppLocale()
     val shape = RoundedCornerShape(14.dp)
     val borderColor = if (isHighlighted && !task.isDone) Color.White.copy(alpha = 0.48f) else TimelineCardBorder
+    val cardState = if (isHighlighted && !task.isDone) HomeControlState.Lit else HomeControlState.Idle
     val countdown = if (
         isViewingToday && !task.isDone && !task.allDay &&
         task.scheduledAt != null && task.scheduledAt >= nowMillis - 15 * 60_000L
@@ -1018,9 +1010,7 @@ private fun TimelineTaskCard(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(shape)
-            .background(TimelineCardBg)
-            .border(1.dp, borderColor, shape)
+            .homeControlSurface(fill = TimelineCardBg, rim = borderColor, shape = shape, state = cardState)
             .combinedClickable(
                 onClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)

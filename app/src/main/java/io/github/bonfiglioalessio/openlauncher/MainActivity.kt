@@ -46,6 +46,7 @@ import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddOverlayWid
 import io.github.bonfiglioalessio.openlauncher.data.widget.canStartAddWidget
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.HomeScreen
+import io.github.bonfiglioalessio.openlauncher.ui.home.WallpaperBlurHost
 import io.github.bonfiglioalessio.openlauncher.ui.home.resolveAllowHomeRotation
 import io.github.bonfiglioalessio.openlauncher.ui.home.rotationLockIsEnforced
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SETTINGS_FOCUS_ARG
@@ -55,7 +56,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.openSettingsOn
 import io.github.bonfiglioalessio.openlauncher.ui.settings.settingsRoute
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlurRequests
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperBlurRequests
 import io.github.bonfiglioalessio.openlauncher.ui.theme.rememberWallpaperBlurState
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
@@ -235,8 +238,9 @@ class MainActivity : ComponentActivity() {
                 startMinutes = rootUiPrefs.wallpaperNightDimStartMinutes,
                 endMinutes = rootUiPrefs.wallpaperNightDimEndMinutes,
             )
+            val lightWallpaper = rememberWallpaperSupportsDarkText()
             val homeDarkText = shouldUseDarkHomeText(
-                wallpaperSupportsDarkText = rememberWallpaperSupportsDarkText(),
+                wallpaperSupportsDarkText = lightWallpaper,
                 wallpaperDimPercent = wallpaperDimPercent,
             )
             val widgetController = remember(this) {
@@ -269,9 +273,12 @@ class MainActivity : ComponentActivity() {
                 mode = rootUiPrefs.wallpaperBlurMode,
                 level = rootUiPrefs.wallpaperBlurLevel,
             )
+            val wallpaperBlurRequests = remember { WallpaperBlurRequests() }
             OpenLauncherTheme(
                 darkTheme = darkTheme,
                 dynamicColor = rootUiPrefs.dynamicColor,
+                glassControls = rootUiPrefs.glassControls,
+                lightWallpaper = homeDarkText,
                 fontScale = fontScale,
                 appFontFamily = appFontFamily,
             ) {
@@ -280,6 +287,7 @@ class MainActivity : ComponentActivity() {
                     LocalShortcutActionController provides shortcutController,
                     LocalHomeDarkText provides homeDarkText,
                     LocalWallpaperBlur provides wallpaperBlur,
+                    LocalWallpaperBlurRequests provides wallpaperBlurRequests,
                     LocalAppLocale provides appLocale,
                     LocalIconTransitionHost provides iconTransitionHost,
                 ) {
@@ -306,6 +314,8 @@ class MainActivity : ComponentActivity() {
                             }
                         }
                     }
+
+                    WallpaperBlurHost(wallpaperBlurRequests)
 
                     NavHost(
                         navController = navController,
@@ -337,6 +347,8 @@ class MainActivity : ComponentActivity() {
                             ),
                         ) { entry ->
                             SettingsScreen(
+                                // Home's wallpaper dim is not under Settings: the wallpaper itself counts.
+                                lightWallpaper = lightWallpaper,
                                 focusId = entry.arguments?.getString(SETTINGS_FOCUS_ARG),
                                 onBack = { navController.popBackStack() },
                                 onOpenWidgetsPage = {

@@ -48,6 +48,7 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
         }
     )
     if (prefs.dynamicColor) add("Dynamic color")
+    if (prefs.glassControls) add("Glass controls")
     when (prefs.resolvedWallpaperBlurMode) {
         WallpaperBlurMode.OFF -> Unit
         WallpaperBlurMode.OVERLAYS -> add("Wallpaper blur: pages")
