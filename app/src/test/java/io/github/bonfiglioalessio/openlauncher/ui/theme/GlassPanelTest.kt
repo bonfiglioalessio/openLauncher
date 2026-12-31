@@ -82,4 +82,29 @@ class GlassPanelTest {
         assertTrue(GLASS_PANEL_SCRIM_ALPHA < SHEET_SCRIM_ALPHA)
         assertTrue(GLASS_PANEL_SCRIM_ALPHA >= 0.30f)
     }
+
+    /** Scrims of a full-page folder: over a sharp and over a blurred wallpaper. */
+    private val pageScrims = listOf(0.58f, BLURRED_PAGE_SCRIM_ALPHA)
+
+    @Test
+    fun `a glass page dims the wallpaper as a glass panel dims Home`() {
+        pageScrims.forEach { plain ->
+            assertEquals(GLASS_PANEL_SCRIM_ALPHA, glassPageScrimAlpha(plain, glass = true, lightWallpaper = false), 0f)
+        }
+    }
+
+    @Test
+    fun `a page keeps its scrim without glass and over a light wallpaper`() {
+        pageScrims.forEach { plain ->
+            assertEquals(plain, glassPageScrimAlpha(plain, glass = false, lightWallpaper = false), 0f)
+            assertEquals(plain, glassPageScrimAlpha(plain, glass = false, lightWallpaper = true), 0f)
+            // White text over a light wallpaper needs the whole scrim.
+            assertEquals(plain, glassPageScrimAlpha(plain, glass = true, lightWallpaper = true), 0f)
+        }
+    }
+
+    @Test
+    fun `glass never makes a page darker`() {
+        assertEquals(0.20f, glassPageScrimAlpha(0.20f, glass = true, lightWallpaper = false), 0f)
+    }
 }

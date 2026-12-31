@@ -64,6 +64,8 @@ import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.theme.GLASS_PANEL_SCRIM_ALPHA
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeControlColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
@@ -71,6 +73,7 @@ import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SHEET_SCRIM_ALPHA
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPageScrimAlpha
 import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanelEdge
 import io.github.bonfiglioalessio.openlauncher.ui.theme.glassPanels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
@@ -448,12 +451,18 @@ fun <T : Any> BoxScope.InWindowFullPage(
 
     BackHandler(enabled = visible) { currentOnDismiss() }
 
-    // Same dark scrim as the other overlay-header pages (e.g. Recently installed).
+    // Same dark scrim as the other overlay-header pages (e.g. Recently installed). In the glass
+    // style the page is the glass: no panel, a lighter scrim that lets the wallpaper through.
+    val scrimAlpha = glassPageScrimAlpha(
+        plain = pageScrimAlpha(0.58f, LocalWallpaperBlur.current.isOn),
+        glass = LocalHomeControlColors.current.glass,
+        lightWallpaper = LocalHomeDarkText.current,
+    )
     Box(
         modifier = Modifier
             .matchParentSize()
             .graphicsLayer { alpha = progress.value }
-            .background(Color.Black.copy(alpha = pageScrimAlpha(0.58f, LocalWallpaperBlur.current.isOn))),
+            .background(Color.Black.copy(alpha = scrimAlpha)),
     )
 
     Column(

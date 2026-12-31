@@ -29,6 +29,16 @@ internal const val SHEET_SCRIM_ALPHA = 0.50f
 internal const val GLASS_PANEL_SCRIM_ALPHA = 0.32f
 
 /**
+ * Scrim of a full-screen page that is glass itself (a full-page folder): [plain] unless the glass
+ * style is on. Such a page has no panel, its text sits on the scrim and only the wallpaper is
+ * behind it, so the scrim is the glass: it dims the wallpaper as a glass panel dims Home, and its
+ * text stays easier to read than the Home labels, which sit on the bare wallpaper. Over a
+ * [lightWallpaper] white text needs the plain scrim.
+ */
+internal fun glassPageScrimAlpha(plain: Float, glass: Boolean, lightWallpaper: Boolean): Float =
+    if (glass && !lightWallpaper) minOf(plain, GLASS_PANEL_SCRIM_ALPHA) else plain
+
+/**
  * A glass panel takes the wallpaper's color in place of showing it: this much of the color over
  * the fill, brought to one lightness and with its chroma held back, so a vivid wallpaper gives a
  * tinted dark panel and never a colored one. Text loses about 0.2 of contrast whatever the color.
