@@ -645,6 +645,8 @@
     <string name="folder_open_style_bottom_sheet_desc">Liukuu esiin näytön alareunasta</string>
     <string name="folder_open_style_popup">Ponnahdusikkuna</string>
     <string name="folder_open_style_popup_desc">Avautuu keskelle näyttöä sijoitettuna korttina, jota on helpompi käyttää</string>
+    <string name="folder_open_style_full_page">Koko näyttö</string>
+    <string name="folder_open_style_full_page_desc">Avautuu koko näytölle taustakuvan päälle</string>
     <string name="folder_widget_title">Widget</string>
     <string name="folder_widget_add">Lisää widget</string>
     <string name="folder_widget_empty_desc">Näytä Android-widget tämän kansion sisällä</string>

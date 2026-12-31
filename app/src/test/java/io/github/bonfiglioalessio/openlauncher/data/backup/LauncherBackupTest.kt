@@ -917,6 +917,35 @@ class LauncherBackupTest {
 
         val plan = planRestore(decoded, target(emptyList()))
         assertEquals("popup", plan.prefValues[PrefsRepository.FOLDER_OPEN_STYLE])
+
+        val fullPagePrefs = mutablePreferencesOf(
+            PrefsRepository.FOLDER_OPEN_STYLE to "full_page",
+        )
+        val fullPageSettings = exportSettings(fullPagePrefs, oldPhone)
+        assertEquals("full_page", fullPageSettings.choices[PrefsRepository.FOLDER_OPEN_STYLE.name])
+        val fullPageJson = encodeLauncherBackup(
+            LauncherBackup(
+                appVersion = "1.7.0",
+                language = null,
+                settings = fullPageSettings,
+                home = exportHome(
+                    favorites = emptyList(),
+                    folders = emptyList(),
+                    folderApps = emptyList(),
+                    profiles = oldPhone,
+                ),
+                todos = null,
+            )
+        )
+        val fullPageDecoded = (decodeLauncherBackup(fullPageJson) as BackupDecodeResult.Success).backup
+        assertEquals(
+            "full_page",
+            planRestore(fullPageDecoded, target(emptyList()))
+                .prefValues[PrefsRepository.FOLDER_OPEN_STYLE],
+        )
+
+        val unknownPrefs = mutablePreferencesOf(PrefsRepository.FOLDER_OPEN_STYLE to "bogus")
+        assertNull(exportSettings(unknownPrefs, oldPhone).choices[PrefsRepository.FOLDER_OPEN_STYLE.name])
     }
 
     @Test

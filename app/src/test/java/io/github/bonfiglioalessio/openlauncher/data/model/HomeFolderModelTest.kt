@@ -199,6 +199,7 @@ class HomeFolderModelTest {
         assertEquals(FolderOpenStyle.BOTTOM_SHEET, FolderOpenStyle.fromId(null))
         assertEquals(FolderOpenStyle.BOTTOM_SHEET, FolderOpenStyle.fromId("unknown"))
         assertEquals(FolderOpenStyle.POPUP, FolderOpenStyle.fromId("popup"))
+        assertEquals(FolderOpenStyle.FULL_PAGE, FolderOpenStyle.fromId("full_page"))
         assertEquals(FolderOpenStyle.BOTTOM_SHEET, FolderOpenStyle.fromId("bottom_sheet"))
     }
 

@@ -63,6 +63,8 @@ fun AppActionModal(
     onToggleShortcutOnHome: ((AppShortcutItem) -> Unit)? = null,
     onCreateShortcut: ((ShortcutConfigItem) -> Unit)? = null,
     onSortFavorites: (() -> Unit)? = null,
+    /** Runs right before one of the app's shortcuts is launched. */
+    onBeforeShortcutLaunch: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
@@ -150,6 +152,7 @@ fun AppActionModal(
                         shortcut = shortcut,
                         onClick = {
                             onDismiss()
+                            onBeforeShortcutLaunch()
                             launchAppShortcut(context, shortcut.shortcutInfo)
                         },
                         isOnHome = isOnHome,

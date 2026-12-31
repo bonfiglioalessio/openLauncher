@@ -48,6 +48,8 @@ class IssueReportTest {
         assertFalse(defaults.any { it.startsWith("Mindful delay") })
         assertFalse(defaults.any { it.startsWith("Wallpaper blur") })
         assertFalse("Glass controls" in defaults)
+        assertFalse("Folder popup window" in defaults)
+        assertFalse("Folder full page" in defaults)
 
         val custom = issueReportedSettings(
             HomePrefs(
@@ -103,6 +105,12 @@ class IssueReportTest {
         assertTrue("App font: Work Sans" in custom)
         assertTrue("Clock hidden" in custom)
         assertTrue("Glass controls" in custom)
+
+        val fullPage = issueReportedSettings(
+            HomePrefs(folderOpenStyle = FolderOpenStyle.FULL_PAGE.id)
+        )
+        assertTrue("Folder full page" in fullPage)
+        assertFalse("Folder popup window" in fullPage)
     }
 
     @Test

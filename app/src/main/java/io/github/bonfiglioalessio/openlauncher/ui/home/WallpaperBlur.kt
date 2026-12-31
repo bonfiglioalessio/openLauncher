@@ -33,6 +33,7 @@ internal fun wallpaperBlurWanted(
         HomeUiMode.Timeline,
         HomeUiMode.NotificationHub,
         HomeUiMode.Widgets,
+        is HomeUiMode.FolderPage,
         -> true
     }
 }

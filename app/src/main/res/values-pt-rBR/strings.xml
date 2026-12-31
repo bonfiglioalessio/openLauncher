@@ -650,6 +650,8 @@
     <string name="folder_open_style_bottom_sheet_desc">Desliza da parte inferior da tela</string>
     <string name="folder_open_style_popup">Janela pop-up</string>
     <string name="folder_open_style_popup_desc">Abre como um cartão centralizado para facilitar o alcance</string>
+    <string name="folder_open_style_full_page">Tela cheia</string>
+    <string name="folder_open_style_full_page_desc">Abre em tela cheia sobre o papel de parede</string>
     <string name="folder_widget_title">Widget</string>
     <string name="folder_widget_add">Adicionar widget</string>
     <string name="folder_widget_empty_desc">Mostra um widget do Android dentro desta pasta</string>

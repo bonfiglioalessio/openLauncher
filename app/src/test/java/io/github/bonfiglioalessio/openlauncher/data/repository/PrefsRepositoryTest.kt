@@ -648,6 +648,9 @@ class PrefsRepositoryTest {
             repo.setFolderOpenStyle(FolderOpenStyle.POPUP)
             assertEquals(FolderOpenStyle.POPUP, repo.homePrefs.first().resolvedFolderOpenStyle)
             assertEquals(FolderOpenStyle.POPUP.id, repo.homePrefs.first().folderOpenStyle)
+            repo.setFolderOpenStyle(FolderOpenStyle.FULL_PAGE)
+            assertEquals(FolderOpenStyle.FULL_PAGE, repo.homePrefs.first().resolvedFolderOpenStyle)
+            assertEquals(FolderOpenStyle.FULL_PAGE.id, repo.homePrefs.first().folderOpenStyle)
             assertEquals(FolderOpenStyle.BOTTOM_SHEET, FolderOpenStyle.fromId("bogus"))
         }
 

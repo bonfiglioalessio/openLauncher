@@ -85,7 +85,11 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
     if (prefs.doubleTapToLock) add("Double-tap to lock")
     if (!prefs.showClock) add("Clock hidden")
     if (!prefs.showFavoritesOnHome) add("Favorites hidden on Home")
-    if (prefs.folderOpenStyle == FolderOpenStyle.POPUP.id) add("Folder popup window")
+    when (FolderOpenStyle.fromId(prefs.folderOpenStyle)) {
+        FolderOpenStyle.POPUP -> add("Folder popup window")
+        FolderOpenStyle.FULL_PAGE -> add("Folder full page")
+        FolderOpenStyle.BOTTOM_SHEET -> Unit
+    }
     if (!prefs.searchWeb) add("Web search off")
     if (prefs.searchContacts) add("Contact search")
     if (prefs.searchFileFolders.isNotEmpty()) add("File search (${prefs.searchFileFolders.size} folders)")

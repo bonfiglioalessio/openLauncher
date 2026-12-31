@@ -656,6 +656,8 @@
     <string name="folder_open_style_bottom_sheet_desc">Glisse depuis le bas de l\'écran</string>
     <string name="folder_open_style_popup">Fenêtre contextuelle</string>
     <string name="folder_open_style_popup_desc">S\'ouvre en carte centrée, plus facile à atteindre</string>
+    <string name="folder_open_style_full_page">Page entière</string>
+    <string name="folder_open_style_full_page_desc">S\'ouvre en plein écran sur le fond d\'écran</string>
     <string name="folder_widget_title">Widget</string>
     <string name="folder_widget_add">Ajouter un widget</string>
     <string name="folder_widget_empty_desc">Afficher un widget Android dans ce dossier</string>

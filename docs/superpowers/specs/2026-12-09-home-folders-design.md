@@ -156,14 +156,19 @@ CREATE INDEX IF NOT EXISTS index_folder_apps_folderId ON folder_apps(folderId);
   - Tap → opens `FolderPopupSheet` for that folder.
   - Long-press or swipe action → opens `EditFolderSheet` directly for that folder.
 
-### Folder Popup (`FolderPopupSheet.kt`)
-- Hosted in `NiagaraBottomSheet`.
-- Header: Folder name (`titleLarge`, Bold, White), app count pill (`folder.apps.size`), and **Edit** text/icon button (`ic_edit`) that closes the popup and opens `EditFolderSheet`.
+### Folder Body (`FolderPopupSheet.kt`) and Open-Style Containers
+- One shared body (`FolderPopupSheet`) renders a folder inside one of three in-window containers chosen by `Settings → Appearance → Folders` (`FolderOpenStyle`: `bottom_sheet` / `popup` / `full_page`, stored in DataStore and included in backups). The original Niagara bottom sheet was replaced by these in-window containers to avoid a per-open window/Binder call.
+  - **Bottom sheet** (`InWindowBottomSheet`): slides up from the bottom; app list capped at 420dp (280dp with a folder widget).
+  - **Popup window** (`InWindowPopup`): centered card; app list capped at 380dp (240dp with a widget).
+  - **Full page** (`InWindowFullPage`): opened as `HomeUiMode.FolderPage(folderId, returnTo)`, so it is a full-screen layer of the Home state machine like Search: wallpaper-drawn page over a flat 58% black scrim (matching the other overlay pages) with white wallpaper text; status bar shown, Home content, A–Z drawer and wave rail hidden while open; the list fills the screen (two columns on tablets, capped at `TWO_COLUMN_MAX_CONTENT_DP` with the wide icon scale) and the folder widget scrolls with it. It uses the shared overlay header (back arrow, folder name · count, edit icon action), overlay horizontal padding and `overlayTopFade`. Closing restores `returnTo` (Home or the A–Z list it was opened from); the A–Z list returns to its initial target because the drawer is unmounted while the page is open. Dismisses on Back, the back arrow, a tap on an empty wallpaper area (rows and buttons consume their own taps; the header consumes taps), or a downward swipe from the top of the list. No solid surface.
+- Sheet and popup keep the sheet palette: `SheetInk` for the header and empty-state copy, `SheetAccent` / `SheetOnAccent` for the empty-state CTA. The full page uses the wallpaper overlay palette (`LocalOverlayText` and `LocalHomeControlColors.active` / `onActive`), so Material You colors stay intact in all three styles.
+- Header: sheet and popup show the folder name (`titleLarge`, Bold), item count (`· N apps`, or `· N items` with shortcuts), and an **Edit** icon button (`ic_edit`); the full page uses `OverlayHeader` with a back arrow, folder name, bare `· N` count and the edit action in its actions slot. Editing closes the folder and opens `EditFolderSheet`.
 - Body:
-  - When non-empty: vertical `LazyColumn` of apps using `AppRow`-aligned styling, each displaying its `AppIcon` (`36.dp`), app label, Work badge if `isWorkProfile`, and individual notification badge count.
-    - Tap app → dismisses sheet and launches app (`AppLauncher`).
-    - Long-press app → opens `AppActionModal` showing shortcuts, the standard Favorite toggle (**Add to favorites** / **Remove from favorites**), **Add to folder**, contextual **Remove from folder** (which removes only from this folder and closes the action modal while refreshing `FolderPopupSheet`), **App info**, **Uninstall**, and **Hide from drawer**.
-  - When empty: concise monochrome empty message (explaining folder is empty or apps belong to a paused profile) + **Add apps** CTA button opening `EditFolderSheet`.
+  - Folder widget, when configured, is hosted through `HomeWidgetHostManager`: pinned above the list in the sheet and popup, and the first row of the full-page list so it scrolls with the apps.
+  - When non-empty: vertical `LazyColumn` of folder apps and shortcuts (two-column on wide screens), apps using `ExpandableAppRow` (inline notifications, `36.dp` `AppIcon`, app label, Work badge if `isWorkProfile`, notification badge count), with the list height capped per container as above.
+    - Tap app → dismisses the folder and launches the app (`AppLauncher`).
+    - Long-press app → opens `AppActionModal` over the still-open folder; dismissing the modal returns to the folder in all three styles. The modal shows shortcuts, the standard Favorite toggle (**Add to favorites** / **Remove from favorites**), **Add to folder**, contextual **Remove from folder** (which removes only from this folder and updates the still-mounted folder live), **App info**, **Uninstall**, and **Hide from drawer**. Long-pressing a shortcut likewise keeps the folder mounted under `ShortcutActionModal`.
+  - When empty: concise monochrome empty message (explaining folder is empty or apps belong to a paused profile) + **Add apps** CTA button opening `EditFolderSheet`; vertically centred on the full page.
 
 ### Folder Editor (`EditFolderSheet.kt`)
 - Stateless UI (`folderId`, `initialName`, `initialApps`, `allApps`, `onSave`, `onUngroup`, `onDelete`, `onDismiss`) so it can commit directly to `HomeFolderRepository` when launched from Home (`FolderRow` / `FolderPopupSheet`) OR mutate `EditFavoritesSheet`'s in-memory draft when launched from **Manage favorites**.
