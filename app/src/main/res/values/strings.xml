@@ -213,6 +213,15 @@
     <string name="settings_wallpaper_night_dim_level">Night dim level</string>
     <string name="settings_wallpaper_night_dim_start">Starts</string>
     <string name="settings_wallpaper_night_dim_end">Ends</string>
+    <string name="settings_wallpaper_blur">Blur wallpaper</string>
+    <string name="settings_wallpaper_blur_desc">The system blurs the wallpaper. Text, icons and cards stay sharp. It pauses by itself in Battery Saver.</string>
+    <string name="wallpaper_blur_overlays">App list, Search and other pages</string>
+    <string name="wallpaper_blur_always">Everywhere, Home included</string>
+    <string name="settings_wallpaper_blur_level">Blur strength</string>
+    <string name="wallpaper_blur_level_low">Light</string>
+    <string name="wallpaper_blur_level_medium">Medium</string>
+    <string name="wallpaper_blur_level_high">Strong</string>
+    <string name="settings_wallpaper_blur_paused">Paused by the system (Battery Saver or reduced effects)</string>
     <string name="settings_wallpaper">Wallpaper</string>
     <string name="settings_wallpaper_desc">Choose a wallpaper with your system picker or Photos</string>
     <string name="settings_lock_screen">Lock screen</string>
@@ -818,6 +827,7 @@
     <string name="settings_keywords_text_size">bigger, smaller, zoom, scale</string>
     <string name="settings_keywords_icons">outline, monochrome, icons</string>
     <string name="settings_keywords_wallpaper">background, photo, picture</string>
+    <string name="settings_keywords_wallpaper_blur">frosted, glass, soften, background</string>
     <string name="settings_keywords_margin">margin, space, indent</string>
     <string name="settings_keywords_clock_format">24 hours, 12 hours, 24h, 12h, AM, PM</string>
     <string name="settings_keywords_system_info">battery, RAM, memory, storage, temperature, uptime</string>

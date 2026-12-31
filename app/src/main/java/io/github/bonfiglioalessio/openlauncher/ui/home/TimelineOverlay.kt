@@ -79,6 +79,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.rememberAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.components.rememberScheduleLabels
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 import io.github.bonfiglioalessio.openlauncher.util.ScheduleTime
 import java.util.Locale
 import java.text.SimpleDateFormat
@@ -187,7 +189,7 @@ fun TimelineOverlay(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.68f))
+            .background(Color.Black.copy(alpha = pageScrimAlpha(0.68f, LocalWallpaperBlur.current.isOn)))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding(),
     ) {

@@ -216,6 +216,15 @@
     <string name="settings_wallpaper_night_dim_level">Intensità notturna</string>
     <string name="settings_wallpaper_night_dim_start">Inizio</string>
     <string name="settings_wallpaper_night_dim_end">Fine</string>
+    <string name="settings_wallpaper_blur">Sfoca sfondo</string>
+    <string name="settings_wallpaper_blur_desc">Il sistema sfoca lo sfondo. Testi, icone e schede restano nitidi. Si sospende da solo in risparmio energetico.</string>
+    <string name="wallpaper_blur_overlays">Elenco app, Ricerca e altre pagine</string>
+    <string name="wallpaper_blur_always">Ovunque, anche sulla Home</string>
+    <string name="settings_wallpaper_blur_level">Intensità sfocatura</string>
+    <string name="wallpaper_blur_level_low">Leggera</string>
+    <string name="wallpaper_blur_level_medium">Media</string>
+    <string name="wallpaper_blur_level_high">Forte</string>
+    <string name="settings_wallpaper_blur_paused">Sospesa dal sistema (risparmio energetico o effetti ridotti)</string>
     <string name="settings_wallpaper">Sfondo</string>
     <string name="settings_wallpaper_desc">Scegli uno sfondo con il selettore di sistema o Foto</string>
     <string name="settings_lock_screen">Schermata di blocco</string>
@@ -828,6 +837,7 @@
     <string name="settings_keywords_text_size">grande, piccolo, zoom, scala</string>
     <string name="settings_keywords_icons">outline, monocromatico, contorno</string>
     <string name="settings_keywords_wallpaper">immagine, foto, wallpaper</string>
+    <string name="settings_keywords_wallpaper_blur">vetro, satinato, blur, glass</string>
     <string name="settings_keywords_margin">margine, spazio, rientro</string>
     <string name="settings_keywords_clock_format">24 ore, 12 ore, 24h, 12h, AM, PM</string>
     <string name="settings_keywords_system_info">batteria, RAM, memoria, spazio, temperatura, uptime</string>

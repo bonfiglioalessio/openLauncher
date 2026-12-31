@@ -1,6 +1,7 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import java.net.URLEncoder
@@ -47,6 +48,11 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
         }
     )
     if (prefs.dynamicColor) add("Dynamic color")
+    when (prefs.resolvedWallpaperBlurMode) {
+        WallpaperBlurMode.OFF -> Unit
+        WallpaperBlurMode.OVERLAYS -> add("Wallpaper blur: pages")
+        WallpaperBlurMode.ALWAYS -> add("Wallpaper blur: everywhere")
+    }
     if (prefs.showMediaWidget) add("Media widget")
     if (prefs.showAlphabetOnHome) add("Alphabet on Home")
     if (prefs.alphabetOnBothSides) add("Alphabet scroll on both sides")

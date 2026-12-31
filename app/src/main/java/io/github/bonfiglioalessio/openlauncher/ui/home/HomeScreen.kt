@@ -209,6 +209,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalHomeDarkText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalUse24hClock
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
 import io.github.bonfiglioalessio.openlauncher.util.ClockFormat
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LightWallpaperOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
@@ -722,6 +723,16 @@ internal fun HomeScreen(
         }
         onDispose { }
     }
+
+    // Opt-in wallpaper blur (Android 12+). The value only changes when a page opens or closes,
+    // never between two letters of a scrub, so the window is not written while scrubbing.
+    val wallpaperBlur = LocalWallpaperBlur.current
+    val wallpaperBlurHeld = remember { BooleanArray(1) }
+    val wallpaperBlurred = wallpaperBlurWanted(wallpaperBlur.mode, uiMode, wallpaperBlurHeld[0])
+    wallpaperBlurHeld[0] = wallpaperBlurred
+    WallpaperBlurEffect(
+        radiusPx = if (wallpaperBlurred) with(density) { wallpaperBlur.radiusDp.dp.roundToPx() } else 0,
+    )
 
     // Settings leaves its Widgets page row to Home, which owns that page.
     LaunchedEffect(openWidgetsPage) {

@@ -43,6 +43,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.shouldFillRowWidth
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperTextShadow
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 
 @Composable
 fun RecentInstallsOverlay(
@@ -64,7 +66,7 @@ fun RecentInstallsOverlay(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.58f))
+            .background(Color.Black.copy(alpha = pageScrimAlpha(0.58f, LocalWallpaperBlur.current.isOn)))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding(),
     ) {

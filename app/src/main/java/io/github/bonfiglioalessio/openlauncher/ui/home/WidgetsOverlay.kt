@@ -70,6 +70,8 @@ import io.github.bonfiglioalessio.openlauncher.ui.components.rememberOverlayHead
 import io.github.bonfiglioalessio.openlauncher.ui.components.overlayTopFade
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColor
 import io.github.bonfiglioalessio.openlauncher.ui.theme.HomeTextColorDim
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
+import io.github.bonfiglioalessio.openlauncher.ui.theme.pageScrimAlpha
 import kotlin.math.roundToInt
 
 @Composable
@@ -105,7 +107,7 @@ fun WidgetsOverlay(
     Column(
         modifier = modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.78f))
+            .background(Color.Black.copy(alpha = pageScrimAlpha(0.78f, LocalWallpaperBlur.current.isOn)))
             .windowInsetsPadding(WindowInsets.statusBars.union(WindowInsets.displayCutout))
             .navigationBarsPadding(),
     ) {

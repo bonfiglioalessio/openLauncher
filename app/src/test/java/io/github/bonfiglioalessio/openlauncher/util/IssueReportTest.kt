@@ -2,6 +2,7 @@ package io.github.bonfiglioalessio.openlauncher.util
 
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.StoredOverlayWidget
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.repository.HomePrefs
 import java.net.URLDecoder
@@ -45,6 +46,7 @@ class IssueReportTest {
         assertFalse(defaults.any { it.startsWith("Widgets overlay") })
         assertFalse(defaults.any { it.startsWith("App font") })
         assertFalse(defaults.any { it.startsWith("Mindful delay") })
+        assertFalse(defaults.any { it.startsWith("Wallpaper blur") })
 
         val custom = issueReportedSettings(
             HomePrefs(
@@ -79,6 +81,16 @@ class IssueReportTest {
         assertTrue(
             "Notification badges (dot)" in issueReportedSettings(
                 HomePrefs(notificationBadgeStyle = NotificationBadgeStyle.DOT.id),
+            ),
+        )
+        assertTrue(
+            "Wallpaper blur: pages" in issueReportedSettings(
+                HomePrefs(wallpaperBlurMode = WallpaperBlurMode.OVERLAYS.id),
+            ),
+        )
+        assertTrue(
+            "Wallpaper blur: everywhere" in issueReportedSettings(
+                HomePrefs(wallpaperBlurMode = WallpaperBlurMode.ALWAYS.id),
             ),
         )
         assertTrue("Alphabet scroll on both sides" in custom)

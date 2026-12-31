@@ -213,6 +213,15 @@
     <string name="settings_wallpaper_night_dim_level">Nível noturno</string>
     <string name="settings_wallpaper_night_dim_start">Início</string>
     <string name="settings_wallpaper_night_dim_end">Fim</string>
+    <string name="settings_wallpaper_blur">Desfocar papel de parede</string>
+    <string name="settings_wallpaper_blur_desc">O sistema desfoca o papel de parede. Textos, ícones e cartões continuam nítidos. Pausa sozinho na economia de bateria.</string>
+    <string name="wallpaper_blur_overlays">Lista de apps, Busca e outras páginas</string>
+    <string name="wallpaper_blur_always">Em tudo, inclusive no Início</string>
+    <string name="settings_wallpaper_blur_level">Intensidade do desfoque</string>
+    <string name="wallpaper_blur_level_low">Leve</string>
+    <string name="wallpaper_blur_level_medium">Média</string>
+    <string name="wallpaper_blur_level_high">Forte</string>
+    <string name="settings_wallpaper_blur_paused">Pausado pelo sistema (economia de bateria ou efeitos reduzidos)</string>
     <string name="settings_wallpaper">Papel de parede</string>
     <string name="settings_wallpaper_desc">Escolha um papel de parede com o seletor do sistema ou o Fotos</string>
     <string name="settings_lock_screen">Tela de bloqueio</string>
@@ -819,6 +828,7 @@
     <string name="settings_keywords_text_size">grande, pequeno, zoom, escala</string>
     <string name="settings_keywords_icons">outline, monocromático, contorno</string>
     <string name="settings_keywords_wallpaper">imagem, foto, wallpaper</string>
+    <string name="settings_keywords_wallpaper_blur">vidro, fosco, embaçado, blur</string>
     <string name="settings_keywords_margin">margem, espaço, recuo</string>
     <string name="settings_keywords_clock_format">24 horas, 12 horas, 24h, 12h, AM, PM</string>
     <string name="settings_keywords_system_info">bateria, RAM, memória, armazenamento, temperatura, uptime</string>

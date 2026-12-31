@@ -216,6 +216,15 @@
     <string name="settings_wallpaper_night_dim_level">Nivel nocturno</string>
     <string name="settings_wallpaper_night_dim_start">Inicio</string>
     <string name="settings_wallpaper_night_dim_end">Fin</string>
+    <string name="settings_wallpaper_blur">Desenfocar fondo de pantalla</string>
+    <string name="settings_wallpaper_blur_desc">El sistema desenfoca el fondo de pantalla. Textos, iconos y tarjetas se ven nítidos. Se pausa solo con el ahorro de batería.</string>
+    <string name="wallpaper_blur_overlays">Lista de apps, Búsqueda y otras páginas</string>
+    <string name="wallpaper_blur_always">En todas partes, también en Inicio</string>
+    <string name="settings_wallpaper_blur_level">Intensidad del desenfoque</string>
+    <string name="wallpaper_blur_level_low">Suave</string>
+    <string name="wallpaper_blur_level_medium">Media</string>
+    <string name="wallpaper_blur_level_high">Fuerte</string>
+    <string name="settings_wallpaper_blur_paused">Pausado por el sistema (ahorro de batería o efectos reducidos)</string>
     <string name="settings_wallpaper">Fondo de pantalla</string>
     <string name="settings_wallpaper_desc">Elige un fondo con el selector del sistema o Fotos</string>
     <string name="settings_lock_screen">Pantalla de bloqueo</string>
@@ -828,6 +837,7 @@
     <string name="settings_keywords_text_size">grande, pequeño, zoom, escala</string>
     <string name="settings_keywords_icons">outline, monocromo, contorno</string>
     <string name="settings_keywords_wallpaper">imagen, foto, wallpaper</string>
+    <string name="settings_keywords_wallpaper_blur">cristal, vidrio, esmerilado, blur</string>
     <string name="settings_keywords_margin">margen, espacio, sangría</string>
     <string name="settings_keywords_clock_format">24 horas, 12 horas, 24h, 12h, AM, PM</string>
     <string name="settings_keywords_system_info">batería, RAM, memoria, almacenamiento, temperatura, uptime</string>

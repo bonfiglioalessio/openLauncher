@@ -217,6 +217,15 @@
     <string name="settings_wallpaper_night_dim_level">Niveau nocturne</string>
     <string name="settings_wallpaper_night_dim_start">Début</string>
     <string name="settings_wallpaper_night_dim_end">Fin</string>
+    <string name="settings_wallpaper_blur">Flouter le fond d\'écran</string>
+    <string name="settings_wallpaper_blur_desc">Le système floute le fond d\'écran. Les textes, les icônes et les cartes restent nets. Le flou se met en pause tout seul avec l\'économiseur de batterie.</string>
+    <string name="wallpaper_blur_overlays">Liste des applications, Recherche et autres pages</string>
+    <string name="wallpaper_blur_always">Partout, y compris l\'accueil</string>
+    <string name="settings_wallpaper_blur_level">Intensité du flou</string>
+    <string name="wallpaper_blur_level_low">Léger</string>
+    <string name="wallpaper_blur_level_medium">Moyen</string>
+    <string name="wallpaper_blur_level_high">Fort</string>
+    <string name="settings_wallpaper_blur_paused">Mis en pause par le système (économiseur de batterie ou effets réduits)</string>
     <string name="settings_wallpaper">Fond d\'écran</string>
     <string name="settings_wallpaper_desc">Choisissez un fond d\'écran avec le sélecteur du système ou Photos</string>
     <string name="settings_lock_screen">Écran de verrouillage</string>
@@ -833,6 +842,7 @@
     <string name="settings_keywords_text_size">grand, petit, zoom, échelle</string>
     <string name="settings_keywords_icons">outline, monochrome, contour</string>
     <string name="settings_keywords_wallpaper">image, photo, arrière-plan</string>
+    <string name="settings_keywords_wallpaper_blur">verre, dépoli, givré, blur</string>
     <string name="settings_keywords_margin">marge, espace, retrait</string>
     <string name="settings_keywords_clock_format">24 heures, 12 heures, 24h, 12h, AM, PM</string>
     <string name="settings_keywords_system_info">batterie, RAM, mémoire, stockage, température, uptime</string>

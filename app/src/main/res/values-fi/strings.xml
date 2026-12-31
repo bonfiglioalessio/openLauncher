@@ -213,6 +213,15 @@
     <string name="settings_wallpaper_night_dim_level">Yötummennuksen taso</string>
     <string name="settings_wallpaper_night_dim_start">Alkaa</string>
     <string name="settings_wallpaper_night_dim_end">Päättyy</string>
+    <string name="settings_wallpaper_blur">Sumenna taustakuvaa</string>
+    <string name="settings_wallpaper_blur_desc">Järjestelmä sumentaa taustakuvan. Tekstit, kuvakkeet ja kortit pysyvät terävinä. Sumennus keskeytyy itsestään virransäästötilassa.</string>
+    <string name="wallpaper_blur_overlays">Sovellusluettelo, haku ja muut sivut</string>
+    <string name="wallpaper_blur_always">Kaikkialla, myös aloitusnäytössä</string>
+    <string name="settings_wallpaper_blur_level">Sumennuksen voimakkuus</string>
+    <string name="wallpaper_blur_level_low">Kevyt</string>
+    <string name="wallpaper_blur_level_medium">Keskitaso</string>
+    <string name="wallpaper_blur_level_high">Voimakas</string>
+    <string name="settings_wallpaper_blur_paused">Järjestelmä on keskeyttänyt sumennuksen (virransäästö tai vähennetyt tehosteet)</string>
     <string name="settings_wallpaper">Taustakuva</string>
     <string name="settings_wallpaper_desc">Valitse taustakuva järjestelmän valitsimella tai Kuvat-sovelluksella</string>
     <string name="settings_lock_screen">Lukitusnäyttö</string>
@@ -818,6 +827,7 @@
     <string name="settings_keywords_text_size">suuri, pieni, zoomaus, skaala</string>
     <string name="settings_keywords_icons">outline, yksivärinen, ääriviiva</string>
     <string name="settings_keywords_wallpaper">tausta, valokuva, kuva</string>
+    <string name="settings_keywords_wallpaper_blur">lasi, huurre, blur, tausta</string>
     <string name="settings_keywords_margin">marginaali, tila, sisennys</string>
     <string name="settings_keywords_clock_format">24 tuntia, 12 tuntia, 24h, 12h, AM, PM</string>
     <string name="settings_keywords_system_info">akku, RAM, muisti, tallennustila, lämpötila, uptime</string>

@@ -19,16 +19,19 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WALLPAPER_BLUR_LEVEL
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_WALLPAPER_NIGHT_DIM_START_MINUTES
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.data.model.areaTextSpForScale
 import io.github.bonfiglioalessio.openlauncher.data.model.defaultHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.data.model.parseHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.data.model.clampAreaTextSp
 import io.github.bonfiglioalessio.openlauncher.data.model.clampTextScalePercent
 import io.github.bonfiglioalessio.openlauncher.data.model.clampTimeOfDayMinutes
+import io.github.bonfiglioalessio.openlauncher.data.model.clampWallpaperBlurLevel
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWallpaperDimPercent
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWallpaperNightDimPercent
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWidgetCornerRadiusDp
@@ -103,6 +106,8 @@ data class RootUiPrefs(
     val wallpaperNightDimPercent: Int = DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT,
     val wallpaperNightDimStartMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_START_MINUTES,
     val wallpaperNightDimEndMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
+    val wallpaperBlurMode: WallpaperBlurMode = WallpaperBlurMode.OFF,
+    val wallpaperBlurLevel: Int = DEFAULT_WALLPAPER_BLUR_LEVEL,
     val homeWidgetCount: Int = 0,
     val overlayWidgetCount: Int = 0,
     /** Explicit rotation pref; null follows the large-screen default. */
@@ -150,6 +155,9 @@ data class HomePrefs(
     val wallpaperNightDimPercent: Int = DEFAULT_WALLPAPER_NIGHT_DIM_PERCENT,
     val wallpaperNightDimStartMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_START_MINUTES,
     val wallpaperNightDimEndMinutes: Int = DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
+    /** Where the system blurs the wallpaper behind the launcher (Android 12+). */
+    val wallpaperBlurMode: String = WallpaperBlurMode.OFF.id,
+    val wallpaperBlurLevel: Int = DEFAULT_WALLPAPER_BLUR_LEVEL,
     val clockStyle: String = ClockStyle.OUTLINE.id,
     val clockFormat: String = ClockFormat.SYSTEM.id,
     val showClock: Boolean = true,
@@ -261,6 +269,9 @@ data class HomePrefs(
 
     val resolvedFolderIconStyle: FolderIconStyle
         get() = FolderIconStyle.fromId(folderIconStyle)
+
+    val resolvedWallpaperBlurMode: WallpaperBlurMode
+        get() = WallpaperBlurMode.fromId(wallpaperBlurMode)
 
     val resolvedFolderOpenStyle: FolderOpenStyle
         get() = FolderOpenStyle.fromId(folderOpenStyle)
@@ -377,6 +388,8 @@ class PrefsRepository internal constructor(
         val WALLPAPER_NIGHT_DIM_PERCENT = intPreferencesKey("wallpaper_night_dim_percent")
         val WALLPAPER_NIGHT_DIM_START_MINUTES = intPreferencesKey("wallpaper_night_dim_start_minutes")
         val WALLPAPER_NIGHT_DIM_END_MINUTES = intPreferencesKey("wallpaper_night_dim_end_minutes")
+        val WALLPAPER_BLUR_MODE = stringPreferencesKey("wallpaper_blur_mode")
+        val WALLPAPER_BLUR_LEVEL = intPreferencesKey("wallpaper_blur_level")
         val LIST_SIDE_PADDING_DP = intPreferencesKey("list_side_padding_dp")
         val CLOCK_STYLE = stringPreferencesKey("clock_style")
         val CLOCK_FORMAT = stringPreferencesKey("clock_format")
@@ -517,6 +530,10 @@ class PrefsRepository internal constructor(
             wallpaperNightDimEndMinutes = clampTimeOfDayMinutes(
                 prefs[WALLPAPER_NIGHT_DIM_END_MINUTES] ?: DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
             ),
+            wallpaperBlurMode = WallpaperBlurMode.fromId(prefs[WALLPAPER_BLUR_MODE]),
+            wallpaperBlurLevel = clampWallpaperBlurLevel(
+                prefs[WALLPAPER_BLUR_LEVEL] ?: DEFAULT_WALLPAPER_BLUR_LEVEL,
+            ),
             homeWidgetCount = parseStoredHomeWidgets(prefs[HOME_WIDGETS_RAW]).size,
             overlayWidgetCount = parseStoredOverlayWidgets(prefs[OVERLAY_WIDGETS_RAW]).size,
             allowHomeRotation = prefs[ALLOW_HOME_ROTATION],
@@ -578,6 +595,8 @@ class PrefsRepository internal constructor(
             wallpaperNightDimEndMinutes = clampTimeOfDayMinutes(
                 p[WALLPAPER_NIGHT_DIM_END_MINUTES] ?: DEFAULT_WALLPAPER_NIGHT_DIM_END_MINUTES,
             ),
+            wallpaperBlurMode = WallpaperBlurMode.fromId(p[WALLPAPER_BLUR_MODE]).id,
+            wallpaperBlurLevel = clampWallpaperBlurLevel(p[WALLPAPER_BLUR_LEVEL] ?: DEFAULT_WALLPAPER_BLUR_LEVEL),
             clockStyle = p[CLOCK_STYLE] ?: ClockStyle.OUTLINE.id,
             clockFormat = ClockFormat.fromId(p[CLOCK_FORMAT]).id,
             showClock = p[SHOW_CLOCK] ?: true,
@@ -794,6 +813,14 @@ class PrefsRepository internal constructor(
 
     suspend fun setWallpaperDimPercent(percent: Int) {
         dataStore.edit { it[WALLPAPER_DIM_PERCENT] = clampWallpaperDimPercent(percent) }
+    }
+
+    suspend fun setWallpaperBlurMode(mode: WallpaperBlurMode) {
+        dataStore.edit { it[WALLPAPER_BLUR_MODE] = mode.id }
+    }
+
+    suspend fun setWallpaperBlurLevel(level: Int) {
+        dataStore.edit { it[WALLPAPER_BLUR_LEVEL] = clampWallpaperBlurLevel(level) }
     }
 
     suspend fun setWallpaperNightDimEnabled(enabled: Boolean) {

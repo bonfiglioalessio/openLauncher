@@ -31,14 +31,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_BLUR_LEVEL
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_BLUR_LEVEL
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_NIGHT_DIM_PERCENT
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.data.model.formatTimeOfDayMinutes
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalAppLocale
 import io.github.bonfiglioalessio.openlauncher.ui.home.MAX_LIST_SIDE_PADDING_DP
 import io.github.bonfiglioalessio.openlauncher.ui.home.MIN_LIST_SIDE_PADDING_DP
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
 import io.github.bonfiglioalessio.openlauncher.util.openWallpaperPicker
 import kotlin.math.roundToInt
 
@@ -60,6 +64,7 @@ internal fun AppearancePage(ui: SettingsUi) {
     WallpaperRow()
     WallpaperDimRow(ui)
     WallpaperNightDimRows(ui)
+    WallpaperBlurRows(ui)
     Spacer(modifier = Modifier.height(6.dp))
     LeftPaddingRow(ui)
 
@@ -187,6 +192,41 @@ private fun WallpaperDimRow(ui: SettingsUi) {
         valueRange = MIN_WALLPAPER_DIM_PERCENT.toFloat()..MAX_WALLPAPER_DIM_PERCENT.toFloat(),
         steps = 13,
     )
+}
+
+@Composable
+private fun WallpaperBlurRows(ui: SettingsUi) {
+    if (!isAvailable(Setting.WALLPAPER_BLUR)) return
+    val prefs = ui.homePrefs
+    val mode = prefs.resolvedWallpaperBlurMode
+    // The option is on, but the system has blur switched off right now (Battery Saver, reduced effects).
+    val paused = mode != WallpaperBlurMode.OFF && !LocalWallpaperBlur.current.isOn
+    SettingsAction(
+        setting = Setting.WALLPAPER_BLUR,
+        subtitle = if (paused) {
+            stringResource(R.string.settings_wallpaper_blur_paused)
+        } else {
+            wallpaperBlurModeLabel(mode)
+        },
+        onClick = { ui.open(SettingsSheet.WallpaperBlur) },
+    )
+    if (mode != WallpaperBlurMode.OFF) {
+        var slider by remember(prefs.wallpaperBlurLevel) {
+            mutableFloatStateOf(prefs.wallpaperBlurLevel.toFloat())
+        }
+        SettingsSliderRow(
+            setting = Setting.WALLPAPER_BLUR_LEVEL,
+            valueLabel = wallpaperBlurLevelLabel(slider.roundToInt()),
+            value = slider,
+            onValueChange = { slider = it },
+            onValueChangeFinished = {
+                val level = slider.roundToInt()
+                ui.save { setWallpaperBlurLevel(level) }
+            },
+            valueRange = MIN_WALLPAPER_BLUR_LEVEL.toFloat()..MAX_WALLPAPER_BLUR_LEVEL.toFloat(),
+            steps = MAX_WALLPAPER_BLUR_LEVEL - MIN_WALLPAPER_BLUR_LEVEL - 1,
+        )
+    }
 }
 
 @Composable

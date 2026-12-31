@@ -8,6 +8,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_CHIPS
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_HOME_WIDGETS
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_BLUR_LEVEL
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeSwipeDirection
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickButtonAction
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
@@ -748,6 +750,8 @@ class PrefsRepositoryTest {
             repo.setThemeMode(ThemeMode.LIGHT)
             repo.setDynamicColor(true)
             repo.setWallpaperDimPercent(35)
+            repo.setWallpaperBlurMode(WallpaperBlurMode.ALWAYS)
+            repo.setWallpaperBlurLevel(99)
             repo.setHomeWidgets(
                 listOf(
                     StoredHomeWidget(appWidgetId = 10, packageName = "com.example.w1", userSerialNumber = 0L),
@@ -762,10 +766,14 @@ class PrefsRepositoryTest {
                     themeMode = ThemeMode.LIGHT,
                     dynamicColor = true,
                     wallpaperDimPercent = 35,
+                    wallpaperBlurMode = WallpaperBlurMode.ALWAYS,
+                    wallpaperBlurLevel = MAX_WALLPAPER_BLUR_LEVEL,
                     homeWidgetCount = 2,
                 ),
                 repo.rootUiPrefs.first(),
             )
+            assertEquals(WallpaperBlurMode.ALWAYS, repo.homePrefs.first().resolvedWallpaperBlurMode)
+            assertEquals(MAX_WALLPAPER_BLUR_LEVEL, repo.homePrefs.first().wallpaperBlurLevel)
             assertTrue(repo.homePrefs.first().dynamicColor)
             assertTrue(repo.dynamicColor.first())
         }

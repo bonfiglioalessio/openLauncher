@@ -9,6 +9,7 @@ import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.home.rotationLockIsEnforced
 import io.github.bonfiglioalessio.openlauncher.ui.theme.supportsDynamicColor
+import io.github.bonfiglioalessio.openlauncher.ui.theme.supportsWallpaperBlur
 
 /** Where a [Setting] row lives: directly on a page, or under one of its section headers. */
 internal sealed interface SettingsPlace {
@@ -179,6 +180,20 @@ internal enum class Setting(
         R.string.settings_wallpaper_night_dim_end,
         parent = WALLPAPER_NIGHT_DIM,
         prefKeys = listOf(PrefsRepository.WALLPAPER_NIGHT_DIM_END_MINUTES),
+    ),
+    WALLPAPER_BLUR(
+        SettingsSection.SCREEN,
+        R.string.settings_wallpaper_blur,
+        prefKeys = listOf(PrefsRepository.WALLPAPER_BLUR_MODE),
+        keywordsRes = R.string.settings_keywords_wallpaper_blur,
+        isAvailable = { supportsWallpaperBlur(it.sdkInt) },
+    ),
+    WALLPAPER_BLUR_LEVEL(
+        SettingsSection.SCREEN,
+        R.string.settings_wallpaper_blur_level,
+        parent = WALLPAPER_BLUR,
+        prefKeys = listOf(PrefsRepository.WALLPAPER_BLUR_LEVEL),
+        isAvailable = { supportsWallpaperBlur(it.sdkInt) },
     ),
     LEFT_PADDING(
         SettingsSection.SCREEN,

@@ -91,6 +91,14 @@ class SettingsCatalogTest {
     }
 
     @Test
+    fun `wallpaper blur needs Android 12`() {
+        listOf(Setting.WALLPAPER_BLUR, Setting.WALLPAPER_BLUR_LEVEL).forEach { setting ->
+            assertTrue(setting.id, setting.isAvailable(phone.copy(sdkInt = Build.VERSION_CODES.S)))
+            assertFalse(setting.id, setting.isAvailable(phone.copy(sdkInt = Build.VERSION_CODES.R)))
+        }
+    }
+
+    @Test
     fun `wide layout rows need a wide window`() {
         val landscapePhone = phone.copy(screenWidthDp = 890)
         val tablet = phone.copy(smallestScreenWidthDp = 800, screenWidthDp = 1280)
@@ -113,6 +121,8 @@ class SettingsCatalogTest {
     fun `everything else is available everywhere`() {
         val gated = setOf(
             Setting.DYNAMIC_COLOR,
+            Setting.WALLPAPER_BLUR,
+            Setting.WALLPAPER_BLUR_LEVEL,
             Setting.DOUBLE_TAP_LOCK,
             Setting.ENABLE_ACCESSIBILITY,
             Setting.PERMISSION_ACCESSIBILITY,

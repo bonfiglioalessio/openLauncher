@@ -119,6 +119,8 @@ class LauncherBackupTest {
             PrefsRepository.DYNAMIC_COLOR to true,
             PrefsRepository.APP_FONT_PRESET to AppFontPreset.SYSTEM.id,
             PrefsRepository.WALLPAPER_DIM_PERCENT to 20,
+            PrefsRepository.WALLPAPER_BLUR_MODE to "always",
+            PrefsRepository.WALLPAPER_BLUR_LEVEL to 3,
             PrefsRepository.ALLOW_HOME_ROTATION to true,
             PrefsRepository.TWO_COLUMN_LAYOUT to true,
             PrefsRepository.HOME_SIDE_PADDING_OFFSET_DP to 24,
@@ -180,6 +182,8 @@ class LauncherBackupTest {
         assertEquals(true, plan.prefValues[PrefsRepository.DYNAMIC_COLOR])
         assertEquals(AppFontPreset.SYSTEM.id, plan.prefValues[PrefsRepository.APP_FONT_PRESET])
         assertEquals(20, plan.prefValues[PrefsRepository.WALLPAPER_DIM_PERCENT])
+        assertEquals("always", plan.prefValues[PrefsRepository.WALLPAPER_BLUR_MODE])
+        assertEquals(3, plan.prefValues[PrefsRepository.WALLPAPER_BLUR_LEVEL])
         assertEquals(16, plan.prefValues[PrefsRepository.WIDGET_CORNER_RADIUS_DP])
         assertEquals(true, plan.prefValues[PrefsRepository.ALLOW_HOME_ROTATION])
         assertEquals(true, plan.prefValues[PrefsRepository.TWO_COLUMN_LAYOUT])

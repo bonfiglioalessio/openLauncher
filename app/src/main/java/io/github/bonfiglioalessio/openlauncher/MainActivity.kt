@@ -54,7 +54,9 @@ import io.github.bonfiglioalessio.openlauncher.ui.settings.Setting
 import io.github.bonfiglioalessio.openlauncher.ui.settings.SettingsScreen
 import io.github.bonfiglioalessio.openlauncher.ui.settings.openSettingsOn
 import io.github.bonfiglioalessio.openlauncher.ui.settings.settingsRoute
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OpenLauncherTheme
+import io.github.bonfiglioalessio.openlauncher.ui.theme.rememberWallpaperBlurState
 import io.github.bonfiglioalessio.openlauncher.util.AppFontPreset
 import io.github.bonfiglioalessio.openlauncher.util.AppLocale
 import io.github.bonfiglioalessio.openlauncher.util.HomeIconTransitionHost
@@ -263,6 +265,10 @@ class MainActivity : ComponentActivity() {
                 ShortcutActionController { item -> startCreateShortcutFlow(item) }
             }
             val appLocale = remember { AppLocale.uiLocale(this) }
+            val wallpaperBlur = rememberWallpaperBlurState(
+                mode = rootUiPrefs.wallpaperBlurMode,
+                level = rootUiPrefs.wallpaperBlurLevel,
+            )
             OpenLauncherTheme(
                 darkTheme = darkTheme,
                 dynamicColor = rootUiPrefs.dynamicColor,
@@ -273,6 +279,7 @@ class MainActivity : ComponentActivity() {
                     LocalWidgetActionController provides widgetController,
                     LocalShortcutActionController provides shortcutController,
                     LocalHomeDarkText provides homeDarkText,
+                    LocalWallpaperBlur provides wallpaperBlur,
                     LocalAppLocale provides appLocale,
                     LocalIconTransitionHost provides iconTransitionHost,
                 ) {

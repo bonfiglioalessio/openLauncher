@@ -39,6 +39,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchFolderInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.ClockTimeText
 import io.github.bonfiglioalessio.openlauncher.ui.components.LocalIconPackKey
@@ -602,6 +603,42 @@ internal fun ThemePickerSheet(
             }
             Text(
                 text = stringResource(R.string.settings_theme_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = SheetInk.copy(alpha = 0.62f),
+                modifier = Modifier.padding(top = 12.dp),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun WallpaperBlurPickerSheet(
+    selectedMode: WallpaperBlurMode,
+    onSelect: (WallpaperBlurMode) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    NiagaraBottomSheet(onDismiss = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 22.dp, vertical = 6.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.settings_wallpaper_blur),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = SheetInk,
+            )
+            Spacer(modifier = Modifier.height(10.dp))
+            WallpaperBlurMode.entries.forEach { mode ->
+                PickerOptionRow(
+                    title = wallpaperBlurModeLabel(mode),
+                    selected = selectedMode == mode,
+                    onClick = { onSelect(mode) },
+                )
+            }
+            Text(
+                text = stringResource(R.string.settings_wallpaper_blur_desc),
                 style = MaterialTheme.typography.bodySmall,
                 color = SheetInk.copy(alpha = 0.62f),
                 modifier = Modifier.padding(top = 12.dp),

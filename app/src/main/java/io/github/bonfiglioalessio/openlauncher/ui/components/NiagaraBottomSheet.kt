@@ -1,5 +1,10 @@
 package io.github.bonfiglioalessio.openlauncher.ui.components
 
+import android.os.Build
+import android.view.View
+import android.view.ViewParent
+import android.view.Window
+import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,19 +22,62 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import io.github.bonfiglioalessio.openlauncher.ui.home.LARGE_SCREEN_SW_DP
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalOverlayText
 import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalSheetColors
+import io.github.bonfiglioalessio.openlauncher.ui.theme.LocalWallpaperBlur
 import io.github.bonfiglioalessio.openlauncher.ui.theme.OverlayTextColors
 import io.github.bonfiglioalessio.openlauncher.ui.theme.WallpaperOverlayText
+
+/**
+ * While the wallpaper blur option is on, blurs everything behind the sheet's own window, the
+ * launcher's content included. The sheet opens that window anyway and SurfaceFlinger does the
+ * blur, so the app draws nothing extra.
+ */
+@Composable
+private fun SheetBlurBehind() {
+    val blur = LocalWallpaperBlur.current
+    if (!blur.isOn || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+    val view = LocalView.current
+    val radiusPx = with(LocalDensity.current) { blur.radiusDp.dp.roundToPx() }
+    DisposableEffect(view, radiusPx) {
+        view.dialogWindow()?.let { window ->
+            val attrs = window.attributes
+            attrs.flags = attrs.flags or WindowManager.LayoutParams.FLAG_BLUR_BEHIND
+            attrs.blurBehindRadius = radiusPx
+            // The system drops a blur layer that is fully transparent: keep a dim behind it.
+            if (attrs.flags and WindowManager.LayoutParams.FLAG_DIM_BEHIND == 0) {
+                attrs.flags = attrs.flags or WindowManager.LayoutParams.FLAG_DIM_BEHIND
+                attrs.dimAmount = SHEET_BLUR_DIM_AMOUNT
+            }
+            window.attributes = attrs
+        }
+        onDispose { }
+    }
+}
+
+private const val SHEET_BLUR_DIM_AMOUNT = 0.01f
+
+/** The window of the dialog this view is shown in, or null outside a dialog. */
+private fun View.dialogWindow(): Window? {
+    var current: ViewParent? = parent
+    while (current != null) {
+        if (current is DialogWindowProvider) return current.window
+        current = current.parent
+    }
+    return null
+}
 
 /** What to draw under the content of every sheet opened below the provider; null for nothing. */
 internal val LocalSheetFooter = staticCompositionLocalOf<(@Composable () -> Unit)?> { null }
@@ -111,6 +159,7 @@ fun NiagaraBottomSheet(
         } else {
             WallpaperOverlayText
         }
+        SheetBlurBehind()
         CompositionLocalProvider(
             LocalInvertOutlineIcons provides colors.isLight,
             LocalOverlayText provides overlayText,

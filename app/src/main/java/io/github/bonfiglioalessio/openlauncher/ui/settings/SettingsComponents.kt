@@ -39,6 +39,8 @@ import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
+import io.github.bonfiglioalessio.openlauncher.data.model.clampWallpaperBlurLevel
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.theme.SheetInk
@@ -421,6 +423,20 @@ internal fun themeModeLabel(mode: ThemeMode): String = when (mode) {
     ThemeMode.SYSTEM -> stringResource(R.string.theme_system)
     ThemeMode.DARK -> stringResource(R.string.theme_dark)
     ThemeMode.LIGHT -> stringResource(R.string.theme_light)
+}
+
+@Composable
+internal fun wallpaperBlurModeLabel(mode: WallpaperBlurMode): String = when (mode) {
+    WallpaperBlurMode.OFF -> stringResource(R.string.settings_off)
+    WallpaperBlurMode.OVERLAYS -> stringResource(R.string.wallpaper_blur_overlays)
+    WallpaperBlurMode.ALWAYS -> stringResource(R.string.wallpaper_blur_always)
+}
+
+@Composable
+internal fun wallpaperBlurLevelLabel(level: Int): String = when (clampWallpaperBlurLevel(level)) {
+    1 -> stringResource(R.string.wallpaper_blur_level_low)
+    2 -> stringResource(R.string.wallpaper_blur_level_medium)
+    else -> stringResource(R.string.wallpaper_blur_level_high)
 }
 
 @Composable

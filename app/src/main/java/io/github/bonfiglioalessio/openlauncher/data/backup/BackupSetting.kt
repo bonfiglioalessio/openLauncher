@@ -8,12 +8,14 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TIME_OF_DAY_MINUTES
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_BLUR_LEVEL
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TIME_OF_DAY_MINUTES
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_BLUR_LEVEL
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_WALLPAPER_NIGHT_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsAlignment
@@ -21,6 +23,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsDisplayMode
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChipsShape
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
+import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.data.model.WidgetCarouselHeight
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
 import io.github.bonfiglioalessio.openlauncher.data.standby.StandbyNightMode
@@ -108,6 +111,13 @@ sealed class BackupSetting(val name: String) {
             Number(
                 PrefsRepository.WALLPAPER_DIM_PERCENT,
                 MIN_WALLPAPER_DIM_PERCENT..MAX_WALLPAPER_DIM_PERCENT,
+            ),
+            Choice(PrefsRepository.WALLPAPER_BLUR_MODE) { id ->
+                WallpaperBlurMode.entries.idOrNull(id) { it.id }
+            },
+            Number(
+                PrefsRepository.WALLPAPER_BLUR_LEVEL,
+                MIN_WALLPAPER_BLUR_LEVEL..MAX_WALLPAPER_BLUR_LEVEL,
             ),
             Flag(PrefsRepository.WALLPAPER_NIGHT_DIM_ENABLED),
             Number(

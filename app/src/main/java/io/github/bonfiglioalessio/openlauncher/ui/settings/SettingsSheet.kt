@@ -37,6 +37,7 @@ internal sealed interface SettingsSheet {
     data object SearchEngine : SettingsSheet
     data object AssistantSearchEngine : SettingsSheet
     data object Theme : SettingsSheet
+    data object WallpaperBlur : SettingsSheet
     data object FavoritesDisplayMode : SettingsSheet
     data object DrawerDisplayMode : SettingsSheet
     data object SearchDisplayMode : SettingsSheet

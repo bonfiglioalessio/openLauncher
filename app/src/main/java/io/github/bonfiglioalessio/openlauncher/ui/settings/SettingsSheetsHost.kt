@@ -375,6 +375,15 @@ internal fun SettingsSheetsHost(ui: SettingsUi) {
             onDismiss = ui::closeSheet,
         )
 
+        SettingsSheet.WallpaperBlur -> WallpaperBlurPickerSheet(
+            selectedMode = prefs.resolvedWallpaperBlurMode,
+            onSelect = { mode ->
+                ui.save { setWallpaperBlurMode(mode) }
+                ui.closeSheet()
+            },
+            onDismiss = ui::closeSheet,
+        )
+
         is SettingsSheet.NightDimTime -> {
             val setting = when (sheet.target) {
                 NightDimTimeTarget.START -> Setting.WALLPAPER_NIGHT_DIM_START
