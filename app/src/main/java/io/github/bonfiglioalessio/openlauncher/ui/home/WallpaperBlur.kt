@@ -7,14 +7,16 @@ import androidx.activity.compose.LocalActivity
 import androidx.annotation.RequiresApi
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import io.github.bonfiglioalessio.openlauncher.data.model.RailEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 
 /**
  * Whether the wallpaper behind the Home window is blurred, for the chosen [blurMode] in [uiMode].
  *
  * With [WallpaperBlurMode.OVERLAYS] the full-screen pages are blurred and Home stays sharp.
- * While the finger is on the letter rail the answer is [wasBlurred]: changing the window there
- * would be a WindowManager call in the middle of a scrub.
+ * A scrub on the letter rail gets the blur with the first list it shows, so the list never sits
+ * on the sharp wallpaper, and then keeps [wasBlurred] until the finger lifts, also back on the
+ * Home entry: a scrub writes the window once at most, never between two letters.
  */
 internal fun wallpaperBlurWanted(
     blurMode: WallpaperBlurMode,
@@ -25,7 +27,7 @@ internal fun wallpaperBlurWanted(
     WallpaperBlurMode.ALWAYS -> true
     WallpaperBlurMode.OVERLAYS -> when (uiMode) {
         HomeUiMode.Home -> false
-        is HomeUiMode.AlphabetScrubbing -> wasBlurred
+        is HomeUiMode.AlphabetScrubbing -> wasBlurred || uiMode.entry != RailEntry.Favorites
         is HomeUiMode.AlphabetBrowse,
         HomeUiMode.RecentInstalls,
         HomeUiMode.Search,

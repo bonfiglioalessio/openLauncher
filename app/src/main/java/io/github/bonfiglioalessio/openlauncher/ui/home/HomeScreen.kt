@@ -740,8 +740,8 @@ internal fun HomeScreen(
         onDispose { }
     }
 
-    // Opt-in wallpaper blur (Android 12+). The value only changes when a page opens or closes,
-    // never between two letters of a scrub, so the window is not written while scrubbing.
+    // Opt-in wallpaper blur (Android 12+). The value changes when a page opens or closes and when
+    // a scrub shows its first list, never between two letters: a scrub writes the window once.
     val wallpaperBlur = LocalWallpaperBlur.current
     val wallpaperBlurHeld = remember { BooleanArray(1) }
     val wallpaperBlurred = wallpaperBlurWanted(wallpaperBlur.mode, uiMode, wallpaperBlurHeld[0])
