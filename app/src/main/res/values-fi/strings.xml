@@ -186,6 +186,8 @@
     <string name="settings_web_search_engine">Verkkohakukone</string>
     <string name="settings_enable_notif_access">Ota ilmoitusten käyttöoikeus käyttöön</string>
     <string name="settings_icon_pack">Kuvakepaketti</string>
+    <string name="settings_home_icon_size">Aloitusnäytön kuvakkeet</string>
+    <string name="settings_drawer_icon_size">Sovellusluettelon kuvakkeet</string>
     <string name="icon_pack_system_default">Järjestelmän oletus</string>
     <string name="icon_pack_builtin_outline">Ääriviiva (sisäänrakennettu)</string>
     <string name="icon_pack_builtin_outline_desc">Pelkistetyt valkoiset ääriviivakuvakkeet</string>

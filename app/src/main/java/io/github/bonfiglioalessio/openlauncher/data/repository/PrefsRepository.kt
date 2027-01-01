@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.bonfiglioalessio.openlauncher.data.model.APP_LABEL_BASE_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_ICON_SIZE_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_LONG_PRESS
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_SWIPE_UP
 import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_QUICK_BUTTON_TAP
@@ -29,6 +30,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.areaTextSpForScale
 import io.github.bonfiglioalessio.openlauncher.data.model.defaultHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.data.model.parseHomeSwipeAction
 import io.github.bonfiglioalessio.openlauncher.data.model.clampAreaTextSp
+import io.github.bonfiglioalessio.openlauncher.data.model.clampIconSizeDp
 import io.github.bonfiglioalessio.openlauncher.data.model.clampTextScalePercent
 import io.github.bonfiglioalessio.openlauncher.data.model.clampTimeOfDayMinutes
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWallpaperBlurLevel
@@ -138,6 +140,10 @@ data class HomePrefs(
     val separateTextSizes: Boolean = false,
     val homeTextSizeSp: Int = APP_LABEL_BASE_SP,
     val drawerTextSizeSp: Int = APP_LABEL_BASE_SP,
+    /** Icon size of Home favorites and of the folders opened from Home. */
+    val homeIconSizeDp: Int = DEFAULT_ICON_SIZE_DP,
+    /** Icon size in the drawer (A–Z list, recent installs, search) and in the folders opened from it. */
+    val drawerIconSizeDp: Int = DEFAULT_ICON_SIZE_DP,
     val showMediaWidget: Boolean = true,
     /** Style of the built-in media card: the compact pill ([MediaWidgetStyle.DEFAULT]) or the expanded card. */
     val mediaWidgetStyle: String = MediaWidgetStyle.DEFAULT.id,
@@ -386,6 +392,8 @@ class PrefsRepository internal constructor(
         val HOME_TEXT_SIZE_SP = intPreferencesKey("home_text_size_sp")
         /** App-name size in the drawer, in sp; unset follows [TEXT_SIZE_SCALE]. */
         val DRAWER_TEXT_SIZE_SP = intPreferencesKey("drawer_text_size_sp")
+        val HOME_ICON_SIZE_DP = intPreferencesKey("home_icon_size_dp")
+        val DRAWER_ICON_SIZE_DP = intPreferencesKey("drawer_icon_size_dp")
         val SHOW_MEDIA_WIDGET = booleanPreferencesKey("show_media_widget")
         val MEDIA_WIDGET_STYLE = stringPreferencesKey("media_widget_style")
         val MEDIA_WIDGET_HEIGHT = stringPreferencesKey("media_widget_height")
@@ -589,6 +597,8 @@ class PrefsRepository internal constructor(
             separateTextSizes = p[SEPARATE_TEXT_SIZES] ?: false,
             homeTextSizeSp = p[HOME_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
             drawerTextSizeSp = p[DRAWER_TEXT_SIZE_SP]?.let(::clampAreaTextSp) ?: areaTextSpForScale(textScale),
+            homeIconSizeDp = clampIconSizeDp(p[HOME_ICON_SIZE_DP] ?: DEFAULT_ICON_SIZE_DP),
+            drawerIconSizeDp = clampIconSizeDp(p[DRAWER_ICON_SIZE_DP] ?: DEFAULT_ICON_SIZE_DP),
             showMediaWidget = p[SHOW_MEDIA_WIDGET] ?: true,
             mediaWidgetStyle = MediaWidgetStyle.fromId(p[MEDIA_WIDGET_STYLE]).id,
             mediaWidgetHeight = MediaWidgetHeight.fromId(p[MEDIA_WIDGET_HEIGHT]).id,
@@ -772,6 +782,14 @@ class PrefsRepository internal constructor(
 
     suspend fun setDrawerTextSizeSp(sp: Int) {
         dataStore.edit { it[DRAWER_TEXT_SIZE_SP] = clampAreaTextSp(sp) }
+    }
+
+    suspend fun setHomeIconSizeDp(dp: Int) {
+        dataStore.edit { it[HOME_ICON_SIZE_DP] = clampIconSizeDp(dp) }
+    }
+
+    suspend fun setDrawerIconSizeDp(dp: Int) {
+        dataStore.edit { it[DRAWER_ICON_SIZE_DP] = clampIconSizeDp(dp) }
     }
 
     suspend fun setShowMediaWidget(show: Boolean) {

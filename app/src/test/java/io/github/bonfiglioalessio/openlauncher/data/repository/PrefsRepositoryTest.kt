@@ -360,6 +360,25 @@ class PrefsRepositoryTest {
         }
 
     @Test
+    fun `Home and drawer icon sizes are independent and clamped`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            val defaults = repo.homePrefs.first()
+            assertEquals(32, defaults.homeIconSizeDp)
+            assertEquals(32, defaults.drawerIconSizeDp)
+
+            repo.setHomeIconSizeDp(44)
+            val homeOnly = repo.homePrefs.first()
+            assertEquals(44, homeOnly.homeIconSizeDp)
+            assertEquals(32, homeOnly.drawerIconSizeDp)
+
+            repo.setDrawerIconSizeDp(2)
+            val both = repo.homePrefs.first()
+            assertEquals(44, both.homeIconSizeDp)
+            assertEquals(24, both.drawerIconSizeDp)
+        }
+
+    @Test
     fun `Home and drawer follow the app text size until separate sizes are on`() =
         runTest(UnconfinedTestDispatcher()) {
             val repo = createRepo(backgroundScope)

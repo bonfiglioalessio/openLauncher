@@ -813,12 +813,15 @@ internal fun HomeScreen(
         homePrefs.assistantSearchEngine,
         homePrefs.assistantAppKey,
         wideLayout.iconScale,
+        homePrefs.homeIconSizeDp,
+        homePrefs.drawerIconSizeDp,
     ) {
         if (!prefsLoaded || !iconPackSynced || syncedIconPackPref != homePrefs.iconPackPackage) {
             return@LaunchedEffect
         }
         if (homeEntries.isEmpty() && appIndex.flatRows.isEmpty()) return@LaunchedEffect
-        val sizePx = with(density) { (32f * wideLayout.iconScale).dp.roundToPx() }
+        val homeIconPx = with(density) { (homePrefs.homeIconSizeDp * wideLayout.iconScale).dp.roundToPx() }
+        val drawerIconPx = with(density) { (homePrefs.drawerIconSizeDp * wideLayout.iconScale).dp.roundToPx() }
         val densityDpi = resources.displayMetrics.densityDpi
         val launcherApps = context.getSystemService(Context.LAUNCHER_APPS_SERVICE) as LauncherApps
         val packageManager = context.packageManager
@@ -855,7 +858,7 @@ internal fun HomeScreen(
                     activityClassName = resolved.activityClassName,
                     userHandle = resolved.userHandle,
                     userSerialNumber = resolved.userSerialNumber,
-                    sizePx = sizePx,
+                    sizePx = homeIconPx,
                     densityDpi = densityDpi,
                     packageManager = packageManager,
                     appLabel = resolved.systemLabel,
@@ -874,7 +877,7 @@ internal fun HomeScreen(
             AppIconCache.prewarmAll(
                 launcherApps = launcherApps,
                 apps = allDrawerApps,
-                sizePx = sizePx,
+                sizePx = drawerIconPx,
                 densityDpi = densityDpi,
                 packageManager = packageManager,
             )
@@ -1461,7 +1464,7 @@ internal fun HomeScreen(
             val containerHeightDp = with(density) { containerSize.height.toDp() }
             val fillRowWidth = wideLayout.twoColumnActive ||
                 shouldFillRowWidth(with(density) { containerSize.width.toDp() })
-            val homeIconSize = (32f * wideLayout.iconScale).dp
+            val homeIconSize = (homePrefs.homeIconSizeDp * wideLayout.iconScale).dp
             val safeTopInsets = if (homePrefs.hideStatusBar) {
                 WindowInsets.displayCutout
             } else {
@@ -2125,7 +2128,7 @@ internal fun HomeScreen(
                     inlineNotificationActions = inlineNotificationActions,
                     nowMillis = nowMillis,
                     wideSidePaddingDp = wideLayout.wideSidePaddingDp,
-                    iconSize = (32f * wideLayout.iconScale).dp,
+                    iconSize = (homePrefs.drawerIconSizeDp * wideLayout.iconScale).dp,
                     twoColumn = wideLayout.twoColumnActive,
                     onAppClick = { launchApp(it, false) },
                     onAppLongClick = { modals.modalApp = it },
@@ -2288,6 +2291,7 @@ internal fun HomeScreen(
                 AreaTextScale(homePrefs.drawerTextScale) {
                     RecentInstallsOverlay(
                         recentApps = appIndex.recentInstalls,
+                        iconSize = homePrefs.drawerIconSizeDp.dp,
                         showIcons = homePrefs.showDrawerIcons,
                         showLabels = homePrefs.showDrawerLabels,
                         onAppClick = { launchApp(it, false) },
@@ -2323,6 +2327,7 @@ internal fun HomeScreen(
                         webSearchEngine = webSearchEngine,
                         assistantSearchEnabled = homePrefs.searchAssistant,
                         assistantSearchEngine = assistantSearchEngine,
+                        iconSize = homePrefs.drawerIconSizeDp.dp,
                         showIcons = homePrefs.showSearchIcons,
                         showLabels = homePrefs.showSearchLabels,
                         onLaunchApp = { launchApp(it, true) },

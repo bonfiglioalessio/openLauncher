@@ -186,6 +186,8 @@
     <string name="settings_web_search_engine">Web search engine</string>
     <string name="settings_enable_notif_access">Enable notification access</string>
     <string name="settings_icon_pack">Icon pack</string>
+    <string name="settings_home_icon_size">Home icons</string>
+    <string name="settings_drawer_icon_size">Drawer icons</string>
     <string name="icon_pack_system_default">System default</string>
     <string name="icon_pack_builtin_outline">Outline (built-in)</string>
     <string name="icon_pack_builtin_outline_desc">Minimalist white outline icons</string>

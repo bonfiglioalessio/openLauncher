@@ -189,6 +189,8 @@
     <string name="settings_web_search_engine">Buscador web</string>
     <string name="settings_enable_notif_access">Activar acceso a notificaciones</string>
     <string name="settings_icon_pack">Paquete de iconos</string>
+    <string name="settings_home_icon_size">Iconos de inicio</string>
+    <string name="settings_drawer_icon_size">Iconos del cajón</string>
     <string name="icon_pack_system_default">Predeterminado del sistema</string>
     <string name="icon_pack_builtin_outline">Contorno (integrado)</string>
     <string name="icon_pack_builtin_outline_desc">Iconos minimalistas blancos de contorno</string>

@@ -122,6 +122,18 @@ internal enum class Setting(
         prefKeys = listOf(PrefsRepository.ICON_PACK_PACKAGE),
         keywordsRes = R.string.settings_keywords_icons,
     ),
+    HOME_ICON_SIZE(
+        SettingsSection.STYLE,
+        R.string.settings_home_icon_size,
+        prefKeys = listOf(PrefsRepository.HOME_ICON_SIZE_DP),
+        keywordsRes = R.string.settings_keywords_text_size,
+    ),
+    DRAWER_ICON_SIZE(
+        SettingsSection.STYLE,
+        R.string.settings_drawer_icon_size,
+        prefKeys = listOf(PrefsRepository.DRAWER_ICON_SIZE_DP),
+        keywordsRes = R.string.settings_keywords_text_size,
+    ),
     APP_FONT(
         SettingsSection.TEXT,
         R.string.settings_app_font,

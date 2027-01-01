@@ -5,6 +5,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_ICON_SIZE_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_TIME_OF_DAY_MINUTES
@@ -12,6 +13,7 @@ import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_BLUR_LEV
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WALLPAPER_DIM_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_WIDGET_CORNER_RADIUS_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_ICON_SIZE_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_MINDFUL_DELAY_SECONDS
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TEXT_SCALE_PERCENT
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_TIME_OF_DAY_MINUTES
@@ -117,6 +119,8 @@ sealed class BackupSetting(val name: String) {
             Number(PrefsRepository.TEXT_SIZE_SCALE, MIN_TEXT_SCALE_PERCENT..MAX_TEXT_SCALE_PERCENT),
             Number(PrefsRepository.HOME_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
             Number(PrefsRepository.DRAWER_TEXT_SIZE_SP, MIN_AREA_TEXT_SP..MAX_AREA_TEXT_SP),
+            Number(PrefsRepository.HOME_ICON_SIZE_DP, MIN_ICON_SIZE_DP..MAX_ICON_SIZE_DP),
+            Number(PrefsRepository.DRAWER_ICON_SIZE_DP, MIN_ICON_SIZE_DP..MAX_ICON_SIZE_DP),
             Number(
                 PrefsRepository.WALLPAPER_DIM_PERCENT,
                 MIN_WALLPAPER_DIM_PERCENT..MAX_WALLPAPER_DIM_PERCENT,

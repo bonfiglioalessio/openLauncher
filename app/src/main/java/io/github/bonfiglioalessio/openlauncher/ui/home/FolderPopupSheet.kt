@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_ICON_SIZE_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.WIDGET_CORNER_RADIUS_AUTO
@@ -119,6 +120,8 @@ fun FolderPopupSheet(
     appsTwoColumn: Boolean = false,
     /** Wide-screen icon scale; full-page rows grow with it instead of shrinking. */
     iconScale: Float = 1f,
+    /** Icon size of the area the folder was opened from; folder icons grow and shrink with it. */
+    iconSizeDp: Int = DEFAULT_ICON_SIZE_DP,
 ) {
     val isFullPage = openStyle == FolderOpenStyle.FULL_PAGE
     val hasWidget = resolvedWidget != null && widgetHostManager != null
@@ -129,7 +132,7 @@ fun FolderPopupSheet(
         isFullPage -> (36f * iconScale).dp
         appsTwoColumn -> 30.dp
         else -> 36.dp
-    }
+    } * (iconSizeDp / DEFAULT_ICON_SIZE_DP.toFloat())
 
     // Full page closes on a downward swipe from the top of the list, like Search.
     val dismissThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }

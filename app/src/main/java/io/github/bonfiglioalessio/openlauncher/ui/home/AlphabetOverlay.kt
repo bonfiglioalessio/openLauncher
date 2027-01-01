@@ -798,6 +798,7 @@ fun AlphabetOverlay(
                                     onSetLocked = onSetPrivateSpaceLocked,
                                     onOpenSettings = onOpenPrivateSpaceSettings,
                                     onOpenDefaultLauncherSettings = onOpenDefaultLauncherSettings,
+                                    iconSize = iconSize,
                                     showIcons = showIcons,
                                     fillWidth = fillRowWidth,
                                 )
@@ -808,6 +809,7 @@ fun AlphabetOverlay(
                                     iconRes = R.drawable.ic_lock,
                                     label = stringResource(R.string.private_lock_short),
                                     onClick = { onSetPrivateSpaceLocked(true) },
+                                    iconSize = iconSize,
                                     onClickLabel = stringResource(R.string.private_lock),
                                     showIcon = showIcons,
                                     showLabel = showLabels,
@@ -820,6 +822,7 @@ fun AlphabetOverlay(
                                     LauncherFooterSection(
                                         onOpenRecentInstalls = onOpenRecentInstalls,
                                         onOpenSettings = onOpenSettings,
+                                        iconSize = iconSize,
                                         showIcons = showIcons,
                                         showLabels = showLabels,
                                         fillWidth = fillRowWidth,
@@ -876,6 +879,7 @@ fun AlphabetOverlay(
 private fun LauncherFooterSection(
     onOpenRecentInstalls: () -> Unit,
     onOpenSettings: () -> Unit,
+    iconSize: Dp,
     showIcons: Boolean = true,
     showLabels: Boolean = true,
     fillWidth: Boolean = true,
@@ -893,6 +897,7 @@ private fun LauncherFooterSection(
             iconRes = R.drawable.ic_history,
             label = stringResource(R.string.recent_installs),
             onClick = onOpenRecentInstalls,
+            iconSize = iconSize,
             showIcon = showIcons,
             showLabel = showLabels,
             fillWidth = fillWidth,
@@ -901,6 +906,7 @@ private fun LauncherFooterSection(
             iconRes = R.drawable.ic_settings,
             label = stringResource(R.string.settings),
             onClick = onOpenSettings,
+            iconSize = iconSize,
             showIcon = showIcons,
             showLabel = showLabels,
             fillWidth = fillWidth,
@@ -914,6 +920,7 @@ private fun FooterActionRow(
     iconRes: Int,
     label: String,
     onClick: () -> Unit,
+    iconSize: Dp,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
     onClickLabel: String? = null,
@@ -948,14 +955,14 @@ private fun FooterActionRow(
     ) {
         if (showIcon) {
             Box(
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(iconSize),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
                     painter = painterResource(iconRes),
                     contentDescription = null,
                     tint = LocalOverlayText.current.text,
-                    modifier = Modifier.size(26.dp),
+                    modifier = Modifier.size(iconSize * 0.8125f),
                 )
             }
         }
@@ -1033,6 +1040,7 @@ private fun PrivateSpaceHeader(
     onSetLocked: (Boolean) -> Unit,
     onOpenSettings: (() -> Unit)?,
     onOpenDefaultLauncherSettings: () -> Unit,
+    iconSize: Dp,
     modifier: Modifier = Modifier,
     showIcons: Boolean = true,
     fillWidth: Boolean = true,
@@ -1045,6 +1053,7 @@ private fun PrivateSpaceHeader(
             label = title,
             subtitle = requiresDefaultSubtitle,
             onClick = onOpenDefaultLauncherSettings,
+            iconSize = iconSize,
             onClickLabel = stringResource(R.string.settings_default_launcher),
             onLongClick = null,
             showIcon = showIcons,
@@ -1082,6 +1091,7 @@ private fun PrivateSpaceHeader(
             label = title,
             subtitle = stringResource(R.string.private_tap_to_unlock),
             onClick = { onSetLocked(false) },
+            iconSize = iconSize,
             onClickLabel = stringResource(R.string.private_unlock),
             onLongClick = onOpenSettings,
             onLongClickLabel = settingsLabel.takeIf { onOpenSettings != null },

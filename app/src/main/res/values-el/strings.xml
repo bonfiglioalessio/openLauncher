@@ -186,6 +186,8 @@
     <string name="settings_web_search_engine">Μηχανή αναζήτησης ιστού</string>
     <string name="settings_enable_notif_access">Ενεργοποίηση πρόσβασης ειδοποιήσεων</string>
     <string name="settings_icon_pack">Πακέτο εικονιδίων</string>
+    <string name="settings_home_icon_size">Εικονίδια Αρχικής</string>
+    <string name="settings_drawer_icon_size">Εικονίδια συρταριού</string>
     <string name="icon_pack_system_default">Προεπιλογή συστήματος</string>
     <string name="icon_pack_builtin_outline">Περίγραμμα (ενσωματωμένο)</string>
     <string name="icon_pack_builtin_outline_desc">Μινιμαλιστικά λευκά εικονίδια περιγράμματος</string>

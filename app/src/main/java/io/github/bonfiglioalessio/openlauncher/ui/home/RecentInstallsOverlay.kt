@@ -30,9 +30,11 @@ import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_ICON_SIZE_DP
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppRow
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeader
 import io.github.bonfiglioalessio.openlauncher.ui.components.OverlayHeaderTextAction
@@ -52,6 +54,7 @@ fun RecentInstallsOverlay(
     onClearAll: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
+    iconSize: Dp = DEFAULT_ICON_SIZE_DP.dp,
     showIcons: Boolean = true,
     showLabels: Boolean = true,
 ) {
@@ -126,6 +129,7 @@ fun RecentInstallsOverlay(
                 ) { app ->
                     AppRow(
                         app = app,
+                        iconSize = iconSize,
                         showIcon = showIcons,
                         showLabel = showLabels,
                         fillWidth = fillRowWidth,

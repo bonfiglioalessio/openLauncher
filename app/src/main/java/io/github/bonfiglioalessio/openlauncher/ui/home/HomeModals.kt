@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.bonfiglioalessio.openlauncher.LocalShortcutActionController
@@ -424,6 +425,7 @@ internal fun BoxScope.HomeModalsHost(
                 widgetCornerRadiusDp = homePrefs.widgetCornerRadiusDp,
                 appsTwoColumn = wideLayout.twoColumnActive,
                 iconScale = wideLayout.iconScale,
+                iconSizeDp = if (folderOpenedFromHome) homePrefs.homeIconSizeDp else homePrefs.drawerIconSizeDp,
             )
         }
     }
@@ -810,6 +812,7 @@ internal fun HomeSearchLayer(
     onLaunchApp: (AppInfo) -> Unit,
     onLaunchSearchShortcut: (SearchShortcut) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
+    iconSize: Dp,
     showIcons: Boolean = true,
     onOpenSheet: (SettingsSheet) -> Unit,
     showLabels: Boolean = true,
@@ -829,6 +832,7 @@ internal fun HomeSearchLayer(
         suggestions = searchSuggestions,
         filteredApps = filteredApps,
         hiddenAppKeys = hiddenAppKeys,
+        iconSize = iconSize,
         showIcons = showIcons,
         showLabels = showLabels,
         onQueryChange = { viewModel.updateSearchQuery(it) },

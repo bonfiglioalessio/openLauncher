@@ -89,6 +89,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.github.bonfiglioalessio.openlauncher.data.model.DEFAULT_ICON_SIZE_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.PrivateSpaceState
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchContact
 import io.github.bonfiglioalessio.openlauncher.data.model.SearchFile
@@ -153,6 +154,8 @@ fun SearchOverlay(
     onContactClick: (SearchContact) -> Unit = {},
     filteredFiles: List<SearchFile> = emptyList(),
     onFileClick: (SearchFile) -> Unit = {},
+    /** Icon size of app and shortcut results; the other rows keep their icons in the same column. */
+    iconSize: Dp = DEFAULT_ICON_SIZE_DP.dp,
     showIcons: Boolean = true,
     showLabels: Boolean = true,
 ) {
@@ -510,6 +513,7 @@ fun SearchOverlay(
                                 app = suggestion.app,
                                 subtitle = if (effectiveShowLabels) resolvedSubtitle else null,
                                 dimmed = suggestion.app.isProfilePaused,
+                                iconSize = iconSize,
                                 showIcon = showIcons,
                                 showLabel = showLabels,
                                 onClick = {
@@ -554,17 +558,7 @@ fun SearchOverlay(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 if (showIcons) {
-                                    Box(
-                                        modifier = Modifier.size(32.dp),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_checklist),
-                                            contentDescription = null,
-                                            tint = HomeTextColor,
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                    }
+                                    SearchRowIcon(iconRes = R.drawable.ic_checklist, size = iconSize)
                                     Spacer(modifier = Modifier.width(18.dp))
                                 }
                                 Column(modifier = Modifier.weight(1f)) {
@@ -588,7 +582,7 @@ fun SearchOverlay(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .horizontalScroll(rememberScrollState())
-                                    .padding(start = if (showIcons) 56.dp else 6.dp, end = 6.dp, bottom = 10.dp),
+                                    .padding(start = if (showIcons) iconSize + 24.dp else 6.dp, end = 6.dp, bottom = 10.dp),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
@@ -680,6 +674,7 @@ fun SearchOverlay(
                                 iconRes = R.drawable.ic_calculate,
                                 title = "= $calculatorResult",
                                 subtitle = stringResource(R.string.search_calculator_tap_to_copy),
+                                iconSize = iconSize,
                                 showIcon = showIcons,
                                 onClick = { copyCalculatorResult(calculatorResult) },
                             )
@@ -716,6 +711,7 @@ fun SearchOverlay(
                                 iconRes = iconRes,
                                 title = title,
                                 subtitle = subtitle,
+                                iconSize = iconSize,
                                 showIcon = showIcons,
                                 onClick = {
                                     keyboardController?.hide()
@@ -749,6 +745,7 @@ fun SearchOverlay(
                             app = app,
                             subtitle = if (effectiveShowLabels) resolvedSubtitle else null,
                             dimmed = app.isProfilePaused,
+                            iconSize = iconSize,
                             showIcon = showIcons,
                             showLabel = showLabels,
                             onClick = {
@@ -783,6 +780,7 @@ fun SearchOverlay(
                                             else -> R.string.private_unlocked_state
                                         },
                                     ),
+                                    iconSize = iconSize,
                                     showIcon = showIcons,
                                     onClick = {
                                         keyboardController?.hide()
@@ -808,6 +806,7 @@ fun SearchOverlay(
                             iconRes = R.drawable.ic_person,
                             title = contact.name,
                             subtitle = contactLabel,
+                            iconSize = iconSize,
                             showIcon = showIcons,
                             onClick = {
                                 keyboardController?.hide()
@@ -838,6 +837,7 @@ fun SearchOverlay(
                                     else -> null
                                 },
                             ).joinToString(" · "),
+                            iconSize = iconSize,
                             showIcon = showIcons,
                             showLabel = showLabels,
                             onClick = {
@@ -865,6 +865,7 @@ fun SearchOverlay(
                             iconRes = R.drawable.ic_file,
                             title = file.name,
                             subtitle = file.folderLabel,
+                            iconSize = iconSize,
                             showIcon = showIcons,
                             onClick = {
                                 keyboardController?.hide()
@@ -923,17 +924,7 @@ fun SearchOverlay(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     if (showIcons) {
-                                        Box(
-                                            modifier = Modifier.size(32.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_search),
-                                                contentDescription = null,
-                                                tint = HomeTextColor,
-                                                modifier = Modifier.size(22.dp),
-                                            )
-                                        }
+                                        SearchRowIcon(iconRes = R.drawable.ic_search, size = iconSize)
                                     }
                                     if (showIcons && effectiveShowLabels) {
                                         Spacer(modifier = Modifier.width(18.dp))
@@ -1020,17 +1011,7 @@ fun SearchOverlay(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     if (showIcons) {
-                                        Box(
-                                            modifier = Modifier.size(32.dp),
-                                            contentAlignment = Alignment.Center,
-                                        ) {
-                                            Icon(
-                                                painter = painterResource(R.drawable.ic_gemini_sparkle),
-                                                contentDescription = null,
-                                                tint = HomeTextColor,
-                                                modifier = Modifier.size(22.dp),
-                                            )
-                                        }
+                                        SearchRowIcon(iconRes = R.drawable.ic_gemini_sparkle, size = iconSize)
                                     }
                                     if (showIcons && effectiveShowLabels) {
                                         Spacer(modifier = Modifier.width(18.dp))
@@ -1146,6 +1127,22 @@ private fun SearchSectionHeader(
     }
 }
 
+/** Glyph of a row that is not an app, centered in the column of the app icons and sized with them. */
+@Composable
+private fun SearchRowIcon(iconRes: Int, size: Dp) {
+    Box(
+        modifier = Modifier.size(size),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            painter = painterResource(iconRes),
+            contentDescription = null,
+            tint = HomeTextColor,
+            modifier = Modifier.size(size * 0.6875f),
+        )
+    }
+}
+
 /** Icon + title + subtitle row, like the web search action (no filled surface). */
 @Composable
 private fun SearchActionRow(
@@ -1153,6 +1150,7 @@ private fun SearchActionRow(
     title: String,
     subtitle: String,
     onClick: () -> Unit,
+    iconSize: Dp,
     showIcon: Boolean = true,
 ) {
     Row(
@@ -1163,17 +1161,7 @@ private fun SearchActionRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (showIcon) {
-            Box(
-                modifier = Modifier.size(32.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(iconRes),
-                    contentDescription = null,
-                    tint = HomeTextColor,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            SearchRowIcon(iconRes = iconRes, size = iconSize)
             Spacer(modifier = Modifier.width(18.dp))
         }
         Column(modifier = Modifier.weight(1f)) {

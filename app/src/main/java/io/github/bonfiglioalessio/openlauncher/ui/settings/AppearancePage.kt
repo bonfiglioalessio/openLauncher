@@ -53,6 +53,7 @@ internal fun AppearancePage(ui: SettingsUi) {
     DynamicColorRow(ui)
     GlassControlsRow(ui)
     IconPackRow(ui)
+    IconSizeRows(ui)
 
     SectionDivider()
     SectionHeader(SettingsSection.TEXT)
@@ -110,6 +111,35 @@ private fun IconPackRow(ui: SettingsUi) {
         setting = Setting.ICON_PACK,
         subtitle = iconPackLabel(ui),
         onClick = { ui.open(SettingsSheet.IconPack) },
+    )
+}
+
+@Composable
+private fun IconSizeRows(ui: SettingsUi) {
+    val prefs = ui.homePrefs
+    var homeSlider by remember(prefs.homeIconSizeDp) {
+        mutableFloatStateOf(prefs.homeIconSizeDp.toFloat())
+    }
+    var drawerSlider by remember(prefs.drawerIconSizeDp) {
+        mutableFloatStateOf(prefs.drawerIconSizeDp.toFloat())
+    }
+    IconSizeSlider(
+        setting = Setting.HOME_ICON_SIZE,
+        value = homeSlider,
+        onValueChange = { homeSlider = it },
+        onValueChangeFinished = {
+            val dp = homeSlider.roundToInt()
+            ui.save { setHomeIconSizeDp(dp) }
+        },
+    )
+    IconSizeSlider(
+        setting = Setting.DRAWER_ICON_SIZE,
+        value = drawerSlider,
+        onValueChange = { drawerSlider = it },
+        onValueChangeFinished = {
+            val dp = drawerSlider.roundToInt()
+            ui.save { setDrawerIconSizeDp(dp) }
+        },
     )
 }
 

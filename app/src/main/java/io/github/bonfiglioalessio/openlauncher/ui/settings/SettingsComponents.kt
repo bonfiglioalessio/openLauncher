@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,8 +38,11 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.DrawerFoldersMode
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderIconStyle
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderOpenStyle
+import io.github.bonfiglioalessio.openlauncher.data.model.ICON_SIZE_STEP_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MAX_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MAX_ICON_SIZE_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.MIN_AREA_TEXT_SP
+import io.github.bonfiglioalessio.openlauncher.data.model.MIN_ICON_SIZE_DP
 import io.github.bonfiglioalessio.openlauncher.data.model.WallpaperBlurMode
 import io.github.bonfiglioalessio.openlauncher.data.model.clampWallpaperBlurLevel
 import io.github.bonfiglioalessio.openlauncher.data.notification.NotificationBadgeStyle
@@ -388,6 +392,54 @@ internal fun TextSizeSpSlider(
             onValueChangeFinished = onValueChangeFinished,
             valueRange = MIN_AREA_TEXT_SP.toFloat()..MAX_AREA_TEXT_SP.toFloat(),
             steps = MAX_AREA_TEXT_SP - MIN_AREA_TEXT_SP - 1,
+        )
+    }
+}
+
+/** Slider for an app icon size in dp, with a sample icon drawn at the picked size. */
+@Composable
+internal fun IconSizeSlider(
+    setting: Setting,
+    value: Float,
+    onValueChange: (Float) -> Unit,
+    onValueChangeFinished: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val dp = value.roundToInt()
+    Column(
+        modifier = modifier
+            .settingAnchor(rememberSettingAnchor(setting))
+            .padding(vertical = 10.dp, horizontal = 4.dp),
+    ) {
+        Row(
+            // As tall as the largest sample, so the slider stays put under the finger.
+            modifier = Modifier.fillMaxWidth().heightIn(min = MAX_ICON_SIZE_DP.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(setting.titleRes),
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(
+                painter = painterResource(R.drawable.ic_apps),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(dp.dp),
+            )
+            Spacer(modifier = Modifier.width(12.dp))
+            Text(
+                text = "$dp dp",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Slider(
+            value = value,
+            onValueChange = onValueChange,
+            onValueChangeFinished = onValueChangeFinished,
+            valueRange = MIN_ICON_SIZE_DP.toFloat()..MAX_ICON_SIZE_DP.toFloat(),
+            steps = (MAX_ICON_SIZE_DP - MIN_ICON_SIZE_DP) / ICON_SIZE_STEP_DP - 1,
         )
     }
 }
