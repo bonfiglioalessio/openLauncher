@@ -91,6 +91,7 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
+import io.github.bonfiglioalessio.openlauncher.util.normalizeCustomWebSearchUrl
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -194,6 +195,8 @@ data class HomePrefs(
     val headerActiveSystemMetric: String = SystemInfoMetric.BATTERY.id,
     val searchWeb: Boolean = true,
     val webSearchEngine: String = WebSearchEngine.DUCKDUCKGO.id,
+    /** Canonical validated template for [WebSearchEngine.CUSTOM], with `%s` as the query placeholder. */
+    val customWebSearchUrl: String? = null,
     val searchAssistant: Boolean = true,
     val assistantSearchEngine: String = AssistantSearchEngine.GEMINI.id,
     /** Search lists matching contacts; also needs READ_CONTACTS. */
@@ -438,6 +441,7 @@ class PrefsRepository internal constructor(
         val WEATHER_SNAPSHOT_RAW = stringPreferencesKey("weather_snapshot_raw")
         val SEARCH_WEB = booleanPreferencesKey("search_web")
         val WEB_SEARCH_ENGINE = stringPreferencesKey("web_search_engine")
+        val CUSTOM_WEB_SEARCH_URL = stringPreferencesKey("custom_web_search_url")
         val SEARCH_ASSISTANT = booleanPreferencesKey("search_assistant")
         val ASSISTANT_SEARCH_ENGINE = stringPreferencesKey("assistant_search_engine")
         val SEARCH_CONTACTS = booleanPreferencesKey("search_contacts")
@@ -580,6 +584,15 @@ class PrefsRepository internal constructor(
         val resolvedFavoritesDisplayMode = p[FAVORITES_DISPLAY_MODE]?.let { FavoritesDisplayMode.fromId(it) }
             ?: if (p[SHOW_FAVORITE_LABELS] == false) FavoritesDisplayMode.ICONS_ONLY else FavoritesDisplayMode.DEFAULT
         val textScale = textScaleOf(p)
+        val customWebSearchUrl = normalizeCustomWebSearchUrl(p[CUSTOM_WEB_SEARCH_URL])
+        val storedWebSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE])
+        val resolvedWebSearchEngine = if (
+            storedWebSearchEngine == WebSearchEngine.CUSTOM && customWebSearchUrl == null
+        ) {
+            WebSearchEngine.DUCKDUCKGO
+        } else {
+            storedWebSearchEngine
+        }
         HomePrefs(
             hideStatusBar = p[HIDE_STATUS_BAR] ?: true,
             hideNavBar = p[HIDE_NAV_BAR] ?: true,
@@ -655,7 +668,8 @@ class PrefsRepository internal constructor(
             headerActiveSystemMetric = SystemInfoMetric.fromId(p[HEADER_ACTIVE_SYSTEM_METRIC])?.id
                 ?: SystemInfoMetric.BATTERY.id,
             searchWeb = p[SEARCH_WEB] ?: true,
-            webSearchEngine = WebSearchEngine.fromId(p[WEB_SEARCH_ENGINE]).id,
+            webSearchEngine = resolvedWebSearchEngine.id,
+            customWebSearchUrl = customWebSearchUrl,
             searchAssistant = p[SEARCH_ASSISTANT] ?: true,
             assistantSearchEngine = AssistantSearchEngine.fromId(p[ASSISTANT_SEARCH_ENGINE]).id,
             searchContacts = p[SEARCH_CONTACTS] ?: false,
@@ -974,7 +988,24 @@ class PrefsRepository internal constructor(
     }
 
     suspend fun setWebSearchEngine(engineId: String) {
-        dataStore.edit { it[WEB_SEARCH_ENGINE] = WebSearchEngine.fromId(engineId).id }
+        val resolved = WebSearchEngine.fromId(engineId)
+        dataStore.edit { prefs ->
+            val hasValidCustomUrl = normalizeCustomWebSearchUrl(prefs[CUSTOM_WEB_SEARCH_URL]) != null
+            prefs[WEB_SEARCH_ENGINE] = if (resolved == WebSearchEngine.CUSTOM && !hasValidCustomUrl) {
+                WebSearchEngine.DUCKDUCKGO.id
+            } else {
+                resolved.id
+            }
+        }
+    }
+
+    /** Saves a validated custom URL template and selects it as the active web search engine. */
+    suspend fun setCustomWebSearchEngine(urlTemplate: String) {
+        val clean = normalizeCustomWebSearchUrl(urlTemplate) ?: return
+        dataStore.edit { prefs ->
+            prefs[CUSTOM_WEB_SEARCH_URL] = clean
+            prefs[WEB_SEARCH_ENGINE] = WebSearchEngine.CUSTOM.id
+        }
     }
 
     suspend fun setSearchAssistant(enabled: Boolean) {

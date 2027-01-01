@@ -1102,11 +1102,12 @@ internal fun HomeScreen(
 
     val currentUiMode by rememberUpdatedState(uiMode)
     val webSearchEngine = WebSearchEngine.fromId(homePrefs.webSearchEngine)
+    val webSearchCustomUrl = homePrefs.customWebSearchUrl
     val runGestureAction: (QuickButtonAction) -> Unit = { action ->
         when (action) {
             QuickButtonAction.None -> Unit
             QuickButtonAction.Search -> viewModel.openSearch()
-            QuickButtonAction.WebSearch -> context.openQuickWebSearch(webSearchEngine)
+            QuickButtonAction.WebSearch -> context.openQuickWebSearch(webSearchEngine, webSearchCustomUrl)
             QuickButtonAction.Assistant -> openAssistantText()
             QuickButtonAction.LockScreen -> {
                 if (!ScreenLockAccessibilityService.lockScreen()) {
@@ -2325,6 +2326,7 @@ internal fun HomeScreen(
                         hiddenAppKeys = hiddenAppKeys,
                         webSearchEnabled = homePrefs.searchWeb,
                         webSearchEngine = webSearchEngine,
+                        webSearchCustomUrl = webSearchCustomUrl,
                         assistantSearchEnabled = homePrefs.searchAssistant,
                         assistantSearchEngine = assistantSearchEngine,
                         iconSize = homePrefs.drawerIconSizeDp.dp,

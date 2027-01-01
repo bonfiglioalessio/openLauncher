@@ -59,9 +59,10 @@ fun Context.expandNotificationDrawer() {
 fun Context.openSearch(
     query: String? = null,
     engine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO,
+    customUrlTemplate: String? = null,
 ) {
     try {
-        val url = engine.buildSearchUrl(query.orEmpty())
+        val url = engine.buildSearchUrl(query.orEmpty(), customUrlTemplate)
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
@@ -107,7 +108,10 @@ fun Context.openAssistantSearch(
     }
 }
 
-fun Context.openQuickWebSearch(engine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO) {
+fun Context.openQuickWebSearch(
+    engine: WebSearchEngine = WebSearchEngine.DUCKDUCKGO,
+    customUrlTemplate: String? = null,
+) {
     if (engine == WebSearchEngine.GOOGLE) {
         val webSearch = Intent(Intent.ACTION_WEB_SEARCH)
             .setPackage(GOOGLE_SEARCH_PACKAGE)
@@ -121,7 +125,7 @@ fun Context.openQuickWebSearch(engine: WebSearchEngine = WebSearchEngine.DUCKDUC
     }
 
     try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(engine.homeUrl))
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(engine.buildHomeUrl(customUrlTemplate)))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         startActivity(intent)
     } catch (_: Exception) {

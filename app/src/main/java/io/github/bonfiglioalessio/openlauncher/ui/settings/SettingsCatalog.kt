@@ -570,7 +570,7 @@ internal enum class Setting(
         SettingsPage.SEARCH,
         R.string.settings_web_search_engine,
         parent = SEARCH_WEB,
-        prefKeys = listOf(PrefsRepository.WEB_SEARCH_ENGINE),
+        prefKeys = listOf(PrefsRepository.WEB_SEARCH_ENGINE, PrefsRepository.CUSTOM_WEB_SEARCH_URL),
         keywordsRes = R.string.settings_keywords_browser,
     ),
     SEARCH_ASSISTANT(

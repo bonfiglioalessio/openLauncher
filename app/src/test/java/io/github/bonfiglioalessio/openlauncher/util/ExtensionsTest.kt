@@ -72,6 +72,143 @@ class ExtensionsTest {
     }
 
     @Test
+    fun `WebSearchEngine custom template builds encoded URL and falls back safely`() {
+        val customUrl = "https://search.example.com/search?q=%s"
+
+        assertEquals(WebSearchEngine.CUSTOM, WebSearchEngine.fromId(WebSearchEngine.CUSTOM.id))
+        assertEquals(
+            "https://search.example.com/search?q=a%26b%3Dc%20d",
+            WebSearchEngine.CUSTOM.buildSearchUrl(" a&b=c d ", customUrl),
+        )
+        assertEquals(
+            "https://search.example.com/search?q=a%26b%3Dc%20d",
+            WebSearchEngine.CUSTOM.buildSearchUrl(" a&b=c d ", "https://search.example.com/search?q={query}"),
+        )
+        assertEquals(
+            "https://search.example.com/find/?lang=en",
+            WebSearchEngine.CUSTOM.buildHomeUrl("https://search.example.com/find/%s?lang=en"),
+        )
+        assertEquals(
+            "https://search.example.com:8443/search?q=",
+            WebSearchEngine.CUSTOM.buildHomeUrl("https://search.example.com:8443/search?q={searchTerms}"),
+        )
+        assertEquals(
+            "https://search.example.com/search?q=x&pct=100%25",
+            WebSearchEngine.CUSTOM.buildSearchUrl("x", "https://search.example.com/search?q=%s&pct=100%25"),
+        )
+        assertEquals(
+            "https://search.example.com/search?q=x&pct=100%",
+            WebSearchEngine.CUSTOM.buildSearchUrl("x", "https://search.example.com/search?q=%s&pct=100%"),
+        )
+        assertEquals(
+            "https://duckduckgo.com/?q=fallback",
+            WebSearchEngine.CUSTOM.buildSearchUrl("fallback", null),
+        )
+        assertEquals(
+            "https://duckduckgo.com/?q=fallback",
+            WebSearchEngine.CUSTOM.buildSearchUrl("fallback", "javascript:alert(%s)"),
+        )
+        assertEquals(
+            "https://duckduckgo.com/?q=fallback",
+            WebSearchEngine.CUSTOM.buildSearchUrl("fallback", "https://example.com/search?q="),
+        )
+        assertEquals(
+            "https://duckduckgo.com/",
+            WebSearchEngine.CUSTOM.buildHomeUrl("https://example.com/search?q="),
+        )
+        assertEquals(
+            "https://duckduckgo.com/",
+            WebSearchEngine.CUSTOM.buildHomeUrl("javascript:alert(%s)"),
+        )
+    }
+
+    @Test
+    fun `custom search URL validation canonicalizes placeholders and rejects invalid templates`() {
+        assertEquals(
+            "https://search.example.com/search?q=%s",
+            normalizeCustomWebSearchUrl("https://search.example.com/search?q=%s"),
+        )
+        assertNull(normalizeCustomWebSearchUrl("  https://search.example.com/search?q=%s  "))
+        assertEquals(
+            CustomWebSearchUrlError.MALFORMED,
+            validateCustomWebSearchUrl(" https://search.example.com/search?q=%s"),
+        )
+        assertEquals(
+            CustomWebSearchUrlError.MALFORMED,
+            validateCustomWebSearchUrl("https://search.example.com/search?q=%s "),
+        )
+        assertEquals(
+            "https://search.example.com/search?q=%s",
+            normalizeCustomWebSearchUrl("https://search.example.com/search?q={searchTerms}"),
+        )
+        assertEquals(
+            "https://search.example.com/search?q=%s",
+            normalizeCustomWebSearchUrl("https://search.example.com/search?q={query}"),
+        )
+        assertEquals(
+            "https://search.example.com/find/%s?lang=en",
+            normalizeCustomWebSearchUrl("https://search.example.com/find/%s?lang=en"),
+        )
+        assertEquals(CustomWebSearchUrlError.BLANK, validateCustomWebSearchUrl("   "))
+        assertEquals(CustomWebSearchUrlError.BLANK, validateCustomWebSearchUrl(null))
+        assertEquals(CustomWebSearchUrlError.MISSING_PLACEHOLDER, validateCustomWebSearchUrl("https://example.com/search?q=x"))
+        assertEquals(
+            CustomWebSearchUrlError.MULTIPLE_PLACEHOLDERS,
+            validateCustomWebSearchUrl("https://example.com/search?q=%s&fallback=%s"),
+        )
+        assertEquals(
+            CustomWebSearchUrlError.MULTIPLE_PLACEHOLDERS,
+            validateCustomWebSearchUrl("https://example.com/search?q={query}&fallback={query}"),
+        )
+        assertEquals(
+            CustomWebSearchUrlError.MIXED_PLACEHOLDERS,
+            validateCustomWebSearchUrl("https://example.com/search?q=%s&fallback={query}"),
+        )
+        assertEquals(
+            CustomWebSearchUrlError.MIXED_PLACEHOLDERS,
+            validateCustomWebSearchUrl("https://example.com/search?q={searchTerms}&fallback={query}"),
+        )
+        assertEquals(CustomWebSearchUrlError.INVALID_SCHEME, validateCustomWebSearchUrl("javascript:alert(%s)"))
+        assertEquals(CustomWebSearchUrlError.INVALID_SCHEME, validateCustomWebSearchUrl("ftp://example.com/?q=%s"))
+        assertEquals(CustomWebSearchUrlError.MALFORMED, validateCustomWebSearchUrl("https:///search?q=%s"))
+        assertEquals(CustomWebSearchUrlError.MALFORMED, validateCustomWebSearchUrl("https://?q=%s"))
+        assertEquals(CustomWebSearchUrlError.MALFORMED, validateCustomWebSearchUrl("https://example.com/search?q=%s extra"))
+        assertEquals(CustomWebSearchUrlError.MALFORMED, validateCustomWebSearchUrl("https://example.com/search?q=%s\nx"))
+        assertEquals(CustomWebSearchUrlError.MALFORMED, validateCustomWebSearchUrl("https://example.com/search?q=%s\u0001"))
+        assertEquals(CustomWebSearchUrlError.MALFORMED, validateCustomWebSearchUrl("https://example.com:bad/?q=%s"))
+        assertEquals(CustomWebSearchUrlError.MALFORMED, validateCustomWebSearchUrl("https://example.com:70000/?q=%s"))
+        assertEquals(CustomWebSearchUrlError.MALFORMED, validateCustomWebSearchUrl("https://[::1/?q=%s"))
+
+        val base = "https://example.com/?q=%s&x="
+        val exactLength = base + "a".repeat(CUSTOM_WEB_SEARCH_URL_MAX_LENGTH - base.length)
+        assertEquals(CUSTOM_WEB_SEARCH_URL_MAX_LENGTH, exactLength.length)
+        assertNull(validateCustomWebSearchUrl(exactLength))
+        assertEquals(
+            CustomWebSearchUrlError.TOO_LONG,
+            validateCustomWebSearchUrl(exactLength + "a"),
+        )
+        assertNull(normalizeCustomWebSearchUrl("ftp://example.com/?q=%s"))
+    }
+
+    @Test
+    fun `custom search display name uses host, port and path instead of the raw template`() {
+        assertEquals(
+            "search.example.com/search",
+            customWebSearchDisplayName("https://search.example.com/search?q=%s"),
+        )
+        assertEquals(
+            "search.example.com:8443/search",
+            customWebSearchDisplayName("https://search.example.com:8443/search?q={query}"),
+        )
+        assertEquals(
+            "search.example.com",
+            customWebSearchDisplayName("https://search.example.com:443/?q=%s"),
+        )
+        assertNull(customWebSearchDisplayName(null))
+        assertNull(customWebSearchDisplayName("https://search.example.com/search?q="))
+    }
+
+    @Test
     fun `openSearch starts ACTION_VIEW with selected engine URI`() {
         val app = RuntimeEnvironment.getApplication()
 
@@ -80,6 +217,23 @@ class ExtensionsTest {
         val startedIntent = Shadows.shadowOf(app).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, startedIntent.action)
         assertEquals("https://www.google.com/search?q=open%20launcher", startedIntent.dataString)
+    }
+
+    @Test
+    fun `openSearch opens custom engine URL with encoded query and falls back when invalid`() {
+        val app = RuntimeEnvironment.getApplication()
+        val template = "https://search.example.com/search?q=%s"
+
+        app.openSearch("a&b c", WebSearchEngine.CUSTOM, template)
+
+        val startedIntent = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, startedIntent.action)
+        assertEquals("https://search.example.com/search?q=a%26b%20c", startedIntent.dataString)
+
+        app.openSearch("fallback", WebSearchEngine.CUSTOM, "https://example.com/search?q=")
+        val fallbackIntent = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, fallbackIntent.action)
+        assertEquals("https://duckduckgo.com/?q=fallback", fallbackIntent.dataString)
     }
 
     @Test
@@ -138,6 +292,16 @@ class ExtensionsTest {
         val googleNative = Shadows.shadowOf(app).nextStartedActivity
         assertEquals(Intent.ACTION_WEB_SEARCH, googleNative.action)
         assertEquals("com.google.android.googlequicksearchbox", googleNative.`package`)
+
+        app.openQuickWebSearch(WebSearchEngine.CUSTOM, "https://example.com:8443/find?q=%s&lang=en")
+        val customHome = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, customHome.action)
+        assertEquals("https://example.com:8443/find?q=&lang=en", customHome.dataString)
+
+        app.openQuickWebSearch(WebSearchEngine.CUSTOM, "not a url")
+        val invalidCustomFallback = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_VIEW, invalidCustomFallback.action)
+        assertEquals("https://duckduckgo.com/", invalidCustomFallback.dataString)
     }
 
     @Test

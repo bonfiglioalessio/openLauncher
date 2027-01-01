@@ -184,6 +184,16 @@
     <string name="bottom_bar_gemini">Perguntar ao Gemini</string>
     <string name="bottom_bar_gemini_desc">Abre o Gemini por texto, voz ou Live</string>
     <string name="settings_web_search_engine">Mecanismo de busca na web</string>
+    <string name="settings_custom_search_engine">Mecanismo de busca personalizado</string>
+    <string name="settings_custom_search_engine_desc" formatted="false">Insira uma URL http:// ou https:// com um único marcador de consulta: %s, {searchTerms} ou {query}.</string>
+    <string name="settings_custom_search_engine_not_set">Nenhuma URL configurada</string>
+    <string name="settings_custom_search_url_label">Modelo de URL de busca</string>
+    <string name="settings_custom_search_engine_hint" formatted="false">A consulta é codificada. {searchTerms} e {query} são salvos como %s, por exemplo https://search.example.com/search?q=%s.</string>
+    <string name="settings_custom_search_edit">Editar URL de busca</string>
+    <string name="settings_custom_search_url_required">Insira uma URL de busca.</string>
+    <string name="settings_custom_search_url_placeholder" formatted="false">A URL deve conter exatamente um marcador de consulta: %s, {searchTerms} ou {query}.</string>
+    <string name="settings_custom_search_url_invalid">Insira uma URL http:// ou https:// válida.</string>
+    <string name="settings_custom_search_url_too_long">A URL deve ter 2048 caracteres ou menos.</string>
     <string name="settings_enable_notif_access">Ativar acesso a notificações</string>
     <string name="settings_icon_pack">Pacote de ícones</string>
     <string name="settings_home_icon_size">Ícones da tela inicial</string>
@@ -856,7 +866,7 @@
     <string name="settings_keywords_dock">dock, barra de pesquisa, Gemini</string>
     <string name="settings_keywords_assistant">IA, AI, Gemini, ChatGPT, Claude, voz</string>
     <string name="settings_keywords_hidden">ocultar, privado, secreto</string>
-    <string name="settings_keywords_browser">Google, DuckDuckGo, navegador</string>
+    <string name="settings_keywords_browser">Google, DuckDuckGo, SearXNG, SearX, Whoogle, degoog, navegador</string>
     <string name="settings_keywords_badges">ponto, contador, não lidas</string>
     <string name="settings_keywords_mindful">bem-estar, pausa, limite, distrações</string>
     <string name="settings_keywords_backup">backup, salvar, transferir</string>
