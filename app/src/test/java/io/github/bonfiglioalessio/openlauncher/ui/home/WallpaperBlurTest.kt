@@ -64,29 +64,43 @@ class WallpaperBlurTest {
     }
 
     @Test
-    fun `scrubbing keeps the blur it started with`() {
+    fun `a scrub from the list keeps its blur on every entry`() {
         scrubs.forEach { mode ->
-            assertFalse("$mode from Home", wallpaperBlurWanted(WallpaperBlurMode.OVERLAYS, mode, wasBlurred = false))
-            assertTrue("$mode from the list", wallpaperBlurWanted(WallpaperBlurMode.OVERLAYS, mode, wasBlurred = true))
+            assertTrue("$mode", wallpaperBlurWanted(WallpaperBlurMode.OVERLAYS, mode, wasBlurred = true))
         }
     }
 
     @Test
-    fun `a scrub from home changes the blur only when the finger lifts`() {
+    fun `a scrub from Home gets the blur with its first list, not on the Home entry`() {
+        scrubs.forEach { mode ->
+            val showsList = mode.entry != RailEntry.Favorites
+            assertEquals("$mode", showsList, wallpaperBlurWanted(WallpaperBlurMode.OVERLAYS, mode, wasBlurred = false))
+        }
+    }
+
+    @Test
+    fun `a scrub changes the blur once at most before the finger lifts`() {
         var blurred = false
+        var changesWhileScrubbing = 0
         val steps = listOf(
             HomeUiMode.Home to false,
-            HomeUiMode.AlphabetScrubbing(RailEntry.Letter('A')) to false,
-            HomeUiMode.AlphabetScrubbing(RailEntry.Letter('B')) to false,
-            HomeUiMode.AlphabetBrowse(targetSection = 'B') to true,
+            HomeUiMode.AlphabetScrubbing(RailEntry.Favorites) to false,
+            HomeUiMode.AlphabetScrubbing(RailEntry.Letter('A')) to true,
+            HomeUiMode.AlphabetScrubbing(RailEntry.Letter('B')) to true,
+            HomeUiMode.AlphabetScrubbing(RailEntry.Favorites) to true,
             HomeUiMode.AlphabetScrubbing(RailEntry.Letter('C')) to true,
+            HomeUiMode.AlphabetBrowse(targetSection = 'C') to true,
+            HomeUiMode.AlphabetScrubbing(RailEntry.Letter('D')) to true,
             HomeUiMode.AlphabetScrubbing(RailEntry.Favorites) to true,
             HomeUiMode.Home to false,
         )
         steps.forEach { (mode, expected) ->
+            val before = blurred
             blurred = wallpaperBlurWanted(WallpaperBlurMode.OVERLAYS, mode, blurred)
             assertEquals("$mode", expected, blurred)
+            if (mode is HomeUiMode.AlphabetScrubbing && blurred != before) changesWhileScrubbing++
         }
+        assertEquals(1, changesWhileScrubbing)
     }
 
     @Test

@@ -116,7 +116,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 ```
 
 - **Verification commands**:
-  - Unit tests (686 tests across 101 suites): `:app:testDebugUnitTest`
+  - Unit tests (687 tests across 101 suites): `:app:testDebugUnitTest`
   - Android Lint: `:app:lintDebug`
   - R8 release APK (~1.7 MB): `:app:assembleRelease` (`app/build/outputs/apk/release/app-release.apk`)
   - Debug APK: `:app:assembleDebug` (`app/build/outputs/apk/debug/app-debug.apk`)
@@ -134,7 +134,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 2. **Never add `material-icons-extended`**: All icons live as small XML vector drawables in `app/src/main/res/drawable/`.
 3. **Zero Full-Screen Offscreen FBOs**: Never put `CompositingStrategy.Offscreen` + `BlendMode.DstIn` on full-screen `LazyColumn` layers (it balloons Vulkan `Graphics` memory from ~7.5 MB to >150 MB). Use per-row `computeRowEdgeAlpha` inside `graphicsLayer` instead.
 4. **GPU-Phase Animations & Scrubbing**: Read `homeAlphaState`, `homeScaleState`, `homeOffsetYState`, `otherSectionsAlphaState`, `displayedScrubEntryState`, `railAlphaState`, and `waveProgressState` ONLY inside `graphicsLayer { }` lambdas so 120Hz transitions and wave scrubbing cause zero recompositions.
-5. **No WindowManager IPC During Scrub**: Keep `HomeScreen`'s system-bars `DisposableEffect` keyed on `showSystemStatusBar`, which is the single `isFullScreenLayer` predicate over the full-screen modes (Search, Recent Installs, Timeline, Hub, Widgets and `HomeUiMode.FolderPage`), never on the full `uiMode`, so scrubbing between letters never triggers synchronous `WindowInsetsControllerCompat` Binder calls.
+5. **No WindowManager IPC During Scrub**: Keep `HomeScreen`'s system-bars `DisposableEffect` keyed on `showSystemStatusBar`, which is the single `isFullScreenLayer` predicate over the full-screen modes (Search, Recent Installs, Timeline, Hub, Widgets and `HomeUiMode.FolderPage`), never on the full `uiMode`, so scrubbing between letters never triggers synchronous `WindowInsetsControllerCompat` Binder calls. The one window write a scrub may make is the wallpaper blur, once, with the first list it shows (invariant 15).
 6. **Zero-Jump, Zero-Blank A–Z Scrubbing**:
    - Keep `AlphabetOverlay` as one persistent `LazyColumn` for `AlphabetScrubbing` and `AlphabetBrowse`.
    - Keep `listState.requestScrollToItem(targetIndex)` inside synchronous `SideEffect` during scrubbing.
@@ -166,7 +166,7 @@ ANDROID_HOME="$HOME/Library/Android/sdk" \
 15. **Wallpaper blur goes through the window only** (opt-in, `WallpaperBlurMode`: off / pages / everywhere, Android 12+):
     - SurfaceFlinger does the blur. `WallpaperBlurHost` sets `FLAG_BLUR_BEHIND` + `blurBehindRadius` on the launcher window together with `FLAG_DIM_BEHIND` at 1%: Android 17 drops a blur layer that is fully transparent, and `Window.setBackgroundBlurRadius` does nothing on a window that is not translucent. Measured on a Pixel 11 Pro at 120 Hz: scrolling is free (the compositor reuses the blurred wallpaper while it stands still) and the launcher's graphics memory does not change.
     - Never blur with `RenderEffect`, an offscreen layer or a library, and never read the wallpaper (`WallpaperManager` needs a storage permission and breaks live wallpapers). Only the wallpaper is blurred, never a rectangle behind one card.
-    - The window is written only when the radius changes. `wallpaperBlurWanted` keeps its value during `AlphabetScrubbing`, so a scrub never writes the window (invariant 5); keep the write keyed on the radius, never on `uiMode`.
+    - The window is written only when the radius changes, and a scrub writes it once at most. With pages only, `wallpaperBlurWanted` turns the blur on with the first list a scrub shows (any entry but `RailEntry.Favorites`), so the list never sits on the sharp wallpaper, and then keeps its value until the finger lifts: moving between letters never writes the window (invariant 5). Measured on a Pixel 11 Pro at 120 Hz, release build, 12 scrubs each: the first 24 frames after the touch were no later with the blur starting there (10 late of 288, worst frame 17 ms median) than with the blur waiting for the release (15 and 13 of 288, 24 and 21 ms). Keep the write keyed on the radius, never on `uiMode`.
     - The window has one writer. A screen asks with `WallpaperBlurRequest(radiusPx)` and `WallpaperBlurHost`, at the root above the navigation, applies the largest request: Home and Settings hand over without one clearing the blur the other still wants. Never write the blur flags from a screen.
     - Anything that depends on the blur reads `LocalWallpaperBlur`, which is off while the option is off or the system has blur disabled (Battery Saver, reduced effects, unsupported GPU): the launcher then looks exactly as it does without the option. Full-screen page scrims go through `pageScrimAlpha`, and `NiagaraBottomSheet` blurs behind its own dialog window.
     - Settings in the dark theme sits on the blurred wallpaper too: its background is `textPageVeil`, the theme background made see-through, and over a light wallpaper only as see-through as its secondary text allows (4.5:1 over white). Home's wallpaper dim is not under Settings, so it takes the wallpaper's own lightness, not `LocalHomeDarkText`. The light theme keeps its solid fill.
