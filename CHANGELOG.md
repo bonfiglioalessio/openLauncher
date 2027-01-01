@@ -55,6 +55,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Media Widget Opens What Is Playing**: Tapping the media widget on Home now opens the same screen as the system media player, such as Spotify's player, instead of the app's start screen. It follows the media notification of the session shown in the widget and falls back to opening the app when there is none. No new permissions, and nothing is stored.
 - **French Translation** (#110): Reviewed and refined French UI strings by @JulienJBO for more natural and consistent wording, added CLDR `many` plural forms, fixed truncated labels, and documented the French terminology glossary in `translate-guide.md`.
 - **Tomorrow Label in Italian and Finnish**: To-Dos and events due tomorrow now say `Domani` and `Huomenna` instead of `Dom` (also short for Sunday) and `Huom.` (also short for "note").
 - **Widget Touch & Scrolling**: Dragging or flicking across a widget no longer opens it by accident. In the Widgets overlay, dragging on a widget header or on a widget list already at its edge now scrolls the overlay instead of getting stuck, and widgets ignore touches while editing, with one outline around each widget and its controls.
