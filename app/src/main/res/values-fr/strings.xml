@@ -167,7 +167,7 @@
     <string name="settings_media_widget_style_default">Par défaut</string>
     <string name="settings_media_widget_style_default_desc">Lecteur compact avec pochette, titre et boutons de lecture</string>
     <string name="settings_media_widget_style_expanded">Étendu</string>
-    <string name="settings_media_widget_style_expanded_desc">Grande carte avec la pochette en arrière-plan, barre de progression et les boutons supplémentaires de l\'appli multimédia</string>
+    <string name="settings_media_widget_style_expanded_desc">Grande carte avec la pochette en arrière-plan, barre de progression et les boutons supplémentaires de l\'application multimédia</string>
     <string name="media_seek">Aller à la position de lecture</string>
     <string name="settings_notif_badges">Pastilles de notification</string>
     <string name="settings_notif_badges_desc">Affiche seulement le nombre de notifications (ex. 1), sans texte, pour préserver la vie privée</string>
@@ -311,7 +311,7 @@
     <string name="settings_footer_version">%1$s · v%2$s</string>
     <string name="settings_footer_license">Open source (GPL-3.0) · Alessio Bonfiglio</string>
     <string name="settings_footer_repo">GitHub</string>
-    <string name="settings_footer_feedback">Retours</string>
+    <string name="settings_footer_feedback">Donner mon avis</string>
     <string name="settings_footer_privacy">Politique de confidentialité</string>
     <string name="settings_report_issue">Signaler un problème</string>
     <string name="settings_copy_environment">Copier les informations système</string>
@@ -602,7 +602,7 @@
     <string name="settings_category_notifications_desc">Pastilles, notifications dépliables, délai de réflexion</string>
     <string name="settings_category_standby_desc">Économiseur d\'écran pendant la charge, avec horloge et planning</string>
     <string name="settings_subsection_folders">Dossiers</string>
-    <string name="settings_subsection_complications">Complications</string>
+    <string name="settings_subsection_complications">Infos</string>
     <string name="settings_subsection_system_bars">Barres système</string>
     <string name="settings_subsection_quick_actions">Actions rapides</string>
     <string name="settings_subsection_alphabet">Index alphabétique</string>
@@ -622,7 +622,7 @@
     <string name="settings_category_home_desc">Horloge, météo, widgets, favoris, barres système</string>
     <string name="settings_category_system_backup_desc">Sauvegarde, langue, lanceur par défaut, autorisations</string>
     <string name="settings_subsection_style">Style</string>
-    <string name="settings_clock_title">Horloge et complications</string>
+    <string name="settings_clock_title">Horloge et infos</string>
     <string name="settings_inline_notif_title">Notifications dépliables</string>
     <string name="settings_subsection_text">Texte</string>
     <string name="settings_subsection_screen">Affichage</string>
