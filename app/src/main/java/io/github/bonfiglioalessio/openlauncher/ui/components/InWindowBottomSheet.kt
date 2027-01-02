@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
@@ -84,6 +85,9 @@ private const val SETTLE_MS = 180
 private const val DISMISS_FRACTION = 0.25f
 private const val DISMISS_VELOCITY = 1_400f
 
+/** Least space around a floating sheet on a phone; a taller navigation bar takes its place. */
+private val FloatingSheetMargins = WindowInsets(left = 16.dp, right = 16.dp, bottom = 16.dp)
+
 /**
  * Bottom sheet drawn inside the caller's window, styled like [NiagaraBottomSheet].
  *
@@ -97,11 +101,14 @@ private const val DISMISS_VELOCITY = 1_400f
  * offset are read only inside `graphicsLayer`, so the slide and the drag never
  * recompose. Dismiss: scrim tap, Back, or a downward drag or fling (also when an
  * inner list is pulled down past its top).
+ *
+ * [floating] detaches the sheet from the screen edges, as it always is on large screens.
  */
 @Composable
 fun <T : Any> BoxScope.InWindowBottomSheet(
     item: T?,
     onDismiss: () -> Unit,
+    floating: Boolean = false,
     content: @Composable ColumnScope.(T) -> Unit,
 ) {
     val visible = item != null
@@ -203,7 +210,8 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
     } else {
         config.screenHeightDp.dp
     }
-    val isFloating = windowWidthDp >= LARGE_SCREEN_SW_DP.dp && windowHeightDp >= 520.dp
+    val isLargeWindow = windowWidthDp >= LARGE_SCREEN_SW_DP.dp && windowHeightDp >= 520.dp
+    val isFloating = floating || isLargeWindow
     val sheetShape = if (isFloating) {
         RoundedCornerShape(28.dp)
     } else {
@@ -227,12 +235,14 @@ fun <T : Any> BoxScope.InWindowBottomSheet(
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .then(
-                if (isFloating) {
-                    Modifier
-                        .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 16.dp)
-                } else {
-                    Modifier
+                when {
+                    isLargeWindow ->
+                        Modifier
+                            .navigationBarsPadding()
+                            .padding(horizontal = 24.dp, vertical = 16.dp)
+                    isFloating ->
+                        Modifier.windowInsetsPadding(WindowInsets.navigationBars.union(FloatingSheetMargins))
+                    else -> Modifier
                 },
             )
             .widthIn(max = 640.dp)

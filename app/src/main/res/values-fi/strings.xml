@@ -645,6 +645,8 @@
     <string name="settings_folder_open_style">Kansion avaamistapa</string>
     <string name="folder_open_style_bottom_sheet">Alhaalta avautuva paneeli</string>
     <string name="folder_open_style_bottom_sheet_desc">Liukuu esiin näytön alareunasta</string>
+    <string name="folder_open_style_floating_sheet">Kelluva paneeli</string>
+    <string name="folder_open_style_floating_sheet_desc">Liukuu esiin alhaalta, irti näytön reunoista</string>
     <string name="folder_open_style_popup">Ponnahdusikkuna</string>
     <string name="folder_open_style_popup_desc">Avautuu keskelle näyttöä sijoitettuna korttina, jota on helpompi käyttää</string>
     <string name="folder_open_style_full_page">Koko näyttö</string>

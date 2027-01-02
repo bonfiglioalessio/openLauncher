@@ -111,6 +111,11 @@ class IssueReportTest {
         )
         assertTrue("Folder full page" in fullPage)
         assertFalse("Folder popup window" in fullPage)
+
+        val floating = issueReportedSettings(
+            HomePrefs(folderOpenStyle = FolderOpenStyle.FLOATING_SHEET.id)
+        )
+        assertTrue("Folder floating sheet" in floating)
     }
 
     @Test

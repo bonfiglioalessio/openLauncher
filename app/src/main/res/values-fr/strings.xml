@@ -656,6 +656,8 @@
     <string name="settings_folder_open_style">Ouverture des dossiers</string>
     <string name="folder_open_style_bottom_sheet">Panneau inférieur</string>
     <string name="folder_open_style_bottom_sheet_desc">Glisse depuis le bas de l\'écran</string>
+    <string name="folder_open_style_floating_sheet">Panneau flottant</string>
+    <string name="folder_open_style_floating_sheet_desc">Glisse depuis le bas, détaché des bords de l\'écran</string>
     <string name="folder_open_style_popup">Fenêtre contextuelle</string>
     <string name="folder_open_style_popup_desc">S\'ouvre en carte centrée, plus facile à atteindre</string>
     <string name="folder_open_style_full_page">Page entière</string>

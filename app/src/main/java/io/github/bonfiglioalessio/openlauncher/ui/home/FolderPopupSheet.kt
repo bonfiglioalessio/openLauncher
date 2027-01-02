@@ -81,7 +81,7 @@ import kotlin.math.roundToInt
 
 /** App-list height cap per container; `null` (full page) fills the height left below the widget. */
 internal fun folderAppListMaxHeight(style: FolderOpenStyle, hasWidget: Boolean): Dp? = when (style) {
-    FolderOpenStyle.BOTTOM_SHEET -> if (hasWidget) 280.dp else 420.dp
+    FolderOpenStyle.BOTTOM_SHEET, FolderOpenStyle.FLOATING_SHEET -> if (hasWidget) 280.dp else 420.dp
     FolderOpenStyle.POPUP -> if (hasWidget) 240.dp else 380.dp
     FolderOpenStyle.FULL_PAGE -> null
 }

@@ -51,6 +51,7 @@ enum class FolderIconStyle(val id: String) {
 /** How a folder opens when tapped: bottom sheet, centered popup, or full page over the wallpaper. */
 enum class FolderOpenStyle(val id: String) {
     BOTTOM_SHEET("bottom_sheet"),
+    FLOATING_SHEET("floating_sheet"),
     POPUP("popup"),
     FULL_PAGE("full_page");
 

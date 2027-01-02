@@ -649,6 +649,8 @@
     <string name="settings_folder_open_style">Folder open style</string>
     <string name="folder_open_style_bottom_sheet">Bottom sheet</string>
     <string name="folder_open_style_bottom_sheet_desc">Slides up from the bottom of the screen</string>
+    <string name="folder_open_style_floating_sheet">Floating sheet</string>
+    <string name="folder_open_style_floating_sheet_desc">Slides up from the bottom, with space around it</string>
     <string name="folder_open_style_popup">Popup window</string>
     <string name="folder_open_style_popup_desc">Opens as a centered card for easier reach</string>
     <string name="folder_open_style_full_page">Full page</string>
