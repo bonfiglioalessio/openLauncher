@@ -47,8 +47,11 @@ import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderPlacement
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.HomeEntry
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
+import io.github.bonfiglioalessio.openlauncher.data.model.ShortcutPlacement
 import io.github.bonfiglioalessio.openlauncher.ui.components.AppIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.ShortcutIcon
 import io.github.bonfiglioalessio.openlauncher.ui.components.FolderPreviewIcon
@@ -74,9 +77,18 @@ fun EditFavoritesSheet(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     shortcuts: List<HomeShortcut> = emptyList(),
+    folderShortcuts: List<FolderShortcut> = emptyList(),
 ) {
     var draft by remember {
-        mutableStateOf(HomeEditDraft.fromStored(favorites, folders, folderAppsByFolderId, shortcuts))
+        mutableStateOf(
+            HomeEditDraft.fromStored(
+                favorites = favorites,
+                folders = folders,
+                folderAppsByFolderId = folderAppsByFolderId,
+                shortcuts = shortcuts,
+                folderShortcutsByFolderId = folderShortcuts.groupBy { it.folderId },
+            )
+        )
     }
     var editingDraftFolderId by remember { mutableStateOf<Long?>(null) }
     var creatingNewDraftFolder by remember { mutableStateOf(false) }
@@ -165,6 +177,48 @@ fun EditFavoritesSheet(
                     initialPlacement = targetFolder?.resolvedPlacement ?: FolderPlacement.HOME,
                     initialCustomIcon = targetFolder?.customIcon,
                     allApps = allApps,
+                    initialShortcuts = resolveFolderShortcutEntries(
+                        memberships = draft.shortcutsForFolder(mode.folderId),
+                        shortcuts = shortcuts,
+                        allAppsByKey = allAppsByKey,
+                    ).map { entry ->
+                        entry.copy(shortcut = entry.shortcut.copy(placement = ShortcutPlacement.FOLDER_ONLY.id))
+                    },
+                    availableShortcuts = (shortcuts + draft.folderShortcuts.orEmpty().values.flatten().map { fs ->
+                        HomeShortcut(
+                            position = fs.position,
+                            packageName = fs.packageName,
+                            shortcutId = fs.shortcutId,
+                            label = "",
+                            userHandleString = fs.userSerial,
+                            placement = ShortcutPlacement.FOLDER_ONLY.id,
+                        )
+                    }).distinctBy { it.shortcutKey }.mapNotNull { row ->
+                        val owner = allAppsByKey[row.appKey] ?: return@mapNotNull null
+                        HomeEntry.Shortcut(
+                            position = 0,
+                            shortcut = row.copy(placement = ShortcutPlacement.FOLDER_ONLY.id),
+                            app = owner,
+                            label = row.effectiveLabel(null),
+                            systemLabel = row.label,
+                        )
+                    },
+                    onSaveShortcuts = { savedShortcuts ->
+                        val currentDraft = draft
+                        val currentFolder = currentDraft.entries
+                            .filterIsInstance<HomeEditEntry.Folder>()
+                            .firstOrNull { it.id == mode.folderId }
+                        draft = currentDraft.updateDraftFolder(
+                            folderId = mode.folderId,
+                            name = currentFolder?.name.orEmpty(),
+                            apps = currentDraft.folderApps[mode.folderId].orEmpty(),
+                            fallbackName = folderFallbackName,
+                            privateKeys = privateKeys,
+                            placement = currentFolder?.resolvedPlacement,
+                            customIcon = currentFolder?.customIcon,
+                            shortcuts = savedShortcuts,
+                        )
+                    },
                     onSave = { name, apps, placement, customIcon ->
                         draft = draft.updateDraftFolder(
                             folderId = mode.folderId,
@@ -174,6 +228,7 @@ fun EditFavoritesSheet(
                             privateKeys = privateKeys,
                             placement = placement,
                             customIcon = customIcon,
+                            shortcuts = draft.shortcutsForFolder(mode.folderId),
                         )
                         editingDraftFolderId = null
                     },
@@ -203,7 +258,8 @@ fun EditFavoritesSheet(
                         draft = draft.moveEntry(from, to)
                     },
                     canAcceptDrop = { from, target ->
-                        draft.entries.getOrNull(from) is HomeEditEntry.App &&
+                        val dragged = draft.entries.getOrNull(from)
+                        (dragged is HomeEditEntry.App || dragged is HomeEditEntry.Shortcut) &&
                             draft.entries.getOrNull(target) is HomeEditEntry.Folder
                     },
                     onDropOnTarget = { from, target ->
@@ -504,9 +560,22 @@ fun EditFavoritesSheet(
 
                                     is HomeEditEntry.Folder -> {
                                         val rawFolderApps = draft.folderApps[entry.id].orEmpty()
+                                        val rawFolderShortcuts = draft.shortcutsForFolder(entry.id)
                                         val resolvedPreviewApps = remember(rawFolderApps, allAppsByKey) {
                                             rawFolderApps.mapNotNull { allAppsByKey[it.appKey] }
                                         }
+                                        val resolvedPreviewShortcuts = remember(
+                                            rawFolderShortcuts,
+                                            shortcuts,
+                                            allAppsByKey,
+                                        ) {
+                                            resolveFolderShortcutEntries(
+                                                memberships = rawFolderShortcuts,
+                                                shortcuts = shortcuts,
+                                                allAppsByKey = allAppsByKey,
+                                            )
+                                        }
+                                        val totalFolderItems = rawFolderApps.size + rawFolderShortcuts.size
                                         val rowBackground = when {
                                             isDropTarget -> SheetInk.copy(alpha = 0.14f)
                                             isDragging -> SheetInk.copy(alpha = 0.12f)
@@ -549,6 +618,7 @@ fun EditFavoritesSheet(
                                                 iconSize = 10.dp,
                                                 cornerRadius = 7.dp,
                                                 customIcon = entry.customIcon,
+                                                shortcuts = resolvedPreviewShortcuts,
                                             )
                                             Spacer(modifier = Modifier.width(12.dp))
                                             Column(
@@ -569,8 +639,8 @@ fun EditFavoritesSheet(
                                                     } else {
                                                         pluralStringResource(
                                                             R.plurals.folder_apps_count,
-                                                            rawFolderApps.size,
-                                                            rawFolderApps.size,
+                                                            totalFolderItems,
+                                                            totalFolderItems,
                                                         )
                                                     },
                                                     style = MaterialTheme.typography.labelSmall,
@@ -612,5 +682,31 @@ fun EditFavoritesSheet(
                 }
             }
         }
+    }
+}
+
+/** Resolves one folder's stored shortcut memberships into displayable entries for the favorites sheet. */
+internal fun resolveFolderShortcutEntries(
+    memberships: List<FolderShortcut>,
+    shortcuts: List<HomeShortcut>,
+    allAppsByKey: Map<String, AppInfo>,
+): List<HomeEntry.Shortcut> {
+    val storedByKey = shortcuts.associateBy { it.shortcutKey }
+    return memberships.mapNotNull { membership ->
+        val owner = allAppsByKey[membership.appKey] ?: return@mapNotNull null
+        val row = storedByKey[membership.shortcutKey] ?: HomeShortcut(
+            position = membership.position,
+            packageName = membership.packageName,
+            shortcutId = membership.shortcutId,
+            label = "",
+            userHandleString = membership.userSerial,
+        )
+        HomeEntry.Shortcut(
+            position = membership.position,
+            shortcut = row.copy(userHandleString = membership.userSerial),
+            app = owner,
+            label = row.effectiveLabel(null),
+            systemLabel = row.label,
+        )
     }
 }
