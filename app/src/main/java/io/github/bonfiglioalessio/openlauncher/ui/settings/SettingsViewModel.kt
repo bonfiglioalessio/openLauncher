@@ -13,6 +13,7 @@ import io.github.bonfiglioalessio.openlauncher.data.files.FileSearchRepository
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
@@ -110,6 +111,9 @@ class SettingsViewModel internal constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
 
     val homeShortcuts: StateFlow<List<HomeShortcut>> = homeFolderRepository.observeHomeShortcuts()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    val folderShortcuts: StateFlow<List<FolderShortcut>> = homeFolderRepository.observeAllFolderShortcuts()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val appList: StateFlow<List<AppInfo>> = combine(

@@ -43,6 +43,7 @@ import io.github.bonfiglioalessio.openlauncher.data.calendar.DeviceCalendar
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
@@ -154,6 +155,7 @@ internal class SettingsUi(
     favorites: State<List<FavoriteApp>>,
     folders: State<List<HomeFolder>>,
     folderAppsByFolderId: State<Map<Long, List<FolderApp>>>,
+    folderShortcuts: State<List<FolderShortcut>>,
     homeShortcuts: State<List<HomeShortcut>>,
     appList: State<List<AppInfo>>,
     hiddenApps: State<List<AppInfo>>,
@@ -169,6 +171,7 @@ internal class SettingsUi(
     val favorites: List<FavoriteApp> by favorites
     val folders: List<HomeFolder> by folders
     val folderAppsByFolderId: Map<Long, List<FolderApp>> by folderAppsByFolderId
+    val folderShortcuts: List<FolderShortcut> by folderShortcuts
     val homeShortcuts: List<HomeShortcut> by homeShortcuts
     val appList: List<AppInfo> by appList
     val hiddenApps: List<AppInfo> by hiddenApps
@@ -493,6 +496,7 @@ internal fun rememberSettingsUi(
     val favorites = viewModel.favorites.collectAsStateWithLifecycle()
     val folders = viewModel.folders.collectAsStateWithLifecycle()
     val folderAppsByFolderId = viewModel.folderAppsByFolderId.collectAsStateWithLifecycle()
+    val folderShortcuts = viewModel.folderShortcuts.collectAsStateWithLifecycle()
     val homeShortcuts = viewModel.homeShortcuts.collectAsStateWithLifecycle()
     val appList = viewModel.appList.collectAsStateWithLifecycle()
     val hiddenApps = viewModel.hiddenApps.collectAsStateWithLifecycle()
@@ -529,6 +533,7 @@ internal fun rememberSettingsUi(
             favorites = favorites,
             folders = folders,
             folderAppsByFolderId = folderAppsByFolderId,
+            folderShortcuts = folderShortcuts,
             homeShortcuts = homeShortcuts,
             appList = appList,
             hiddenApps = hiddenApps,

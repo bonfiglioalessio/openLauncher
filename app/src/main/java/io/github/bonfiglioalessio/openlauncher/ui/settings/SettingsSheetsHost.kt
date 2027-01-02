@@ -69,6 +69,7 @@ internal fun SettingsSheetsHost(ui: SettingsUi) {
                     favorites = ui.favorites,
                     folders = ui.folders.filter { it.isOnHome },
                     folderAppsByFolderId = ui.folderAppsByFolderId,
+                    folderShortcuts = ui.folderShortcuts,
                     shortcuts = ui.homeShortcuts,
                     allApps = ui.appList,
                     resolveApp = { fav ->

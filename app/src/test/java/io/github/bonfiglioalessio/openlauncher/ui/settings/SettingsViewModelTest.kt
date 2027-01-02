@@ -9,6 +9,7 @@ import io.github.bonfiglioalessio.openlauncher.data.db.FolderDao
 import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import io.github.bonfiglioalessio.openlauncher.data.model.FavoriteApp
 import io.github.bonfiglioalessio.openlauncher.data.model.FolderApp
+import io.github.bonfiglioalessio.openlauncher.data.model.FolderShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeFolder
 import io.github.bonfiglioalessio.openlauncher.data.model.HomeShortcut
 import io.github.bonfiglioalessio.openlauncher.data.model.QuickChip
@@ -110,6 +111,7 @@ class SettingsViewModelTest {
         }
         val homeFolderRepository = mockk<HomeFolderRepository>(relaxed = true) {
             every { observeHomeShortcuts() } returns MutableStateFlow(emptyList<HomeShortcut>())
+            every { observeAllFolderShortcuts() } returns MutableStateFlow(emptyList<FolderShortcut>())
         }
         return SettingsViewModel(
             prefsRepository = prefsRepository,
