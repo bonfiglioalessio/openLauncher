@@ -74,6 +74,7 @@ class SettingsSearchTest {
         val alarmResults = search("alarm")
         assertTrue(Setting.SHOW_NEXT_ALARM in alarmResults)
         assertTrue(Setting.STANDBY_SHOW_NEXT_ALARM in alarmResults)
+        assertTrue(Setting.CLOCK_APP in alarmResults)
     }
 
     @Test
@@ -106,6 +107,7 @@ class SettingsSearchTest {
         val italianAlarmResults = search("sveglia", index(texts = italian))
         assertTrue(Setting.SHOW_NEXT_ALARM in italianAlarmResults)
         assertTrue(Setting.STANDBY_SHOW_NEXT_ALARM in italianAlarmResults)
+        assertTrue(Setting.CLOCK_APP in italianAlarmResults)
         val accented = listOf(SettingSearchEntry(Setting.WEATHER_UNIT, "Unità", "", emptyList(), ""))
         listOf("unita", "Unità", "UNITÀ").forEach { assertEquals(accented, searchSettings(accented, it)) }
     }

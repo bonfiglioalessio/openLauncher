@@ -812,6 +812,7 @@ internal fun HomeSearchLayer(
     webSearchEngine: WebSearchEngine,
     assistantSearchEnabled: Boolean,
     assistantSearchEngine: AssistantSearchEngine,
+    preferredClockPackage: String? = null,
     onLaunchApp: (AppInfo) -> Unit,
     onLaunchSearchShortcut: (SearchShortcut) -> Unit,
     onAppLongClick: (AppInfo) -> Unit,
@@ -871,6 +872,7 @@ internal fun HomeSearchLayer(
         onWebSearchLongClick = { onOpenSheet(SettingsSheet.SearchEngine) },
         assistantSearchEnabled = assistantSearchEnabled,
         assistantSearchEngineLabel = assistantSearchEngine.label,
+        preferredClockPackage = preferredClockPackage,
         onAssistantSearch = { q ->
             context.openAssistantSearch(q, assistantSearchEngine)
             viewModel.closeSearch()

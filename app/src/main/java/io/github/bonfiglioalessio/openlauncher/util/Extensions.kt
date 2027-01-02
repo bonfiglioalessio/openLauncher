@@ -22,6 +22,7 @@ import android.provider.CalendarContract
 import android.provider.Settings
 import android.widget.Toast
 import io.github.bonfiglioalessio.openlauncher.R
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
 import java.lang.reflect.Method
 
 fun Context.openDialerApp() {
@@ -417,16 +418,59 @@ fun Context.openClockApp(): Boolean {
     return fallback.resolveActivity(packageManager) != null && tryStartActivity(fallback)
 }
 
+/**
+ * Opens the clock app chosen in Settings, launching it through [AppLauncher] for another profile
+ * (PackageManager cannot start a Work profile activity) or its picked activity for the current
+ * profile. Falls back to the automatic [openClockApp] when no app is selected, when the selection
+ * is gone, or when it cannot be started.
+ */
+fun Context.openClockApp(selectedApp: AppInfo?): Boolean {
+    if (selectedApp == null) return openClockApp()
+    val launched = if (selectedApp.userSerialNumber != 0L) {
+        AppLauncher.launch(
+            context = this,
+            packageName = selectedApp.packageName,
+            activityClassName = selectedApp.activityClassName,
+            userHandle = selectedApp.userHandle,
+        )
+    } else {
+        // Keep the launcher intent's package guard, but launch the exact activity the user picked.
+        val intent = packageManager.getLaunchIntentForPackage(selectedApp.packageName)
+            ?.apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                selectedApp.activityClassName
+                    ?.takeIf { it.isNotBlank() }
+                    ?.let { component = ComponentName(selectedApp.packageName, it) }
+            }
+        tryStartActivity(intent)
+    }
+    return if (launched) true else openClockApp()
+}
+
+/**
+ * The chosen clock app's package when it belongs to the current (personal) profile, so quick
+ * alarm/timer intents can target it. A Work profile clock app cannot be addressed by them.
+ */
+internal fun preferredPersonalClockPackage(
+    clockAppKey: String?,
+    resolveApp: (String) -> AppInfo?,
+): String? = clockAppKey
+    ?.let(resolveApp)
+    ?.takeIf { it.userSerialNumber == 0L }
+    ?.packageName
+
 internal fun buildSetTimerIntent(
     totalSeconds: Int,
     message: String? = null,
     skipUi: Boolean = true,
+    preferredPackage: String? = null,
 ): Intent = Intent(AlarmClock.ACTION_SET_TIMER).apply {
     putExtra(AlarmClock.EXTRA_LENGTH, totalSeconds)
     putExtra(AlarmClock.EXTRA_SKIP_UI, skipUi)
     if (!message.isNullOrBlank()) {
         putExtra(AlarmClock.EXTRA_MESSAGE, message.trim())
     }
+    if (!preferredPackage.isNullOrBlank()) setPackage(preferredPackage)
     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }
 
@@ -435,6 +479,7 @@ internal fun buildSetAlarmIntent(
     minute: Int,
     message: String? = null,
     skipUi: Boolean = true,
+    preferredPackage: String? = null,
 ): Intent = Intent(AlarmClock.ACTION_SET_ALARM).apply {
     putExtra(AlarmClock.EXTRA_HOUR, hour)
     putExtra(AlarmClock.EXTRA_MINUTES, minute)
@@ -442,13 +487,24 @@ internal fun buildSetAlarmIntent(
     if (!message.isNullOrBlank()) {
         putExtra(AlarmClock.EXTRA_MESSAGE, message.trim())
     }
+    if (!preferredPackage.isNullOrBlank()) setPackage(preferredPackage)
     addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 }
 
 fun Context.startQuickTimer(
     totalSeconds: Int,
     message: String? = null,
+    preferredPackage: String? = null,
 ): Boolean {
+    if (!preferredPackage.isNullOrBlank()) {
+        val targeted = buildSetTimerIntent(
+            totalSeconds = totalSeconds,
+            message = message,
+            skipUi = true,
+            preferredPackage = preferredPackage,
+        )
+        if (tryStartActivity(targeted)) return true
+    }
     val intent = buildSetTimerIntent(totalSeconds = totalSeconds, message = message, skipUi = true)
     if (tryStartActivity(intent)) return true
     showToast(AppLocale.localizedString(this, R.string.toast_clock_app_not_found))
@@ -459,7 +515,18 @@ fun Context.setQuickAlarm(
     hour: Int,
     minute: Int,
     message: String? = null,
+    preferredPackage: String? = null,
 ): Boolean {
+    if (!preferredPackage.isNullOrBlank()) {
+        val targeted = buildSetAlarmIntent(
+            hour = hour,
+            minute = minute,
+            message = message,
+            skipUi = true,
+            preferredPackage = preferredPackage,
+        )
+        if (tryStartActivity(targeted)) return true
+    }
     val intent = buildSetAlarmIntent(hour = hour, minute = minute, message = message, skipUi = true)
     if (tryStartActivity(intent)) return true
     showToast(AppLocale.localizedString(this, R.string.toast_clock_app_not_found))

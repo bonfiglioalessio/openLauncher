@@ -680,6 +680,8 @@
     <string name="settings_system_default">Προεπιλογή συστήματος</string>
     <string name="settings_assistant_app">Εφαρμογή βοηθού</string>
     <string name="settings_calendar_app">Εφαρμογή ημερολογίου</string>
+    <string name="settings_clock_app">Εφαρμογή ρολογιού</string>
+    <string name="settings_clock_app_desc">Ανοίγει όταν πατάτε το ρολόι</string>
     <string name="settings_show_weather">Καιρός</string>
     <string name="settings_show_weather_desc">Εμφάνιση τοπικού καιρού δίπλα στο ρολόι από το Breezy Weather ή συμβατές εφαρμογές (εκτός σύνδεσης)</string>
     <string name="settings_show_weather_waiting">Αναμονή για δεδομένα καιρού. Στο Breezy Weather ενεργοποιήστε Ρυθμίσεις -&gt; Widgets και ζωντανή ταπετσαρία -&gt; Κοινή χρήση δεδομένων -&gt; Αποστολή δεδομένων Gadgetbridge -&gt; OpenLauncher.</string>

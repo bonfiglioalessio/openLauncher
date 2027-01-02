@@ -1,14 +1,22 @@
 package io.github.bonfiglioalessio.openlauncher.util
 
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
+import android.content.ComponentName
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.ActivityInfo
+import android.content.pm.LauncherApps
 import android.content.pm.PackageInfo
 import android.content.pm.ResolveInfo
 import android.os.Build
 import android.os.Process
 import android.os.UserHandle
 import android.provider.AlarmClock
+import io.github.bonfiglioalessio.openlauncher.data.model.AppInfo
+import io.mockk.mockk
+import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -275,6 +283,261 @@ class ExtensionsTest {
 
         val started = Shadows.shadowOf(app).nextStartedActivity
         assertEquals(AlarmClock.ACTION_SHOW_ALARMS, started.action)
+    }
+
+    @Test
+    fun `openClockApp with selected app launches that app instead of the default alarm handler`() {
+        val app = RuntimeEnvironment.getApplication()
+        val shadowPm = Shadows.shadowOf(app.packageManager)
+
+        val selectedPkg = "com.example.chosenclock"
+        val oemPkg = "com.example.oemclock"
+        for (pkg in listOf(selectedPkg, oemPkg)) {
+            shadowPm.installPackage(PackageInfo().apply { packageName = pkg })
+            shadowPm.addResolveInfoForIntent(
+                Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_LAUNCHER)
+                    setPackage(pkg)
+                },
+                ResolveInfo().apply {
+                    activityInfo = ActivityInfo().apply {
+                        packageName = pkg
+                        name = "$pkg.MainActivity"
+                    }
+                },
+            )
+        }
+        shadowPm.addResolveInfoForIntent(
+            Intent(AlarmClock.ACTION_SHOW_ALARMS),
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = oemPkg
+                    name = "$oemPkg.AlarmsActivity"
+                }
+            },
+        )
+        val selected = AppInfo(
+            appLabel = "Chosen clock",
+            packageName = selectedPkg,
+            activityClassName = "$selectedPkg.SecondaryActivity",
+            userHandle = Process.myUserHandle(),
+        )
+
+        assertTrue(app.openClockApp(selected))
+
+        val started = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, started.action)
+        assertEquals(selectedPkg, started.component?.packageName)
+        assertEquals("$selectedPkg.SecondaryActivity", started.component?.className)
+    }
+
+    @Test
+    fun `openClockApp launches a Work profile clock through LauncherApps`() {
+        val app = RuntimeEnvironment.getApplication()
+        val launcherApps = mockk<LauncherApps>(relaxed = true)
+        val userHandle = Process.myUserHandle()
+        val context = object : ContextWrapper(app) {
+            override fun getSystemService(name: String): Any? =
+                if (name == Context.LAUNCHER_APPS_SERVICE) launcherApps else super.getSystemService(name)
+        }
+        val activityClass = "com.example.workclock.MainActivity"
+        val selected = AppInfo(
+            appLabel = "Work clock",
+            packageName = "com.example.workclock",
+            activityClassName = activityClass,
+            userHandle = userHandle,
+            userSerialNumber = 10L,
+        )
+
+        assertTrue(context.openClockApp(selected))
+
+        verify(exactly = 1) {
+            launcherApps.startMainActivity(
+                ComponentName(selected.packageName, activityClass),
+                userHandle,
+                null,
+                null,
+            )
+        }
+        assertNull(Shadows.shadowOf(app).nextStartedActivity)
+    }
+
+    @Test
+    fun `preferredPersonalClockPackage accepts personal apps and ignores work or missing`() {
+        fun app(pkg: String, serial: Long) = AppInfo(
+            appLabel = pkg,
+            packageName = pkg,
+            activityClassName = "$pkg.MainActivity",
+            userHandle = Process.myUserHandle(),
+            userSerialNumber = serial,
+        )
+        val apps = mapOf(
+            "com.personal.clock|0" to app("com.personal.clock", 0L),
+            "com.work.clock|10" to app("com.work.clock", 10L),
+        )
+        val resolve: (String) -> AppInfo? = apps::get
+
+        assertEquals("com.personal.clock", preferredPersonalClockPackage("com.personal.clock|0", resolve))
+        assertNull(preferredPersonalClockPackage("com.work.clock|10", resolve))
+        assertNull(preferredPersonalClockPackage("com.missing.clock|0", resolve))
+        assertNull(preferredPersonalClockPackage(null, resolve))
+    }
+
+    @Test
+    fun `openClockApp with missing selected app falls back to the automatic clock choice`() {
+        val app = RuntimeEnvironment.getApplication()
+        val shadowPm = Shadows.shadowOf(app.packageManager)
+
+        val oemPkg = "com.example.oemclock"
+        shadowPm.installPackage(PackageInfo().apply { packageName = oemPkg })
+        shadowPm.addResolveInfoForIntent(
+            Intent(AlarmClock.ACTION_SHOW_ALARMS),
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = oemPkg
+                    name = "$oemPkg.AlarmsActivity"
+                }
+            },
+        )
+        shadowPm.addResolveInfoForIntent(
+            Intent(Intent.ACTION_MAIN).apply {
+                addCategory(Intent.CATEGORY_LAUNCHER)
+                setPackage(oemPkg)
+            },
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = oemPkg
+                    name = "$oemPkg.MainActivity"
+                }
+            },
+        )
+        val missing = AppInfo(
+            appLabel = "Gone clock",
+            packageName = "com.example.goneclock",
+            activityClassName = "com.example.goneclock.MainActivity",
+            userHandle = Process.myUserHandle(),
+        )
+
+        assertTrue(app.openClockApp(missing))
+
+        val started = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, started.action)
+        assertEquals(oemPkg, started.component?.packageName)
+    }
+
+    @Test
+    fun `startQuickTimer and setQuickAlarm target preferred package then fall back untargeted`() {
+        val app = RuntimeEnvironment.getApplication()
+        val shadowPm = Shadows.shadowOf(app.packageManager)
+
+        val clockPkg = "com.example.deskclock"
+        shadowPm.installPackage(PackageInfo().apply { packageName = clockPkg })
+        shadowPm.addResolveInfoForIntent(
+            Intent(AlarmClock.ACTION_SET_TIMER).setPackage(clockPkg),
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = clockPkg
+                    name = "$clockPkg.TimerActivity"
+                }
+            },
+        )
+        shadowPm.addResolveInfoForIntent(
+            Intent(AlarmClock.ACTION_SET_ALARM).setPackage(clockPkg),
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = clockPkg
+                    name = "$clockPkg.AlarmActivity"
+                }
+            },
+        )
+
+        assertTrue(app.startQuickTimer(totalSeconds = 60, message = "tea", preferredPackage = clockPkg))
+        val timer = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(AlarmClock.ACTION_SET_TIMER, timer.action)
+        assertEquals(clockPkg, timer.`package`)
+        assertEquals(60, timer.getIntExtra(AlarmClock.EXTRA_LENGTH, -1))
+        assertEquals("tea", timer.getStringExtra(AlarmClock.EXTRA_MESSAGE))
+
+        assertTrue(app.setQuickAlarm(hour = 7, minute = 30, message = "gym", preferredPackage = clockPkg))
+        val alarm = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(AlarmClock.ACTION_SET_ALARM, alarm.action)
+        assertEquals(clockPkg, alarm.`package`)
+        assertEquals(7, alarm.getIntExtra(AlarmClock.EXTRA_HOUR, -1))
+        assertEquals(30, alarm.getIntExtra(AlarmClock.EXTRA_MINUTES, -1))
+
+        // A preferred package that cannot be started falls back to the untargeted intent.
+        val failingTarget = "com.example.missingclock"
+        val context = object : ContextWrapper(app) {
+            override fun startActivity(intent: Intent) {
+                if (intent.`package` == failingTarget) throw ActivityNotFoundException()
+                super.startActivity(intent)
+            }
+        }
+
+        assertTrue(context.startQuickTimer(totalSeconds = 30, preferredPackage = failingTarget))
+        val fallbackTimer = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(AlarmClock.ACTION_SET_TIMER, fallbackTimer.action)
+        assertNull(fallbackTimer.`package`)
+
+        assertTrue(context.setQuickAlarm(hour = 8, minute = 0, preferredPackage = failingTarget))
+        val fallbackAlarm = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(AlarmClock.ACTION_SET_ALARM, fallbackAlarm.action)
+        assertNull(fallbackAlarm.`package`)
+    }
+
+    @Test
+    fun `openClockApp with failing selected app launch falls back to the automatic clock choice`() {
+        val app = RuntimeEnvironment.getApplication()
+        val shadowPm = Shadows.shadowOf(app.packageManager)
+
+        val selectedPkg = "com.example.brokenclock"
+        val oemPkg = "com.example.oemclock"
+        for (pkg in listOf(selectedPkg, oemPkg)) {
+            shadowPm.installPackage(PackageInfo().apply { packageName = pkg })
+            shadowPm.addResolveInfoForIntent(
+                Intent(Intent.ACTION_MAIN).apply {
+                    addCategory(Intent.CATEGORY_LAUNCHER)
+                    setPackage(pkg)
+                },
+                ResolveInfo().apply {
+                    activityInfo = ActivityInfo().apply {
+                        packageName = pkg
+                        name = "$pkg.MainActivity"
+                    }
+                },
+            )
+        }
+        shadowPm.addResolveInfoForIntent(
+            Intent(AlarmClock.ACTION_SHOW_ALARMS),
+            ResolveInfo().apply {
+                activityInfo = ActivityInfo().apply {
+                    packageName = oemPkg
+                    name = "$oemPkg.AlarmsActivity"
+                }
+            },
+        )
+        val context = object : ContextWrapper(app) {
+            override fun startActivity(intent: Intent) {
+                if (intent.component?.packageName == selectedPkg ||
+                    intent.`package` == selectedPkg
+                ) {
+                    throw ActivityNotFoundException()
+                }
+                super.startActivity(intent)
+            }
+        }
+        val selected = AppInfo(
+            appLabel = "Broken clock",
+            packageName = selectedPkg,
+            activityClassName = "$selectedPkg.MainActivity",
+            userHandle = Process.myUserHandle(),
+        )
+
+        assertTrue(context.openClockApp(selected))
+
+        val started = Shadows.shadowOf(app).nextStartedActivity
+        assertEquals(Intent.ACTION_MAIN, started.action)
+        assertEquals(oemPkg, started.component?.packageName)
     }
 
     @Test

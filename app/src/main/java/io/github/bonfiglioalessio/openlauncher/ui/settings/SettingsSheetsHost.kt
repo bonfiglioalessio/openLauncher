@@ -491,6 +491,13 @@ internal fun SettingsSheetsHost(ui: SettingsUi) {
             onSelect = { appKey -> ui.save { setCalendarAppKey(appKey) } },
         )
 
+        SettingsSheet.ClockApp -> DefaultAppSheet(
+            ui = ui,
+            setting = Setting.CLOCK_APP,
+            selectedAppKey = prefs.clockAppKey,
+            onSelect = { appKey -> ui.save { setClockAppKey(appKey) } },
+        )
+
         SettingsSheet.WeatherTempUnit -> WeatherTempUnitPickerSheet(
             selectedUnit = prefs.resolvedWeatherTempUnit,
             onSelect = { unit ->

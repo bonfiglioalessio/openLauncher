@@ -678,6 +678,8 @@
     <string name="settings_system_default">Padrão do sistema</string>
     <string name="settings_assistant_app">App de assistente</string>
     <string name="settings_calendar_app">App de calendário</string>
+    <string name="settings_clock_app">App de relógio</string>
+    <string name="settings_clock_app_desc">Abre ao tocar no relógio</string>
     <string name="settings_show_weather">Clima</string>
     <string name="settings_show_weather_desc">Mostra o clima local ao lado do relógio a partir do Breezy Weather ou apps compatíveis (offline)</string>
     <string name="settings_show_weather_waiting">Aguardando dados do clima. No Breezy Weather, ative Configurações -&gt; Widgets e papel de parede -&gt; Compartilhamento de dados -&gt; Enviar dados Gadgetbridge -&gt; OpenLauncher.</string>

@@ -136,6 +136,8 @@ fun SearchOverlay(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     webSearchEnabled: Boolean = true,
+    /** Personal-profile clock app package chosen in Settings; null uses the system default. */
+    preferredClockPackage: String? = null,
     webSearchEngineLabel: String = WebSearchEngine.DUCKDUCKGO.label,
     onWebSearch: (String) -> Unit = {},
     onWebSearchLongClick: (() -> Unit)? = null,
@@ -228,7 +230,7 @@ fun SearchOverlay(
     fun triggerQuickClockAction(action: QuickClockAction) {
         when (action) {
             is QuickClockAction.Timer -> {
-                if (context.startQuickTimer(action.totalSeconds, action.label)) {
+                if (context.startQuickTimer(action.totalSeconds, action.label, preferredClockPackage)) {
                     val formatted = QuickClockParser.formatDuration(action.totalSeconds)
                     context.showToast(
                         AppLocale.wrap(context).getString(R.string.toast_timer_started, formatted),
@@ -237,7 +239,7 @@ fun SearchOverlay(
                 }
             }
             is QuickClockAction.Alarm -> {
-                if (context.setQuickAlarm(action.hour, action.minute, action.label)) {
+                if (context.setQuickAlarm(action.hour, action.minute, action.label, preferredClockPackage)) {
                     val formatted = QuickClockParser.formatAlarmTime(action.hour, action.minute, is24Hour)
                     context.showToast(
                         AppLocale.wrap(context).getString(R.string.toast_alarm_set, formatted),

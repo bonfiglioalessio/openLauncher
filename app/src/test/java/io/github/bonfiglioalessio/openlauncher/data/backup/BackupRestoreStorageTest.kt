@@ -16,6 +16,7 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,6 +57,7 @@ class BackupRestoreStorageTest {
             repo.setWallpaperNightDimStartMinutes(22 * 60)
             repo.setWallpaperNightDimEndMinutes(6 * 60)
             repo.setAppHidden("com.old.app|0", hidden = true)
+            repo.setClockAppKey("com.google.android.deskclock|0")
             repo.addHomeWidget(widget)
 
             repo.replaceValues(RESTORED_PREF_KEYS, mapOf(Pair(PrefsRepository.TEXT_SIZE_SCALE, 120)))
@@ -69,6 +71,7 @@ class BackupRestoreStorageTest {
             assertEquals(7 * 60, prefs.wallpaperNightDimEndMinutes)
             assertEquals(1.2f, prefs.textSizeScale, 0.001f)
             assertTrue(repo.hiddenAppKeys.first().isEmpty())
+            assertNull(prefs.clockAppKey)
             assertEquals(listOf(widget), prefs.homeWidgets)
         }
 

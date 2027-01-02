@@ -79,6 +79,7 @@ internal val RESTORED_PREF_KEYS: List<Preferences.Key<*>> = BackupSetting.all.ma
     PrefsRepository.QUICK_BUTTON_LONG_PRESS_ACTION,
     PrefsRepository.ASSISTANT_APP_KEY,
     PrefsRepository.CALENDAR_APP_KEY,
+    PrefsRepository.CLOCK_APP_KEY,
     PrefsRepository.WEATHER_APP_KEY,
     PrefsRepository.MUTED_HUB_PACKAGES,
 )
@@ -153,6 +154,7 @@ internal fun exportSettings(prefs: Preferences, profiles: ProfileSerials): Backu
         ),
         assistantApp = prefs[PrefsRepository.ASSISTANT_APP_KEY]?.let(profiles::toPortable),
         calendarApp = prefs[PrefsRepository.CALENDAR_APP_KEY]?.let(profiles::toPortable),
+        clockApp = prefs[PrefsRepository.CLOCK_APP_KEY]?.let(profiles::toPortable),
         weatherApp = prefs[PrefsRepository.WEATHER_APP_KEY]?.let(profiles::toPortable),
         mutedHubPackages = prefs[PrefsRepository.MUTED_HUB_PACKAGES].orEmpty().toList(),
     )
@@ -349,6 +351,9 @@ internal fun planRestore(backup: LauncherBackup, target: RestoreTarget): Restore
     }
     s.calendarApp?.let(::resolve)?.let {
         values[PrefsRepository.CALENDAR_APP_KEY] = it.appKey
+    }
+    s.clockApp?.let(::resolve)?.let {
+        values[PrefsRepository.CLOCK_APP_KEY] = it.appKey
     }
     s.weatherApp?.let(::resolve)?.let {
         values[PrefsRepository.WEATHER_APP_KEY] = it.appKey

@@ -712,6 +712,24 @@ class PrefsRepositoryTest {
         }
 
     @Test
+    fun `clockAppKey persists a trimmed app key, rejects malformed values, and clears`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+
+            assertNull(repo.homePrefs.first().clockAppKey)
+
+            repo.setClockAppKey(" com.google.android.deskclock|0 ")
+            assertEquals("com.google.android.deskclock|0", repo.homePrefs.first().clockAppKey)
+
+            repo.setClockAppKey("invalid_no_pipe")
+            assertNull(repo.homePrefs.first().clockAppKey)
+
+            repo.setClockAppKey("com.google.android.deskclock|0")
+            repo.setClockAppKey(null)
+            assertNull(repo.homePrefs.first().clockAppKey)
+        }
+
+    @Test
     fun `searchAssistant and assistantSearchEngine persist and fall back to Gemini`() =
         runTest(UnconfinedTestDispatcher()) {
             val repo = createRepo(backgroundScope)

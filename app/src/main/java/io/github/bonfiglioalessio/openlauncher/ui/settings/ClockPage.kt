@@ -181,6 +181,7 @@ internal fun ClockPage(
                                 ShowDateRow(ui)
                                 ClockSystemInfoRow(ui)
                                 ShowNextAlarmRow(ui)
+                                ClockAppRow(ui)
 
                                 SectionDivider()
                                 WeatherRows(ui)
@@ -718,6 +719,16 @@ private fun ShowNextAlarmRow(ui: SettingsUi) {
         setting = Setting.SHOW_NEXT_ALARM,
         checked = ui.homePrefs.showNextAlarm,
         onCheckedChange = { enabled -> ui.save { setShowNextAlarm(enabled) } },
+    )
+}
+
+@Composable
+private fun ClockAppRow(ui: SettingsUi) {
+    SettingsAction(
+        setting = Setting.CLOCK_APP,
+        subtitle = ui.homePrefs.clockAppKey?.let(ui::appLabel)
+            ?: stringResource(R.string.settings_system_default),
+        onClick = { ui.open(SettingsSheet.ClockApp) },
     )
 }
 

@@ -864,6 +864,62 @@ class LauncherBackupTest {
     }
 
     @Test
+    fun `clock app round-trips with profile remapping and skips missing apps`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.CLOCK_APP_KEY to "com.google.android.deskclock|10",
+        )
+        val decoded = roundTrip(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = exportSettings(prefs, oldPhone),
+                home = emptyList(),
+                todos = null,
+            ),
+        )
+        assertEquals(PortableAppKey("com.google.android.deskclock", BackupProfile.WORK), decoded.settings.clockApp)
+
+        val remapped = planRestore(
+            decoded,
+            target(listOf(app("com.google.android.deskclock", serial = 13L))),
+        )
+        assertEquals("com.google.android.deskclock|13", remapped.prefValues[PrefsRepository.CLOCK_APP_KEY])
+        assertEquals(0, remapped.skippedApps)
+
+        val missing = planRestore(decoded, target(emptyList()))
+        assertNull(missing.prefValues[PrefsRepository.CLOCK_APP_KEY])
+        assertEquals(1, missing.skippedApps)
+
+        val noWork = planRestore(
+            decoded,
+            target(
+                listOf(app("com.google.android.deskclock", serial = 13L)),
+                profiles = ProfileSerials(personal = 0L, work = null),
+            ),
+        )
+        assertNull(noWork.prefValues[PrefsRepository.CLOCK_APP_KEY])
+        assertEquals(1, noWork.skippedApps)
+
+        val withoutClock = planRestore(
+            LauncherBackup(
+                appVersion = "1.8.0",
+                language = null,
+                settings = BackupSettingValues(),
+                home = emptyList(),
+                todos = null,
+            ),
+            target(emptyList()),
+        )
+        assertFalse(PrefsRepository.CLOCK_APP_KEY in withoutClock.prefValues)
+        assertTrue(PrefsRepository.CLOCK_APP_KEY in RESTORED_PREF_KEYS)
+
+        val privatePrefs = mutablePreferencesOf(
+            PrefsRepository.CLOCK_APP_KEY to "com.secret.clock|99",
+        )
+        assertNull(exportSettings(privatePrefs, oldPhone).clockApp)
+    }
+
+    @Test
     fun `searchAssistant and assistantSearchEngine round-trip through backup`() {
         val prefs = mutablePreferencesOf(
             PrefsRepository.SEARCH_ASSISTANT to false,

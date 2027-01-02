@@ -688,6 +688,8 @@
     <string name="settings_system_default">Celle du système</string>
     <string name="settings_assistant_app">Application Assistant</string>
     <string name="settings_calendar_app">Application d\'agenda</string>
+    <string name="settings_clock_app">Application horloge</string>
+    <string name="settings_clock_app_desc">S\'ouvre en touchant l\'horloge</string>
     <string name="settings_show_weather">Météo</string>
     <string name="settings_show_weather_desc">Affiche la météo locale à côté de l\'horloge depuis Breezy Weather ou une application compatible (hors ligne)</string>
     <string name="settings_show_weather_waiting">En attente de données météo. Dans Breezy Weather, activez Paramètres -&gt; Widgets et fond d\'écran animé -&gt; Partage de données -&gt; Envoyer les données Gadgetbridge -&gt; OpenLauncher.</string>

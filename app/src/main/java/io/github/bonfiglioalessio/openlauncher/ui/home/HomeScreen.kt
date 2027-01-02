@@ -204,6 +204,7 @@ import io.github.bonfiglioalessio.openlauncher.util.openVoiceAssistantPackage
 import io.github.bonfiglioalessio.openlauncher.util.openQuickWebSearch
 import io.github.bonfiglioalessio.openlauncher.util.openUrl
 import io.github.bonfiglioalessio.openlauncher.util.openWeatherApp
+import io.github.bonfiglioalessio.openlauncher.util.preferredPersonalClockPackage
 import io.github.bonfiglioalessio.openlauncher.util.showToast
 import io.github.bonfiglioalessio.openlauncher.util.startSystemIntentSender
 import io.github.bonfiglioalessio.openlauncher.util.toggleTorch
@@ -1037,6 +1038,15 @@ internal fun HomeScreen(
             modals.showWeatherDetails = true
         }
     }
+    // Quick alarm/timer intents can only address a package in the current profile. A Work profile
+    // clock app is still used when tapping the Home clock (AppLauncher starts it in its profile),
+    // but quick actions fall back to the untargeted system intent.
+    val preferredClockPackage = remember(homePrefs.clockAppKey, allApps) {
+        preferredPersonalClockPackage(homePrefs.clockAppKey, viewModel::resolveAppByKey)
+    }
+    val openClockAppWithPref: () -> Unit = {
+        context.openClockApp(homePrefs.clockAppKey?.let(viewModel::resolveAppByKey))
+    }
 
     val openNotificationApp: (HubNotificationItem) -> Unit = { item ->
         if (NotificationPreviewStore.openNotification(context, item.key)) {
@@ -1526,9 +1536,7 @@ internal fun HomeScreen(
                 if (homePrefs.showClock) {
                     item(key = "home_clock_header") {
                         ClockBatteryHeader(
-                            onClockClick = {
-                                context.openClockApp()
-                            },
+                            onClockClick = openClockAppWithPref,
                             onDateClick = {
                                 viewModel.openTimeline()
                             },
@@ -2328,6 +2336,7 @@ internal fun HomeScreen(
                         assistantSearchEnabled = homePrefs.searchAssistant,
                         assistantSearchEngine = assistantSearchEngine,
                         iconSize = homePrefs.drawerIconSizeDp.dp,
+                        preferredClockPackage = preferredClockPackage,
                         showIcons = homePrefs.showSearchIcons,
                         showLabels = homePrefs.showSearchLabels,
                         onLaunchApp = { launchApp(it, true) },

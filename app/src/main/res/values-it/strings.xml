@@ -686,6 +686,8 @@
     <string name="settings_system_default">Predefinita di sistema</string>
     <string name="settings_assistant_app">App assistente</string>
     <string name="settings_calendar_app">App calendario</string>
+    <string name="settings_clock_app">App orologio</string>
+    <string name="settings_clock_app_desc">Si apre toccando l\'orologio</string>
     <string name="settings_show_weather">Meteo</string>
     <string name="settings_show_weather_desc">Mostra il meteo locale accanto all\'orologio da Breezy Weather o app compatibili (offline)</string>
     <string name="settings_show_weather_waiting">In attesa dei dati meteo. In Breezy Weather attiva Impostazioni -&gt; Widget e sfondi animati -&gt; Condivisione dati -&gt; Invia dati Gadgetbridge -&gt; OpenLauncher.</string>

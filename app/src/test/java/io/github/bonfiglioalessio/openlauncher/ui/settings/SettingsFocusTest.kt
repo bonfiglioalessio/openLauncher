@@ -40,6 +40,7 @@ class SettingsFocusTest {
         assertEquals(Setting.QUICK_CHIPS, SettingsSheet.EditQuickChips.setting)
         assertEquals(Setting.WIDGET_CAROUSEL, SettingsSheet.EditWidgets.setting)
         assertEquals(Setting.ASSISTANT_APP, SettingsSheet.AssistantOtherApp.setting)
+        assertEquals(Setting.CLOCK_APP, SettingsSheet.ClockApp.setting)
         assertEquals(Setting.CLOCK_SYSTEM_INFO, SettingsSheet.SystemMetrics.setting)
         assertEquals(Setting.MEDIA_WIDGET_STYLE, SettingsSheet.MediaWidgetStyle.setting)
         assertNull(SettingsSheet.AccessibilityDisclosure.setting)
@@ -64,6 +65,7 @@ class SettingsFocusTest {
             Setting.WEATHER,
             Setting.WEATHER_UNIT,
             Setting.WEATHER_APP,
+            Setting.CLOCK_APP,
         ).forEach { setting ->
             assertEquals(setting.id, ClockTab.COMPLICATIONS, clockTabForSetting(setting))
         }

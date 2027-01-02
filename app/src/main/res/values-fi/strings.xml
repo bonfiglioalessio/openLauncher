@@ -677,6 +677,8 @@
     <string name="settings_system_default">Järjestelmän oletus</string>
     <string name="settings_assistant_app">Avustajasovellus</string>
     <string name="settings_calendar_app">Kalenterisovellus</string>
+    <string name="settings_clock_app">Kellosovellus</string>
+    <string name="settings_clock_app_desc">Avautuu, kun napautat kelloa</string>
     <string name="settings_show_weather">Sää</string>
     <string name="settings_show_weather_desc">Näytä paikallinen sää kellon vieressä Breezy Weatherista tai yhteensopivista sovelluksista (offline)</string>
     <string name="settings_show_weather_waiting">Odotetaan säätietoja. Ota Breezy Weatherissa käyttöön Asetukset -&gt; Widgetit ja live-taustakuva -&gt; Tiedonjako -&gt; Lähetä Gadgetbridge-tiedot -&gt; OpenLauncher.</string>

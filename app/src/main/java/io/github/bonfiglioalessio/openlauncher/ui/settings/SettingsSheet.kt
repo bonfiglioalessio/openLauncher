@@ -24,6 +24,7 @@ internal sealed interface SettingsSheet {
     data object AssistantApp : SettingsSheet
     data object AssistantOtherApp : SettingsSheet
     data object CalendarApp : SettingsSheet
+    data object ClockApp : SettingsSheet
     data object WeatherTempUnit : SettingsSheet
     data object WeatherApp : SettingsSheet
     data object IconPack : SettingsSheet
@@ -62,6 +63,7 @@ internal val SettingsSheet.setting: Setting?
         SettingsSheet.EditQuickButton -> Setting.QUICK_BUTTON
         SettingsSheet.EditWidgets -> Setting.WIDGET_CAROUSEL
         SettingsSheet.CalendarPicker -> Setting.CALENDARS
+        SettingsSheet.ClockApp -> Setting.CLOCK_APP
         SettingsSheet.AssistantApp, SettingsSheet.AssistantOtherApp -> Setting.ASSISTANT_APP
         SettingsSheet.WeatherTempUnit -> Setting.WEATHER_UNIT
         SettingsSheet.WeatherApp -> Setting.WEATHER_APP

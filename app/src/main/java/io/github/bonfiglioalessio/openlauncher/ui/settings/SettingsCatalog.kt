@@ -396,6 +396,14 @@ internal enum class Setting(
         prefKeys = listOf(PrefsRepository.SHOW_NEXT_ALARM),
         keywordsRes = R.string.settings_keywords_alarm,
     ),
+    CLOCK_APP(
+        SettingsSection.COMPLICATIONS,
+        R.string.settings_clock_app,
+        R.string.settings_clock_app_desc,
+        parent = SHOW_CLOCK,
+        prefKeys = listOf(PrefsRepository.CLOCK_APP_KEY),
+        keywordsRes = R.string.settings_keywords_alarm,
+    ),
     WEATHER(
         SettingsSection.COMPLICATIONS,
         R.string.settings_show_weather,

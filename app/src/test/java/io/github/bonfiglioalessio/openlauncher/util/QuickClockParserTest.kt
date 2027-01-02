@@ -117,6 +117,36 @@ class QuickClockParserTest {
     }
 
     @Test
+    fun `intent builders target the preferred clock package while keeping extras`() {
+        val timer = buildSetTimerIntent(
+            totalSeconds = 300,
+            message = "pasta",
+            preferredPackage = "com.google.android.deskclock",
+        )
+        assertEquals(AlarmClock.ACTION_SET_TIMER, timer.action)
+        assertEquals("com.google.android.deskclock", timer.`package`)
+        assertEquals(300, timer.getIntExtra(AlarmClock.EXTRA_LENGTH, -1))
+        assertEquals("pasta", timer.getStringExtra(AlarmClock.EXTRA_MESSAGE))
+        assertTrue(timer.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false))
+
+        val alarm = buildSetAlarmIntent(
+            hour = 8,
+            minute = 15,
+            message = "work",
+            preferredPackage = "org.fossify.clock",
+        )
+        assertEquals(AlarmClock.ACTION_SET_ALARM, alarm.action)
+        assertEquals("org.fossify.clock", alarm.`package`)
+        assertEquals(8, alarm.getIntExtra(AlarmClock.EXTRA_HOUR, -1))
+        assertEquals(15, alarm.getIntExtra(AlarmClock.EXTRA_MINUTES, -1))
+        assertEquals("work", alarm.getStringExtra(AlarmClock.EXTRA_MESSAGE))
+        assertTrue(alarm.getBooleanExtra(AlarmClock.EXTRA_SKIP_UI, false))
+
+        assertNull(buildSetTimerIntent(totalSeconds = 60).`package`)
+        assertNull(buildSetAlarmIntent(hour = 8, minute = 15).`package`)
+    }
+
+    @Test
     fun `parses localized timer and alarm keywords and units`() {
         val italian = QuickClockVocabulary.fromCsv(
             timerKeywordsCsv = "timer,conto alla rovescia",

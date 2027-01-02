@@ -187,6 +187,7 @@ data class HomePrefs(
     val bottomBarMode: String = BottomBarMode.NONE.id,
     val assistantAppKey: String? = null,
     val calendarAppKey: String? = null,
+    val clockAppKey: String? = null,
     val showWeather: Boolean = false,
     val weatherTempUnit: String = WeatherTempUnit.AUTO.id,
     val weatherAppKey: String? = null,
@@ -429,6 +430,7 @@ class PrefsRepository internal constructor(
         val BOTTOM_BAR_MODE = stringPreferencesKey("bottom_bar_mode")
         val ASSISTANT_APP_KEY = stringPreferencesKey("assistant_app_key")
         val CALENDAR_APP_KEY = stringPreferencesKey("calendar_app_key")
+        val CLOCK_APP_KEY = stringPreferencesKey("clock_app_key")
         val SHOW_WEATHER = booleanPreferencesKey("show_weather")
         val WEATHER_TEMP_UNIT = stringPreferencesKey("weather_temp_unit")
         val WEATHER_APP_KEY = stringPreferencesKey("weather_app_key")
@@ -648,6 +650,7 @@ class PrefsRepository internal constructor(
             bottomBarMode = resolvedBottomBarMode,
             assistantAppKey = p[ASSISTANT_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
             calendarAppKey = p[CALENDAR_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
+            clockAppKey = p[CLOCK_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
             showWeather = p[SHOW_WEATHER] ?: false,
             weatherTempUnit = WeatherTempUnit.fromId(p[WEATHER_TEMP_UNIT]).id,
             weatherAppKey = p[WEATHER_APP_KEY]?.takeIf { it.isNotBlank() && it.contains('|') },
@@ -1147,6 +1150,13 @@ class PrefsRepository internal constructor(
         val clean = appKey?.trim()?.takeIf { it.isNotEmpty() && it.contains('|') }
         dataStore.edit { prefs ->
             if (clean == null) prefs.remove(CALENDAR_APP_KEY) else prefs[CALENDAR_APP_KEY] = clean
+        }
+    }
+
+    suspend fun setClockAppKey(appKey: String?) {
+        val clean = appKey?.trim()?.takeIf { it.isNotEmpty() && it.contains('|') }
+        dataStore.edit { prefs ->
+            if (clean == null) prefs.remove(CLOCK_APP_KEY) else prefs[CLOCK_APP_KEY] = clean
         }
     }
 
