@@ -31,26 +31,28 @@ enum class CustomWebSearchUrlError {
 
 /**
  * Validates a custom web search URL template: an `http://` or `https://` URL parsed with [Uri],
- * with a host and exactly one query placeholder (`%s`, `{searchTerms}`, or `{query}`). Blank
- * values, whitespace/control characters, mixed or repeated placeholders, missing hosts,
+ * with a host and exactly one query placeholder (`%s`, `{searchTerms}`, or `{query}`). Leading
+ * and trailing whitespace/newlines are trimmed before validation; blank values, whitespace or
+ * control characters inside the template, mixed or repeated placeholders, missing hosts,
  * malformed URLs, non-http(s) schemes and templates over [CUSTOM_WEB_SEARCH_URL_MAX_LENGTH]
- * characters are rejected. [normalizeCustomWebSearchUrl] canonicalizes brace placeholders to
- * [WEB_SEARCH_QUERY_PLACEHOLDER]; building a URL uses a single literal replacement so literal
- * `%` characters never go through `String.format`.
+ * characters are rejected. [normalizeCustomWebSearchUrl] stores the trimmed template with brace
+ * placeholders canonicalized to [WEB_SEARCH_QUERY_PLACEHOLDER]; building a URL uses a single
+ * literal replacement so literal `%` characters never go through `String.format`.
  */
 fun validateCustomWebSearchUrl(raw: String?): CustomWebSearchUrlError? {
-    if (raw.isNullOrBlank()) return CustomWebSearchUrlError.BLANK
-    if (raw.length > CUSTOM_WEB_SEARCH_URL_MAX_LENGTH) return CustomWebSearchUrlError.TOO_LONG
-    if (raw.any { it.isWhitespace() || it.isISOControl() }) return CustomWebSearchUrlError.MALFORMED
+    val trimmed = raw?.trim().orEmpty()
+    if (trimmed.isEmpty()) return CustomWebSearchUrlError.BLANK
+    if (trimmed.length > CUSTOM_WEB_SEARCH_URL_MAX_LENGTH) return CustomWebSearchUrlError.TOO_LONG
+    if (trimmed.any { it.isWhitespace() || it.isISOControl() }) return CustomWebSearchUrlError.MALFORMED
 
-    val counts = CUSTOM_WEB_SEARCH_PLACEHOLDERS.map { token -> countOccurrences(raw, token) }
+    val counts = CUSTOM_WEB_SEARCH_PLACEHOLDERS.map { token -> countOccurrences(trimmed, token) }
     val totalPlaceholders = counts.sum()
     if (totalPlaceholders == 0) return CustomWebSearchUrlError.MISSING_PLACEHOLDER
     if (counts.count { it > 0 } > 1) return CustomWebSearchUrlError.MIXED_PLACEHOLDERS
     if (totalPlaceholders > 1) return CustomWebSearchUrlError.MULTIPLE_PLACEHOLDERS
 
     val token = CUSTOM_WEB_SEARCH_PLACEHOLDERS[counts.indexOfFirst { it > 0 }]
-    val canonical = raw.replace(token, WEB_SEARCH_QUERY_PLACEHOLDER)
+    val canonical = trimmed.replace(token, WEB_SEARCH_QUERY_PLACEHOLDER)
     if (canonical.length > CUSTOM_WEB_SEARCH_URL_MAX_LENGTH) return CustomWebSearchUrlError.TOO_LONG
 
     val sample = canonical.replace(WEB_SEARCH_QUERY_PLACEHOLDER, "test")
@@ -103,11 +105,12 @@ private fun isValidPort(rawPort: String): Boolean {
     return port in 1..65535
 }
 
-/** Returns the canonical (`%s`) template when valid, otherwise null. */
+/** Returns the trimmed, canonical (`%s`) template when valid, otherwise null. */
 fun normalizeCustomWebSearchUrl(raw: String?): String? {
     if (raw == null || validateCustomWebSearchUrl(raw) != null) return null
-    val token = CUSTOM_WEB_SEARCH_PLACEHOLDERS.firstOrNull { raw.contains(it) } ?: return null
-    return raw.replace(token, WEB_SEARCH_QUERY_PLACEHOLDER)
+    val trimmed = raw.trim()
+    val token = CUSTOM_WEB_SEARCH_PLACEHOLDERS.firstOrNull { trimmed.contains(it) } ?: return null
+    return trimmed.replace(token, WEB_SEARCH_QUERY_PLACEHOLDER)
 }
 
 /** A short label for UI: the custom template's host, non-default port and path, or null when unset/invalid. */

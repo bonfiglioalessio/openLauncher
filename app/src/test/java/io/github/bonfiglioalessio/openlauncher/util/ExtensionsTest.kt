@@ -128,15 +128,16 @@ class ExtensionsTest {
             "https://search.example.com/search?q=%s",
             normalizeCustomWebSearchUrl("https://search.example.com/search?q=%s"),
         )
-        assertNull(normalizeCustomWebSearchUrl("  https://search.example.com/search?q=%s  "))
         assertEquals(
-            CustomWebSearchUrlError.MALFORMED,
-            validateCustomWebSearchUrl(" https://search.example.com/search?q=%s"),
+            "https://search.example.com/search?q=%s",
+            normalizeCustomWebSearchUrl("  https://search.example.com/search?q=%s  "),
         )
         assertEquals(
-            CustomWebSearchUrlError.MALFORMED,
-            validateCustomWebSearchUrl("https://search.example.com/search?q=%s "),
+            "https://search.example.com/search?q=%s",
+            normalizeCustomWebSearchUrl("\n\t https://search.example.com/search?q={query}\r\n"),
         )
+        assertNull(validateCustomWebSearchUrl(" https://search.example.com/search?q=%s"))
+        assertNull(validateCustomWebSearchUrl("https://search.example.com/search?q=%s\n"))
         assertEquals(
             "https://search.example.com/search?q=%s",
             normalizeCustomWebSearchUrl("https://search.example.com/search?q={searchTerms}"),

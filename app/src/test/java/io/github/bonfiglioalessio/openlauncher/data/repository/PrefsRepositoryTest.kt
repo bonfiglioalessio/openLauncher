@@ -291,10 +291,13 @@ class PrefsRepositoryTest {
             assertEquals(WebSearchEngine.CUSTOM.id, afterInvalid.webSearchEngine)
             assertEquals(customUrl, afterInvalid.customWebSearchUrl)
 
-            repo.setCustomWebSearchEngine("  $customUrl  ")
+            repo.setWebSearchEngine(WebSearchEngine.KAGI.id)
+            assertEquals(WebSearchEngine.KAGI.id, repo.homePrefs.first().webSearchEngine)
+
+            repo.setCustomWebSearchEngine("\n  https://search.example.com/padded?q={query}  \r\n")
             val afterWhitespace = repo.homePrefs.first()
             assertEquals(WebSearchEngine.CUSTOM.id, afterWhitespace.webSearchEngine)
-            assertEquals(customUrl, afterWhitespace.customWebSearchUrl)
+            assertEquals("https://search.example.com/padded?q=%s", afterWhitespace.customWebSearchUrl)
         }
 
     @Test
