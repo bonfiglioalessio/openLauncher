@@ -202,8 +202,9 @@ fun EditFavoritesSheet(
                     onMove = { from, to ->
                         draft = draft.moveEntry(from, to)
                     },
-                    canAcceptDrop = { index ->
-                        draft.entries.getOrNull(index) is HomeEditEntry.Folder
+                    canAcceptDrop = { from, target ->
+                        draft.entries.getOrNull(from) is HomeEditEntry.App &&
+                            draft.entries.getOrNull(target) is HomeEditEntry.Folder
                     },
                     onDropOnTarget = { from, target ->
                         draft = draft.mergeAppIntoFolder(from, target)

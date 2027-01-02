@@ -57,6 +57,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Fixed
 
+- **Reordering Favorites Around Folders** (#128): In **Manage favorites**, an app can now be placed above or below a folder, even at the top or bottom of the list or next to another folder. Only the middle of a folder row adds the app to it; dragging further moves past it. Pinned shortcuts, which folders cannot hold, now move past folders too, and the list no longer scrolls away when its first row changes.
 - **Media Widget Opens What Is Playing**: Tapping the media widget on Home now opens the same screen as the system media player, such as Spotify's player, instead of the app's start screen. It follows the media notification of the session shown in the widget and falls back to opening the app when there is none. No new permissions, and nothing is stored.
 - **French Translation** (#110): Reviewed and refined French UI strings by @JulienJBO for more natural and consistent wording, added CLDR `many` plural forms, fixed truncated labels, and documented the French terminology glossary in `translate-guide.md`.
 - **Tomorrow Label in Italian and Finnish**: To-Dos and events due tomorrow now say `Domani` and `Huomenna` instead of `Dom` (also short for Sunday) and `Huom.` (also short for "note").

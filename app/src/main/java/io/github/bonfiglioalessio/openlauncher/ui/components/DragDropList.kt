@@ -25,14 +25,16 @@ import kotlinx.coroutines.launch
  * midpoint; [onMove] is expected to mutate the backing list in place (e.g. removeAt/add on a
  * SnapshotStateList).
  *
- * [canAcceptDrop] marks items (e.g. folders) that act as merge targets instead of reorder
- * slots: while the dragged item hovers over one, reordering pauses and [hoveredDropTargetIndex]
- * reports it for highlighting; releasing there fires [onDropOnTarget] instead of a reorder.
+ * [canAcceptDrop] marks pairs where the target (e.g. a folder) can absorb the dragged item.
+ * Only the middle half of such a target merges: while the dragged item's midpoint is there,
+ * [hoveredDropTargetIndex] reports it for highlighting and releasing fires [onDropOnTarget].
+ * Carrying the item on into the far quarter reorders past the target, so it stays possible to
+ * place items above or below it.
  */
 class DragDropListState(
     private val listState: LazyListState,
     private val scope: CoroutineScope,
-    private val canAcceptDrop: (index: Int) -> Boolean = { false },
+    private val canAcceptDrop: (from: Int, target: Int) -> Boolean = { _, _ -> false },
     private val canMoveTo: (index: Int) -> Boolean = { true },
     private val onMove: (from: Int, to: Int) -> Unit,
     private val onDropOnTarget: (from: Int, target: Int) -> Unit = { _, _ -> },
@@ -105,12 +107,37 @@ class DragDropListState(
             hoveredDropTargetIndex = null
             return
         }
-        if (canAcceptDrop(targetItem.index) && !canAcceptDrop(draggingItem.index)) {
-            hoveredDropTargetIndex = targetItem.index
-        } else {
-            hoveredDropTargetIndex = null
-            onMove(draggingItem.index, targetItem.index)
-            draggingItemIndex = targetItem.index
+        if (canAcceptDrop(draggingItem.index, targetItem.index)) {
+            val mergeMargin = targetItem.size / 4f
+            val mergeStart = targetItem.offset + mergeMargin
+            val mergeEnd = targetItem.offset + targetItem.size - mergeMargin
+            if (middleOffset in mergeStart..mergeEnd) {
+                hoveredDropTargetIndex = targetItem.index
+                return
+            }
+            val isPastTarget = if (draggingItem.index < targetItem.index) {
+                middleOffset > mergeEnd
+            } else {
+                middleOffset < mergeStart
+            }
+            if (!isPastTarget) {
+                hoveredDropTargetIndex = null
+                return
+            }
+        }
+
+        hoveredDropTargetIndex = null
+        keepScrollPosition(draggingItem.index, targetItem.index)
+        onMove(draggingItem.index, targetItem.index)
+        draggingItemIndex = targetItem.index
+    }
+
+    // LazyColumn anchors its scroll to the first visible item's key, so moving that item would
+    // drag the viewport along with it and push the dragged row off screen.
+    private fun keepScrollPosition(from: Int, to: Int) {
+        val firstIndex = listState.firstVisibleItemIndex
+        if (from == firstIndex || to == firstIndex) {
+            listState.requestScrollToItem(firstIndex, listState.firstVisibleItemScrollOffset)
         }
     }
 
@@ -124,7 +151,7 @@ class DragDropListState(
 @Composable
 fun rememberDragDropListState(
     listState: LazyListState,
-    canAcceptDrop: (index: Int) -> Boolean = { false },
+    canAcceptDrop: (from: Int, target: Int) -> Boolean = { _, _ -> false },
     canMoveTo: (index: Int) -> Boolean = { true },
     onDropOnTarget: (from: Int, target: Int) -> Unit = { _, _ -> },
     onMove: (from: Int, to: Int) -> Unit,
@@ -138,7 +165,7 @@ fun rememberDragDropListState(
         DragDropListState(
             listState = listState,
             scope = scope,
-            canAcceptDrop = { index -> currentCanAcceptDrop(index) },
+            canAcceptDrop = { from, target -> currentCanAcceptDrop(from, target) },
             canMoveTo = { index -> currentCanMoveTo(index) },
             onMove = { from, to -> currentOnMove(from, to) },
             onDropOnTarget = { from, target -> currentOnDropOnTarget(from, target) },
