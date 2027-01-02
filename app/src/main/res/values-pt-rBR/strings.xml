@@ -650,6 +650,8 @@
     <string name="settings_folder_open_style">Estilo de abertura das pastas</string>
     <string name="folder_open_style_bottom_sheet">Painel inferior</string>
     <string name="folder_open_style_bottom_sheet_desc">Desliza da parte inferior da tela</string>
+    <string name="folder_open_style_floating_sheet">Painel flutuante</string>
+    <string name="folder_open_style_floating_sheet_desc">Desliza da parte inferior, com espaço ao redor</string>
     <string name="folder_open_style_popup">Janela pop-up</string>
     <string name="folder_open_style_popup_desc">Abre como um cartão centralizado para facilitar o alcance</string>
     <string name="folder_open_style_full_page">Tela cheia</string>

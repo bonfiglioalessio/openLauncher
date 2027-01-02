@@ -648,6 +648,8 @@
     <string name="settings_folder_open_style">Στυλ ανοίγματος φακέλου</string>
     <string name="folder_open_style_bottom_sheet">Κάτω φύλλο</string>
     <string name="folder_open_style_bottom_sheet_desc">Ανοίγει από το κάτω μέρος της οθόνης</string>
+    <string name="folder_open_style_floating_sheet">Αιωρούμενο φύλλο</string>
+    <string name="folder_open_style_floating_sheet_desc">Ανοίγει από κάτω, με κενό γύρω του</string>
     <string name="folder_open_style_popup">Αναδυόμενο παράθυρο</string>
     <string name="folder_open_style_popup_desc">Ανοίγει ως κεντραρισμένη κάρτα για ευκολότερη πρόσβαση</string>
     <string name="folder_open_style_full_page">Πλήρης σελίδα</string>

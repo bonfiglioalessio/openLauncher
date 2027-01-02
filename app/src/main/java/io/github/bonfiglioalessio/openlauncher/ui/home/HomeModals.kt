@@ -430,9 +430,12 @@ internal fun BoxScope.HomeModalsHost(
         }
     }
     InWindowBottomSheet(
-        item = activeModalFolder?.takeIf { folderOpenStyle == FolderOpenStyle.BOTTOM_SHEET },
+        item = activeModalFolder?.takeIf {
+            folderOpenStyle == FolderOpenStyle.BOTTOM_SHEET || folderOpenStyle == FolderOpenStyle.FLOATING_SHEET
+        },
         onDismiss = closeOpenFolder,
-        content = { folderPopupBody(it, FolderOpenStyle.BOTTOM_SHEET) },
+        floating = folderOpenStyle == FolderOpenStyle.FLOATING_SHEET,
+        content = { folderPopupBody(it, folderOpenStyle) },
     )
     InWindowPopup(
         item = activeModalFolder?.takeIf { folderOpenStyle == FolderOpenStyle.POPUP },

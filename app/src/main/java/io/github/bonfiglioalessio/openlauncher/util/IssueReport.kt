@@ -86,6 +86,7 @@ fun issueReportedSettings(prefs: HomePrefs): List<String> = buildList {
     if (!prefs.showClock) add("Clock hidden")
     if (!prefs.showFavoritesOnHome) add("Favorites hidden on Home")
     when (FolderOpenStyle.fromId(prefs.folderOpenStyle)) {
+        FolderOpenStyle.FLOATING_SHEET -> add("Folder floating sheet")
         FolderOpenStyle.POPUP -> add("Folder popup window")
         FolderOpenStyle.FULL_PAGE -> add("Folder full page")
         FolderOpenStyle.BOTTOM_SHEET -> Unit
