@@ -50,6 +50,7 @@ import io.github.bonfiglioalessio.openlauncher.util.MAX_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.MIN_CLOCK_POSITION_PERCENT
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
+import io.github.bonfiglioalessio.openlauncher.util.normalizeCustomWebSearchUrl
 
 /**
  * Plain settings a backup carries, named after their DataStore keys. Settings that point at
@@ -173,6 +174,7 @@ sealed class BackupSetting(val name: String) {
             Choice(PrefsRepository.APP_FONT_PRESET) { id -> AppFontPreset.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.BOTTOM_BAR_MODE) { id -> BottomBarMode.entries.idOrNull(id) { it.id } },
             Choice(PrefsRepository.WEB_SEARCH_ENGINE) { id -> WebSearchEngine.entries.idOrNull(id) { it.id } },
+            Choice(PrefsRepository.CUSTOM_WEB_SEARCH_URL) { id -> normalizeCustomWebSearchUrl(id) },
             Choice(PrefsRepository.ASSISTANT_SEARCH_ENGINE) { id ->
                 AssistantSearchEngine.entries.idOrNull(id) { it.id }
             },

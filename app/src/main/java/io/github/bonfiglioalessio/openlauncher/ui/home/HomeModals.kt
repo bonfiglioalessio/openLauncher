@@ -72,6 +72,7 @@ import io.github.bonfiglioalessio.openlauncher.util.AppLauncher
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
 import io.github.bonfiglioalessio.openlauncher.util.canOpenWeatherApp
+import io.github.bonfiglioalessio.openlauncher.util.customWebSearchDisplayName
 import io.github.bonfiglioalessio.openlauncher.util.insertCalendarEvent
 import io.github.bonfiglioalessio.openlauncher.util.openAppInfo
 import io.github.bonfiglioalessio.openlauncher.util.openAssistantSearch
@@ -807,6 +808,7 @@ internal fun HomeSearchLayer(
     hiddenAppKeys: Set<String>,
     webSearchEnabled: Boolean,
     webSearchEngine: WebSearchEngine,
+    webSearchCustomUrl: String?,
     assistantSearchEnabled: Boolean,
     assistantSearchEngine: AssistantSearchEngine,
     onLaunchApp: (AppInfo) -> Unit,
@@ -860,9 +862,14 @@ internal fun HomeSearchLayer(
         },
         onClose = { viewModel.closeSearch() },
         webSearchEnabled = webSearchEnabled,
-        webSearchEngineLabel = webSearchEngine.label,
+        webSearchEngineLabel = if (webSearchEngine == WebSearchEngine.CUSTOM) {
+            customWebSearchDisplayName(webSearchCustomUrl)
+                ?: stringResource(R.string.settings_custom_search_engine)
+        } else {
+            webSearchEngine.label
+        },
         onWebSearch = { q ->
-            context.openSearch(q, webSearchEngine)
+            context.openSearch(q, webSearchEngine, webSearchCustomUrl)
             viewModel.closeSearch()
         },
         onWebSearchLongClick = { onOpenSheet(SettingsSheet.SearchEngine) },

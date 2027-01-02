@@ -189,6 +189,7 @@ internal class SettingsUi(
     val clockFontWeight: ClockFontWeight get() = ClockFontWeight.fromId(homePrefs.clockFontWeight)
     val bottomBarMode: BottomBarMode get() = BottomBarMode.fromId(homePrefs.bottomBarMode)
     val webSearchEngine: WebSearchEngine get() = WebSearchEngine.fromId(homePrefs.webSearchEngine)
+    val customWebSearchUrl: String? get() = homePrefs.customWebSearchUrl
     val assistantSearchEngine: AssistantSearchEngine
         get() = AssistantSearchEngine.fromId(homePrefs.assistantSearchEngine)
 

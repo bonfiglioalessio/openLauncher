@@ -184,6 +184,16 @@
     <string name="bottom_bar_gemini">Kysy Geminiltä</string>
     <string name="bottom_bar_gemini_desc">Avaa Geminin teksti-, ääni- tai Live-tilan</string>
     <string name="settings_web_search_engine">Verkkohakukone</string>
+    <string name="settings_custom_search_engine">Mukautettu hakukone</string>
+    <string name="settings_custom_search_engine_desc" formatted="false">Anna http://- tai https://-URL-osoite, jossa on yksi hakukyselyn paikkamerkki: %s, {searchTerms} tai {query}.</string>
+    <string name="settings_custom_search_engine_not_set">URL-osoitetta ei ole määritetty</string>
+    <string name="settings_custom_search_url_label">Haun URL-malli</string>
+    <string name="settings_custom_search_engine_hint" formatted="false">Hakukysely koodataan. {searchTerms} ja {query} tallennetaan muotoon %s, esimerkiksi https://search.example.com/search?q=%s.</string>
+    <string name="settings_custom_search_edit">Muokkaa haun URL-osoitetta</string>
+    <string name="settings_custom_search_url_required">Anna haun URL-osoite.</string>
+    <string name="settings_custom_search_url_placeholder" formatted="false">URL-osoitteessa on oltava täsmälleen yksi hakukyselyn paikkamerkki: %s, {searchTerms} tai {query}.</string>
+    <string name="settings_custom_search_url_invalid">Anna kelvollinen http://- tai https://-URL-osoite.</string>
+    <string name="settings_custom_search_url_too_long">URL-osoitteessa saa olla enintään 2048 merkkiä.</string>
     <string name="settings_enable_notif_access">Ota ilmoitusten käyttöoikeus käyttöön</string>
     <string name="settings_icon_pack">Kuvakepaketti</string>
     <string name="settings_home_icon_size">Aloitusnäytön kuvakkeet</string>
@@ -855,7 +865,7 @@
     <string name="settings_keywords_dock">dock, hakupalkki, Gemini</string>
     <string name="settings_keywords_assistant">AI, tekoäly, Gemini, ChatGPT, Claude, ääni</string>
     <string name="settings_keywords_hidden">piilota, yksityinen, salainen</string>
-    <string name="settings_keywords_browser">Google, DuckDuckGo, selain</string>
+    <string name="settings_keywords_browser">Google, DuckDuckGo, SearXNG, SearX, Whoogle, degoog, selain</string>
     <string name="settings_keywords_badges">piste, laskuri, lukemattomat</string>
     <string name="settings_keywords_mindful">hyvinvointi, tauko, raja, häiriöt</string>
     <string name="settings_keywords_backup">varmuuskopio, tallenna, siirrä, backup</string>

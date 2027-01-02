@@ -120,6 +120,7 @@ class PrefsRepositoryTest {
             assertEquals(BottomBarMode.NONE.id, prefs.bottomBarMode)
             assertTrue(prefs.searchWeb)
             assertEquals(WebSearchEngine.DUCKDUCKGO.id, prefs.webSearchEngine)
+            assertNull(prefs.customWebSearchUrl)
             assertNull(prefs.swipeUpAction)
             assertNull(prefs.swipeDownAction)
             assertNull(prefs.swipeRightAction)
@@ -254,6 +255,76 @@ class PrefsRepositoryTest {
             assertNull(prefsAfterReset.swipeDownAction)
             assertNull(prefsAfterReset.swipeRightAction)
             assertNull(prefsAfterReset.swipeLeftAction)
+        }
+
+    @Test
+    fun `custom web search engine canonicalizes placeholders and keeps template across engine switches`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val repo = createRepo(backgroundScope)
+            val customUrl = "https://search.example.com/search?q=%s"
+
+            repo.setCustomWebSearchEngine("https://search.example.com/find?q={searchTerms}")
+            val searchTermsPrefs = repo.homePrefs.first()
+            assertEquals(WebSearchEngine.CUSTOM.id, searchTermsPrefs.webSearchEngine)
+            assertEquals("https://search.example.com/find?q=%s", searchTermsPrefs.customWebSearchUrl)
+
+            repo.setCustomWebSearchEngine("https://search.example.com/query?q={query}")
+            val queryPrefs = repo.homePrefs.first()
+            assertEquals(WebSearchEngine.CUSTOM.id, queryPrefs.webSearchEngine)
+            assertEquals("https://search.example.com/query?q=%s", queryPrefs.customWebSearchUrl)
+
+            repo.setCustomWebSearchEngine(customUrl)
+            val customPrefs = repo.homePrefs.first()
+            assertEquals(WebSearchEngine.CUSTOM.id, customPrefs.webSearchEngine)
+            assertEquals(customUrl, customPrefs.customWebSearchUrl)
+
+            repo.setWebSearchEngine(WebSearchEngine.KAGI.id)
+            val kagiPrefs = repo.homePrefs.first()
+            assertEquals(WebSearchEngine.KAGI.id, kagiPrefs.webSearchEngine)
+            assertEquals(customUrl, kagiPrefs.customWebSearchUrl)
+
+            repo.setWebSearchEngine(WebSearchEngine.CUSTOM.id)
+            assertEquals(WebSearchEngine.CUSTOM.id, repo.homePrefs.first().webSearchEngine)
+
+            repo.setCustomWebSearchEngine("javascript:alert(%s)")
+            val afterInvalid = repo.homePrefs.first()
+            assertEquals(WebSearchEngine.CUSTOM.id, afterInvalid.webSearchEngine)
+            assertEquals(customUrl, afterInvalid.customWebSearchUrl)
+
+            repo.setWebSearchEngine(WebSearchEngine.KAGI.id)
+            assertEquals(WebSearchEngine.KAGI.id, repo.homePrefs.first().webSearchEngine)
+
+            repo.setCustomWebSearchEngine("\n  https://search.example.com/padded?q={query}  \r\n")
+            val afterWhitespace = repo.homePrefs.first()
+            assertEquals(WebSearchEngine.CUSTOM.id, afterWhitespace.webSearchEngine)
+            assertEquals("https://search.example.com/padded?q=%s", afterWhitespace.customWebSearchUrl)
+        }
+
+    @Test
+    fun `custom engine without valid stored URL falls back to DuckDuckGo without overwriting template`() =
+        runTest(UnconfinedTestDispatcher()) {
+            val freshRepo = createRepo(backgroundScope)
+            freshRepo.setWebSearchEngine(WebSearchEngine.CUSTOM.id)
+            val freshPrefs = freshRepo.homePrefs.first()
+            assertEquals(WebSearchEngine.DUCKDUCKGO.id, freshPrefs.webSearchEngine)
+            assertNull(freshPrefs.customWebSearchUrl)
+
+            val file = tempFolder.newFile("invalid_custom_${System.nanoTime()}.preferences_pb")
+            val dataStore = PreferenceDataStoreFactory.create(
+                scope = backgroundScope,
+                produceFile = { file },
+            )
+            dataStore.edit { prefs ->
+                prefs[PrefsRepository.WEB_SEARCH_ENGINE] = WebSearchEngine.CUSTOM.id
+                prefs[PrefsRepository.CUSTOM_WEB_SEARCH_URL] = "not a url"
+            }
+            val loaded = PrefsRepository(dataStore).homePrefs.first()
+            assertEquals(WebSearchEngine.DUCKDUCKGO.id, loaded.webSearchEngine)
+            assertNull(loaded.customWebSearchUrl)
+
+            val stored = dataStore.data.first()
+            assertEquals(WebSearchEngine.CUSTOM.id, stored[PrefsRepository.WEB_SEARCH_ENGINE])
+            assertEquals("not a url", stored[PrefsRepository.CUSTOM_WEB_SEARCH_URL])
         }
 
     @Test

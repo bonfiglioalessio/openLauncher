@@ -427,8 +427,13 @@ internal fun SettingsSheetsHost(ui: SettingsUi) {
 
         SettingsSheet.SearchEngine -> SearchEnginePickerSheet(
             selectedEngine = ui.webSearchEngine,
+            customUrlTemplate = prefs.customWebSearchUrl,
             onSelect = { engine ->
                 ui.save { setWebSearchEngine(engine.id) }
+                ui.closeSheet()
+            },
+            onSaveCustomUrl = { urlTemplate ->
+                ui.save { setCustomWebSearchEngine(urlTemplate) }
                 ui.closeSheet()
             },
             onDismiss = ui::closeSheet,

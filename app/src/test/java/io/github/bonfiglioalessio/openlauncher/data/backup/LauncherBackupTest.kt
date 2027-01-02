@@ -144,6 +144,8 @@ class LauncherBackupTest {
             PrefsRepository.QUICK_CHIPS_RAW to "action:all_apps\napp:com.mail.app|10",
             PrefsRepository.SWIPE_RIGHT_ACTION to "app:com.mail.app|0",
             PrefsRepository.MUTED_HUB_PACKAGES to setOf("com.chat.app"),
+            PrefsRepository.WEB_SEARCH_ENGINE to "custom",
+            PrefsRepository.CUSTOM_WEB_SEARCH_URL to "https://search.example.com/search?q={query}",
         )
         val settings = exportSettings(prefs, oldPhone)
         val home = exportHome(
@@ -208,6 +210,15 @@ class LauncherBackupTest {
         assertEquals("action:all_apps\napp:com.mail.app|13", plan.prefValues[PrefsRepository.QUICK_CHIPS_RAW])
         assertEquals("app:com.mail.app|0", plan.prefValues[PrefsRepository.SWIPE_RIGHT_ACTION])
         assertEquals(setOf("com.chat.app"), plan.prefValues[PrefsRepository.MUTED_HUB_PACKAGES])
+        assertEquals("custom", plan.prefValues[PrefsRepository.WEB_SEARCH_ENGINE])
+        assertEquals(
+            "https://search.example.com/search?q=%s",
+            backup.settings.choices[PrefsRepository.CUSTOM_WEB_SEARCH_URL.name],
+        )
+        assertEquals(
+            "https://search.example.com/search?q=%s",
+            plan.prefValues[PrefsRepository.CUSTOM_WEB_SEARCH_URL],
+        )
         assertEquals("it", plan.language)
 
         assertEquals(listOf("com.mail.app|0"), plan.favorites.map { "${it.packageName}|${it.userHandleString}" })
@@ -221,6 +232,36 @@ class LauncherBackupTest {
         )
         assertEquals(0, plan.skippedApps)
         assertNull(plan.todos)
+    }
+
+    @Test
+    fun `custom search URL backup drops invalid templates safely`() {
+        val prefs = mutablePreferencesOf(
+            PrefsRepository.WEB_SEARCH_ENGINE to "custom",
+            PrefsRepository.CUSTOM_WEB_SEARCH_URL to "javascript:alert(%s)",
+        )
+        val exported = exportSettings(prefs, oldPhone)
+        assertEquals("custom", exported.choices[PrefsRepository.WEB_SEARCH_ENGINE.name])
+        assertFalse(PrefsRepository.CUSTOM_WEB_SEARCH_URL.name in exported.choices)
+
+        val json = """
+            {
+              "format": "$BACKUP_FORMAT",
+              "version": 1,
+              "settings": {
+                "web_search_engine": "custom",
+                "custom_web_search_url": "https://search.example.com/search?q=%s extra"
+              },
+              "home": []
+            }
+        """.trimIndent()
+        val backup = (decodeLauncherBackup(json) as BackupDecodeResult.Success).backup
+        assertEquals("custom", backup.settings.choices[PrefsRepository.WEB_SEARCH_ENGINE.name])
+        assertNull(backup.settings.choices[PrefsRepository.CUSTOM_WEB_SEARCH_URL.name])
+
+        val plan = planRestore(backup, target(emptyList()))
+        assertEquals("custom", plan.prefValues[PrefsRepository.WEB_SEARCH_ENGINE])
+        assertNull(plan.prefValues[PrefsRepository.CUSTOM_WEB_SEARCH_URL])
     }
 
     @Test

@@ -1,7 +1,9 @@
 package io.github.bonfiglioalessio.openlauncher.ui.settings
 
 import android.os.Build
+import io.github.bonfiglioalessio.openlauncher.R
 import io.github.bonfiglioalessio.openlauncher.data.backup.BackupSetting
+import io.github.bonfiglioalessio.openlauncher.data.repository.PrefsRepository
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -19,6 +21,16 @@ class SettingsCatalogTest {
         Setting.entries.forEach { assertEquals(it, Setting.fromId(it.id)) }
         assertNull(Setting.fromId(null))
         assertNull(Setting.fromId("not_a_setting"))
+    }
+
+    @Test
+    fun `web search engine setting includes custom template and browser provider keywords`() {
+        val setting = Setting.WEB_SEARCH_ENGINE
+        assertEquals(SettingsPage.SEARCH, setting.page)
+        assertTrue(PrefsRepository.WEB_SEARCH_ENGINE in setting.prefKeys)
+        assertTrue(PrefsRepository.CUSTOM_WEB_SEARCH_URL in setting.prefKeys)
+        assertEquals(R.string.settings_keywords_browser, setting.keywordsRes)
+        assertTrue(BackupSetting.all.any { it.name == PrefsRepository.CUSTOM_WEB_SEARCH_URL.name })
     }
 
     @Test

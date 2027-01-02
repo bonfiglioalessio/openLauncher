@@ -184,6 +184,16 @@
     <string name="bottom_bar_gemini">Ρωτήστε το Gemini</string>
     <string name="bottom_bar_gemini_desc">Ανοίγει το Gemini (κείμενο, φωνή ή Live)</string>
     <string name="settings_web_search_engine">Μηχανή αναζήτησης ιστού</string>
+    <string name="settings_custom_search_engine">Προσαρμοσμένη μηχανή αναζήτησης</string>
+    <string name="settings_custom_search_engine_desc" formatted="false">Εισαγάγετε URL http:// ή https:// με έναν μόνο δείκτη θέσης ερωτήματος: %s, {searchTerms} ή {query}.</string>
+    <string name="settings_custom_search_engine_not_set">Δεν έχει ρυθμιστεί URL</string>
+    <string name="settings_custom_search_url_label">Πρότυπο URL αναζήτησης</string>
+    <string name="settings_custom_search_engine_hint" formatted="false">Το ερώτημα κωδικοποιείται. Τα {searchTerms} και {query} αποθηκεύονται ως %s, για παράδειγμα https://search.example.com/search?q=%s.</string>
+    <string name="settings_custom_search_edit">Επεξεργασία URL αναζήτησης</string>
+    <string name="settings_custom_search_url_required">Εισαγάγετε URL αναζήτησης.</string>
+    <string name="settings_custom_search_url_placeholder" formatted="false">Το URL πρέπει να περιέχει ακριβώς έναν δείκτη θέσης ερωτήματος: %s, {searchTerms} ή {query}.</string>
+    <string name="settings_custom_search_url_invalid">Εισαγάγετε ένα έγκυρο URL http:// ή https://.</string>
+    <string name="settings_custom_search_url_too_long">Το URL πρέπει να έχει έως 2048 χαρακτήρες.</string>
     <string name="settings_enable_notif_access">Ενεργοποίηση πρόσβασης ειδοποιήσεων</string>
     <string name="settings_icon_pack">Πακέτο εικονιδίων</string>
     <string name="settings_home_icon_size">Εικονίδια Αρχικής</string>
@@ -858,7 +868,7 @@
     <string name="settings_keywords_dock">dock, γραμμή αναζήτησης, Gemini</string>
     <string name="settings_keywords_assistant">AI, Gemini, ChatGPT, Claude, φωνή</string>
     <string name="settings_keywords_hidden">απόκρυψη, ιδιωτικό, μυστικό</string>
-    <string name="settings_keywords_browser">Google, DuckDuckGo, πρόγραμμα περιήγησης</string>
+    <string name="settings_keywords_browser">Google, DuckDuckGo, SearXNG, SearX, Whoogle, degoog, πρόγραμμα περιήγησης</string>
     <string name="settings_keywords_badges">κουκκίδα, μετρητής, μη αναγνωσμένα</string>
     <string name="settings_keywords_mindful">ευεξία, παύση, όριο, περισπασμοί</string>
     <string name="settings_keywords_backup">αντίγραφο ασφαλείας, αποθήκευση, μεταφορά, backup</string>

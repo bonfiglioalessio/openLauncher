@@ -15,6 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -25,16 +28,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -65,8 +73,11 @@ import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetHeight
 import io.github.bonfiglioalessio.openlauncher.util.MediaWidgetStyle
 import io.github.bonfiglioalessio.openlauncher.util.IconPackInfo
 import io.github.bonfiglioalessio.openlauncher.util.AssistantSearchEngine
+import io.github.bonfiglioalessio.openlauncher.util.CustomWebSearchUrlError
 import io.github.bonfiglioalessio.openlauncher.util.ThemeMode
 import io.github.bonfiglioalessio.openlauncher.util.WebSearchEngine
+import io.github.bonfiglioalessio.openlauncher.util.customWebSearchDisplayName
+import io.github.bonfiglioalessio.openlauncher.util.validateCustomWebSearchUrl
 import io.github.bonfiglioalessio.openlauncher.util.customAppFontFile
 import io.github.bonfiglioalessio.openlauncher.util.customFontFile
 import io.github.bonfiglioalessio.openlauncher.util.resolveAppFontFamily
@@ -736,9 +747,28 @@ internal fun WallpaperBlurPickerSheet(
 @Composable
 internal fun SearchEnginePickerSheet(
     selectedEngine: WebSearchEngine,
+    customUrlTemplate: String?,
     onSelect: (WebSearchEngine) -> Unit,
+    onSaveCustomUrl: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    var editingCustom by remember { mutableStateOf(false) }
+    var customInput by remember(customUrlTemplate) { mutableStateOf(customUrlTemplate.orEmpty()) }
+    var customError by remember { mutableStateOf<CustomWebSearchUrlError?>(null) }
+    val customDisplayName = customWebSearchDisplayName(customUrlTemplate)
+    val openCustomEditor: () -> Unit = {
+        customInput = customUrlTemplate.orEmpty()
+        customError = null
+        editingCustom = true
+    }
+    val saveCustom = {
+        val error = validateCustomWebSearchUrl(customInput)
+        if (error != null) {
+            customError = error
+        } else {
+            onSaveCustomUrl(customInput)
+        }
+    }
     NiagaraBottomSheet(onDismiss = onDismiss) {
         Column(
             modifier = Modifier
@@ -746,22 +776,131 @@ internal fun SearchEnginePickerSheet(
                 .padding(horizontal = 22.dp, vertical = 6.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text(
-                text = stringResource(R.string.settings_web_search_engine),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = SheetInk,
-            )
-            Spacer(modifier = Modifier.height(10.dp))
-            WebSearchEngine.entries.forEach { engine ->
+            if (editingCustom) {
+                Text(
+                    text = stringResource(R.string.settings_custom_search_engine),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = SheetInk,
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.settings_custom_search_engine_desc),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = SheetInk.copy(alpha = 0.62f),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.settings_custom_search_url_label),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SheetInk.copy(alpha = 0.7f),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                BasicTextField(
+                    value = customInput,
+                    onValueChange = {
+                        customInput = it
+                        if (customError != null) customError = null
+                    },
+                    singleLine = true,
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = SheetInk),
+                    cursorBrush = SolidColor(SheetInk),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { saveCustom() }),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(SheetInk.copy(alpha = 0.08f))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                Text(
+                    text = stringResource(R.string.settings_custom_search_engine_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = SheetInk.copy(alpha = 0.62f),
+                )
+                customError?.let { error ->
+                    Spacer(modifier = Modifier.height(6.dp))
+                    Text(
+                        text = customWebSearchUrlErrorMessage(error),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                ) {
+                    TextButton(
+                        onClick = {
+                            customError = null
+                            editingCustom = false
+                        },
+                    ) {
+                        Text(stringResource(R.string.action_cancel))
+                    }
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Button(onClick = saveCustom) {
+                        Text(stringResource(R.string.action_save))
+                    }
+                }
+            } else {
+                Text(
+                    text = stringResource(R.string.settings_web_search_engine),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = SheetInk,
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+                WebSearchEngine.entries
+                    .filterNot { it == WebSearchEngine.CUSTOM }
+                    .forEach { engine ->
+                        PickerOptionRow(
+                            title = engine.label,
+                            selected = selectedEngine == engine,
+                            onClick = { onSelect(engine) },
+                        )
+                    }
                 PickerOptionRow(
-                    title = engine.label,
-                    selected = selectedEngine == engine,
-                    onClick = { onSelect(engine) },
+                    title = stringResource(R.string.settings_custom_search_engine),
+                    subtitle = customDisplayName
+                        ?: stringResource(R.string.settings_custom_search_engine_not_set),
+                    selected = selectedEngine == WebSearchEngine.CUSTOM,
+                    onClick = {
+                        if (customDisplayName != null) {
+                            onSelect(WebSearchEngine.CUSTOM)
+                        } else {
+                            openCustomEditor()
+                        }
+                    },
+                    trailingContent = {
+                        IconButton(onClick = openCustomEditor) {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_edit),
+                                contentDescription = stringResource(R.string.settings_custom_search_edit),
+                                tint = SheetInk.copy(alpha = 0.7f),
+                                modifier = Modifier.size(20.dp),
+                            )
+                        }
+                    },
                 )
             }
         }
     }
+}
+
+@Composable
+private fun customWebSearchUrlErrorMessage(error: CustomWebSearchUrlError): String = when (error) {
+    CustomWebSearchUrlError.BLANK -> stringResource(R.string.settings_custom_search_url_required)
+    CustomWebSearchUrlError.TOO_LONG -> stringResource(R.string.settings_custom_search_url_too_long)
+    CustomWebSearchUrlError.MISSING_PLACEHOLDER,
+    CustomWebSearchUrlError.MIXED_PLACEHOLDERS,
+    CustomWebSearchUrlError.MULTIPLE_PLACEHOLDERS,
+    -> stringResource(R.string.settings_custom_search_url_placeholder)
+    CustomWebSearchUrlError.INVALID_SCHEME,
+    CustomWebSearchUrlError.MALFORMED,
+    -> stringResource(R.string.settings_custom_search_url_invalid)
 }
 
 @Composable
